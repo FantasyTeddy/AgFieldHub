@@ -14,6 +14,10 @@ Current design notes and decisions are in [docs/](docs/):
 - [AgShare client protocol](docs/agopengps/agshare-protocol.md)
 - [AgOpenGPS field folder format](docs/agopengps/field-folder-format.md)
 
+## Licence
+
+AgFieldHub is licensed under the [MIT licence](LICENSE).
+
 ## Relationship to AgOpenGPS and AgShare
 
 AgFieldHub is an independent project. It is not affiliated with or endorsed by the AgOpenGPS project or the AgShare service.
