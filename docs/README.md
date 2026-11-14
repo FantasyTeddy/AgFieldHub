@@ -6,6 +6,7 @@ AgFieldHub is in its planning phase. No application code exists yet.
 
 - [adr/](adr/): Architecture Decision Records. One file per significant decision.
 - [agopengps/](agopengps/): Technical notes on AgOpenGPS: the AgShare client protocol and the field folder format.
+- [agopenweb/](agopenweb/): Technical notes on AgOpenWeb, the successor to AgOpenGPS.
 
 ## Sources and clean-room policy
 
