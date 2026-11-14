@@ -18,3 +18,5 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0002](0002-clean-room-implementation.md) | Clean-room implementation | Accepted |
 | [0003](0003-self-hosting-first.md) | Self-hosting first | Accepted |
 | [0004](0004-no-dependency-on-agopengps-changes.md) | No dependency on changes to AgOpenGPS | Accepted |
+| [0005](0005-original-data-is-source-of-truth.md) | Original data is the source of truth | Accepted |
+| [0006](0006-separate-protocols-and-formats-from-domain-model.md) | Protocols and formats are kept apart from the domain model | Accepted |
