@@ -2,7 +2,7 @@
 
 This document describes the HTTP protocol that the AgOpenGPS client uses to talk to an AgShare server. It is based only on the public AgOpenGPS source code (see [ADR-0002](../adr/0002-clean-room-implementation.md)). It describes what the client sends and expects, not how any existing server is implemented.
 
-Source: [AgOpenGPS-Official/AgOpenGPS](https://github.com/AgOpenGPS-Official/AgOpenGPS), commit `6b609b1179167e51f9f7bc4fe08cceec2a13e9bd` (2026-11-14), Apache-2.0.
+Source: [AgOpenGPS-Official/AgOpenGPS](https://github.com/AgOpenGPS-Official/AgOpenGPS), `develop` branch, commit `6b609b1179167e51f9f7bc4fe08cceec2a13e9bd` (2026-11-14), Apache-2.0. The latest release, 6.8.6, differs in important ways; see [section 10](#10-differences-in-release-686).
 
 | File (under `SourceCode/`) | Purpose |
 |---|---|
@@ -173,3 +173,20 @@ See [field-folder-format.md](field-folder-format.md).
 - Exact JSON property capitalisation and date format accepted by the client. To be confirmed by testing against the client.
 - Protocol differences in older AgOpenGPS releases that are still in use.
 - Whether `AgShareAutoLoad` has any effect beyond the status label.
+
+## 10. Differences in release 6.8.6
+
+Release 6.8.6 (tag `6.8.6`, commit `21be26aa58d09b9b5abacc715d0abcf4a021f1db`, 2026-08-17) is the latest release at the time of writing. It is built from a release branch, not from `develop`. Its AgShare client only uses these endpoints:
+
+- 1 (list),
+- 2 (get),
+- 3 (full upload),
+- 8 (public search).
+
+Consequences:
+
+- Every upload is a full upload. There are no incremental boundary or guidance-line requests and no `agshare_sync.txt` record.
+- Deleting a field locally does not delete it on the server.
+- `AgShareAutoLoad` exists as a setting, but no behaviour beyond the status label was found here either.
+
+A server must therefore support both the release behaviour and the `develop` behaviour described above, since both will be in use once the next release ships.
