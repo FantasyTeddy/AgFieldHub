@@ -21,6 +21,9 @@ public static class ApiKey
         return Prefix + new Guid(bytes).ToString("D");
     }
 
-    /// <summary>The hash under which a key is stored. Only the hash is ever stored.</summary>
-    public static string Hash(string key) => ContentHash.Compute(Encoding.UTF8.GetBytes(key));
+    /// <summary>
+    /// The hash under which a key is stored. Only the hash is ever stored. Keys are compared regardless of letter
+    /// case, because they are often typed by hand.
+    /// </summary>
+    public static string Hash(string key) => ContentHash.Compute(Encoding.UTF8.GetBytes(key.Trim().ToLowerInvariant()));
 }

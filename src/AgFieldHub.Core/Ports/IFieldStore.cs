@@ -13,6 +13,9 @@ public interface IFieldStore
 
     Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken);
 
+    /// <summary>All versions that have an original, each with the format of its original.</summary>
+    IAsyncEnumerable<(FieldVersion Version, string Format)> GetVersionsWithOriginalAsync(CancellationToken cancellationToken);
+
     void Add(Field field);
 
     void Add(FieldVersion version);

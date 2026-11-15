@@ -6,7 +6,7 @@ namespace AgFieldHub.Core.Operations;
 public sealed class FieldOperations(
     IFieldStore store,
     IOriginalFileStore files,
-    Formats formats,
+    FormatRegistry formats,
     WriteLock writeLock,
     TimeProvider time)
 {
