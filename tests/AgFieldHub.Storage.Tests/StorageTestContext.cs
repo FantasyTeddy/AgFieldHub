@@ -80,7 +80,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
 
         public string Format => Name;
 
-        public FieldReading Read(ReadOnlySpan<byte> data) =>
+        public FieldReading Read(ReadOnlySpan<byte> data, FieldState? previous) =>
             new(new FieldState(Encoding.UTF8.GetString(data), new GeoPoint(1, 2), null, []), IsPublic: null);
     }
 }

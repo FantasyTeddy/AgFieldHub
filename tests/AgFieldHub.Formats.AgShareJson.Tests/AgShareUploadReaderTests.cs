@@ -112,5 +112,5 @@ public class AgShareUploadReaderTests
         Assert.Throws<InvalidFieldDataException>(() => Read(json));
     }
 
-    private FieldReading Read(string json) => _reader.Read(Encoding.UTF8.GetBytes(json));
+    private FieldReading Read(string json) => _reader.Read(Encoding.UTF8.GetBytes(json), previous: null);
 }

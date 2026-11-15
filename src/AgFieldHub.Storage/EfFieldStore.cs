@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace AgFieldHub.Storage;
 
@@ -44,5 +45,15 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
 
     public void Add(Original original) => db.Originals.Add(original);
 
+    public async Task<IStoreTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
+        new EfStoreTransaction(await db.Database.BeginTransactionAsync(cancellationToken));
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    private sealed class EfStoreTransaction(IDbContextTransaction transaction) : IStoreTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
 }

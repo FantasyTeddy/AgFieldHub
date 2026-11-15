@@ -11,7 +11,7 @@ public sealed class AgShareUploadReader : IFormatReader
 
     public string Format => FormatNames.AgShareUpload;
 
-    public FieldReading Read(ReadOnlySpan<byte> data)
+    public FieldReading Read(ReadOnlySpan<byte> data, FieldState? previous)
     {
         // Accept a UTF-8 byte order mark. The original keeps it; only reading skips it.
         if (data.StartsWith(Utf8ByteOrderMark))

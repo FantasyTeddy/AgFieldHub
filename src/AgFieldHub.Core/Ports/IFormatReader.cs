@@ -9,8 +9,13 @@ public interface IFormatReader
     string Format { get; }
 
     /// <summary>Reads the original data.</summary>
+    /// <param name="data">The original data.</param>
+    /// <param name="previous">
+    /// The state the data applies to. Formats that describe only a change (for example a new boundary) apply it to this
+    /// state. Formats that describe a complete field ignore it.
+    /// </param>
     /// <exception cref="InvalidFieldDataException">The data cannot be read in this format.</exception>
-    FieldReading Read(ReadOnlySpan<byte> data);
+    FieldReading Read(ReadOnlySpan<byte> data, FieldState? previous);
 }
 
 /// <summary>The result of reading original data.</summary>

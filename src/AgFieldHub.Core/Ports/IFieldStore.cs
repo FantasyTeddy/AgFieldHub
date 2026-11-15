@@ -22,6 +22,18 @@ public interface IFieldStore
 
     void Add(Original original);
 
-    /// <summary>Saves all changes in one transaction.</summary>
+    /// <summary>
+    /// Starts a transaction. Everything read and saved until it is committed belongs to it (ADR-0016). Disposing it without
+    /// committing discards all changes saved within it.
+    /// </summary>
+    Task<IStoreTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
+
+    /// <summary>Saves all changes. Within a transaction, they become permanent only when it is committed.</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>A database transaction of a write operation.</summary>
+public interface IStoreTransaction : IAsyncDisposable
+{
+    Task CommitAsync(CancellationToken cancellationToken);
 }

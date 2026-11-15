@@ -40,7 +40,7 @@ public static class AgShareApi
         fields.MapGet("", async (HttpContext context, FieldOperations operations) =>
         {
             var device = GetDevice(context);
-            var json = await operations.ListFieldsAsync(device.UserId, FormatNames.AgShare, context.RequestAborted);
+            var json = await operations.ListFieldsAsync(device, FormatNames.AgShare, context.RequestAborted);
             return Results.Bytes(json, JsonContentType);
         });
 
@@ -48,7 +48,7 @@ public static class AgShareApi
         fields.MapGet("{id:guid}", async (Guid id, HttpContext context, FieldOperations operations) =>
         {
             var device = GetDevice(context);
-            var json = await operations.GetFieldAsync(device.UserId, id, FormatNames.AgShare, context.RequestAborted);
+            var json = await operations.GetFieldAsync(device, id, FormatNames.AgShare, context.RequestAborted);
             return json is null ? Results.NotFound() : Results.Bytes(json, JsonContentType);
         });
 

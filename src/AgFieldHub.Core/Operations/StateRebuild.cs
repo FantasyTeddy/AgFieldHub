@@ -18,7 +18,7 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
         await foreach (var (version, format) in store.GetVersionsWithOriginalAsync(cancellationToken))
         {
             var data = await files.ReadAsync(version.OriginalHash!, cancellationToken);
-            var rebuilt = formats.GetReader(format).Read(data).State;
+            var rebuilt = formats.GetReader(format).Read(data, previous: null).State;
             checkedVersions++;
 
             if (!FieldStateComparison.AreIdentical(rebuilt, version.State))

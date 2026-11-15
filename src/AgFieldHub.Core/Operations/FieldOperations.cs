@@ -23,10 +23,11 @@ public sealed class FieldOperations(
         string connector,
         CancellationToken cancellationToken)
     {
-        var reading = formats.GetReader(format).Read(data.Span);
+        var reading = formats.GetReader(format).Read(data.Span, previous: null);
         var hash = ContentHash.Compute(data.Span);
 
         using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var now = time.GetUtcNow();
         if (!await store.OriginalExistsAsync(hash, cancellationToken))
@@ -78,23 +79,27 @@ public sealed class FieldOperations(
         field.Origin = version.State.Origin;
 
         await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return result;
     }
 
-    /// <summary>Writes the list of the user's fields in the given format.</summary>
-    public async Task<byte[]> ListFieldsAsync(Guid userId, string format, CancellationToken cancellationToken)
+    /// <summary>Writes the list of the device user's fields in the given format.</summary>
+    public async Task<byte[]> ListFieldsAsync(Device device, string format, CancellationToken cancellationToken)
     {
-        var fields = await store.ListFieldsAsync(userId, cancellationToken);
+        var fields = await store.ListFieldsAsync(device.UserId, cancellationToken);
         var summaries = fields
             .Select(field => new FieldSummary(field.ExternalId, field.Name, field.Origin, field.IsPublic, field.CreatedAt))
             .ToList();
         return formats.GetWriter(format).WriteFieldList(summaries);
     }
 
-    /// <summary>Writes the current version of a field in the given format, or returns null if the user has no such field.</summary>
-    public async Task<byte[]?> GetFieldAsync(Guid userId, Guid externalId, string format, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes the current version of a field for a device in the given format, or returns null if the device's user has no
+    /// such field.
+    /// </summary>
+    public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
-        var field = await store.FindFieldAsync(userId, externalId, cancellationToken);
+        var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null)
         {
             return null;
