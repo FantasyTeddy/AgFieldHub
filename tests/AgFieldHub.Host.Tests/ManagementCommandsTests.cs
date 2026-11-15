@@ -65,6 +65,7 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
     [Theory]
     [InlineData(new[] { "user", "add" }, true)]
     [InlineData(new[] { "device" }, true)]
+    [InlineData(new[] { "--help" }, true)]
     [InlineData(new[] { "--urls", "http://localhost:5000" }, false)]
     [InlineData(new string[0], false)]
     public void Only_command_names_start_a_command(string[] args, bool isCommand)

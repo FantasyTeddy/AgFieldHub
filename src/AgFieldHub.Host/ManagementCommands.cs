@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using System.Security.Cryptography;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
@@ -9,7 +10,7 @@ namespace AgFieldHub.Host;
 /// <summary>Management commands of the program, for example <c>AgFieldHub user add &lt;email&gt;</c> (ADR-0027).</summary>
 internal sealed class ManagementCommands(IServiceProvider services, TextWriter output, TextWriter error)
 {
-    private static readonly string[] CommandNames = ["user", "device"];
+    private static readonly string[] CommandNames = ["user", "device", "--help", "-h", "-?"];
 
     /// <summary>Whether the arguments start a management command rather than the server.</summary>
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
@@ -17,6 +18,9 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
     /// <summary>Runs a command against the configured data folder, and returns the exit code.</summary>
     public static async Task<int> RunAsync(string[] args)
     {
+        // Operator-facing output is in English (ADR-0010), including the texts of the command-line library.
+        CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+
         // The server's configuration (appsettings.json, environment variables) also applies to commands.
         var builder = AgFieldHubApplication.CreateBuilder([]);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
