@@ -24,3 +24,5 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0008](0008-field-versioning-conflicts-and-deletion.md) | Field versioning, conflict detection and deletion | Accepted |
 | [0009](0009-mit-licence.md) | MIT licence | Accepted |
 | [0010](0010-english-and-german-user-interface.md) | English and German user interface | Accepted |
+| [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted |
+| [0012](0012-built-in-backups.md) | Built-in backups | Accepted |
