@@ -95,9 +95,7 @@ The derived state is a JSON document with the complete field content after the v
 
 ### 2.4 File store
 
-Originals are stored in the data folder under the hash of their content (for example `originals/ab/cd/abcd…`). Files are written once and never changed or moved.
-
-Open: when files of permanently deleted fields and accounts are removed, and how this is coordinated with running backups (see section 6).
+Originals are stored in the data folder under the hash of their content (for example `originals/ab/cd/abcd…`). Files are written once and never changed or moved. Files that no version refers to any more are removed by a cleanup task (section 6.4).
 
 ## 3. Core algorithms
 
@@ -194,7 +192,57 @@ The first admin account is created as described in requirement ACC-01. The one-t
 
 ## 6. Operation
 
-To be written.
+Decisions are recorded in [ADR-0019](adr/0019-configuration-backups-and-logging.md).
+
+### 6.1 Data folder
+
+```
+data/
+  agfieldhub.db        SQLite database
+  originals/           original files, named by content hash
+  keys/                keys that ASP.NET Core uses to protect cookies and links
+  logs/                log files
+  backups/             default backup destination (configurable)
+  setup-code.txt       only until set-up is complete
+```
+
+The keys must be included in backups. Without them, sessions and open invitation and reset links become invalid after a restore.
+
+### 6.2 Configuration
+
+| Where | What |
+|---|---|
+| Configuration file and environment variables | Data folder, network address and port, certificate, admin details for automated set-up (ACC-01) |
+| Admin area (stored in the database) | Registration, email, map provider, legal pages, log retention, update check, backup schedule, destination and retention |
+
+### 6.3 Background tasks
+
+These tasks run inside AgFieldHub. No external scheduler is needed.
+
+| Task | When |
+|---|---|
+| Backup | On the configured schedule (daily by default), on demand, before migrations |
+| Final account deletion | Daily, for accounts whose 7-day period has passed (ACC-09) |
+| Log cleanup | Daily, according to the configured retention (NFR-12) |
+| File cleanup | Daily (section 6.4) |
+| Update check | Daily, unless switched off (OPS-06) |
+
+### 6.4 Backups and file cleanup
+
+A backup:
+
+1. takes a consistent copy of the database with SQLite's online backup mechanism;
+2. adds all original files, the keys and a description (AgFieldHub version, time, contents);
+3. writes everything into one zip file in the backup destination;
+4. deletes old backups according to the retention policy.
+
+Original files are deleted only by the file cleanup task, which removes all files that no version refers to. Backups and the file cleanup share a lock, so they never run at the same time. Every file referenced by a backup's database copy is therefore included in that backup.
+
+Restoring unpacks a backup into an empty data folder (OPS-04).
+
+### 6.5 Logging
+
+Logs are written to the console and, with Serilog, to rolling files in the data folder. Files older than the configured retention (1 to 30 days, default 7) are deleted.
 
 ## 7. Testing
 

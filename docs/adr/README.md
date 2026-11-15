@@ -32,3 +32,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0016](0016-change-detection-and-combination.md) | Change detection and combination | Accepted |
 | [0017](0017-web-api.md) | Web API | Accepted |
 | [0018](0018-authentication-and-secrets.md) | Authentication and secrets | Accepted |
+| [0019](0019-configuration-backups-and-logging.md) | Configuration, backup format, file cleanup and logging | Accepted |
