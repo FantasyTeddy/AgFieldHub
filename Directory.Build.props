@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <IsPackable>false</IsPackable>
+    <!-- Lock files make restores reproducible and let the licence check read NuGet licences (ADR-0023). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!-- CI sets the CI environment variable. Warnings fail the build there, but not locally (ADR-0021). -->

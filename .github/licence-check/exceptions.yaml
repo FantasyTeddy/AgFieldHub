@@ -1,0 +1,9 @@
+# Approved exceptions to the licence policy (ADR-0023). Each entry needs a reason in "statement".
+#
+# Example:
+# licenses:
+#   - id: LGPL-2.1-only
+#     paths:
+#       - "src/AgFieldHub.Example/packages.lock.json"
+#     statement: "Example.Library is used unmodified as a separate assembly; approved on YYYY-MM-DD."
+licenses: []
