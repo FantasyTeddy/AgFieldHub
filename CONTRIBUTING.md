@@ -19,6 +19,7 @@ Thank you for your interest in AgFieldHub. This document explains how to build, 
 | `src/` | The .NET projects, one per component ([ADR-0014](docs/adr/0014-component-structure.md)) |
 | `frontend/` | The web interface (React and TypeScript, built with Vite) |
 | `tests/` | One test project per project in `src/`, the architecture tests, and the end-to-end tests in `tests/e2e/` |
+| `.config/` | .NET tool manifest and the licence policy files |
 | `docs/` | Requirements, architecture, roadmap and decisions |
 
 ## Building and running
@@ -32,11 +33,16 @@ dotnet run --project src/AgFieldHub.Host
 
 The backend listens on `http://localhost:5080`.
 
+The npm packages for the web interface and the end-to-end tests are one workspace. Install them once, from the repository root:
+
+```
+npm ci
+```
+
 Web interface, in a second terminal:
 
 ```
 cd frontend
-npm ci
 npm run dev
 ```
 
@@ -55,41 +61,48 @@ The test levels are described in [ADR-0020](docs/adr/0020-test-strategy.md).
 | What | Command |
 |---|---|
 | .NET tests, including the architecture check | `dotnet test` |
-| Web interface unit and component tests | `npm test` in `frontend/` |
+| Web interface unit and component tests | `npm test` |
 | End-to-end tests | see below |
 
 End-to-end tests run against the published host:
 
 ```
 cd tests/e2e
-npm ci
 npx playwright install chromium firefox webkit
 npm run host:publish
 npx playwright test --project "chromium-*"
 ```
 
-Without `--project`, the tests run in all browsers, at desktop and phone width, in both languages.
+On Linux, use `npx playwright install --with-deps` to also install the system libraries the browsers need. Without `--project`, the tests run in all browsers, at desktop and phone width, in both languages.
 
 Integration, API and end-to-end tests that verify a requirement carry its id, for example `[Requirement("API-01")]` in .NET tests. Unit tests do not carry requirement ids.
 
 ## Code style and checks
 
 - C# follows [.editorconfig](.editorconfig) and the .NET analyzers. Run `dotnet format` before committing.
-- TypeScript uses strict mode, [oxlint](https://oxc.rs/) and [Prettier](https://prettier.io/). In `frontend/` and `tests/e2e/`, run `npm run lint`, `npm run typecheck` and `npm run format`.
-- Warnings are treated as errors in CI.
+- TypeScript uses strict mode, [oxlint](https://oxc.rs/) with type information, and [Prettier](https://prettier.io/). From the repository root, run `npm run typecheck`, `npm run lint` and `npm run format`.
+- Warnings, including known vulnerabilities in NuGet packages, are treated as errors in CI.
 
-CI runs on every push and pull request:
+CI runs on every push to `main` and every pull request, except for changes that only touch documentation. It runs in parallel:
 
-- build, format check and all .NET tests;
-- web interface checks and tests;
-- the dependency licence check;
-- end-to-end tests in Chromium.
-
-A weekly workflow also tests on Windows and Linux ARM64, and in all browsers.
+- build, format check and all .NET tests, on Linux x64, Windows x64 and Linux ARM64;
+- web interface checks, tests and build;
+- the licence check of NuGet packages;
+- end-to-end tests in Chromium, Firefox and WebKit.
 
 ## Dependencies
 
-New dependencies must meet the licence policy in [ADR-0023](docs/adr/0023-dependency-licence-policy.md). CI checks it with `.github/licence-check/check.sh`.
+New dependencies must meet the licence policy in [ADR-0023](docs/adr/0023-dependency-licence-policy.md). The allowed licences are listed in [.config/allowed-licences.json](.config/allowed-licences.json), and approved exceptions with their reasons in [.config/licence-exceptions.json](.config/licence-exceptions.json). The checks are described in [ADR-0026](docs/adr/0026-licence-checks.md):
+
+- npm packages are checked when the web interface is built (`npm run build` in `frontend/`).
+- NuGet packages are checked by CI. To run the check locally:
+
+  ```
+  dotnet tool restore
+  dotnet tool run nuget-license --input src/AgFieldHub.Host/AgFieldHub.Host.csproj --include-transitive --allowed-license-types .config/allowed-licences.json
+  ```
+
+Development-only dependencies are not checked automatically. Check their licence when you add one.
 
 ## Translations
 
