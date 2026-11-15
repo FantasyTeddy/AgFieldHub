@@ -1,0 +1,77 @@
+using System.Text;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
+using AgFieldHub.Core.Ports;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AgFieldHub.Storage.Tests;
+
+/// <summary>A real SQLite database and data folder in a temporary directory, with the core operations.</summary>
+internal sealed class StorageTestContext : IAsyncDisposable
+{
+    private readonly ServiceProvider _services;
+
+    private StorageTestContext(DataFolder dataFolder, ServiceProvider services)
+    {
+        DataFolder = dataFolder;
+        _services = services;
+    }
+
+    public DataFolder DataFolder { get; }
+
+    public static async Task<StorageTestContext> CreateAsync()
+    {
+        var dataFolder = new DataFolder(Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N")));
+        var services = new ServiceCollection()
+            .AddAgFieldHubStorage(dataFolder)
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton<WriteLock>()
+            .AddSingleton<IFormatReader, TestFormat>()
+            .AddScoped<Formats>()
+            .AddScoped<FieldOperations>()
+            .AddScoped<DeviceOperations>()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        await services.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
+        return new StorageTestContext(dataFolder, services);
+    }
+
+    public AsyncServiceScope CreateScope() => _services.CreateAsyncScope();
+
+    public async Task<Guid> AddUserAsync()
+    {
+        await using var scope = CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = $"{Guid.NewGuid():N}@example.com" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return user.Id;
+    }
+
+    public async Task<Device> AddDeviceAsync(Guid userId)
+    {
+        await using var scope = CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
+            .AddAsync(userId, "Test device", TestContext.Current.CancellationToken);
+        return result.Device;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(DataFolder.Path, recursive: true);
+    }
+
+    /// <summary>A format whose data is simply the field name, so that tests can control the content.</summary>
+    public sealed class TestFormat : IFormatReader
+    {
+        public const string Name = "test";
+
+        public string Format => Name;
+
+        public FieldReading Read(ReadOnlySpan<byte> data) =>
+            new(new FieldState(Encoding.UTF8.GetString(data), new GeoPoint(1, 2), null, []), IsPublic: null);
+    }
+}
