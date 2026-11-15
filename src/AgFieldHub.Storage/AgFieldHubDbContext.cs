@@ -63,7 +63,9 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             field.HasIndex(f => new { f.UserId, f.ExternalId }).IsUnique();
             field.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(f => f.UserId);
             field.ComplexProperty(f => f.Origin);
-            field.HasOne<Device>().WithMany().HasForeignKey(f => f.TrashedByDeviceId).OnDelete(DeleteBehavior.Restrict);
+
+            // TrashedByDeviceId has no foreign key: adding one to an existing SQLite table rebuilds the table outside the
+            // migration's transaction. The deleting device is also recorded, with a foreign key, in the activity log.
         });
 
         builder.Entity<FieldVersion>(version =>

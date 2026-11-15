@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AgFieldHub.Storage.Migrations;
 
 [DbContext(typeof(AgFieldHubDbContext))]
-[Migration("20261115194921_DataSafety")]
-partial class _20261115194921_DataSafety
+[Migration("20261115195955_DataSafety")]
+partial class _20261115195955_DataSafety
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -206,8 +206,6 @@ partial class _20261115194921_DataSafety
                     });
 
                 b.HasKey("Id");
-
-                b.HasIndex("TrashedByDeviceId");
 
                 b.HasIndex("UserId", "ExternalId")
                     .IsUnique();
@@ -559,11 +557,6 @@ partial class _20261115194921_DataSafety
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Field", b =>
             {
-                b.HasOne("AgFieldHub.Core.Domain.Device", null)
-                    .WithMany()
-                    .HasForeignKey("TrashedByDeviceId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
                 b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
                     .WithMany()
                     .HasForeignKey("UserId")

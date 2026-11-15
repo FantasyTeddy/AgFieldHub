@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace AgFieldHub.Storage.Migrations;
 
 /// <inheritdoc />
-public partial class _20261115194921_DataSafety : Migration
+public partial class _20261115195955_DataSafety : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -153,11 +153,6 @@ public partial class _20261115194921_DataSafety : Migration
             });
 
         migrationBuilder.CreateIndex(
-            name: "IX_Fields_TrashedByDeviceId",
-            table: "Fields",
-            column: "TrashedByDeviceId");
-
-        migrationBuilder.CreateIndex(
             name: "IX_Activities_DeviceId",
             table: "Activities",
             column: "DeviceId");
@@ -206,23 +201,11 @@ public partial class _20261115194921_DataSafety : Migration
             name: "IX_DeviceBases_FieldId",
             table: "DeviceBases",
             column: "FieldId");
-
-        migrationBuilder.AddForeignKey(
-            name: "FK_Fields_Devices_TrashedByDeviceId",
-            table: "Fields",
-            column: "TrashedByDeviceId",
-            principalTable: "Devices",
-            principalColumn: "Id",
-            onDelete: ReferentialAction.Restrict);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropForeignKey(
-            name: "FK_Fields_Devices_TrashedByDeviceId",
-            table: "Fields");
-
         migrationBuilder.DropTable(
             name: "Activities");
 
@@ -231,10 +214,6 @@ public partial class _20261115194921_DataSafety : Migration
 
         migrationBuilder.DropTable(
             name: "DeviceBases");
-
-        migrationBuilder.DropIndex(
-            name: "IX_Fields_TrashedByDeviceId",
-            table: "Fields");
 
         migrationBuilder.DropColumn(
             name: "Change",
