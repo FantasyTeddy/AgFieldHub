@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
+    <ProjectReference Include="../AgFieldHub.Formats.AgShareJson/AgFieldHub.Formats.AgShareJson.csproj" />
+    <ProjectReference Include="../AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
+    <ProjectReference Include="../AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
+    <ProjectReference Include="../AgFieldHub.Formats.Kml/AgFieldHub.Formats.Kml.csproj" />
+    <ProjectReference Include="../AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
+    <ProjectReference Include="../AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
+    <ProjectReference Include="../AgFieldHub.Storage/AgFieldHub.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AgFieldHub.Host/AgFieldHub.Host.csproj" />
+  </ItemGroup>
+
+</Project>

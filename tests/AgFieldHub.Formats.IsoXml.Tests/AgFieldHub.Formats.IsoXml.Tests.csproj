@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
+  </ItemGroup>
+
+</Project>

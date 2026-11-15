@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
+  </ItemGroup>
+
+</Project>

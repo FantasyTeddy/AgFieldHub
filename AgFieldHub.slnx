@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
+    <Project Path="src/AgFieldHub.Core/AgFieldHub.Core.csproj" />
+    <Project Path="src/AgFieldHub.Formats.AgShareJson/AgFieldHub.Formats.AgShareJson.csproj" />
+    <Project Path="src/AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
+    <Project Path="src/AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
+    <Project Path="src/AgFieldHub.Formats.Kml/AgFieldHub.Formats.Kml.csproj" />
+    <Project Path="src/AgFieldHub.Host/AgFieldHub.Host.csproj" />
+    <Project Path="src/AgFieldHub.Storage/AgFieldHub.Storage.csproj" />
+    <Project Path="src/AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgFieldHub.Connectors.AgShare.Tests/AgFieldHub.Connectors.AgShare.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Core.Tests/AgFieldHub.Core.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Formats.AgShareJson.Tests/AgFieldHub.Formats.AgShareJson.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Formats.GeoJson.Tests/AgFieldHub.Formats.GeoJson.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Formats.IsoXml.Tests/AgFieldHub.Formats.IsoXml.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Formats.Kml.Tests/AgFieldHub.Formats.Kml.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Host.Tests/AgFieldHub.Host.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Storage.Tests/AgFieldHub.Storage.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Testing/AgFieldHub.Testing.csproj" />
+    <Project Path="tests/AgFieldHub.WebApi.Tests/AgFieldHub.WebApi.Tests.csproj" />
+  </Folder>
+</Solution>
