@@ -70,13 +70,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          node: "true"
       - run: dotnet restore --locked-mode
       - run: dotnet tool restore
       - name: Check the licences of shipped NuGet packages (ADR-0026)
-        run: |
-          jq '[.nuget[].package]' .config/licence-exceptions.json > "$RUNNER_TEMP/ignored-packages.json"
-          dotnet tool run nuget-license --input src/AgFieldHub.Host/AgFieldHub.Host.csproj --include-transitive \
-            --allowed-license-types .config/allowed-licences.json --ignored-packages "$RUNNER_TEMP/ignored-packages.json"
+        run: npm run licences:nuget
 
   e2e:
     name: End-to-end (${{ matrix.browser }})

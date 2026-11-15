@@ -1,4 +1,9 @@
 {
   "npm": [],
-  "nuget": []
+  "nuget": [
+    {
+      "package": "SQLite",
+      "reason": "Native SQLite library (SourceGear build), required by the SQLite database (ADR-0013). SQLite is in the public domain (https://sqlite.org/copyright.html); the package states this in a licence file, which the check cannot classify. Approved 2026-11-15."
+    }
+  ]
 }

@@ -14,7 +14,8 @@
     "lint": "npm run lint --workspaces",
     "format": "prettier --write frontend tests/e2e",
     "format:check": "prettier --check frontend tests/e2e",
-    "test": "npm test --workspace frontend"
+    "test": "npm test --workspace frontend",
+    "licences:nuget": "node .config/check-nuget-licences.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

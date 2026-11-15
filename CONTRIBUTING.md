@@ -99,7 +99,7 @@ New dependencies must meet the licence policy in [ADR-0023](docs/adr/0023-depend
 
   ```
   dotnet tool restore
-  dotnet tool run nuget-license --input src/AgFieldHub.Host/AgFieldHub.Host.csproj --include-transitive --allowed-license-types .config/allowed-licences.json
+  npm run licences:nuget
   ```
 
 Development-only dependencies are not checked automatically. Check their licence when you add one.
