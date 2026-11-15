@@ -101,7 +101,56 @@ Open: when files of permanently deleted fields and accounts are removed, and how
 
 ## 3. Core algorithms
 
-To be written.
+Decisions are recorded in [ADR-0016](adr/0016-change-detection-and-combination.md).
+
+### 3.1 Processing a write request
+
+Every write request from a client runs in one database transaction:
+
+1. Authenticate the device by its API key.
+2. Find the field by its external id within the user's fields. Create it if it does not exist; restore it if it is in the trash.
+3. Store the original in the file store.
+4. Let the format reader produce the state of the upload. For a change-only request, apply it to the current state.
+5. Determine the device's base version (section 3.2).
+6. Compare the base version, the upload and the current version part by part (section 3.3).
+7. If anything changed, create the new version, with its combination record (section 3.4). If parts conflict, open a conflict.
+8. Update the device base, the activity log and the values copied to the field.
+
+### 3.2 Device base version
+
+For each device and field, the server keeps a base version and at most one unconfirmed read (requirement CON-01):
+
+- **On a read:** the previous unconfirmed read, if any, becomes the base version. The new read becomes the unconfirmed read.
+- **On a full upload:** an unconfirmed read that is at most 10 seconds old is discarded, because it was the client's public-flag check. An older one becomes the base version.
+- **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed).
+
+Only reads that become a base version are recorded as downloads in the activity log.
+
+### 3.3 Comparison
+
+For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name. Each part of the upload is compared with the same part in the base version and in the current version:
+
+- Names are compared exactly.
+- Geometries (origin, boundary rings, guidance lines) are converted to metres in a local plane and compared by shape: they are equal if their Hausdorff distance, measured with densification, is at most 1 cm. If the point lists already match point by point within 1 cm, the shape comparison is skipped.
+
+The rules of requirement CON-02 decide, for each part, whether the uploaded value, the current value or a conflict results.
+
+### 3.4 Combination record
+
+A version whose parts come from more than one source records, for each part, the version it was taken from. Rebuilding the state follows this record instead of repeating the comparison.
+
+If a part conflicts, the uploaded value becomes current (requirement CON-04), and a conflict record is opened with:
+
+- the new version and the previous current version as the two variants,
+- the base version,
+- the conflicting parts.
+
+### 3.5 Restore and resolution
+
+- A restore creates a version whose state is a copy of the restored version's state, and records which version was restored.
+- A resolution creates a version that takes each conflicting part from the variant the user chose, and records these choices. It closes the conflict.
+
+Both are recorded in the activity log.
 
 ## 4. Web API
 

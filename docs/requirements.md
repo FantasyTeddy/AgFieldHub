@@ -133,10 +133,13 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
     Deleting a part that another device changed is also a conflict.
   - Acceptance: one automated test per rule, for both full and incremental uploads.
-- **CON-03: Tolerance** (agreed; ADR-0008)
-  - Geometry is compared with a tolerance, so that differences caused by a download and upload round trip do not count as changes.
-  - Two positions within 1 cm of each other are treated as equal.
-  - Acceptance: downloading a field into AgOpenGPS and uploading it unchanged creates no version and no conflict. Moving a boundary point by more than 1 cm creates a new version.
+- **CON-03: Tolerance** (agreed; ADR-0008, ADR-0016; amended 2026-11-15)
+  - Geometry is compared by shape with a tolerance, so that differences caused by a download and upload round trip do not count as changes.
+  - Two geometries are equal if no point of either is more than 1 cm from the other.
+  - Acceptance:
+    - for fields created in AgOpenGPS, downloading a field into AgOpenGPS and uploading it unchanged creates no version and no conflict;
+    - for fields from other sources, the first such round trip may create one version with the boundary as AgOpenGPS stores it, but never a conflict;
+    - moving a boundary point by more than 1 cm creates a new version.
 - **CON-04: Conflict handling** (agreed; ADR-0008)
   - A conflicting upload is accepted, and the field is marked as being in conflict.
   - The latest upload becomes the current version. The other variant remains available.
