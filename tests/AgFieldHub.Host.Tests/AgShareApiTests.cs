@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using AgFieldHub.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -219,6 +220,99 @@ public sealed class AgShareApiTests(AgFieldHubFactory factory) : IClassFixture<A
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/fields/{id}", Cancellation)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("PATCH", "/boundary")]
+    [InlineData("PUT", "/ablines")]
+    [InlineData("DELETE", "/ablines?name=AB%201")]
+    [InlineData("DELETE", "")]
+    public async Task Requests_of_the_develop_client_that_M1_does_not_handle_return_404(string method, string suffix)
+    {
+        // The develop client falls back to a full upload when a change-only request returns 404. Any other status
+        // would make it believe the change was stored (protocol document, section 3).
+        var device = await factory.AddUserWithDeviceAsync();
+        using var client = factory.CreateClient(device);
+        var id = Guid.NewGuid();
+        await PutAsync(client, id, UploadJson("Field"));
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), $"/api/fields/{id}{suffix}")
+        {
+            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+        };
+        using var response = await client.SendAsync(request, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    [Requirement("API-01")]
+    public async Task API_keys_are_accepted_regardless_of_letter_case()
+    {
+        var device = await factory.AddUserWithDeviceAsync();
+        using var client = factory.CreateClient(device with { ApiKey = device.ApiKey.ToUpperInvariant() });
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/fields", Cancellation)).StatusCode);
+    }
+
+    [Fact]
+    [Requirement("API-10")]
+    public async Task An_upload_with_a_byte_order_mark_is_accepted_and_stored_unchanged()
+    {
+        var device = await factory.AddUserWithDeviceAsync();
+        using var client = factory.CreateClient(device);
+        byte[] body = [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(UploadJson("Field with BOM"))];
+
+        using var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        var response = await client.PutAsync($"/api/fields/{Guid.NewGuid()}", content, Cancellation);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var hash = ContentHash.Compute(body);
+        Assert.Equal(body, await File.ReadAllBytesAsync(Path.Combine(factory.DataFolderPath, "originals", hash[..2], hash[2..4], hash), Cancellation));
+    }
+
+    [Fact]
+    [Requirement("API-10")]
+    public async Task Responses_use_the_property_names_and_date_format_of_the_client_models()
+    {
+        var device = await factory.AddUserWithDeviceAsync();
+        using var client = factory.CreateClient(device);
+        var id = Guid.NewGuid();
+        await PutAsync(client, id, UploadJson("Field"));
+
+        using var list = await GetJsonAsync(client, "/api/fields");
+        using var field = await GetJsonAsync(client, $"/api/fields/{id}");
+
+        Assert.Equal(
+            ["Id", "Name", "Latitude", "Longitude", "CreatedAt", "IsPublic"],
+            list.RootElement[0].EnumerateObject().Select(property => property.Name));
+        Assert.Equal(
+            ["Id", "Name", "IsPublic", "CreatedAt", "Latitude", "Longitude", "Boundaries", "AbLines"],
+            field.RootElement.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["Name", "Type", "Coords"], field.RootElement.GetProperty("AbLines")[0].EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["Latitude", "Longitude"], field.RootElement.GetProperty("Boundaries")[0][0].EnumerateObject().Select(property => property.Name));
+
+        // ISO 8601 with an offset, which the client reads as DateTimeOffset (confirmed with AgOpenGPS 6.8.6).
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?\+00:00$", field.RootElement.GetProperty("CreatedAt").GetString());
+    }
+
+    [Fact]
+    [Requirement("VER-04")]
+    public async Task All_derived_states_can_be_rebuilt_from_the_originals()
+    {
+        var device = await factory.AddUserWithDeviceAsync();
+        using var client = factory.CreateClient(device);
+        var id = Guid.NewGuid();
+        await PutAsync(client, id, UploadJson("First"));
+        await PutAsync(client, id, UploadJson("Second", isPublic: true));
+        await PutAsync(client, Guid.NewGuid(), """{ "name": "camelCase", "origin": { "latitude": 1, "longitude": 2 } }""");
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var report = await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation);
+
+        Assert.True(report.CheckedVersions >= 3);
+        Assert.Empty(report.Differences);
     }
 
     private static Task<HttpResponseMessage> PutAsync(HttpClient client, Guid id, string json) =>

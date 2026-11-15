@@ -7,10 +7,18 @@ namespace AgFieldHub.Formats.AgShareJson;
 /// <summary>Reads the field sent with a full upload of the AgShare protocol (<c>UploadFieldDto</c>).</summary>
 public sealed class AgShareUploadReader : IFormatReader
 {
+    private static ReadOnlySpan<byte> Utf8ByteOrderMark => [0xEF, 0xBB, 0xBF];
+
     public string Format => FormatNames.AgShareUpload;
 
     public FieldReading Read(ReadOnlySpan<byte> data)
     {
+        // Accept a UTF-8 byte order mark. The original keeps it; only reading skips it.
+        if (data.StartsWith(Utf8ByteOrderMark))
+        {
+            data = data[Utf8ByteOrderMark.Length..];
+        }
+
         UploadFieldDto? upload;
         try
         {

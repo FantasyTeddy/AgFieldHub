@@ -26,12 +26,12 @@ internal static partial class RequestRecording
             return;
         }
 
+        var time = app.Services.GetRequiredService<TimeProvider>();
         var folder = Path.Combine(
             app.Services.GetRequiredService<DataFolder>().Path,
             "recordings",
-            DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
+            time.GetUtcNow().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
         var sequence = 0;
-        var gate = new object();
 
         LogRecordingOn(app.Logger, folder);
 
@@ -43,6 +43,9 @@ internal static partial class RequestRecording
                 return;
             }
 
+            // Number and time are taken when the request arrives, so that overlapping requests keep their order.
+            var number = Interlocked.Increment(ref sequence);
+            var received = time.GetUtcNow();
             var stopwatch = Stopwatch.StartNew();
             context.Request.EnableBuffering();
             var requestBody = await ReadAllAsync(context.Request.Body, context.RequestAborted);
@@ -51,61 +54,72 @@ internal static partial class RequestRecording
             var originalResponseBody = context.Response.Body;
             using var responseBuffer = new MemoryStream();
             context.Response.Body = responseBuffer;
+            string? exception = null;
             try
             {
                 await next(context);
             }
+            catch (Exception caught)
+            {
+                // Failed requests are the most interesting ones to record. The exception is passed on unchanged.
+                exception = caught.GetType().FullName + ": " + caught.Message;
+                throw;
+            }
             finally
             {
                 context.Response.Body = originalResponseBody;
+                responseBuffer.Position = 0;
+                await responseBuffer.CopyToAsync(originalResponseBody, CancellationToken.None);
+
+                await WriteAsync(
+                    folder,
+                    $"{number:D4}-{context.Request.Method}-{SafeName(context.Request.Path.Value)}.json",
+                    new
+                    {
+                        Number = number,
+                        Time = received,
+                        DurationMilliseconds = stopwatch.ElapsedMilliseconds,
+                        Request = new
+                        {
+                            context.Request.Method,
+                            Path = context.Request.Path.Value,
+                            Query = context.Request.QueryString.Value,
+                            Headers = Headers(context.Request.Headers),
+                            Body = Body(requestBody),
+                        },
+                        Response = new
+                        {
+                            Status = exception is null ? context.Response.StatusCode : StatusCodes.Status500InternalServerError,
+                            Headers = Headers(context.Response.Headers),
+                            Body = Body(responseBuffer.ToArray()),
+                            Exception = exception,
+                        },
+                    });
             }
-
-            responseBuffer.Position = 0;
-            await responseBuffer.CopyToAsync(originalResponseBody, context.RequestAborted);
-
-            int number;
-            lock (gate)
-            {
-                number = ++sequence;
-            }
-
-            var recording = new
-            {
-                Number = number,
-                Time = DateTimeOffset.UtcNow,
-                DurationMilliseconds = stopwatch.ElapsedMilliseconds,
-                Request = new
-                {
-                    context.Request.Method,
-                    Path = context.Request.Path.Value,
-                    Query = context.Request.QueryString.Value,
-                    Headers = Headers(context.Request.Headers),
-                    Body = Body(requestBody),
-                },
-                Response = new
-                {
-                    Status = context.Response.StatusCode,
-                    Headers = Headers(context.Response.Headers),
-                    Body = Body(responseBuffer.ToArray()),
-                },
-            };
-
-            Directory.CreateDirectory(folder);
-            var name = $"{number:D4}-{context.Request.Method}-{SafeName(context.Request.Path.Value)}.json";
-            await File.WriteAllTextAsync(Path.Combine(folder, name), JsonSerializer.Serialize(recording, JsonOptions), CancellationToken.None);
         });
+    }
+
+    private static async Task WriteAsync(string folder, string name, object recording)
+    {
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, name), JsonSerializer.Serialize(recording, JsonOptions), CancellationToken.None);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Request recording is on. AgShare requests and responses are written to {Folder}.")]
     private static partial void LogRecordingOn(ILogger logger, string folder);
 
-    /// <summary>Headers as recorded. The value of the Authorization header is replaced, so that no API key is stored.</summary>
+    /// <summary>
+    /// Headers as recorded. Credentials are removed: the value of the Authorization header (the API key) and cookies.
+    /// </summary>
     private static Dictionary<string, string> Headers(IHeaderDictionary headers) =>
         headers.ToDictionary(
             header => header.Key,
-            header => header.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase)
-                ? RedactAuthorization(header.Value.ToString())
-                : header.Value.ToString());
+            header => header.Key.ToUpperInvariant() switch
+            {
+                "AUTHORIZATION" => RedactAuthorization(header.Value.ToString()),
+                "COOKIE" or "SET-COOKIE" => "(removed)",
+                _ => header.Value.ToString(),
+            });
 
     private static string RedactAuthorization(string value)
     {

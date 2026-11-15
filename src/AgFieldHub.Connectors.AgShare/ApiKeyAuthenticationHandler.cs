@@ -19,6 +19,9 @@ internal sealed class ApiKeyAuthenticationHandler(
 {
     public const string SchemeName = "AgShareApiKey";
 
+    /// <summary>The claim that holds the id of the device's user.</summary>
+    public const string UserIdClaim = "agfieldhub:user";
+
     private const string Prefix = "ApiKey ";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -38,7 +41,7 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         Context.Items[typeof(Device)] = device;
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim("user", device.UserId.ToString())],
+            [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim(UserIdClaim, device.UserId.ToString())],
             SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }
