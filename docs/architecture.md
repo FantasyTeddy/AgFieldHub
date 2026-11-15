@@ -48,7 +48,56 @@ When a version is stored, the core derives the domain model from the original da
 
 ## 2. Data model
 
-To be written.
+Storage decisions are recorded in [ADR-0015](adr/0015-field-data-storage.md).
+
+```
+User ─┬─ Device
+      │
+      └─ Field ─┬─ Version 1 ─ Version 2 ─ Version 3 ...  (immutable)
+                │      ├─ Original ──► file in the data folder
+                │      └─ State (JSON: the domain model snapshot)
+                ├─ Conflict
+                └─ Device base (per device)
+
+Activity log (for display)
+```
+
+### 2.1 Entities
+
+| Entity | Main contents |
+|---|---|
+| User | Email, password hash, role, language, unit system, time of requested deletion |
+| Device | User, name, key hash, created, last seen, revoked |
+| Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
+| Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for restores and resolutions the information needed to rebuild the state |
+| Original | Content hash, size, format |
+| Device base | Device, field, base version, last unconfirmed read (time and version) |
+| Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
+| Activity | User, time, kind, field, version, device |
+
+Administrative entities: invitations, password reset links, sessions, server settings, legal pages, backup runs.
+
+All internal identifiers are time-ordered UUIDs (version 7).
+
+### 2.2 Version kinds
+
+| Kind | Created by | How the state is rebuilt |
+|---|---|---|
+| Upload | Full upload from a client | Format reader reads the original |
+| Change | Change-only upload from a client | Format reader reads the original and applies it to the previous state |
+| Import | Import in the web interface | Format reader reads the original |
+| Restore | User restores a version | Copy of the referenced version's state |
+| Resolution | User resolves a conflict | Each part taken from the chosen variant |
+
+### 2.3 Derived state
+
+The derived state is a JSON document with the complete field content after the version: name, origin, boundary (outer ring and holes) and guidance lines. Each part can be compared on its own, which conflict detection requires. Parts that a format reader cannot interpret stay in the original and are not lost.
+
+### 2.4 File store
+
+Originals are stored in the data folder under the hash of their content (for example `originals/ab/cd/abcd…`). Files are written once and never changed or moved.
+
+Open: when files of permanently deleted fields and accounts are removed, and how this is coordinated with running backups (see section 6).
 
 ## 3. Core algorithms
 
