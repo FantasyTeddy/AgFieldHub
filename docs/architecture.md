@@ -170,7 +170,27 @@ The web interface talks to the server through its own API, separate from the AgS
 
 ## 5. Security
 
-To be written.
+Decisions are recorded in [ADR-0018](adr/0018-authentication-and-secrets.md).
+
+### 5.1 Web interface
+
+- Login with email and password through ASP.NET Core Identity.
+- After login, the browser holds an HTTP-only cookie that refers to a server-side session. Sessions last 30 days and are extended with each use.
+- The server can end sessions: a password change ends the user's other sessions, and disabling a user ends all of theirs.
+- Requests that change data are protected against cross-site request forgery by ASP.NET Core's built-in mechanisms.
+- Passwords: at least 12 characters, no rules about character types, common passwords rejected. Stored with Identity's password hashing.
+- Repeated failed logins are slowed down (Identity lockout and rate limiting, NFR-10).
+
+### 5.2 Devices
+
+- API keys have the form `AgFieldHub-<GUID>`, generated with a cryptographically secure random number generator.
+- The key is shown in full once, when it is created (DEV-05). The server stores only its SHA-256 hash.
+- Each API request is authenticated by hashing the key from the `Authorization` header and looking up the hash. Revoked keys are rejected with `401`.
+- Repeated requests with invalid keys are slowed down (NFR-10).
+
+### 5.3 Set-up
+
+The first admin account is created as described in requirement ACC-01. The one-time set-up code is generated randomly at first start, accepted once, and then invalidated.
 
 ## 6. Operation
 

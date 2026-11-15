@@ -273,9 +273,13 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The roles are admin and user.
   - Admins manage accounts, and have no view of other users' field data in the web interface.
   - Acceptance: an admin cannot open another user's fields.
-- **ACC-04: Login** (agreed; discovery)
+- **ACC-04: Login** (agreed; discovery, ADR-0018; amended 2026-11-15)
   - Users log in with their email address and password.
-  - Acceptance: review.
+  - Passwords have at least 12 characters, with no rules about character types. Commonly used passwords are rejected.
+  - A login session lasts 30 days and is extended with each use.
+  - Acceptance:
+    - passwords shorter than 12 characters and common passwords are rejected;
+    - a session unused for 30 days requires a new login.
 - **ACC-05: Invitations and password resets** (agreed; discovery)
   - If email is configured, invitations and password reset links are sent by email.
   - Otherwise, the admin generates them in the admin area, with a copy button and a QR code.
