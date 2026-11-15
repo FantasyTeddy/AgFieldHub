@@ -1,6 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+  <!-- Stand-in for the built web interface. The host uses the output folder as its content root. -->
+  <ItemGroup>
+    <Content Include="wwwroot/index.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/AgFieldHub.Host/AgFieldHub.Host.csproj" />
   </ItemGroup>
 
