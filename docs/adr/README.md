@@ -27,3 +27,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted |
 | [0012](0012-built-in-backups.md) | Built-in backups | Accepted |
 | [0013](0013-technology-stack.md) | Technology stack | Accepted |
+| [0014](0014-component-structure.md) | Component structure | Accepted |
