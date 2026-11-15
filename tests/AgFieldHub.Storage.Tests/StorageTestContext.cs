@@ -24,7 +24,8 @@ internal sealed class StorageTestContext : IAsyncDisposable
     {
         var dataFolder = new DataFolder(Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N")));
         var services = new ServiceCollection()
-            .AddAgFieldHubStorage(dataFolder)
+            .AddSingleton(dataFolder)
+            .AddAgFieldHubStorage()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<WriteLock>()
             .AddSingleton<IFormatReader, TestFormat>()

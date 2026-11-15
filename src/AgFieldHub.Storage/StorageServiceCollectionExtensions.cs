@@ -6,11 +6,14 @@ namespace AgFieldHub.Storage;
 
 public static class StorageServiceCollectionExtensions
 {
-    /// <summary>Registers the database and the file store in the given data folder.</summary>
-    public static IServiceCollection AddAgFieldHubStorage(this IServiceCollection services, DataFolder dataFolder)
+    /// <summary>
+    /// Registers the database and the file store. They are kept in the <see cref="DataFolder"/>, which the caller
+    /// registers.
+    /// </summary>
+    public static IServiceCollection AddAgFieldHubStorage(this IServiceCollection services)
     {
-        services.AddSingleton(dataFolder);
-        services.AddDbContext<AgFieldHubDbContext>(options => options.UseSqlite($"Data Source={dataFolder.DatabaseFile}"));
+        services.AddDbContext<AgFieldHubDbContext>((provider, options) =>
+            options.UseSqlite($"Data Source={provider.GetRequiredService<DataFolder>().DatabaseFile}"));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();

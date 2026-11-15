@@ -1,9 +1,8 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace AgFieldHub.Host.Tests;
 
-public class RoutingTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class RoutingTests(AgFieldHubFactory factory) : IClassFixture<AgFieldHubFactory>
 {
     [Theory]
     [InlineData("GET", "/api/unknown")]

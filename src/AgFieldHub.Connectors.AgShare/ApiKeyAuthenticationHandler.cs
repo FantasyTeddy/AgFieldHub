@@ -1,0 +1,52 @@
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace AgFieldHub.Connectors.AgShare;
+
+/// <summary>Authenticates devices by the header <c>Authorization: ApiKey &lt;key&gt;</c> (API-01).</summary>
+internal sealed class ApiKeyAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder,
+    DeviceOperations devices)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    public const string SchemeName = "AgShareApiKey";
+
+    private const string Prefix = "ApiKey ";
+
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        string? header = Request.Headers.Authorization;
+        if (header is null || !header.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return AuthenticateResult.NoResult();
+        }
+
+        var key = header[Prefix.Length..].Trim();
+        var device = await devices.AuthenticateAsync(key, Context.RequestAborted);
+        if (device is null)
+        {
+            return AuthenticateResult.Fail("Unknown or revoked API key.");
+        }
+
+        Context.Items[typeof(Device)] = device;
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim("user", device.UserId.ToString())],
+            SchemeName);
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
+    }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        Response.StatusCode = StatusCodes.Status401Unauthorized;
+        Response.Headers.WWWAuthenticate = "ApiKey";
+        return Task.CompletedTask;
+    }
+}

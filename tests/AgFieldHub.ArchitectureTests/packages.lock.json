@@ -377,7 +377,8 @@
           "AgFieldHub.Formats.IsoXml": "[1.0.0, )",
           "AgFieldHub.Formats.Kml": "[1.0.0, )",
           "AgFieldHub.Storage": "[1.0.0, )",
-          "AgFieldHub.WebApi": "[1.0.0, )"
+          "AgFieldHub.WebApi": "[1.0.0, )",
+          "System.CommandLine": "[3.0.0, )"
         }
       },
       "agfieldhub.storage": {
@@ -423,6 +424,12 @@
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.5",
           "SQLitePCLRaw.core": "3.0.5"
         }
+      },
+      "System.CommandLine": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.0, )",
+        "resolved": "3.0.0",
+        "contentHash": "swNpSTl0iYJeBuvYYfaY+VxzZ5YC8wklwkqDCNOq2aTQqJzjauJfh/O3Zw93nwxspWrxvZTjT45f8VPR0ParEA=="
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",

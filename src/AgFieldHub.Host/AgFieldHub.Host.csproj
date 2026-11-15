@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgFieldHub.Host.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
     <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
     <ProjectReference Include="../AgFieldHub.Formats.AgShareJson/AgFieldHub.Formats.AgShareJson.csproj" />
