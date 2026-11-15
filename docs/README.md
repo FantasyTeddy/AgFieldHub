@@ -1,6 +1,6 @@
 # AgFieldHub Documentation
 
-AgFieldHub is in its planning phase. No application code exists yet.
+This folder contains the project documentation: what AgFieldHub must do, how it is built, and the decisions behind it. How to build and test the code is described in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Contents
 
