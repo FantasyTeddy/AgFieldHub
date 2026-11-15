@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,21 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
 
     public Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.AnyAsync(original => original.Hash == hash, cancellationToken);
+
+    public async IAsyncEnumerable<(FieldVersion Version, string Format)> GetVersionsWithOriginalAsync(
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var query = db.Versions.AsNoTracking()
+            .Join(db.Originals.AsNoTracking(), version => version.OriginalHash, original => original.Hash, (version, original) => new { version, original.Format })
+            .OrderBy(pair => pair.version.Id)
+            .AsAsyncEnumerable()
+            .WithCancellation(cancellationToken);
+
+        await foreach (var pair in query)
+        {
+            yield return (pair.version, pair.Format);
+        }
+    }
 
     public void Add(Field field) => db.Fields.Add(field);
 

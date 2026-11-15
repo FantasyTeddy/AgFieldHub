@@ -40,7 +40,7 @@ dotnet run --project src/AgFieldHub.Host -- user add farmer@example.com
 dotnet run --project src/AgFieldHub.Host -- device add farmer@example.com "Tractor 1"
 ```
 
-The second command prints the device's API key, which goes into the AgShare settings of AgOpenGPS together with the server address. Run `dotnet run --project src/AgFieldHub.Host -- --help` for all commands.
+The second command prints the device's API key, which goes into the AgShare settings of AgOpenGPS together with the server address. Run `dotnet run --project src/AgFieldHub.Host -- --help` for all commands. Commands use the same data folder as the server; they read it from `appsettings.json` or the environment variable, not from command-line options.
 
 ### Recording AgOpenGPS requests
 
@@ -50,7 +50,9 @@ To record the requests of a real AgOpenGPS installation as test data, start the 
 dotnet run --project src/AgFieldHub.Host --launch-profile http-recording
 ```
 
-Every request to the AgShare-compatible API and its response is then written to `data/recordings/` as a JSON file, without the API key. Recording only works in the Development environment.
+Every request to the AgShare-compatible API and its response is then written to `data/recordings/` as a JSON file, without the API key and cookies. Recording only works in the Development environment.
+
+Recorded sequences are kept as test data in `tests/AgFieldHub.Host.Tests/RequestSequences/`, one JSON file per sequence with a description, the device of each step, the request, and the recorded status and response. Every file there is replayed by an automated test.
 
 The npm packages for the web interface and the end-to-end tests are one workspace. Install them once, from the repository root:
 

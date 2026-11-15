@@ -7,6 +7,7 @@
   <!-- Stand-in for the built web interface. The host uses the output folder as its content root. -->
   <ItemGroup>
     <Content Include="wwwroot/index.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="RequestSequences/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

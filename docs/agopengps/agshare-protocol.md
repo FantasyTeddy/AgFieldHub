@@ -34,8 +34,9 @@ The settings dialog has a fixed registration link to `https://agshare.agopengps.
 - Every request carries the header `Authorization: ApiKey <key>`. There is no other login mechanism.
 - The client gives up on a request after 5 seconds. The connection test uses the .NET default time limit instead.
 - JSON is serialised with Newtonsoft.Json using default settings.
-  - Assumption: requests use PascalCase property names.
-  - Assumption: responses are read regardless of capitalisation.
+  - Verified (observed with 6.8.6, see section 11): requests use PascalCase property names.
+  - Verified (observed with 6.8.6): responses with PascalCase property names and `CreatedAt` in ISO 8601 with an offset (for example `2026-11-15T18:41:32.0802719+00:00`) are read correctly.
+  - Assumption: responses are read regardless of capitalisation. Only PascalCase has been tested.
 
 ## 3. Endpoints
 
@@ -170,7 +171,7 @@ See [field-folder-format.md](field-folder-format.md).
 
 ## 9. Open questions
 
-- Exact JSON property capitalisation and date format accepted by the client. To be confirmed by testing against the client.
+- Whether the client also reads responses with other capitalisation or date formats. PascalCase and ISO 8601 with an offset are confirmed (section 2).
 - Protocol differences in older AgOpenGPS releases that are still in use.
 - Whether `AgShareAutoLoad` has any effect beyond the status label.
 
@@ -190,3 +191,15 @@ Consequences:
 - `AgShareAutoLoad` exists as a setting, but no behaviour beyond the status label was found here either.
 
 A server must therefore support both the release behaviour and the `develop` behaviour described above, since both will be in use once the next release ships.
+
+## 11. Observed behaviour of release 6.8.6
+
+Observed on 2026-11-15 with two installations of AgOpenGPS 6.8.6 on one Windows PC, using the simulator, against an AgFieldHub server that recorded all requests. The recorded sequence is stored as test data in `tests/AgFieldHub.Host.Tests/RequestSequences/`.
+
+- Requests carry `Accept: application/json` and no `User-Agent` header.
+- The connection test sends endpoint 1 once.
+- The bulk upload dialog first requests endpoint 1. Each upload is then endpoint 2 (for the public flag) followed by endpoint 3. For a field that does not exist yet, endpoint 2 returns `404` and the upload follows anyway.
+- An upload without changes sends the same request body again.
+- The download dialog requests endpoint 1, and endpoint 2 for the preview. Opening the field requests endpoint 2 again.
+- The uploaded boundary repeats its first point at the end (section 4). The download keeps this point, so the downloaded boundary has one point more than the original one in `Boundary.txt`. Coordinates and guidance line points are otherwise unchanged.
+- All responses took less than 0.2 seconds, well within the client's time limit.
