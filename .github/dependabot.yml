@@ -1,26 +1,33 @@
-# Weekly dependency updates, one pull request per ecosystem (ADR-0021).
+# Weekly dependency updates (ADR-0025): minor and patch updates are grouped per ecosystem,
+# each major update gets its own pull request, and new releases wait 7 days before they are proposed.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      nuget:
-        patterns: ["*"]
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directories: [/frontend, /tests/e2e]
-    schedule:
-      interval: weekly
-    groups:
-      npm:
-        patterns: ["*"]
-
-  - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
-      github-actions:
-        patterns: ["*"]
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-minor-and-patch:
+        update-types: [minor, patch]

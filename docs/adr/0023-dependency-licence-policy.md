@@ -1,6 +1,6 @@
 # ADR-0023: Licence policy for dependencies
 
-- Status: Accepted
+- Status: Accepted. The checks are superseded by [ADR-0026](0026-licence-checks.md).
 - Date: 2026-11-15
 
 ## Context

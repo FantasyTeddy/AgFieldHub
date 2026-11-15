@@ -1,4 +1,4 @@
-# Main workflow: runs on every change (ADR-0021).
+# Runs on every change (ADR-0025).
 name: CI
 
 on:
@@ -10,7 +10,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Every commit on main is checked; superseded pull request runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -18,79 +19,102 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  TRIVY_VERSION: 0.76.2
-  TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  backend:
+    name: Backend (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: "**/packages.lock.json"
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            tests/e2e/package-lock.json
-
-      # Backend
+          persist-credentials: false
+      - uses: ./.github/actions/setup
       - run: dotnet restore --locked-mode
-      - run: dotnet format --verify-no-changes --no-restore
+      - name: dotnet format
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore --configuration Release
       - name: dotnet test (including the architecture check)
         run: dotnet test --no-build --configuration Release
 
-      # Frontend
-      - run: npm ci
-        working-directory: frontend
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          dotnet: "false"
+          node: "true"
       - run: npm run typecheck
-        working-directory: frontend
       - run: npm run lint
-        working-directory: frontend
       - run: npm run format:check
-        working-directory: frontend
       - run: npm test
-        working-directory: frontend
+      - name: Build (including the licence check of the bundle)
+        run: npm run build --workspace frontend
 
-      # Dependency licences (ADR-0023)
-      - name: Install Trivy
+  nuget-licences:
+    name: NuGet licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: dotnet restore --locked-mode
+      - run: dotnet tool restore
+      - name: Check the licences of shipped NuGet packages (ADR-0026)
         run: |
-          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
-          curl -sSfLO "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${archive}"
-          echo "${TRIVY_SHA256}  ${archive}" | sha256sum --check
-          mkdir -p "$RUNNER_TEMP/trivy"
-          tar -xzf "${archive}" -C "$RUNNER_TEMP/trivy" trivy
-          echo "$RUNNER_TEMP/trivy" >> "$GITHUB_PATH"
-      - run: .github/licence-check/check.sh
+          jq '[.nuget[].package]' .config/licence-exceptions.json > "$RUNNER_TEMP/ignored-packages.json"
+          dotnet tool run nuget-license --input src/AgFieldHub.Host/AgFieldHub.Host.csproj --include-transitive \
+            --allowed-license-types .config/allowed-licences.json --ignored-packages "$RUNNER_TEMP/ignored-packages.json"
 
-      # End-to-end tests: Chromium only on every change
-      - run: npm ci
+  e2e:
+    name: End-to-end (${{ matrix.browser }})
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
         working-directory: tests/e2e
-      - run: npm run typecheck
-        working-directory: tests/e2e
-      - run: npm run lint
-        working-directory: tests/e2e
-      - run: npm run format:check
-        working-directory: tests/e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "true"
       - name: Publish the host (includes the frontend build)
         run: npm run host:publish
-        working-directory: tests/e2e
-      - run: npx playwright install --with-deps chromium
-        working-directory: tests/e2e
-      - run: npx playwright test --project "chromium-*"
-        working-directory: tests/e2e
+      - name: Get the Playwright version
+        id: playwright
+        run: echo "version=$(npx playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
+      - if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps ${{ matrix.browser }}
+      - run: npx playwright test --project "${{ matrix.browser }}-*"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: tests/e2e/playwright-report/
+          if-no-files-found: ignore
           retention-days: 7

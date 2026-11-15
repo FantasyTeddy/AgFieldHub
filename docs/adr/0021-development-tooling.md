@@ -1,6 +1,6 @@
 # ADR-0021: Development tooling
 
-- Status: Accepted. The TypeScript linter is superseded by [ADR-0024](0024-oxlint-instead-of-eslint.md).
+- Status: Accepted. The TypeScript linter is superseded by [ADR-0024](0024-oxlint-instead-of-eslint.md), the continuous integration section by [ADR-0025](0025-revised-ci-and-tooling.md).
 - Date: 2026-11-15
 
 ## Context
