@@ -5,8 +5,8 @@ using static AgFieldHub.Formats.AgShareJson.AgShareJsonReading;
 namespace AgFieldHub.Formats.AgShareJson;
 
 /// <summary>
-/// Reads a guidance line sent alone (<c>PUT /api/fields/{id}/ablines</c>, <c>GuidanceTrackDto</c>). It replaces the line of
-/// the same name, or is added if there is none.
+/// Reads a guidance line sent alone (<c>PUT /api/fields/{id}/ablines</c>, <c>GuidanceTrackDto</c>). It replaces the lines of
+/// the same name, in the place of the first of them, or is added if there is none.
 /// </summary>
 public sealed class AgShareGuidanceLineReader : IFormatReader
 {
@@ -17,13 +17,22 @@ public sealed class AgShareGuidanceLineReader : IFormatReader
         ArgumentNullException.ThrowIfNull(previous);
         var line = ToGuidanceLine(Parse<GuidanceTrackDto>(data, "guidance line"));
 
-        var lines = previous.GuidanceLines.ToList();
-        var index = lines.FindIndex(existing => existing.Name == line.Name);
-        if (index >= 0)
+        var lines = new List<GuidanceLine>();
+        var replaced = false;
+        foreach (var existing in previous.GuidanceLines)
         {
-            lines[index] = line;
+            if (existing.Name != line.Name)
+            {
+                lines.Add(existing);
+            }
+            else if (!replaced)
+            {
+                lines.Add(line);
+                replaced = true;
+            }
         }
-        else
+
+        if (!replaced)
         {
             lines.Add(line);
         }

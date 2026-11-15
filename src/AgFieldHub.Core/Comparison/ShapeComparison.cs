@@ -17,7 +17,11 @@ public static class ShapeComparison
     private const double EarthRadius = 6_371_008.8;
 
     // Below this length, in metres, a piece of a segment is not split further. The error this allows is half of it.
-    private const double SmallestPiece = 0.001;
+    private const double SmallestPiece = 0.0001;
+
+    // The most pieces one comparison examines. Real field data needs a small fraction of this. Geometries that would need more,
+    // which only constructed input does, count as different: that is the safe side, because it keeps both variants.
+    private const int MaximumPieces = 200_000;
 
     public static bool AreEqual(GeoPoint first, GeoPoint second)
     {
@@ -28,6 +32,10 @@ public static class ShapeComparison
     /// <summary>Compares two lines, each given by its points. Direction does not matter.</summary>
     public static bool AreLinesEqual(IReadOnlyList<GeoPoint> first, IReadOnlyList<GeoPoint> second) =>
         AreEqual([first], [second], rings: false);
+
+    /// <summary>Compares two sets of lines, each set as one shape. Order and direction do not matter.</summary>
+    public static bool AreLinesEqual(IReadOnlyList<IReadOnlyList<GeoPoint>> first, IReadOnlyList<IReadOnlyList<GeoPoint>> second) =>
+        AreEqual(first, second, rings: false);
 
     /// <summary>
     /// Compares two boundaries. Outer rings are compared with each other, and all holes together with all holes, so the
@@ -92,7 +100,8 @@ public static class ShapeComparison
         }
 
         index.Build();
-        return lines.SelectMany(Segments).All(segment => IsWithinTolerance(segment.P0, segment.P1, index));
+        var budget = new Budget();
+        return lines.SelectMany(Segments).All(segment => IsWithinTolerance(segment.P0, segment.P1, index, budget));
     }
 
     /// <summary>The segments of a line. A line of a single point is one segment of length zero.</summary>
@@ -114,8 +123,13 @@ public static class ShapeComparison
     /// the indexed segments. The distance to a single segment is convex along a straight line, so a piece whose ends are both
     /// within the tolerance of the same segment lies within it completely. Other pieces are halved until they are tiny.
     /// </summary>
-    private static bool IsWithinTolerance(Coordinate start, Coordinate end, STRtree<LineSegment> index)
+    private static bool IsWithinTolerance(Coordinate start, Coordinate end, STRtree<LineSegment> index, Budget budget)
     {
+        if (--budget.Remaining < 0)
+        {
+            return false;
+        }
+
         var envelope = new Envelope(start, end);
         envelope.ExpandBy(Tolerance);
         var candidates = index.Query(envelope);
@@ -146,7 +160,13 @@ public static class ShapeComparison
         }
 
         var middle = new Coordinate((start.X + end.X) / 2, (start.Y + end.Y) / 2);
-        return IsWithinTolerance(start, middle, index) && IsWithinTolerance(middle, end, index);
+        return IsWithinTolerance(start, middle, index, budget) && IsWithinTolerance(middle, end, index, budget);
+    }
+
+    /// <summary>The number of pieces a comparison may still examine.</summary>
+    private sealed class Budget
+    {
+        public int Remaining { get; set; } = MaximumPieces;
     }
 
     /// <summary>A plane in metres around a reference point (equirectangular projection).</summary>

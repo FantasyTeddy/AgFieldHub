@@ -72,7 +72,8 @@ public static class PartCombination
                 uploadLines.GetValueOrDefault(part),
                 currentLines.GetValueOrDefault(part),
                 baseLines.GetValueOrDefault(part),
-                (first, second) => ShapeComparison.AreLinesEqual(first.Points, second.Points));
+                (first, second) => ShapeComparison.AreLinesEqual(
+                    [.. first.Select(line => line.Points)], [.. second.Select(line => line.Points)]));
         }
 
         return new CombinationResult(Compose(current, upload, taken), taken, kept, conflicting);
@@ -102,24 +103,26 @@ public static class PartCombination
 
         var taken = takenParts.ToHashSet(StringComparer.Ordinal);
         var uploadLines = FieldParts.GuidanceLinesByKey(upload);
-        var predecessorKeys = FieldParts.GuidanceLineKeys(predecessor.GuidanceLines);
         var lines = new List<GuidanceLine>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        // The predecessor's lines in their order, replaced or removed where taken, then the taken lines that are new.
-        foreach (var (key, line) in predecessorKeys.Zip(predecessor.GuidanceLines))
+        // The predecessor's lines in their order. A taken name is replaced, where it first appears, by the upload's lines of
+        // that name, or removed. Then the taken names that are new, in the order of the upload.
+        foreach (var line in predecessor.GuidanceLines)
         {
+            var key = FieldParts.GuidanceLine(line.Name);
+            var first = seen.Add(key);
             if (!taken.Contains(key))
             {
                 lines.Add(line);
             }
-            else if (uploadLines.TryGetValue(key, out var uploaded))
+            else if (first && uploadLines.TryGetValue(key, out var uploaded))
             {
-                lines.Add(uploaded);
+                lines.AddRange(uploaded);
             }
         }
 
-        var predecessorKeySet = predecessorKeys.ToHashSet(StringComparer.Ordinal);
-        lines.AddRange(uploadLines.Where(pair => taken.Contains(pair.Key) && !predecessorKeySet.Contains(pair.Key)).Select(pair => pair.Value));
+        lines.AddRange(uploadLines.Where(pair => taken.Contains(pair.Key) && !seen.Contains(pair.Key)).SelectMany(pair => pair.Value));
 
         return new FieldState(
             taken.Contains(FieldParts.Name) ? upload.Name : predecessor.Name,

@@ -230,6 +230,26 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
     [Fact]
     [Requirement("CON-01")]
+    [Requirement("NFR-02")]
+    public async Task A_device_without_a_base_that_sends_a_change_does_not_delete_parts_it_never_knew()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        var third = new TestClient(c.DeviceId, factory.CreateClient(c));
+
+        // C has never read or uploaded the field, for example because the server was restored from an older backup. It sends
+        // a new boundary, and later a full upload without the guidance line it never had.
+        await scenario.PatchBoundaryAsync(third, Boundary(2));
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(third, FieldJson(boundary: 2, lines: []));
+
+        Assert.Equal(Ring(2), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
+        Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+        third.Http.Dispose();
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
     public async Task A_read_followed_by_a_full_upload_within_ten_seconds_is_not_a_download()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
@@ -413,6 +433,38 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         var activities = await scenario.ActivitiesAsync();
         Assert.Contains(activities, activity => activity.Kind == ActivityKind.Deletion && activity.DeviceId == scenario.A.DeviceId);
         Assert.Contains(activities, activity => activity.Kind == ActivityKind.Restoration && activity.DeviceId == scenario.B.DeviceId);
+    }
+
+    [Fact]
+    [Requirement("DEL-02")]
+    [Requirement("API-08")]
+    public async Task Restoring_by_upload_keeps_the_public_flag()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.PutAsync(scenario.A, FieldJson().Replace("\"IsPublic\":false", "\"IsPublic\":true", StringComparison.Ordinal));
+        await scenario.DeleteFieldAsync(scenario.A);
+
+        // The client's read for the public flag returns 404 for a field in the trash, so it sends false.
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson());
+
+        Assert.True((await scenario.FieldAsync()).IsPublic);
+    }
+
+    [Fact]
+    [Requirement("VER-02")]
+    [Requirement("NFR-02")]
+    public async Task Simultaneous_writes_to_one_field_are_processed_one_after_another()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10).Select(i =>
+            scenario.PutAsync(i % 2 == 0 ? scenario.A : scenario.B, FieldJson(name: $"Name {i}"))));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        var versions = await scenario.VersionsAsync();
+        Assert.Equal(Enumerable.Range(1, versions.Count), versions.Select(version => version.Number));
+        Assert.True(versions.Count >= 2);
     }
 
     [Fact]

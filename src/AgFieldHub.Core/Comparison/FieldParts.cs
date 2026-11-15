@@ -6,6 +6,10 @@ namespace AgFieldHub.Core.Comparison;
 /// The parts of a field that are compared and combined on their own (ADR-0008, CON-02): the name, the origin, the
 /// boundary, and each guidance line, identified by its name.
 /// </summary>
+/// <remarks>
+/// Clients identify guidance lines only by their name: a change-only request replaces or deletes "the line of this name".
+/// If several lines share a name, they therefore form one part together.
+/// </remarks>
 public static class FieldParts
 {
     public const string Name = "name";
@@ -16,26 +20,23 @@ public static class FieldParts
 
     private const string GuidanceLinePrefix = "line:";
 
-    /// <summary>
-    /// The keys of the guidance lines, in their order. A line is identified by its name. If several lines share a name, the
-    /// second and later ones are told apart by their position among the lines of that name.
-    /// </summary>
-    public static IReadOnlyList<string> GuidanceLineKeys(IReadOnlyList<GuidanceLine> lines)
+    /// <summary>The key of the part formed by the guidance lines of a name.</summary>
+    public static string GuidanceLine(string name) => GuidanceLinePrefix + name;
+
+    /// <summary>The guidance lines of a state, grouped by their part key, in the order in which each name first appears.</summary>
+    public static Dictionary<string, IReadOnlyList<GuidanceLine>> GuidanceLinesByKey(FieldState state)
     {
-        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-        var keys = new List<string>(lines.Count);
-        foreach (var line in lines)
+        var groups = new Dictionary<string, IReadOnlyList<GuidanceLine>>(StringComparer.Ordinal);
+        foreach (var line in state.GuidanceLines)
         {
-            var occurrence = seen[line.Name] = seen.GetValueOrDefault(line.Name) + 1;
-            keys.Add(occurrence == 1 ? GuidanceLinePrefix + line.Name : $"{GuidanceLinePrefix}{line.Name}#{occurrence}");
+            var key = GuidanceLine(line.Name);
+            groups[key] = groups.TryGetValue(key, out var existing) ? [.. existing, line] : [line];
         }
 
-        return keys;
+        return groups;
     }
 
-    /// <summary>The guidance lines of a state by their keys.</summary>
-    public static Dictionary<string, GuidanceLine> GuidanceLinesByKey(FieldState state) =>
-        GuidanceLineKeys(state.GuidanceLines)
-            .Zip(state.GuidanceLines)
-            .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+    /// <summary>The keys of all parts of a state.</summary>
+    public static IEnumerable<string> All(FieldState state) =>
+        new[] { Name, Origin, Boundary }.Concat(GuidanceLinesByKey(state).Keys);
 }

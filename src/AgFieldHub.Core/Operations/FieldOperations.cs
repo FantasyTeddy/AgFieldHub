@@ -82,6 +82,7 @@ public sealed class FieldOperations(
     /// </summary>
     public async Task<bool> MoveToTrashAsync(Device device, Guid externalId, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
@@ -91,7 +92,6 @@ public sealed class FieldOperations(
             return false;
         }
 
-        var now = time.GetUtcNow();
         field.TrashedAt = now;
         field.TrashedByDeviceId = device.Id;
         AddActivity(field, ActivityKind.Deletion, now, device.Id, versionId: null);
@@ -117,6 +117,8 @@ public sealed class FieldOperations(
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
+        // The time a request arrives, not the time it gets its turn, counts for the 10-second rule (CON-01).
+        var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
@@ -126,7 +128,6 @@ public sealed class FieldOperations(
             return null;
         }
 
-        var now = time.GetUtcNow();
         var version = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
         var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
 
@@ -143,10 +144,11 @@ public sealed class FieldOperations(
     private async Task<WriteResult> WriteAsync(
         Device device, Guid externalId, Received received, string connector, CancellationToken cancellationToken)
     {
+        // The time a request arrives, not the time it gets its turn, counts for the 10-second rule (CON-01).
+        var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var now = time.GetUtcNow();
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         var isFullUpload = received.Kind == VersionKind.Upload;
         if (!isFullUpload && (field is null || field.TrashedAt is not null))
@@ -205,7 +207,9 @@ public sealed class FieldOperations(
         var baseVersionId = deviceBase.BaseVersionId;
         var baseState = await GetBaseStateAsync(deviceBase, current, cancellationToken);
 
-        // A change applies to what the device knows. A device that knows nothing of the field claims only the change itself.
+        // A change applies to what the device knows. A device that knows nothing of the field claims only the change itself:
+        // it is applied to the current state, and the device's base records that it knows nothing of the other parts.
+        var knewNothing = baseState is null;
         if (received.Kind == VersionKind.Change)
         {
             baseState ??= current.State;
@@ -214,12 +218,14 @@ public sealed class FieldOperations(
         var reading = received.Read(baseState ?? FieldState.Empty);
         var combination = PartCombination.Combine(baseState, reading.State, current.State);
 
-        if (reading.IsPublic is { } isPublic)
+        // A client that uploads to a field in the trash could not read its public flag (404) and sends false. The stored flag
+        // is kept.
+        var restoring = field.TrashedAt is not null;
+        if (reading.IsPublic is { } isPublic && !restoring)
         {
             field.IsPublic = isPublic;
         }
 
-        var restoring = field.TrashedAt is not null;
         var resultingVersionId = current.Id;
         if (combination.HasChanges || restoring)
         {
@@ -253,10 +259,22 @@ public sealed class FieldOperations(
 
         // The device now holds the resulting version, except for parts in which another device's change was kept: for these, it
         // still holds the value it knew before (architecture, section 3.2).
-        deviceBase.OlderParts = combination.KeptParts.ToDictionary(
+        var olderParts = combination.KeptParts.ToDictionary(
             part => part,
             part => deviceBase.OlderParts.TryGetValue(part, out var older) ? older : baseVersionId,
             StringComparer.Ordinal);
+        if (knewNothing && received.Kind == VersionKind.Change)
+        {
+            foreach (var part in FieldParts.All(combination.State).Concat(FieldParts.All(current.State)))
+            {
+                if (!combination.TakenParts.Contains(part))
+                {
+                    olderParts[part] = null;
+                }
+            }
+        }
+
+        deviceBase.OlderParts = olderParts;
         deviceBase.BaseVersionId = resultingVersionId;
 
         return combination.HasChanges || restoring ? WriteResult.Updated : WriteResult.Unchanged;

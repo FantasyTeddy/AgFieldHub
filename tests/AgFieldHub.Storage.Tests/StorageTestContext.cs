@@ -20,7 +20,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
 
     public DataFolder DataFolder { get; }
 
-    public static async Task<StorageTestContext> CreateAsync()
+    public static async Task<StorageTestContext> CreateAsync(Action<IServiceCollection>? configure = null)
     {
         var dataFolder = new DataFolder(Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N")));
         var services = new ServiceCollection()
@@ -32,11 +32,12 @@ internal sealed class StorageTestContext : IAsyncDisposable
             .AddSingleton<FormatRegistry>()
             .AddScoped<StateRebuild>()
             .AddScoped<FieldOperations>()
-            .AddScoped<DeviceOperations>()
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            .AddScoped<DeviceOperations>();
+        configure?.Invoke(services);
+        var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        await services.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
-        return new StorageTestContext(dataFolder, services);
+        await provider.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
+        return new StorageTestContext(dataFolder, provider);
     }
 
     public AsyncServiceScope CreateScope() => _services.CreateAsyncScope();

@@ -168,17 +168,43 @@ public sealed class PartCombinationTests
     }
 
     [Fact]
-    public void Lines_with_the_same_name_are_told_apart_by_their_position()
+    public void Lines_with_the_same_name_form_one_part()
     {
-        var twice = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 10));
-        var changedSecond = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 11));
+        var twice = State("Field", Square(0, 0, 100), Line("A", 0), Line("B", 5), Line("A", 10));
+        var changedSecond = State("Field", Square(0, 0, 100), Line("A", 0), Line("B", 5), Line("A", 11));
 
         var result = PartCombination.Combine(twice, changedSecond, twice);
 
-        Assert.True(result.HasChanges);
-        Assert.Empty(result.ConflictingParts);
-        Assert.Equal(At(0, 11), result.State.GuidanceLines[1].Points[0]);
+        Assert.Equal(["line:A"], result.TakenParts);
+        Assert.Equal([0.0, 11, 5], result.State.GuidanceLines.Select(line => Math.Round(North(line))));
     }
+
+    [Fact]
+    public void Deleting_lines_of_a_name_after_another_device_added_one_of_that_name_is_a_conflict()
+    {
+        var baseState = State("Field", Square(0, 0, 100), Line("A", 0));
+        var current = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 10));
+        var upload = State("Field", Square(0, 0, 100));
+
+        var result = PartCombination.Combine(baseState, upload, current);
+
+        Assert.Equal(["line:A"], result.ConflictingParts);
+    }
+
+    [Fact]
+    public void Names_that_look_like_numbered_duplicates_are_ordinary_names()
+    {
+        var state = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 5), Line("A#2", 10));
+        var upload = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 5), Line("A#2", 12));
+
+        var result = PartCombination.Combine(state, upload, state);
+
+        Assert.Equal(["line:A#2"], result.TakenParts);
+    }
+
+    /// <summary>How far north of the reference a line starts, in metres.</summary>
+    private static double North(GuidanceLine line) =>
+        (line.Points[0].Latitude - At(0, 0).Latitude) * Math.PI / 180 * 6_371_008.8;
 
     private static FieldState State(string name, List<GeoPoint> outer, params GuidanceLine[] lines) =>
         new(name, At(0, 0), new Boundary(outer, []), lines);
