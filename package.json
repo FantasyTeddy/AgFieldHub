@@ -1,0 +1,26 @@
+{
+  "name": "agfieldhub",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "frontend",
+    "tests/e2e"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces",
+    "format": "prettier --write frontend tests/e2e",
+    "format:check": "prettier --check frontend tests/e2e",
+    "test": "npm test --workspace frontend"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "oxlint": "^1.93.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "prettier": "^3.10.1",
+    "typescript": "~7.0.2"
+  }
+}

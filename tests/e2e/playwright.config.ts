@@ -32,7 +32,7 @@ const languages = [
 ];
 
 // One project per browser, screen size and language, for example "chromium-phone-de".
-// CI runs "chromium-*" on every change and all projects in the extended workflow (ADR-0021).
+// CI runs each browser in its own job (ADR-0025).
 const projects: Project[] = browsers.flatMap((browser) =>
   ["desktop", "phone"].flatMap((screen) =>
     languages.map((language) => ({

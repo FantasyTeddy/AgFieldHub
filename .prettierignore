@@ -1,0 +1,5 @@
+# Prettier checks only frontend/ and tests/e2e/ (see package.json).
+**/dist
+**/test-results
+**/playwright-report
+**/blob-report

@@ -16,13 +16,14 @@
     Publish with -p:SkipFrontendBuild=true to build without Node.js.
   -->
   <PropertyGroup>
-    <FrontendDir>$(MSBuildThisFileDirectory)../../frontend/</FrontendDir>
+    <RepositoryRoot>$(MSBuildThisFileDirectory)../../</RepositoryRoot>
+    <FrontendDir>$(RepositoryRoot)frontend/</FrontendDir>
   </PropertyGroup>
 
-  <!-- Installs the frontend packages when package-lock.json is newer than the last installation. -->
+  <!-- Installs the npm workspace when package-lock.json is newer than the last installation. -->
   <Target Name="RestoreFrontend" Condition="'$(SkipFrontendBuild)' != 'true'"
-          Inputs="$(FrontendDir)package-lock.json" Outputs="$(FrontendDir)node_modules/.package-lock.json">
-    <Exec Command="npm ci" WorkingDirectory="$(FrontendDir)" />
+          Inputs="$(RepositoryRoot)package-lock.json" Outputs="$(RepositoryRoot)node_modules/.package-lock.json">
+    <Exec Command="npm ci" WorkingDirectory="$(RepositoryRoot)" />
   </Target>
 
   <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish" DependsOnTargets="RestoreFrontend"
