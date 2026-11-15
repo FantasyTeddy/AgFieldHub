@@ -4,6 +4,10 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
+  <ItemGroup Label="Core">
+    <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Host">
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
   </ItemGroup>

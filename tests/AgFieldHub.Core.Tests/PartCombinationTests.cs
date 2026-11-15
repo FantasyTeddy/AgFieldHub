@@ -1,0 +1,176 @@
+using AgFieldHub.Core.Comparison;
+using AgFieldHub.Core.Domain;
+using static AgFieldHub.Core.Tests.Geo;
+
+namespace AgFieldHub.Core.Tests;
+
+/// <summary>The rules of CON-02, applied to single parts.</summary>
+public sealed class PartCombinationTests
+{
+    private static readonly FieldState Base = State("Field", Square(0, 0, 100), Line("A", 0), Line("B", 10));
+
+    [Fact]
+    public void Unchanged_by_both_is_unchanged()
+    {
+        var result = PartCombination.Combine(Base, Base, Base);
+
+        Assert.False(result.HasChanges);
+        Assert.Empty(result.KeptParts);
+        Assert.Empty(result.ConflictingParts);
+    }
+
+    [Fact]
+    public void Changed_only_by_the_uploading_device_takes_the_uploaded_value()
+    {
+        var upload = Base with { Name = "Renamed" };
+
+        var result = PartCombination.Combine(Base, upload, Base);
+
+        Assert.True(result.HasChanges);
+        Assert.Equal("Renamed", result.State.Name);
+        Assert.Empty(result.ConflictingParts);
+    }
+
+    [Fact]
+    public void Changed_only_by_another_device_keeps_the_current_value()
+    {
+        var current = Base with { Boundary = new Boundary(Square(0, 0, 120), []) };
+
+        var result = PartCombination.Combine(Base, Base, current);
+
+        Assert.False(result.HasChanges);
+        Assert.Equal([FieldParts.Boundary], result.KeptParts);
+        Assert.Same(current.Boundary, result.State.Boundary);
+    }
+
+    [Fact]
+    public void Changed_identically_by_both_is_unchanged()
+    {
+        var changed = Base with { Boundary = new Boundary(Square(0, 0, 120), []) };
+
+        var result = PartCombination.Combine(Base, changed, changed);
+
+        Assert.False(result.HasChanges);
+        Assert.Empty(result.ConflictingParts);
+    }
+
+    [Fact]
+    public void Changed_differently_by_both_is_a_conflict_and_the_upload_wins()
+    {
+        var upload = Base with { Name = "Upload name" };
+        var current = Base with { Name = "Other name" };
+
+        var result = PartCombination.Combine(Base, upload, current);
+
+        Assert.True(result.HasChanges);
+        Assert.Equal([FieldParts.Name], result.ConflictingParts);
+        Assert.Equal("Upload name", result.State.Name);
+    }
+
+    [Fact]
+    public void Deleting_a_part_that_another_device_changed_is_a_conflict()
+    {
+        var upload = State("Field", Square(0, 0, 100), Line("B", 10));
+        var current = State("Field", Square(0, 0, 100), Line("A", 5), Line("B", 10));
+
+        var result = PartCombination.Combine(Base, upload, current);
+
+        Assert.True(result.HasChanges);
+        Assert.Equal(["line:A"], result.ConflictingParts);
+        Assert.Equal(["B"], result.State.GuidanceLines.Select(line => line.Name));
+    }
+
+    [Fact]
+    public void Changing_a_part_that_another_device_deleted_is_a_conflict()
+    {
+        var upload = State("Field", Square(0, 0, 100), Line("A", 5), Line("B", 10));
+        var current = State("Field", Square(0, 0, 100), Line("B", 10));
+
+        var result = PartCombination.Combine(Base, upload, current);
+
+        Assert.Equal(["line:A"], result.ConflictingParts);
+        Assert.Equal(["A", "B"], result.State.GuidanceLines.Select(line => line.Name));
+    }
+
+    [Fact]
+    public void A_part_deleted_by_another_device_stays_deleted_if_the_upload_did_not_change_it()
+    {
+        var current = State("Field", Square(0, 0, 100), Line("B", 10));
+
+        var result = PartCombination.Combine(Base, Base, current);
+
+        Assert.False(result.HasChanges);
+        Assert.Equal(["line:A"], result.KeptParts);
+        Assert.Equal(["B"], result.State.GuidanceLines.Select(line => line.Name));
+    }
+
+    [Fact]
+    public void Changes_of_different_parts_by_different_devices_are_combined()
+    {
+        var upload = Base with { Name = "Renamed" };
+        var current = State("Field", Square(0, 0, 120), Line("A", 0), Line("B", 10), Line("C", 20));
+
+        var result = PartCombination.Combine(Base, upload, current);
+
+        Assert.True(result.HasChanges);
+        Assert.Empty(result.ConflictingParts);
+        Assert.Equal("Renamed", result.State.Name);
+        Assert.Same(current.Boundary, result.State.Boundary);
+        Assert.Equal(["A", "B", "C"], result.State.GuidanceLines.Select(line => line.Name));
+        Assert.Equal([FieldParts.Boundary, "line:C"], result.KeptParts);
+    }
+
+    [Fact]
+    public void Without_a_base_differing_parts_conflict_and_lines_of_both_are_kept()
+    {
+        var upload = State("Older name", Square(0, 0, 100), Line("A", 0), Line("Only upload", 30));
+        var current = State("Field", Square(0, 0, 100), Line("A", 0), Line("Only server", 40));
+
+        var result = PartCombination.Combine(null, upload, current);
+
+        Assert.Equal([FieldParts.Name], result.ConflictingParts);
+        Assert.Equal("Older name", result.State.Name);
+        Assert.Equal(["A", "Only upload", "Only server"], result.State.GuidanceLines.Select(line => line.Name));
+    }
+
+    [Fact]
+    public void Without_a_base_an_identical_upload_changes_nothing()
+    {
+        var result = PartCombination.Combine(null, Base, Base);
+
+        Assert.False(result.HasChanges);
+        Assert.Empty(result.ConflictingParts);
+    }
+
+    [Fact]
+    public void Composing_from_the_recorded_parts_gives_the_combined_state()
+    {
+        var upload = Base with { Name = "Renamed" };
+        var current = State("Field", Square(0, 0, 120), Line("A", 0), Line("C", 20));
+
+        var result = PartCombination.Combine(Base, upload, current);
+        var rebuilt = PartCombination.Compose(upload, current, result.KeptParts);
+
+        Assert.True(FieldStateComparison.AreIdentical(result.State, rebuilt));
+    }
+
+    [Fact]
+    public void Lines_with_the_same_name_are_told_apart_by_their_position()
+    {
+        var twice = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 10));
+        var changedSecond = State("Field", Square(0, 0, 100), Line("A", 0), Line("A", 11));
+
+        var result = PartCombination.Combine(twice, changedSecond, twice);
+
+        Assert.True(result.HasChanges);
+        Assert.Empty(result.ConflictingParts);
+        Assert.Equal(At(0, 11), result.State.GuidanceLines[1].Points[0]);
+    }
+
+    private static FieldState State(string name, List<GeoPoint> outer, params GuidanceLine[] lines) =>
+        new(name, At(0, 0), new Boundary(outer, []), lines);
+
+    /// <summary>An east-west AB line, <paramref name="north"/> metres north of the reference.</summary>
+    private static GuidanceLine Line(string name, double north) =>
+        new(name, GuidanceLineType.AB, [At(0, north), At(100, north)]);
+}
