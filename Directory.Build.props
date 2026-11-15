@@ -5,6 +5,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Report the code style rules from .editorconfig in the build. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for the build to report unnecessary usings (IDE0005). Missing XML comments are not reported. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <IsPackable>false</IsPackable>
     <!-- Lock files make restores reproducible and let the licence check read NuGet licences (ADR-0023). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
