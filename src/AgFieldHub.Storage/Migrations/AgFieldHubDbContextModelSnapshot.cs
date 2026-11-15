@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261115183255_Initial";
+    public override string LastMigrationId => "20261115191358_Initial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,8 +29,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("KeyHash")
                     .IsRequired()
@@ -40,8 +40,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("RevokedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long?>("RevokedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
@@ -62,8 +62,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid>("CurrentVersionId")
                     .HasColumnType("TEXT");
@@ -110,8 +110,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid?>("DeviceId")
                     .HasColumnType("TEXT");
@@ -188,8 +188,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("INTEGER");
 
-                b.Property<DateTimeOffset?>("LockoutEnd")
-                    .HasColumnType("TEXT");
+                b.Property<long?>("LockoutEnd")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)

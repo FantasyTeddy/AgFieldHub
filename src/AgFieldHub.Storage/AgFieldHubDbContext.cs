@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AgFieldHub.Core.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -9,7 +10,11 @@ namespace AgFieldHub.Storage;
 public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> options)
     : IdentityDbContext<AgFieldHubUser, IdentityRole<Guid>, Guid>(options)
 {
-    private static readonly JsonSerializerOptions StateJsonOptions = new(JsonSerializerDefaults.General);
+    /// <summary>Enums are written as names, so the stored JSON stays readable and survives reordering.</summary>
+    private static readonly JsonSerializerOptions StateJsonOptions = new(JsonSerializerDefaults.General)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
 
     public DbSet<Device> Devices => Set<Device>();
 
@@ -18,6 +23,12 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
     public DbSet<FieldVersion> Versions => Set<FieldVersion>();
 
     public DbSet<Original> Originals => Set<Original>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // SQLite cannot compare or sort DateTimeOffset values stored as text. All times are stored as UTC ticks.
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcTicksConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

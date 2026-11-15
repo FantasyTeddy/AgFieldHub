@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AgFieldHub.Storage.Migrations;
 
 [DbContext(typeof(AgFieldHubDbContext))]
-[Migration("20261115183255_Initial")]
-partial class _20261115183255_Initial
+[Migration("20261115191358_Initial")]
+partial class _20261115191358_Initial
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,8 +27,8 @@ partial class _20261115183255_Initial
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("KeyHash")
                     .IsRequired()
@@ -38,8 +38,8 @@ partial class _20261115183255_Initial
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset?>("RevokedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long?>("RevokedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
@@ -60,8 +60,8 @@ partial class _20261115183255_Initial
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid>("CurrentVersionId")
                     .HasColumnType("TEXT");
@@ -108,8 +108,8 @@ partial class _20261115183255_Initial
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("TEXT");
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
 
                 b.Property<Guid?>("DeviceId")
                     .HasColumnType("TEXT");
@@ -186,8 +186,8 @@ partial class _20261115183255_Initial
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("INTEGER");
 
-                b.Property<DateTimeOffset?>("LockoutEnd")
-                    .HasColumnType("TEXT");
+                b.Property<long?>("LockoutEnd")
+                    .HasColumnType("INTEGER");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)

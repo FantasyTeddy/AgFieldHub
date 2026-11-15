@@ -29,7 +29,8 @@ internal sealed class StorageTestContext : IAsyncDisposable
             .AddSingleton(TimeProvider.System)
             .AddSingleton<WriteLock>()
             .AddSingleton<IFormatReader, TestFormat>()
-            .AddScoped<Formats>()
+            .AddSingleton<FormatRegistry>()
+            .AddScoped<StateRebuild>()
             .AddScoped<FieldOperations>()
             .AddScoped<DeviceOperations>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
@@ -62,7 +63,14 @@ internal sealed class StorageTestContext : IAsyncDisposable
     {
         await _services.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        Directory.Delete(DataFolder.Path, recursive: true);
+        try
+        {
+            Directory.Delete(DataFolder.Path, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: a lingering handle (for example a virus scanner) must not fail the test. The folder is temporary.
+        }
     }
 
     /// <summary>A format whose data is simply the field name, so that tests can control the content.</summary>

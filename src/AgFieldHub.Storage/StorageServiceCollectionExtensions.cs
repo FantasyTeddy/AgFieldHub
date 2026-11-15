@@ -1,4 +1,5 @@
 using AgFieldHub.Core.Ports;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,7 +14,10 @@ public static class StorageServiceCollectionExtensions
     public static IServiceCollection AddAgFieldHubStorage(this IServiceCollection services)
     {
         services.AddDbContext<AgFieldHubDbContext>((provider, options) =>
-            options.UseSqlite($"Data Source={provider.GetRequiredService<DataFolder>().DatabaseFile}"));
+            options.UseSqlite(new SqliteConnectionStringBuilder
+            {
+                DataSource = provider.GetRequiredService<DataFolder>().DatabaseFile,
+            }.ToString()));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();

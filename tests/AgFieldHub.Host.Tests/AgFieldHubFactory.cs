@@ -44,6 +44,15 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         return new TestDevice(user.Id, device.Device.Id, device.ApiKey);
     }
 
+    /// <summary>Creates another device for an existing user.</summary>
+    public async Task<TestDevice> AddDeviceAsync(Guid userId, string name)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
+            .AddAsync(userId, name, TestContext.Current.CancellationToken);
+        return new TestDevice(userId, device.Device.Id, device.ApiKey);
+    }
+
     /// <summary>A client that sends the device's API key, as AgOpenGPS does.</summary>
     public HttpClient CreateClient(TestDevice device)
     {
@@ -56,9 +65,13 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     {
         await base.DisposeAsync();
         SqliteConnection.ClearAllPools();
-        if (Directory.Exists(DataFolderPath))
+        try
         {
             Directory.Delete(DataFolderPath, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: a lingering handle (for example a virus scanner) must not fail the test. The folder is temporary.
         }
     }
 }

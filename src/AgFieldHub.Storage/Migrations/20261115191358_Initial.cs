@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace AgFieldHub.Storage.Migrations;
 
 /// <inheritdoc />
-public partial class _20261115183255_Initial : Migration
+public partial class _20261115191358_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -41,7 +41,7 @@ public partial class _20261115183255_Initial : Migration
                 PhoneNumber = table.Column<string>(type: "TEXT", nullable: true),
                 PhoneNumberConfirmed = table.Column<bool>(type: "INTEGER", nullable: false),
                 TwoFactorEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
-                LockoutEnd = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
+                LockoutEnd = table.Column<long>(type: "INTEGER", nullable: true),
                 LockoutEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
                 AccessFailedCount = table.Column<int>(type: "INTEGER", nullable: false)
             },
@@ -177,8 +177,8 @@ public partial class _20261115183255_Initial : Migration
                 UserId = table.Column<Guid>(type: "TEXT", nullable: false),
                 Name = table.Column<string>(type: "TEXT", nullable: false),
                 KeyHash = table.Column<string>(type: "TEXT", nullable: false),
-                CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
-                RevokedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true)
+                CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                RevokedAt = table.Column<long>(type: "INTEGER", nullable: true)
             },
             constraints: table =>
             {
@@ -198,7 +198,7 @@ public partial class _20261115183255_Initial : Migration
                 Id = table.Column<Guid>(type: "TEXT", nullable: false),
                 UserId = table.Column<Guid>(type: "TEXT", nullable: false),
                 ExternalId = table.Column<Guid>(type: "TEXT", nullable: false),
-                CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
+                CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
                 IsPublic = table.Column<bool>(type: "INTEGER", nullable: false),
                 CurrentVersionId = table.Column<Guid>(type: "TEXT", nullable: false),
                 Name = table.Column<string>(type: "TEXT", nullable: false),
@@ -224,7 +224,7 @@ public partial class _20261115183255_Initial : Migration
                 FieldId = table.Column<Guid>(type: "TEXT", nullable: false),
                 Number = table.Column<int>(type: "INTEGER", nullable: false),
                 PredecessorId = table.Column<Guid>(type: "TEXT", nullable: true),
-                CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
+                CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
                 DeviceId = table.Column<Guid>(type: "TEXT", nullable: true),
                 Connector = table.Column<string>(type: "TEXT", nullable: false),
                 Kind = table.Column<string>(type: "TEXT", nullable: false),
