@@ -26,3 +26,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0010](0010-english-and-german-user-interface.md) | English and German user interface | Accepted |
 | [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted |
 | [0012](0012-built-in-backups.md) | Built-in backups | Accepted |
+| [0013](0013-technology-stack.md) | Technology stack | Accepted |
