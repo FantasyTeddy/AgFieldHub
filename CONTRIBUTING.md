@@ -52,7 +52,7 @@ dotnet run --project src/AgFieldHub.Host --launch-profile http-recording
 
 Every request to the AgShare-compatible API and its response is then written to `data/recordings/` as a JSON file, without the API key and cookies. Recording only works in the Development environment.
 
-Recorded sequences are kept as test data in `tests/AgFieldHub.Host.Tests/RequestSequences/`, one JSON file per sequence with a description, the device of each step, the request, and the recorded status and response. Every file there is replayed by an automated test.
+Recorded sequences are kept as test data in `tests/AgFieldHub.Host.Tests/RequestSequences/`, one JSON file per sequence with a description, the device and time of each step, the request, the recorded status and response, and the expected history of each field (versions, conflicts, trash). Every file there is replayed by an automated test, with the server clock following the recorded times.
 
 The npm packages for the web interface and the end-to-end tests are one workspace. Install them once, from the repository root:
 

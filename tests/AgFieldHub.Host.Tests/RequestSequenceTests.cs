@@ -2,14 +2,23 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AgFieldHub.Core.Operations;
+using AgFieldHub.Storage;
 using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests;
 
 /// <summary>
-/// Replays request sequences recorded from real AgOpenGPS installations (ADR-0020) and compares every response with
-/// the recorded one. The files are in RequestSequences/ and are created with the request recording developer tool.
+/// Replays request sequences recorded from real AgOpenGPS installations (ADR-0020). Every response is compared with the
+/// recorded one, and the resulting history of each field with the expected one. The files are in RequestSequences/ and are
+/// created with the request recording developer tool.
 /// </summary>
+/// <remarks>
+/// The server's clock follows the recorded times, so that the 10-second rule of CON-01 applies as it did when the sequence
+/// was recorded. A step without a time follows its predecessor after one second.
+/// </remarks>
 public sealed class RequestSequenceTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -22,6 +31,8 @@ public sealed class RequestSequenceTests
     [Theory]
     [MemberData(nameof(Sequences))]
     [Requirement("API-09")]
+    [Requirement("CON-01")]
+    [Requirement("CON-04")]
     public async Task Replays_a_recorded_sequence(string file)
     {
         var sequence = JsonSerializer.Deserialize<RequestSequence>(
@@ -37,9 +48,13 @@ public sealed class RequestSequenceTests
             clients[name] = factory.CreateClient(device);
         }
 
+        DateTimeOffset? previousTime = null;
         for (var index = 0; index < sequence.Steps.Count; index++)
         {
             var step = sequence.Steps[index];
+            factory.Clock.Advance(step.Time is { } time && previousTime is { } previous ? time - previous : TimeSpan.FromSeconds(1));
+            previousTime = step.Time ?? previousTime + TimeSpan.FromSeconds(1);
+
             using var request = new HttpRequestMessage(new HttpMethod(step.Method), step.Path);
             if (step.RequestBody is not null)
             {
@@ -64,6 +79,22 @@ public sealed class RequestSequenceTests
         {
             client.Dispose();
         }
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        foreach (var expected in sequence.Expected)
+        {
+            var field = await db.Fields.SingleAsync(f => f.UserId == user.UserId && f.ExternalId == expected.Id, TestContext.Current.CancellationToken);
+            var versions = await db.Versions.CountAsync(v => v.FieldId == field.Id, TestContext.Current.CancellationToken);
+            var conflicts = await db.Conflicts.CountAsync(c => c.FieldId == field.Id, TestContext.Current.CancellationToken);
+
+            Assert.True(expected.Versions == versions, $"Field {expected.Id}: expected {expected.Versions} versions, got {versions}.");
+            Assert.True(expected.Conflicts == conflicts, $"Field {expected.Id}: expected {expected.Conflicts} conflicts, got {conflicts}.");
+            Assert.True(expected.Trashed == field.TrashedAt is not null, $"Field {expected.Id}: expected trashed {expected.Trashed}.");
+        }
+
+        var report = await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(report.Differences);
     }
 
     /// <summary>Removes values that differ on every run, such as the creation time of a field.</summary>
@@ -78,7 +109,12 @@ public sealed class RequestSequenceTests
         return node;
     }
 
-    private sealed record RequestSequence(string Description, string Client, List<RequestStep> Steps);
+    // Expected: the history each field must have after the sequence. Every sequence states it for all its fields.
+    private sealed record RequestSequence(string Description, string Client, List<RequestStep> Steps, List<ExpectedField> Expected);
 
-    private sealed record RequestStep(string Device, string Method, string Path, string? RequestBody, int Status, string? ResponseBody);
+    // Time: when the request was received, if recorded.
+    private sealed record RequestStep(
+        string Device, string Method, string Path, string? RequestBody, int Status, string? ResponseBody, DateTimeOffset? Time);
+
+    private sealed record ExpectedField(Guid Id, int Versions, int Conflicts, bool Trashed);
 }

@@ -130,5 +130,8 @@
       "status": 200,
       "responseBody": null
     }
+  ],
+  "expected": [
+    { "id": "ec105c54-661f-418a-b833-a3bdb39dad5f", "versions": 2, "conflicts": 0, "trashed": false }
   ]
 }
