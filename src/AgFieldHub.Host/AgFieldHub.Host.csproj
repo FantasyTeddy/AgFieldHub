@@ -1,14 +1,35 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
+    <ProjectReference Include="../AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
     <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
     <ProjectReference Include="../AgFieldHub.Formats.AgShareJson/AgFieldHub.Formats.AgShareJson.csproj" />
     <ProjectReference Include="../AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
     <ProjectReference Include="../AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
     <ProjectReference Include="../AgFieldHub.Formats.Kml/AgFieldHub.Formats.Kml.csproj" />
-    <ProjectReference Include="../AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
-    <ProjectReference Include="../AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
     <ProjectReference Include="../AgFieldHub.Storage/AgFieldHub.Storage.csproj" />
+    <ProjectReference Include="../AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
   </ItemGroup>
+
+  <!--
+    The web interface (frontend/) is built with npm and published into wwwroot (ADR-0021).
+    Publish with -p:SkipFrontendBuild=true to build without Node.js.
+  -->
+  <PropertyGroup>
+    <FrontendDir>$(MSBuildThisFileDirectory)../../frontend/</FrontendDir>
+  </PropertyGroup>
+
+  <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(FrontendDir)" Condition="!Exists('$(FrontendDir)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(FrontendDir)" />
+    <ItemGroup>
+      <FrontendFiles Include="$(FrontendDir)dist/**" />
+      <ResolvedFileToPublish Include="@(FrontendFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>wwwroot/%(RecursiveDir)%(FileName)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 
 </Project>
