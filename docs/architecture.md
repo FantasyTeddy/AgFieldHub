@@ -71,7 +71,7 @@ Activity log (for display)
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
-| Device base | Device, field, base version, the parts known from older versions |
+| Device base | Device, field, base version, the parts known from older versions, unconfirmed read (time and version) |
 | Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
 
@@ -115,11 +115,13 @@ Every write request from a client runs in one database transaction:
 
 ### 3.2 Device base
 
-For each device and field, the server keeps what the device last knew (requirement CON-01, [ADR-0029](adr/0029-device-base-from-uploads-only.md)): a base version and the parts for which the device knows an older value. Only uploads change it; reads do not.
+For each device and field, the server keeps what the device last knew (requirement CON-01, [ADR-0029](adr/0029-device-base-from-uploads-only.md)): a base version, the parts for which the device knows an older value, and at most one unconfirmed read ([ADR-0030](adr/0030-recognising-downloads.md)).
 
+- **On a read:** if the device read the same field at most 30 seconds before and requested no field list since, the read is a download: the base version becomes the version read, and the device knows all its parts. Otherwise, the read becomes the unconfirmed read.
+- **On a request for the field list:** the device's unconfirmed reads are discarded.
 - **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed). For parts in which the current value was kept because only another device changed it (section 3.3), the device still holds its older value. For these parts, the device base keeps the version it knew them from.
 
-The base state is the state of the base version, with these parts taken from the versions recorded for them. A device that has no base state for a field is treated as if its base were an empty field.
+The base state is the state of the base version, with these parts taken from the versions recorded for them. A device that has no base state for a field is treated as if its base were an empty field. For a change-only request from such a device, this applies to the parts the request changes: if the current version differs in such a part, including a deletion, it is a conflict. The device knows nothing of the other parts.
 
 ### 3.3 Comparison
 

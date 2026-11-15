@@ -112,12 +112,13 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.3 Conflicts (CON)
 
-- **CON-01: Device base version** (agreed; ADR-0008, ADR-0029; amended 2026-11-15)
-  - For each device and field, the server records the version that resulted from the device's last upload.
-  - Reads do not change it: the server cannot tell whether a read was a download, a preview or the client's check of the public flag.
+- **CON-01: Device base version** (agreed; ADR-0008, ADR-0029, ADR-0030; amended 2026-11-15)
+  - For each device and field, the server records the last version the device knew: the version that resulted from its last upload, or the version it downloaded.
+  - A read counts as a download only if the same device read the same field at most 30 seconds before and requested no field list in between, as the clients' download dialogs do when a field is opened. Other reads (previews, Download All, the public-flag check) do not change the base.
   - Acceptance:
     - a device that is behind and uploads (read, then upload) is detected as working from its older base version;
-    - reads of a field (previews, Download All, the public-flag check) never let a device's later upload replace another device's change without a conflict.
+    - previews, Download All and the public-flag check never let a device's later upload replace another device's change without a conflict;
+    - after opening a field in the download dialog, a device's deletion of another device's change is applied.
 - **CON-02: Per-part comparison** (agreed; ADR-0008)
   - An upload is compared part by part with the device's base version and the current version.
   - For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name.

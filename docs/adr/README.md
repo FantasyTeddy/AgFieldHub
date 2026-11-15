@@ -42,4 +42,5 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0026](0026-licence-checks.md) | Licence checks | Accepted |
 | [0027](0027-management-commands-and-default-data-folder.md) | Management commands and default data folder | Accepted |
 | [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |
-| [0029](0029-device-base-from-uploads-only.md) | Device base from uploads only | Accepted |
+| [0029](0029-device-base-from-uploads-only.md) | Device base from uploads only | Accepted, reads superseded by ADR-0030 |
+| [0030](0030-recognising-downloads.md) | Recognising downloads | Accepted |

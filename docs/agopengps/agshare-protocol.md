@@ -220,4 +220,5 @@ Observed on 2026-11-15 with two installations of AgOpenGPS built from the `devel
 - Deleting a field in the field dialog sends endpoint 7, without a read before it.
 - When endpoint 5 returns `404`, the client sends endpoint 2 and then a full upload (endpoint 3) in the same second, as described in section 3.
 - The download dialog requests endpoint 2 for the preview and again when the field is opened. Preview and opening were between 2 and 17 seconds apart.
-- AB lines created in the simulator are named after their heading, for example `A+51.38163°`.
+- AB lines created in the simulator are named after their heading, for example `A+51.38163°`. Parallel lines can therefore have the same name.
+- The upload record keeps one hash per line name (source: `AgShareSyncStore.cs` and `AgShareUploader.cs`). Lines that share a name are therefore not tracked separately by change-only requests: for each name, the client compares only one line with the record. A server that treats all lines of a name as one part, replaced by endpoint 5 and deleted by endpoint 6, behaves consistently with this.
