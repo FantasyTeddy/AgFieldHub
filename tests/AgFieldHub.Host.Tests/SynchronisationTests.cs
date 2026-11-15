@@ -245,23 +245,81 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
         Assert.Equal(Ring(2), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
         Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+
+        // C could not know whether another device had changed the boundary, so its change is a conflict.
+        Assert.Equal(["boundary"], Assert.Single(await scenario.ConflictsAsync()).Parts);
         third.Http.Dispose();
     }
 
     [Fact]
+    [Requirement("CON-02")]
+    public async Task A_device_without_a_base_that_deletes_a_line_causes_a_conflict()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        using var http = factory.CreateClient(c);
+        var third = new TestClient(c.DeviceId, http);
+
+        await scenario.DeleteLineAsync(third, "AB 1");
+
+        Assert.Empty(await scenario.DownloadLinesAsync(scenario.A));
+        Assert.Equal(["line:AB 1"], Assert.Single(await scenario.ConflictsAsync()).Parts);
+    }
+
+    [Fact]
+    [Requirement("CON-02")]
+    public async Task A_device_without_a_base_knows_the_line_it_sent_even_if_it_changed_nothing()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        using var http = factory.CreateClient(c);
+        var third = new TestClient(c.DeviceId, http);
+
+        await scenario.PutLineAsync(third, Line("AB 1", 0));
+        await scenario.DeleteLineAsync(third, "AB 1");
+
+        Assert.Empty(await scenario.DownloadLinesAsync(scenario.A));
+        Assert.Empty(await scenario.ConflictsAsync());
+    }
+
+    [Fact]
+    [Requirement("API-05")]
+    [Requirement("VER-04")]
+    public async Task Guidance_lines_of_the_same_name_are_replaced_and_deleted_together()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3), Line("N", 6)]));
+
+        await scenario.PutLineAsync(scenario.A, Line("N", 9));
+        var afterReplace = await scenario.DownloadJsonAsync(scenario.A);
+        await scenario.DeleteLineAsync(scenario.A, "N");
+
+        using (var json = JsonDocument.Parse(afterReplace))
+        {
+            Assert.Equal(["AB 1", "N"], json.RootElement.GetProperty("AbLines").EnumerateArray().Select(line => line.GetProperty("Name").GetString()));
+        }
+
+        Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+        Assert.Empty(await scenario.ConflictsAsync());
+        await using var scope = factory.Services.CreateAsyncScope();
+        Assert.Empty((await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation)).Differences);
+    }
+
+    [Fact]
     [Requirement("CON-01")]
-    public async Task Reads_never_make_a_device_look_up_to_date()
+    public async Task Previews_and_Download_All_never_make_a_device_look_up_to_date()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        // B reads the field without storing it: the download dialog's automatic preview, a preview, Download All. Later it
-        // uploads its own copy, which still has the first boundary, with a new guidance line.
+        // B opens the download dialog twice (each time the list and the automatic preview), then uses Download All. It never
+        // opens the field. Later it uploads its own copy, which still has the first boundary, with a new guidance line.
         scenario.Clock.Advance(Later);
-        await scenario.GetAsync(scenario.B);
-        scenario.Clock.Advance(Later);
-        await scenario.GetAsync(scenario.B);
-        await scenario.GetAsync(scenario.B);
+        await scenario.PreviewAsync(scenario.B);
+        scenario.Clock.Advance(TimeSpan.FromSeconds(5));
+        await scenario.PreviewAsync(scenario.B);
+        scenario.Clock.Advance(TimeSpan.FromSeconds(5));
+        await scenario.DownloadAllAsync(scenario.B);
         scenario.Clock.Advance(Later);
         await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 1, lines: [Line("AB 1", 0), Line("AB 2", 5)]));
 
@@ -272,38 +330,110 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
     [Fact]
     [Requirement("CON-01")]
-    public async Task A_download_followed_by_a_change_to_another_part_needs_no_conflict()
+    public async Task Opening_a_field_and_then_deleting_another_devices_line_deletes_it()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
 
-        // B downloads A's boundary and renames the field.
         scenario.Clock.Advance(Later);
-        await scenario.DownloadJsonAsync(scenario.B);
-        await scenario.FullUploadAsync(scenario.B, FieldJson(name: "Renamed", boundary: 2));
+        await scenario.OpenAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(lines: [Line("AB 1", 0)]));
 
-        var versions = await scenario.VersionsAsync();
-        Assert.Equal("Renamed", versions[^1].State.Name);
-        Assert.Equal(Ring(2), versions[^1].State.Boundary!.Outer.Select(ToPair).ToList());
+        Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
         Assert.Empty(await scenario.ConflictsAsync());
     }
 
     [Fact]
     [Requirement("CON-01")]
-    [Requirement("CON-04")]
-    public async Task A_download_followed_by_a_change_to_the_same_part_is_a_conflict_with_the_latest_upload_current()
+    public async Task Opening_a_field_and_then_changing_a_part_another_device_changed_needs_no_conflict()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        // B downloads A's boundary and changes it further. Reads do not count, so the server cannot tell that B worked from A's
-        // boundary (ADR-0029). The conflict asks the user to confirm; B's boundary is current.
         scenario.Clock.Advance(Later);
-        await scenario.DownloadJsonAsync(scenario.B);
+        await scenario.OpenAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(name: "Renamed", boundary: 3));
+
+        var versions = await scenario.VersionsAsync();
+        Assert.Equal("Renamed", versions[^1].State.Name);
+        Assert.Equal(Ring(3), versions[^1].State.Boundary!.Outer.Select(ToPair).ToList());
+        Assert.Empty(await scenario.ConflictsAsync());
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
+    public async Task A_second_read_after_more_than_thirty_seconds_is_not_a_download()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
+
+        scenario.Clock.Advance(Later);
+        await Scenario.ListAsync(scenario.B);
+        await scenario.GetAsync(scenario.B);
+        scenario.Clock.Advance(TimeSpan.FromSeconds(31));
+        await scenario.GetAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(lines: [Line("AB 1", 0)]));
+
+        // Not recognised as a download, so B counts as not having changed the line.
+        Assert.Equal(["AB 1", "AB 2"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
+    public async Task The_read_before_an_upload_is_not_completed_to_a_download_by_a_later_read()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+
+        // B reads the field for the public flag and uploads. A changes a line. Within 30 seconds of its first read, B reads the
+        // field again without requesting the list, and later uploads its own copy.
+        await scenario.GetAsync(scenario.B);
+        await scenario.PutAsync(scenario.B, FieldJson());
+        await scenario.PutAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
+        scenario.Clock.Advance(TimeSpan.FromSeconds(5));
+        await scenario.GetAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson());
+
+        Assert.Equal(["AB 1", "AB 2"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
+    [Requirement("CON-04")]
+    public async Task After_Download_All_changing_a_part_another_device_changed_is_a_conflict()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
+
+        // Download All reads each field once, which cannot be told from a preview (ADR-0030). The conflict asks the user to
+        // confirm; B's boundary is current.
+        scenario.Clock.Advance(Later);
+        await scenario.DownloadAllAsync(scenario.B);
+        scenario.Clock.Advance(Later);
         await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 3));
 
         Assert.Equal(Ring(3), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
         Assert.Equal(["boundary"], Assert.Single(await scenario.ConflictsAsync()).Parts);
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
+    public async Task After_Download_All_deleting_another_devices_line_is_not_applied()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
+
+        // The known limitation of ADR-0030: the deletion looks like the upload of a device that is behind.
+        scenario.Clock.Advance(Later);
+        await scenario.DownloadAllAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(lines: [Line("AB 1", 0)]));
+
+        Assert.Equal(["AB 1", "AB 2"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+        Assert.Empty(await scenario.ConflictsAsync());
     }
 
     [Fact]
@@ -468,8 +598,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
         var versions = await scenario.VersionsAsync();
-        Assert.Equal(Enumerable.Range(1, versions.Count), versions.Select(version => version.Number));
-        Assert.True(versions.Count >= 2);
+        Assert.Equal(Enumerable.Range(1, 11), versions.Select(version => version.Number));
     }
 
     [Fact]
@@ -551,12 +680,11 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         var b = await factory.AddDeviceAsync(a.UserId, "Second tractor");
         var scenario = new Scenario(factory, new TestClient(a.DeviceId, factory.CreateClient(a)), new TestClient(b.DeviceId, factory.CreateClient(b)), Guid.NewGuid());
 
-        // A creates the field. B downloads it and uploads it unchanged, for example when the field is closed: only uploads
-        // tell the server what a device knows (ADR-0029).
+        // A creates the field, and B downloads it.
         await scenario.FullUploadAsync(scenario.A, FieldJson());
-        await scenario.DownloadJsonAsync(scenario.B);
         scenario.Clock.Advance(Later);
-        await scenario.FullUploadAsync(scenario.B, FieldJson());
+        await scenario.OpenAsync(scenario.B);
+        scenario.Clock.Advance(Later);
         return scenario;
     }
 
@@ -601,9 +729,41 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
         public Task<HttpResponseMessage> PutAsync(TestClient device, string json) => SendAsync(device, HttpMethod.Put, string.Empty, json);
 
-        /// <summary>A full upload: a read for the public flag, then the upload, as AgOpenGPS sends it.</summary>
+        public static async Task ListAsync(TestClient device)
+        {
+            using var response = await device.Http.GetAsync("/api/fields", Cancellation);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        /// <summary>The download dialog is opened and shows the field as a preview, then closed.</summary>
+        public async Task PreviewAsync(TestClient device)
+        {
+            await ListAsync(device);
+            (await GetAsync(device)).Dispose();
+        }
+
+        /// <summary>The download dialog shows the field as a preview, and the field is opened: a download (ADR-0030).</summary>
+        public async Task OpenAsync(TestClient device)
+        {
+            await PreviewAsync(device);
+            Clock.Advance(TimeSpan.FromSeconds(5));
+            (await GetAsync(device)).Dispose();
+        }
+
+        /// <summary>Download All: the field list twice, then one read of each field.</summary>
+        public async Task DownloadAllAsync(TestClient device)
+        {
+            await ListAsync(device);
+            await ListAsync(device);
+            (await GetAsync(device)).Dispose();
+        }
+
+        /// <summary>
+        /// A full upload from the upload dialog: the field list, a read for the public flag, then the upload, as AgOpenGPS sends it.
+        /// </summary>
         public async Task<HttpResponseMessage> FullUploadAsync(TestClient device, string json)
         {
+            await ListAsync(device);
             await GetAsync(device);
             Clock.Advance(TimeSpan.FromSeconds(1));
             return await PutAsync(device, json);

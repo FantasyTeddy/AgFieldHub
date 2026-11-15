@@ -16,8 +16,8 @@ namespace AgFieldHub.Host.Tests;
 /// created with the request recording developer tool.
 /// </summary>
 /// <remarks>
-/// The server's clock follows the recorded times, so that the 10-second rule of CON-01 applies as it did when the sequence
-/// was recorded. A step without a time follows its predecessor after one second.
+/// The server's clock follows the recorded times, so that reads are recognised as downloads (CON-01, ADR-0030) as they
+/// would have been when the sequence was recorded. A step without a time follows its predecessor after one second.
 /// </remarks>
 public sealed class RequestSequenceTests
 {

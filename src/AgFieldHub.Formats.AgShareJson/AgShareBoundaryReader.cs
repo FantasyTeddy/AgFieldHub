@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Comparison;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using static AgFieldHub.Formats.AgShareJson.AgShareJsonReading;
@@ -13,6 +14,6 @@ public sealed class AgShareBoundaryReader : IFormatReader
     {
         ArgumentNullException.ThrowIfNull(previous);
         var polygon = Parse<PolygonDto>(data, "boundary");
-        return new FieldReading(previous with { Boundary = ToBoundary(polygon) }, IsPublic: null);
+        return new FieldReading(previous with { Boundary = ToBoundary(polygon) }, IsPublic: null, [FieldParts.Boundary]);
     }
 }

@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Comparison;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using static AgFieldHub.Formats.AgShareJson.AgShareJsonReading;
@@ -37,6 +38,6 @@ public sealed class AgShareGuidanceLineReader : IFormatReader
             lines.Add(line);
         }
 
-        return new FieldReading(previous with { GuidanceLines = lines }, IsPublic: null);
+        return new FieldReading(previous with { GuidanceLines = lines }, IsPublic: null, [FieldParts.GuidanceLine(line.Name)]);
     }
 }

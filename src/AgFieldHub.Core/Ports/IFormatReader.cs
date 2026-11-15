@@ -21,7 +21,10 @@ public interface IFormatReader
 /// <summary>The result of reading original data.</summary>
 /// <param name="State">The field content.</param>
 /// <param name="IsPublic">The public flag, if the format carries one.</param>
-public sealed record FieldReading(FieldState State, bool? IsPublic);
+/// <param name="ChangedParts">
+/// For data that describes only a change: the parts it changes (see <c>FieldParts</c>). Null for a complete field.
+/// </param>
+public sealed record FieldReading(FieldState State, bool? IsPublic, IReadOnlyCollection<string>? ChangedParts = null);
 
 /// <summary>Original data that cannot be read in the expected format.</summary>
 public sealed class InvalidFieldDataException(string message, Exception? innerException = null)

@@ -20,7 +20,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
 
     public DataFolder DataFolder { get; }
 
-    public static async Task<StorageTestContext> CreateAsync(Action<IServiceCollection>? configure = null)
+    public static async Task<StorageTestContext> CreateAsync(Action<IServiceCollection>? configure = null, bool initialize = true)
     {
         var dataFolder = new DataFolder(Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N")));
         var services = new ServiceCollection()
@@ -36,11 +36,18 @@ internal sealed class StorageTestContext : IAsyncDisposable
         configure?.Invoke(services);
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        await provider.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
+        if (initialize)
+        {
+            await provider.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
+        }
+
         return new StorageTestContext(dataFolder, provider);
     }
 
     public AsyncServiceScope CreateScope() => _services.CreateAsyncScope();
+
+    /// <summary>Creates the data folder and brings the database up to date, for a context created without initialising.</summary>
+    public Task InitializeAsync() => _services.InitializeAgFieldHubStorageAsync(TestContext.Current.CancellationToken);
 
     public async Task<Guid> AddUserAsync()
     {

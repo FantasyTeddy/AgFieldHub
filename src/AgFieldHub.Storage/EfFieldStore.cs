@@ -48,6 +48,13 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public Task<DeviceBase?> FindDeviceBaseAsync(Guid deviceId, Guid fieldId, CancellationToken cancellationToken) =>
         db.DeviceBases.SingleOrDefaultAsync(b => b.DeviceId == deviceId && b.FieldId == fieldId, cancellationToken);
 
+    public Task DiscardUnconfirmedReadsAsync(Guid deviceId, CancellationToken cancellationToken) =>
+        db.DeviceBases
+            .Where(b => b.DeviceId == deviceId && b.UnconfirmedReadAt != null)
+            .ExecuteUpdateAsync(
+                update => update.SetProperty(b => b.UnconfirmedReadVersionId, (Guid?)null).SetProperty(b => b.UnconfirmedReadAt, (DateTimeOffset?)null),
+                cancellationToken);
+
     public void Add(Field field) => db.Fields.Add(field);
 
     public void Add(FieldVersion version) => db.Versions.Add(version);

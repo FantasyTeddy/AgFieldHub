@@ -16,6 +16,12 @@ public sealed class FieldOperations(
     TimeProvider time)
 {
     /// <summary>
+    /// A second read of the same field by the same device within this time, without a request for the field list in between,
+    /// is a download: the download dialog reads a field for its preview and again when it is opened (ADR-0030).
+    /// </summary>
+    public static readonly TimeSpan DownloadWindow = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// Stores a complete upload from a device. The field is identified by its external id within the device user's fields,
     /// and created if it does not exist (ADR-0008). An upload to a field in the trash restores it (DEL-02).
     /// </summary>
@@ -66,7 +72,12 @@ public sealed class FieldOperations(
         return WriteAsync(
             device,
             externalId,
-            new Received(VersionKind.Change, previous => new FieldReading(change.ApplyTo(previous), IsPublic: null), null, null, change),
+            new Received(
+                VersionKind.Change,
+                previous => new FieldReading(change.ApplyTo(previous), IsPublic: null, [FieldParts.GuidanceLine(name)]),
+                null,
+                null,
+                change),
             connector,
             cancellationToken);
     }
@@ -95,9 +106,17 @@ public sealed class FieldOperations(
         return true;
     }
 
-    /// <summary>Writes the list of the device user's fields in the given format. Fields in the trash are not listed.</summary>
+    /// <summary>
+    /// Writes the list of the device user's fields in the given format. Fields in the trash are not listed. The device's
+    /// unconfirmed reads are discarded: a read after the list is not the opening of a previewed field (ADR-0030).
+    /// </summary>
     public async Task<byte[]> ListFieldsAsync(Device device, string format, CancellationToken cancellationToken)
     {
+        using (await writeLock.AcquireAsync(cancellationToken))
+        {
+            await store.DiscardUnconfirmedReadsAsync(device.Id, cancellationToken);
+        }
+
         var fields = await store.ListFieldsAsync(device.UserId, cancellationToken);
         var summaries = fields
             .Select(field => new FieldSummary(field.ExternalId, field.Name, field.Origin, field.IsPublic, field.CreatedAt))
@@ -107,10 +126,14 @@ public sealed class FieldOperations(
 
     /// <summary>
     /// Writes the current version of a field in the given format, or returns null if the device's user has no such field or it
-    /// is in the trash. Reads do not change the device's base (ADR-0029).
+    /// is in the trash. A read that opens a previewed field is a download and sets the device's base (ADR-0030).
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null)
         {
@@ -118,6 +141,22 @@ public sealed class FieldOperations(
         }
 
         var version = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
+        var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
+        if (deviceBase.UnconfirmedReadAt is { } previousRead && now - previousRead <= DownloadWindow)
+        {
+            deviceBase.BaseVersionId = version.Id;
+            deviceBase.OlderParts = new Dictionary<string, Guid?>();
+            deviceBase.UnconfirmedReadVersionId = null;
+            deviceBase.UnconfirmedReadAt = null;
+        }
+        else
+        {
+            deviceBase.UnconfirmedReadVersionId = version.Id;
+            deviceBase.UnconfirmedReadAt = now;
+        }
+
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return formats.GetWriter(format).WriteField(new FieldSnapshot(field.ExternalId, field.IsPublic, field.CreatedAt, version.State));
     }
 
@@ -178,15 +217,20 @@ public sealed class FieldOperations(
         var baseState = await GetBaseStateAsync(deviceBase, current, cancellationToken);
 
         // A change applies to what the device knows. A device that knows nothing of the field claims only the change itself:
-        // it is applied to the current state, and the device's base records that it knows nothing of the other parts.
-        var knewNothing = baseState is null;
-        if (received.Kind == VersionKind.Change)
+        // it is applied to the current state, every part it changes that differs from the current version is a conflict, and
+        // the device's base records that it knows nothing of the other parts (architecture, section 3.2).
+        var changeWithoutBase = baseState is null && received.Kind == VersionKind.Change;
+        if (changeWithoutBase)
         {
-            baseState ??= current.State;
+            baseState = current.State;
         }
 
         var reading = received.Read(baseState ?? FieldState.Empty);
         var combination = PartCombination.Combine(baseState, reading.State, current.State);
+        if (changeWithoutBase)
+        {
+            combination = combination with { ConflictingParts = combination.TakenParts };
+        }
 
         // A client that uploads to a field in the trash could not read its public flag (404) and sends false. The stored flag
         // is kept.
@@ -220,7 +264,7 @@ public sealed class FieldOperations(
                     CreatedAt = now,
                     VersionId = version.Id,
                     OtherVersionId = current.Id,
-                    BaseVersionId = baseVersionId,
+                    BaseVersionId = changeWithoutBase ? null : baseVersionId,
                     Parts = combination.ConflictingParts,
                 });
                 AddActivity(field, ActivityKind.Conflict, now, device.Id, version.Id);
@@ -233,11 +277,12 @@ public sealed class FieldOperations(
             part => part,
             part => deviceBase.OlderParts.TryGetValue(part, out var older) ? older : baseVersionId,
             StringComparer.Ordinal);
-        if (knewNothing && received.Kind == VersionKind.Change)
+        if (changeWithoutBase)
         {
+            var known = reading.ChangedParts ?? [];
             foreach (var part in FieldParts.All(combination.State).Concat(FieldParts.All(current.State)))
             {
-                if (!combination.TakenParts.Contains(part))
+                if (!known.Contains(part))
                 {
                     olderParts[part] = null;
                 }
@@ -246,6 +291,10 @@ public sealed class FieldOperations(
 
         deviceBase.OlderParts = olderParts;
         deviceBase.BaseVersionId = resultingVersionId;
+
+        // An upload ends a preview: a later read is not the opening of that preview.
+        deviceBase.UnconfirmedReadVersionId = null;
+        deviceBase.UnconfirmedReadAt = null;
 
         return combination.HasChanges || restoring ? WriteResult.Updated : WriteResult.Unchanged;
     }
