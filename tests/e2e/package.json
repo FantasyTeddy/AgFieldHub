@@ -1,0 +1,23 @@
+{
+  "name": "agfieldhub-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "host:publish": "dotnet publish ../../src/AgFieldHub.Host -c Release -o ../../artifacts/host",
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "oxlint": "^1.93.0",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

@@ -494,3 +494,6 @@ tests/e2e/blob-report/
 # Frontend build output copied into the host
 src/AgFieldHub.Host/wwwroot/
 frontend/dist/
+
+# Build output used by the end-to-end tests
+artifacts/
