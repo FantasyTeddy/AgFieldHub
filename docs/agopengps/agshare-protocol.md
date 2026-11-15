@@ -203,3 +203,19 @@ Observed on 2026-11-15 with two installations of AgOpenGPS 6.8.6 on one Windows 
 - The download dialog requests endpoint 1, and endpoint 2 for the preview. Opening the field requests endpoint 2 again.
 - The uploaded boundary repeats its first point at the end (section 4). The download keeps this point, so the downloaded boundary has one point more than the original one in `Boundary.txt`. Coordinates and guidance line points are otherwise unchanged.
 - All responses took less than 0.2 seconds, well within the client's time limit.
+
+## 12. Observed behaviour of the `develop` branch
+
+Observed on 2026-11-15 with two installations of AgOpenGPS built from the `develop` branch at commit `6b609b1179167e51f9f7bc4fe08cceec2a13e9bd`, using the simulator, against an AgFieldHub server that recorded all requests. The recorded sequence, together with one of release 6.8.6, is stored as test data in `tests/AgFieldHub.Host.Tests/RequestSequences/`.
+
+- The bulk upload dialog requests endpoint 1, as in 6.8.6.
+- The first upload of a field is endpoint 2 (`404`) followed by endpoint 3.
+- After that, uploads are change-only, without a read before them:
+  - a new guidance line is sent alone with endpoint 5;
+  - a removed guidance line is deleted with endpoint 6. The name is URL-encoded in UTF-8, for example `name=A%2B52.84899%C2%B0`;
+  - a new boundary is sent alone with endpoint 4. Nothing else is sent with it.
+- After a download, the next upload is a full upload (endpoint 2, then endpoint 3), as described in section 6.
+- Deleting a field in the field dialog sends endpoint 7, without a read before it.
+- When endpoint 5 returns `404`, the client sends endpoint 2 and then a full upload (endpoint 3) in the same second, as described in section 3.
+- The download dialog requests endpoint 2 for the preview and again when the field is opened. Preview and opening were between 2 and 17 seconds apart.
+- AB lines created in the simulator are named after their heading, for example `A+51.38163°`.
