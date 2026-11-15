@@ -246,4 +246,16 @@ Logs are written to the console and, with Serilog, to rolling files in the data 
 
 ## 7. Testing
 
-To be written.
+Decisions are recorded in [ADR-0020](adr/0020-test-strategy.md).
+
+| Level | Scope | Examples | Requirement ids |
+|---|---|---|---|
+| Unit | Core logic in isolation | Comparison rules (CON-02 table), 10-second rule, shape comparison including densification | No |
+| Integration | Components with real dependencies | Storage with SQLite, format readers with real files, backup and restore (NFR-01), upgrade from the previous release (OPS-05) | Yes |
+| API | Whole server in memory, over HTTP | AgShare API with recorded request sequences (API-09), web API | Yes |
+| End-to-end | Web interface in a real browser | Connecting a device, restoring, resolving a conflict; both languages; phone width | Yes |
+| Manual (per release) | Real client and hardware | AgOpenGPS 6.8.6 on Windows; performance on a Raspberry Pi 4 (NFR-03) | Yes |
+
+**Recorded request sequences** cover at least: first upload, upload without changes, upload after a download, an upload from a device that is behind, change-only uploads (`develop`), line deletion, and field deletion. They are recorded from real AgOpenGPS installations and stored as test data.
+
+**Traceability:** every acceptance criterion in the requirements is covered by at least one test above the unit level. A report lists the requirements and the tests that cover them.
