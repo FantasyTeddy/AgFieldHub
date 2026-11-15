@@ -13,8 +13,21 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
 {
     public string DataFolderPath { get; } = Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N"));
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    /// <summary>The hosting environment. WebApplicationFactory uses Development unless told otherwise.</summary>
+    public string Environment { get; init; } = "Development";
+
+    /// <summary>Additional configuration settings.</summary>
+    public Dictionary<string, string> Settings { get; init; } = [];
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment(Environment);
         builder.UseSetting("AgFieldHub:DataFolder", DataFolderPath);
+        foreach (var (key, value) in Settings)
+        {
+            builder.UseSetting(key, value);
+        }
+    }
 
     /// <summary>Creates a user with one device, and returns the device's API key.</summary>
     public async Task<TestDevice> AddUserWithDeviceAsync()

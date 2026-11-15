@@ -55,6 +55,9 @@ internal static class AgFieldHubApplication
     {
         var app = CreateBuilder(args).Build();
 
+        // Developer tool: records AgShare requests when enabled in the Development environment.
+        app.UseRequestRecording();
+
         // The web interface is built into static files in wwwroot (ADR-0013).
         app.UseDefaultFiles();
         app.UseStaticFiles();

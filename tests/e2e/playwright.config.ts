@@ -1,7 +1,15 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig, devices, type Project } from "@playwright/test";
 
 const port = 5180;
 const baseURL = `http://127.0.0.1:${port}`;
+
+// Each test run starts the host with an empty data folder (ADR-0021). Workers inherit the variable.
+process.env.AGFIELDHUB_E2E_DATA_FOLDER ??= mkdtempSync(
+  join(tmpdir(), "agfieldhub-e2e-"),
+);
 
 // Firefox has no mobile emulation, so its phone projects only use the narrow viewport.
 const browsers = [
@@ -62,7 +70,10 @@ export default defineConfig({
   webServer: {
     command: "dotnet ../../artifacts/host/AgFieldHub.Host.dll",
     url: baseURL,
-    env: { ASPNETCORE_URLS: baseURL },
+    env: {
+      ASPNETCORE_URLS: baseURL,
+      AgFieldHub__DataFolder: process.env.AGFIELDHUB_E2E_DATA_FOLDER,
+    },
     reuseExistingServer: !process.env.CI,
   },
 });
