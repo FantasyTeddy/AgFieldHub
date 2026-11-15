@@ -41,3 +41,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0025](0025-revised-ci-and-tooling.md) | Revised CI and tooling | Accepted |
 | [0026](0026-licence-checks.md) | Licence checks | Accepted |
 | [0027](0027-management-commands-and-default-data-folder.md) | Management commands and default data folder | Accepted |
+| [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |

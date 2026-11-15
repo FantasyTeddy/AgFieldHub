@@ -69,7 +69,7 @@ Activity log (for display)
 | User | Email, password hash, role, language, unit system, time of requested deletion |
 | Device | User, name, key hash, created, last seen, revoked |
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
-| Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for restores and resolutions the information needed to rebuild the state |
+| Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
 | Device base | Device, field, base version, last unconfirmed read (time and version) |
 | Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
@@ -84,7 +84,7 @@ All internal identifiers are time-ordered UUIDs (version 7).
 | Kind | Created by | How the state is rebuilt |
 |---|---|---|
 | Upload | Full upload from a client | Format reader reads the original |
-| Change | Change-only upload from a client | Format reader reads the original and applies it to the previous state |
+| Change | Change-only upload from a client | Format reader reads the original and applies it to the previous state. Requests without a body have no original; the change recorded in the version is applied ([ADR-0028](adr/0028-change-requests-without-a-body.md)) |
 | Import | Import in the web interface | Format reader reads the original |
 | Restore | User restores a version | Copy of the referenced version's state |
 | Resolution | User resolves a conflict | Each part taken from the chosen variant |
