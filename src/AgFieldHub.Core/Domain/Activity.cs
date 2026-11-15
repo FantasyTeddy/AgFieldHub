@@ -23,9 +23,6 @@ public enum ActivityKind
     /// <summary>A device uploaded a change, which created a version.</summary>
     Upload,
 
-    /// <summary>A device downloaded a version (CON-01).</summary>
-    Download,
-
     /// <summary>A device moved the field to the trash.</summary>
     Deletion,
 

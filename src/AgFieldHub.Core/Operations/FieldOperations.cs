@@ -16,12 +16,6 @@ public sealed class FieldOperations(
     TimeProvider time)
 {
     /// <summary>
-    /// Before every full upload, clients read the field to obtain its public flag. A read followed by a full upload from the
-    /// same device within this time is therefore not counted as a download (CON-01).
-    /// </summary>
-    public static readonly TimeSpan PublicFlagCheck = TimeSpan.FromSeconds(10);
-
-    /// <summary>
     /// Stores a complete upload from a device. The field is identified by its external id within the device user's fields,
     /// and created if it does not exist (ADR-0008). An upload to a field in the trash restores it (DEL-02).
     /// </summary>
@@ -112,16 +106,11 @@ public sealed class FieldOperations(
     }
 
     /// <summary>
-    /// Writes the current version of a field for a device in the given format, or returns null if the device's user has no such
-    /// field or it is in the trash. The read is recorded for the device's base (CON-01).
+    /// Writes the current version of a field in the given format, or returns null if the device's user has no such field or it
+    /// is in the trash. Reads do not change the device's base (ADR-0029).
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
-        // The time a request arrives, not the time it gets its turn, counts for the 10-second rule (CON-01).
-        var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
-
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null)
         {
@@ -129,22 +118,12 @@ public sealed class FieldOperations(
         }
 
         var version = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
-        var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-
-        // The previous read was followed by another read, not by an upload, so it was a download.
-        ConfirmRead(deviceBase, field);
-        deviceBase.UnconfirmedReadVersionId = version.Id;
-        deviceBase.UnconfirmedReadAt = now;
-
-        await store.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
         return formats.GetWriter(format).WriteField(new FieldSnapshot(field.ExternalId, field.IsPublic, field.CreatedAt, version.State));
     }
 
     private async Task<WriteResult> WriteAsync(
         Device device, Guid externalId, Received received, string connector, CancellationToken cancellationToken)
     {
-        // The time a request arrives, not the time it gets its turn, counts for the 10-second rule (CON-01).
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
@@ -195,15 +174,6 @@ public sealed class FieldOperations(
     {
         var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
         var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-
-        // The read just before a full upload was the client's check of the public flag, not a download (CON-01).
-        if (received.Kind == VersionKind.Upload && now - deviceBase.UnconfirmedReadAt <= PublicFlagCheck)
-        {
-            deviceBase.UnconfirmedReadVersionId = null;
-            deviceBase.UnconfirmedReadAt = null;
-        }
-
-        ConfirmRead(deviceBase, field);
         var baseVersionId = deviceBase.BaseVersionId;
         var baseState = await GetBaseStateAsync(deviceBase, current, cancellationToken);
 
@@ -336,21 +306,6 @@ public sealed class FieldOperations(
         }
 
         return deviceBase;
-    }
-
-    /// <summary>An unconfirmed read that is not the client's check of the public flag was a download (CON-01).</summary>
-    private void ConfirmRead(DeviceBase deviceBase, Field field)
-    {
-        if (deviceBase.UnconfirmedReadVersionId is not { } versionId)
-        {
-            return;
-        }
-
-        deviceBase.BaseVersionId = versionId;
-        deviceBase.OlderParts = new Dictionary<string, Guid?>();
-        AddActivity(field, ActivityKind.Download, deviceBase.UnconfirmedReadAt!.Value, deviceBase.DeviceId, versionId);
-        deviceBase.UnconfirmedReadVersionId = null;
-        deviceBase.UnconfirmedReadAt = null;
     }
 
     /// <summary>

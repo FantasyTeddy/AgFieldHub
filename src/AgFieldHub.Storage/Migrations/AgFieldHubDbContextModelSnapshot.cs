@@ -152,12 +152,6 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<long?>("UnconfirmedReadAt")
-                    .HasColumnType("INTEGER");
-
-                b.Property<Guid?>("UnconfirmedReadVersionId")
-                    .HasColumnType("TEXT");
-
                 b.HasKey("DeviceId", "FieldId");
 
                 b.HasIndex("FieldId");

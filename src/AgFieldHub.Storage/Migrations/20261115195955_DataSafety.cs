@@ -131,9 +131,7 @@ public partial class _20261115195955_DataSafety : Migration
                 DeviceId = table.Column<Guid>(type: "TEXT", nullable: false),
                 FieldId = table.Column<Guid>(type: "TEXT", nullable: false),
                 BaseVersionId = table.Column<Guid>(type: "TEXT", nullable: true),
-                OlderParts = table.Column<string>(type: "TEXT", nullable: false),
-                UnconfirmedReadVersionId = table.Column<Guid>(type: "TEXT", nullable: true),
-                UnconfirmedReadAt = table.Column<long>(type: "INTEGER", nullable: true)
+                OlderParts = table.Column<string>(type: "TEXT", nullable: false)
             },
             constraints: table =>
             {

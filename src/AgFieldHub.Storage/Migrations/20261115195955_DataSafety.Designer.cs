@@ -150,12 +150,6 @@ partial class _20261115195955_DataSafety
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<long?>("UnconfirmedReadAt")
-                    .HasColumnType("INTEGER");
-
-                b.Property<Guid?>("UnconfirmedReadVersionId")
-                    .HasColumnType("TEXT");
-
                 b.HasKey("DeviceId", "FieldId");
 
                 b.HasIndex("FieldId");

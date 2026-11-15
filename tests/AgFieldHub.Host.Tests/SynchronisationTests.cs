@@ -250,55 +250,60 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
     [Fact]
     [Requirement("CON-01")]
-    public async Task A_read_followed_by_a_full_upload_within_ten_seconds_is_not_a_download()
+    public async Task Reads_never_make_a_device_look_up_to_date()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        // B is behind. Its read for the public flag sees A's boundary, but B never received it.
+        // B reads the field without storing it: the download dialog's automatic preview, a preview, Download All. Later it
+        // uploads its own copy, which still has the first boundary, with a new guidance line.
         scenario.Clock.Advance(Later);
         await scenario.GetAsync(scenario.B);
-        scenario.Clock.Advance(TimeSpan.FromSeconds(10));
-        await scenario.PutAsync(scenario.B, FieldJson(boundary: 3));
-
-        Assert.Single(await scenario.ConflictsAsync());
-    }
-
-    [Fact]
-    [Requirement("CON-01")]
-    public async Task A_read_followed_by_a_full_upload_after_more_than_ten_seconds_is_a_download()
-    {
-        await using var scenario = await TwoDevicesWithOneFieldAsync();
-        await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
-
         scenario.Clock.Advance(Later);
         await scenario.GetAsync(scenario.B);
-        scenario.Clock.Advance(TimeSpan.FromSeconds(11));
-        await scenario.PutAsync(scenario.B, FieldJson(boundary: 3));
+        await scenario.GetAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 1, lines: [Line("AB 1", 0), Line("AB 2", 5)]));
 
+        Assert.Equal(Ring(2), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
+        Assert.Equal(["AB 1", "AB 2"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
         Assert.Empty(await scenario.ConflictsAsync());
-        Assert.Contains(await scenario.ActivitiesAsync(), activity => activity is { Kind: ActivityKind.Download } && activity.DeviceId == scenario.B.DeviceId);
     }
 
     [Fact]
     [Requirement("CON-01")]
-    public async Task A_real_download_followed_later_by_a_read_and_an_upload_keeps_the_downloaded_version_as_base()
+    public async Task A_download_followed_by_a_change_to_another_part_needs_no_conflict()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-
-        // B downloaded the first version. Later, A changes the boundary.
-        scenario.Clock.Advance(Later);
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        // B renames the field and uploads: a read for the public flag, then the upload. Its boundary is the downloaded one.
+        // B downloads A's boundary and renames the field.
         scenario.Clock.Advance(Later);
-        await scenario.FullUploadAsync(scenario.B, FieldJson(name: "Renamed", boundary: 1));
+        await scenario.DownloadJsonAsync(scenario.B);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(name: "Renamed", boundary: 2));
 
         var versions = await scenario.VersionsAsync();
-        Assert.Equal(3, versions.Count);
-        Assert.Equal("Renamed", versions[2].State.Name);
-        Assert.Equal(Ring(2), versions[2].State.Boundary!.Outer.Select(ToPair).ToList());
+        Assert.Equal("Renamed", versions[^1].State.Name);
+        Assert.Equal(Ring(2), versions[^1].State.Boundary!.Outer.Select(ToPair).ToList());
         Assert.Empty(await scenario.ConflictsAsync());
+    }
+
+    [Fact]
+    [Requirement("CON-01")]
+    [Requirement("CON-04")]
+    public async Task A_download_followed_by_a_change_to_the_same_part_is_a_conflict_with_the_latest_upload_current()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
+
+        // B downloads A's boundary and changes it further. Reads do not count, so the server cannot tell that B worked from A's
+        // boundary (ADR-0029). The conflict asks the user to confirm; B's boundary is current.
+        scenario.Clock.Advance(Later);
+        await scenario.DownloadJsonAsync(scenario.B);
+        await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 3));
+
+        Assert.Equal(Ring(3), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
+        Assert.Equal(["boundary"], Assert.Single(await scenario.ConflictsAsync()).Parts);
     }
 
     [Fact]
@@ -546,11 +551,12 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         var b = await factory.AddDeviceAsync(a.UserId, "Second tractor");
         var scenario = new Scenario(factory, new TestClient(a.DeviceId, factory.CreateClient(a)), new TestClient(b.DeviceId, factory.CreateClient(b)), Guid.NewGuid());
 
-        // A creates the field, and B downloads it.
+        // A creates the field. B downloads it and uploads it unchanged, for example when the field is closed: only uploads
+        // tell the server what a device knows (ADR-0029).
         await scenario.FullUploadAsync(scenario.A, FieldJson());
-        await scenario.GetAsync(scenario.B);
+        await scenario.DownloadJsonAsync(scenario.B);
         scenario.Clock.Advance(Later);
-        await scenario.GetAsync(scenario.B);
+        await scenario.FullUploadAsync(scenario.B, FieldJson());
         return scenario;
     }
 
@@ -625,7 +631,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
             return await device.Http.SendAsync(request, Cancellation);
         }
 
-        /// <summary>A download by the device. It reads the field twice, as the download dialog does, so that it counts.</summary>
+        /// <summary>A read of the field by the device, as a download, a preview or the public-flag check sends it.</summary>
         public async Task<string> DownloadJsonAsync(TestClient device, bool withoutVolatileValues = false)
         {
             using var response = await GetAsync(device);
