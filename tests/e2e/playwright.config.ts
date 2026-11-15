@@ -3,14 +3,23 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 const port = 5180;
 const baseURL = `http://127.0.0.1:${port}`;
 
+// Firefox has no mobile emulation, so its phone projects only use the narrow viewport.
 const browsers = [
-  { name: "chromium", device: devices["Desktop Chrome"], supportsMobile: true },
+  {
+    name: "chromium",
+    desktop: devices["Desktop Chrome"],
+    phone: devices["Pixel 7"],
+  },
   {
     name: "firefox",
-    device: devices["Desktop Firefox"],
-    supportsMobile: false,
+    desktop: devices["Desktop Firefox"],
+    phone: devices["Desktop Firefox"],
   },
-  { name: "webkit", device: devices["Desktop Safari"], supportsMobile: true },
+  {
+    name: "webkit",
+    desktop: devices["Desktop Safari"],
+    phone: devices["iPhone 15"],
+  },
 ];
 
 // Phone width from requirement UI-07.
@@ -29,15 +38,10 @@ const projects: Project[] = browsers.flatMap((browser) =>
     languages.map((language) => ({
       name: `${browser.name}-${screen}-${language.name}`,
       use: {
-        ...browser.device,
-        locale: language.locale,
         ...(screen === "phone"
-          ? {
-              viewport: phoneViewport,
-              isMobile: browser.supportsMobile,
-              hasTouch: browser.supportsMobile,
-            }
-          : {}),
+          ? { ...browser.phone, viewport: phoneViewport }
+          : browser.desktop),
+        locale: language.locale,
       },
     })),
   ),

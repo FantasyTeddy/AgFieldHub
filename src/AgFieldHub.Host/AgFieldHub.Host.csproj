@@ -19,8 +19,14 @@
     <FrontendDir>$(MSBuildThisFileDirectory)../../frontend/</FrontendDir>
   </PropertyGroup>
 
-  <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
-    <Exec Command="npm ci" WorkingDirectory="$(FrontendDir)" Condition="!Exists('$(FrontendDir)node_modules')" />
+  <!-- Installs the frontend packages when package-lock.json is newer than the last installation. -->
+  <Target Name="RestoreFrontend" Condition="'$(SkipFrontendBuild)' != 'true'"
+          Inputs="$(FrontendDir)package-lock.json" Outputs="$(FrontendDir)node_modules/.package-lock.json">
+    <Exec Command="npm ci" WorkingDirectory="$(FrontendDir)" />
+  </Target>
+
+  <Target Name="PublishFrontend" AfterTargets="ComputeFilesToPublish" DependsOnTargets="RestoreFrontend"
+          Condition="'$(SkipFrontendBuild)' != 'true'">
     <Exec Command="npm run build" WorkingDirectory="$(FrontendDir)" />
     <ItemGroup>
       <FrontendFiles Include="$(FrontendDir)dist/**" />

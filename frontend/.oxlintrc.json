@@ -6,8 +6,10 @@
     "suspicious": "warn"
   },
   "rules": {
-    "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    "react/hooks": "off",
+    "react/exhaustive-effect-dependencies": "off",
     "react/only-export-components": [
       "warn",
       {

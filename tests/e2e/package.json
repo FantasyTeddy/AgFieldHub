@@ -11,6 +11,7 @@
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {

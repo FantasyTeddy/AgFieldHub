@@ -486,14 +486,9 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Playwright
-tests/e2e/test-results/
+# Playwright (test-results/ and artifacts/ are ignored above)
 tests/e2e/playwright-report/
 tests/e2e/blob-report/
 
-# Frontend build output copied into the host
-src/AgFieldHub.Host/wwwroot/
+# Frontend build output
 frontend/dist/
-
-# Build output used by the end-to-end tests
-artifacts/
