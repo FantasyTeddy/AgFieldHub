@@ -30,3 +30,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0014](0014-component-structure.md) | Component structure | Accepted |
 | [0015](0015-field-data-storage.md) | Field data storage | Accepted |
 | [0016](0016-change-detection-and-combination.md) | Change detection and combination | Accepted |
+| [0017](0017-web-api.md) | Web API | Accepted |

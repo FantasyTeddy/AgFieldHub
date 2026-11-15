@@ -154,7 +154,19 @@ Both are recorded in the activity log.
 
 ## 4. Web API
 
-To be written.
+Decisions are recorded in [ADR-0017](adr/0017-web-api.md).
+
+The web interface talks to the server through its own API, separate from the AgShare compatibility API:
+
+| API | Path | Used by | Defined by |
+|---|---|---|---|
+| AgShare compatibility API | `/api/fields/...` | AgOpenGPS, AgOpenWeb | The clients (fixed) |
+| Web API | `/app/api/...` | The web interface | AgFieldHub |
+
+- The web API uses REST with JSON.
+- The server describes the web API in OpenAPI format. The TypeScript types and request functions of the web interface are generated from this description during the build, so a change in the backend that the frontend does not follow fails the frontend build.
+- The web API does not need to stay compatible with older web interfaces, because both are always shipped together.
+- Pages that need fresh data (device connection confirmation, conflict banner, dashboard) ask the server again every few seconds (polling). There is no push connection.
 
 ## 5. Security
 
