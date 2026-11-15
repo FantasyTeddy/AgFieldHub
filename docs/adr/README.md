@@ -34,6 +34,7 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0018](0018-authentication-and-secrets.md) | Authentication and secrets | Accepted |
 | [0019](0019-configuration-backups-and-logging.md) | Configuration, backup format, file cleanup and logging | Accepted |
 | [0020](0020-test-strategy.md) | Test strategy | Accepted |
-| [0021](0021-development-tooling.md) | Development tooling | Accepted |
+| [0021](0021-development-tooling.md) | Development tooling | Accepted, linter superseded by ADR-0024 |
 | [0022](0022-no-contributor-agreement.md) | No contributor agreement | Accepted |
 | [0023](0023-dependency-licence-policy.md) | Licence policy for dependencies | Accepted |
+| [0024](0024-oxlint-instead-of-eslint.md) | oxlint instead of ESLint | Accepted |
