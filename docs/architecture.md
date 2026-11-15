@@ -1,6 +1,6 @@
 # AgFieldHub Architecture
 
-- Status: Draft (Phase 3, in progress)
+- Status: Accepted (2026-11-15)
 
 This document describes how AgFieldHub is built to meet the [requirements](requirements.md). Significant decisions are recorded as [ADRs](adr/); this document gives the overall picture and the details.
 

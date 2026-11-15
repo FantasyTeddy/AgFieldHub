@@ -5,7 +5,7 @@ AgFieldHub is in its planning phase. No application code exists yet.
 ## Contents
 
 - [requirements.md](requirements.md): Functional and non-functional requirements for the first version.
-- [architecture.md](architecture.md): How AgFieldHub is built (in progress).
+- [architecture.md](architecture.md): How AgFieldHub is built.
 - [adr/](adr/): Architecture Decision Records. One file per significant decision.
 - [agopengps/](agopengps/): Technical notes on AgOpenGPS: the AgShare client protocol and the field folder format.
 - [agopenweb/](agopenweb/): Technical notes on AgOpenWeb, the successor to AgOpenGPS.
