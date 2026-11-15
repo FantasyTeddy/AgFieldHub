@@ -4,16 +4,9 @@
     <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
   </ItemGroup>
 
+  <!-- All projects in src/, so that new projects are checked without changes here. -->
   <ItemGroup>
-    <ProjectReference Include="../../src/AgFieldHub.Connectors.AgShare/AgFieldHub.Connectors.AgShare.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Core/AgFieldHub.Core.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Formats.AgShareJson/AgFieldHub.Formats.AgShareJson.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Formats.Kml/AgFieldHub.Formats.Kml.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Host/AgFieldHub.Host.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.Storage/AgFieldHub.Storage.csproj" />
-    <ProjectReference Include="../../src/AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
+    <ProjectReference Include="../../src/*/*.csproj" />
   </ItemGroup>
 
 </Project>
