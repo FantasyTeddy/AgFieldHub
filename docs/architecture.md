@@ -71,7 +71,7 @@ Activity log (for display)
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
-| Device base | Device, field, base version, the parts known from older versions, last unconfirmed read (time and version) |
+| Device base | Device, field, base version, the parts known from older versions |
 | Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
 
@@ -115,16 +115,11 @@ Every write request from a client runs in one database transaction:
 
 ### 3.2 Device base
 
-For each device and field, the server keeps what the device last knew (requirement CON-01): a base version, the parts for which the device knows an older value, and at most one unconfirmed read.
+For each device and field, the server keeps what the device last knew (requirement CON-01, [ADR-0029](adr/0029-device-base-from-uploads-only.md)): a base version and the parts for which the device knows an older value. Only uploads change it; reads do not.
 
-- **On a read:** the previous unconfirmed read, if any, becomes the base version, and the device knows all its parts. The new read becomes the unconfirmed read.
-- **On a full upload:** an unconfirmed read that is at most 10 seconds old is discarded, because it was the client's public-flag check. An older one becomes the base version.
-- **On a change-only upload:** an unconfirmed read becomes the base version.
 - **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed). For parts in which the current value was kept because only another device changed it (section 3.3), the device still holds its older value. For these parts, the device base keeps the version it knew them from.
 
 The base state is the state of the base version, with these parts taken from the versions recorded for them. A device that has no base state for a field is treated as if its base were an empty field.
-
-Only reads that become a base version are recorded as downloads in the activity log.
 
 ### 3.3 Comparison
 
@@ -252,7 +247,7 @@ Decisions are recorded in [ADR-0020](adr/0020-test-strategy.md).
 
 | Level | Scope | Examples | Requirement ids |
 |---|---|---|---|
-| Unit | Core logic in isolation | Comparison rules (CON-02 table), 10-second rule, shape comparison including densification | No |
+| Unit | Core logic in isolation | Comparison rules (CON-02 table), shape comparison including densification | No |
 | Integration | Components with real dependencies | Storage with SQLite, format readers with real files, backup and restore (NFR-01), upgrade from the previous release (OPS-05) | Yes |
 | API | Whole server in memory, over HTTP | AgShare API with recorded request sequences (API-09), web API | Yes |
 | End-to-end | Web interface in a real browser | Connecting a device, restoring, resolving a conflict; both languages; phone width | Yes |

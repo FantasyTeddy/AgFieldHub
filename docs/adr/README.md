@@ -21,7 +21,7 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0005](0005-original-data-is-source-of-truth.md) | Original data is the source of truth | Accepted |
 | [0006](0006-separate-protocols-and-formats-from-domain-model.md) | Protocols and formats are kept apart from the domain model | Accepted |
 | [0007](0007-agshare-compatible-api-as-first-connector.md) | AgShare-compatible API as the first connector | Accepted |
-| [0008](0008-field-versioning-conflicts-and-deletion.md) | Field versioning, conflict detection and deletion | Accepted |
+| [0008](0008-field-versioning-conflicts-and-deletion.md) | Field versioning, conflict detection and deletion | Accepted, device base superseded by ADR-0029 |
 | [0009](0009-mit-licence.md) | MIT licence | Accepted |
 | [0010](0010-english-and-german-user-interface.md) | English and German user interface | Accepted |
 | [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted |
@@ -42,3 +42,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0026](0026-licence-checks.md) | Licence checks | Accepted |
 | [0027](0027-management-commands-and-default-data-folder.md) | Management commands and default data folder | Accepted |
 | [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |
+| [0029](0029-device-base-from-uploads-only.md) | Device base from uploads only | Accepted |

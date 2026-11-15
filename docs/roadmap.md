@@ -36,7 +36,7 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
 ### M2: Data safety
 
 - **Goal:** the complete synchronisation logic of [ADR-0008](adr/0008-field-versioning-conflicts-and-deletion.md) and [ADR-0016](adr/0016-change-detection-and-combination.md):
-  - device base versions with the 10-second rule;
+  - device base versions ([ADR-0029](adr/0029-device-base-from-uploads-only.md));
   - per-part comparison with the shape tolerance;
   - conflicts;
   - change-only uploads and deletes from the AgOpenGPS `develop` branch;

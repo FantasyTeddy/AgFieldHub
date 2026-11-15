@@ -1,6 +1,6 @@
 # ADR-0008: Field versioning, conflict detection and deletion
 
-- Status: Accepted
+- Status: Accepted. The device base through a download is superseded by [ADR-0029](0029-device-base-from-uploads-only.md).
 - Date: 2026-11-14
 
 ## Context

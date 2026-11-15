@@ -203,6 +203,8 @@ Observed on 2026-11-15 with two installations of AgOpenGPS 6.8.6 on one Windows 
 - The download dialog requests endpoint 1, and endpoint 2 for the preview. Opening the field requests endpoint 2 again.
 - The uploaded boundary repeats its first point at the end (section 4). The download keeps this point, so the downloaded boundary has one point more than the original one in `Boundary.txt`. Coordinates and guidance line points are otherwise unchanged.
 - All responses took less than 0.2 seconds, well within the client's time limit.
+- Opening the download dialog requests endpoint 1 and then reads the first field in the list (endpoint 2) as a preview, without the user selecting it. Selecting another field reads that field.
+- "Download All" requests endpoint 1 twice and then reads each field once (endpoint 2), within milliseconds. Without "force overwrite", fields that are already present locally are not read.
 
 ## 12. Observed behaviour of the `develop` branch
 
