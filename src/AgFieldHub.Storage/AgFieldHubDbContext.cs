@@ -4,6 +4,8 @@ using AgFieldHub.Core.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace AgFieldHub.Storage;
 
@@ -23,6 +25,20 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
     public DbSet<FieldVersion> Versions => Set<FieldVersion>();
 
     public DbSet<Original> Originals => Set<Original>();
+
+    public DbSet<DeviceBase> DeviceBases => Set<DeviceBase>();
+
+    public DbSet<Conflict> Conflicts => Set<Conflict>();
+
+    public DbSet<Activity> Activities => Set<Activity>();
+
+    private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
+        (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
+        list => list == null ? 0 : list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
+        list => list == null ? null : list.ToList());
+
+    private static ValueConverter<T, string> Json<T>() =>
+        new(value => JsonSerializer.Serialize(value, StateJsonOptions), json => JsonSerializer.Deserialize<T>(json, StateJsonOptions)!);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -47,6 +63,7 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             field.HasIndex(f => new { f.UserId, f.ExternalId }).IsUnique();
             field.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(f => f.UserId);
             field.ComplexProperty(f => f.Origin);
+            field.HasOne<Device>().WithMany().HasForeignKey(f => f.TrashedByDeviceId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<FieldVersion>(version =>
@@ -63,6 +80,47 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             version.Property(v => v.State).HasConversion(
                 state => JsonSerializer.Serialize(state, StateJsonOptions),
                 json => JsonSerializer.Deserialize<FieldState>(json, StateJsonOptions)!);
+            version.Property(v => v.TakenParts).HasConversion(Json<IReadOnlyList<string>?>(), ListComparer);
+            version.Property(v => v.Change).HasConversion(
+                change => change == null ? null : JsonSerializer.Serialize(change, StateJsonOptions),
+                json => json == null ? null : JsonSerializer.Deserialize<RecordedChange>(json, StateJsonOptions));
+        });
+
+        builder.Entity<DeviceBase>(deviceBase =>
+        {
+            deviceBase.HasKey(b => new { b.DeviceId, b.FieldId });
+            deviceBase.HasOne<Device>().WithMany().HasForeignKey(b => b.DeviceId);
+            deviceBase.HasOne<Field>().WithMany().HasForeignKey(b => b.FieldId);
+            deviceBase.Property(b => b.OlderParts).HasConversion(
+                Json<IReadOnlyDictionary<string, Guid?>>(),
+                new ValueComparer<IReadOnlyDictionary<string, Guid?>>(
+                    (first, second) => first!.Count == second!.Count && first.All(pair => second.Contains(pair)),
+                    parts => parts.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
+                    parts => parts.ToDictionary(pair => pair.Key, pair => pair.Value)));
+        });
+
+        builder.Entity<Conflict>(conflict =>
+        {
+            conflict.HasKey(c => c.Id);
+            conflict.HasIndex(c => c.FieldId);
+            conflict.HasOne<Field>().WithMany().HasForeignKey(c => c.FieldId);
+            conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Restrict);
+            conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.OtherVersionId).OnDelete(DeleteBehavior.Restrict);
+            conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.BaseVersionId).OnDelete(DeleteBehavior.Restrict);
+            conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.ResolutionVersionId).OnDelete(DeleteBehavior.Restrict);
+            conflict.Property(c => c.Parts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+        });
+
+        builder.Entity<Activity>(activity =>
+        {
+            activity.ToTable("Activities");
+            activity.HasKey(a => a.Id);
+            activity.HasIndex(a => new { a.UserId, a.Time });
+            activity.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(a => a.UserId);
+            activity.HasOne<Field>().WithMany().HasForeignKey(a => a.FieldId).OnDelete(DeleteBehavior.Restrict);
+            activity.HasOne<Device>().WithMany().HasForeignKey(a => a.DeviceId).OnDelete(DeleteBehavior.Restrict);
+            activity.HasOne<FieldVersion>().WithMany().HasForeignKey(a => a.VersionId).OnDelete(DeleteBehavior.Restrict);
+            activity.Property(a => a.Kind).HasConversion<string>();
         });
 
         builder.Entity<Original>(original => original.HasKey(o => o.Hash));

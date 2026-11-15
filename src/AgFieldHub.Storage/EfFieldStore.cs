@@ -14,7 +14,7 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public async Task<IReadOnlyList<Field>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Fields
             .AsNoTracking()
-            .Where(field => field.UserId == userId)
+            .Where(field => field.UserId == userId && field.TrashedAt == null)
             .OrderBy(field => field.Name)
             .ToListAsync(cancellationToken);
 
@@ -24,12 +24,18 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.AnyAsync(original => original.Hash == hash, cancellationToken);
 
-    public async IAsyncEnumerable<(FieldVersion Version, string Format)> GetVersionsWithOriginalAsync(
+    public async IAsyncEnumerable<(FieldVersion Version, string? Format)> GetAllVersionsAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var query = db.Versions.AsNoTracking()
-            .Join(db.Originals.AsNoTracking(), version => version.OriginalHash, original => original.Hash, (version, original) => new { version, original.Format })
-            .OrderBy(pair => pair.version.Id)
+            .GroupJoin(
+                db.Originals.AsNoTracking(),
+                version => version.OriginalHash,
+                original => original.Hash,
+                (version, originals) => new { version, originals })
+            .SelectMany(pair => pair.originals.DefaultIfEmpty(), (pair, original) => new { pair.version, Format = original == null ? null : original.Format })
+            .OrderBy(pair => pair.version.FieldId)
+            .ThenBy(pair => pair.version.Number)
             .AsAsyncEnumerable()
             .WithCancellation(cancellationToken);
 
@@ -39,11 +45,20 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         }
     }
 
+    public Task<DeviceBase?> FindDeviceBaseAsync(Guid deviceId, Guid fieldId, CancellationToken cancellationToken) =>
+        db.DeviceBases.SingleOrDefaultAsync(b => b.DeviceId == deviceId && b.FieldId == fieldId, cancellationToken);
+
     public void Add(Field field) => db.Fields.Add(field);
 
     public void Add(FieldVersion version) => db.Versions.Add(version);
 
     public void Add(Original original) => db.Originals.Add(original);
+
+    public void Add(DeviceBase deviceBase) => db.DeviceBases.Add(deviceBase);
+
+    public void Add(Conflict conflict) => db.Conflicts.Add(conflict);
+
+    public void Add(Activity activity) => db.Activities.Add(activity);
 
     public async Task<IStoreTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         new EfStoreTransaction(await db.Database.BeginTransactionAsync(cancellationToken));

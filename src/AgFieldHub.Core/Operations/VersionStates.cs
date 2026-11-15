@@ -1,0 +1,48 @@
+using AgFieldHub.Core.Comparison;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Ports;
+
+namespace AgFieldHub.Core.Operations;
+
+/// <summary>
+/// How the state of a version follows from what was received and from its predecessor. Used when a version is stored and
+/// when its state is rebuilt (ADR-0015, ADR-0016), so both give the same result.
+/// </summary>
+public static class VersionStates
+{
+    /// <summary>The state of a version.</summary>
+    /// <param name="received">The state read from the received data, or produced by the recorded change.</param>
+    /// <param name="predecessor">The state of the predecessor, or null for the first version.</param>
+    /// <param name="takenParts">
+    /// The parts taken from the received data (the combination record), or null if everything is taken from it.
+    /// </param>
+    public static FieldState Compose(FieldState received, FieldState? predecessor, IReadOnlyCollection<string>? takenParts) =>
+        predecessor is null || takenParts is null ? received : PartCombination.Compose(predecessor, received, takenParts);
+
+    /// <summary>Rebuilds the state of a version from its original or its recorded change, and its predecessor's state.</summary>
+    /// <param name="version">The version.</param>
+    /// <param name="original">The content of the version's original, if it has one.</param>
+    /// <param name="reader">The reader of the original's format, if it has one.</param>
+    /// <param name="predecessor">The stored state of the predecessor, or null for the first version.</param>
+    public static FieldState Rebuild(FieldVersion version, byte[]? original, IFormatReader? reader, FieldState? predecessor)
+    {
+        // A change only ever takes the parts it changes, and these come from the received data alone. So the change can be
+        // applied to the predecessor here, although it was applied to the device's base state when it was received.
+        var previous = predecessor ?? FieldState.Empty;
+        FieldState received;
+        if (original is not null && reader is not null)
+        {
+            received = reader.Read(original, previous).State;
+        }
+        else if (version.Change is not null)
+        {
+            received = version.Change.ApplyTo(previous);
+        }
+        else
+        {
+            throw new InvalidOperationException($"Version {version.Id} has neither an original nor a recorded change.");
+        }
+
+        return Compose(received, predecessor, version.TakenParts);
+    }
+}

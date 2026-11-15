@@ -89,7 +89,7 @@ public sealed class PartCombinationTests
         var result = PartCombination.Combine(Base, upload, current);
 
         Assert.Equal(["line:A"], result.ConflictingParts);
-        Assert.Equal(["A", "B"], result.State.GuidanceLines.Select(line => line.Name));
+        Assert.Equal(["B", "A"], result.State.GuidanceLines.Select(line => line.Name));
     }
 
     [Fact]
@@ -117,6 +117,7 @@ public sealed class PartCombinationTests
         Assert.Equal("Renamed", result.State.Name);
         Assert.Same(current.Boundary, result.State.Boundary);
         Assert.Equal(["A", "B", "C"], result.State.GuidanceLines.Select(line => line.Name));
+        Assert.Equal([FieldParts.Name], result.TakenParts);
         Assert.Equal([FieldParts.Boundary, "line:C"], result.KeptParts);
     }
 
@@ -130,7 +131,7 @@ public sealed class PartCombinationTests
 
         Assert.Equal([FieldParts.Name], result.ConflictingParts);
         Assert.Equal("Older name", result.State.Name);
-        Assert.Equal(["A", "Only upload", "Only server"], result.State.GuidanceLines.Select(line => line.Name));
+        Assert.Equal(["A", "Only server", "Only upload"], result.State.GuidanceLines.Select(line => line.Name));
     }
 
     [Fact]
@@ -149,9 +150,21 @@ public sealed class PartCombinationTests
         var current = State("Field", Square(0, 0, 120), Line("A", 0), Line("C", 20));
 
         var result = PartCombination.Combine(Base, upload, current);
-        var rebuilt = PartCombination.Compose(upload, current, result.KeptParts);
+        var rebuilt = PartCombination.Compose(current, upload, result.TakenParts);
 
         Assert.True(FieldStateComparison.AreIdentical(result.State, rebuilt));
+    }
+
+    [Fact]
+    public void Parts_unchanged_within_the_tolerance_keep_the_current_geometry()
+    {
+        var current = State("Field", Square(0, 0, 100), Line("A", 0));
+        var upload = State("Renamed", Square(0, 0, 100), new GuidanceLine("A", GuidanceLineType.AB, [At(0, 0.005), At(100, 0.005)]));
+
+        var result = PartCombination.Combine(current, upload, current);
+
+        Assert.Equal([FieldParts.Name], result.TakenParts);
+        Assert.Same(current.GuidanceLines[0], result.State.GuidanceLines[0]);
     }
 
     [Fact]

@@ -22,4 +22,10 @@ public sealed class Field
 
     /// <summary>The origin of the current version, copied for lists.</summary>
     public required GeoPoint Origin { get; set; }
+
+    /// <summary>When the field was moved to the trash, or null if it is not in the trash (ADR-0008).</summary>
+    public DateTimeOffset? TrashedAt { get; set; }
+
+    /// <summary>The device that moved the field to the trash.</summary>
+    public Guid? TrashedByDeviceId { get; set; }
 }

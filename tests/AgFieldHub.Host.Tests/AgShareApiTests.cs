@@ -222,29 +222,6 @@ public sealed class AgShareApiTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/fields/{id}", Cancellation)).StatusCode);
     }
 
-    [Theory]
-    [InlineData("PATCH", "/boundary")]
-    [InlineData("PUT", "/ablines")]
-    [InlineData("DELETE", "/ablines?name=AB%201")]
-    [InlineData("DELETE", "")]
-    public async Task Requests_of_the_develop_client_that_M1_does_not_handle_return_404(string method, string suffix)
-    {
-        // The develop client falls back to a full upload when a change-only request returns 404. Any other status
-        // would make it believe the change was stored (protocol document, section 3).
-        var device = await factory.AddUserWithDeviceAsync();
-        using var client = factory.CreateClient(device);
-        var id = Guid.NewGuid();
-        await PutAsync(client, id, UploadJson("Field"));
-
-        using var request = new HttpRequestMessage(new HttpMethod(method), $"/api/fields/{id}{suffix}")
-        {
-            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
-        };
-        using var response = await client.SendAsync(request, Cancellation);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
     [Fact]
     [Requirement("API-01")]
     public async Task API_keys_are_accepted_regardless_of_letter_case()

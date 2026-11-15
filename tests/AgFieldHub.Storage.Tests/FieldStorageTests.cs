@@ -23,8 +23,8 @@ public sealed class FieldStorageTests : IAsyncLifetime
         var device = await _context.AddDeviceAsync(userId);
         var externalId = Guid.NewGuid();
 
-        Assert.Equal(UploadResult.Created, await UploadAsync(device, externalId, "First"));
-        Assert.Equal(UploadResult.Updated, await UploadAsync(device, externalId, "Second"));
+        Assert.Equal(WriteResult.Created, await UploadAsync(device, externalId, "First"));
+        Assert.Equal(WriteResult.Updated, await UploadAsync(device, externalId, "Second"));
 
         await using var scope = _context.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
@@ -85,8 +85,8 @@ public sealed class FieldStorageTests : IAsyncLifetime
         var secondDevice = await _context.AddDeviceAsync(await _context.AddUserAsync());
         var externalId = Guid.NewGuid();
 
-        Assert.Equal(UploadResult.Created, await UploadAsync(firstDevice, externalId, "Field of the first user"));
-        Assert.Equal(UploadResult.Created, await UploadAsync(secondDevice, externalId, "Field of the second user"));
+        Assert.Equal(WriteResult.Created, await UploadAsync(firstDevice, externalId, "Field of the first user"));
+        Assert.Equal(WriteResult.Created, await UploadAsync(secondDevice, externalId, "Field of the second user"));
 
         await using var scope = _context.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
@@ -97,7 +97,7 @@ public sealed class FieldStorageTests : IAsyncLifetime
         Assert.Equal(secondDevice.UserId, fields[1].UserId);
     }
 
-    private async Task<UploadResult> UploadAsync(Device device, Guid externalId, string content)
+    private async Task<WriteResult> UploadAsync(Device device, Guid externalId, string content)
     {
         await using var scope = _context.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<FieldOperations>().StoreUploadAsync(

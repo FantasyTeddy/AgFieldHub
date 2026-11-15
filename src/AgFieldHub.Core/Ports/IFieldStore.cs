@@ -7,20 +7,31 @@ public interface IFieldStore
 {
     Task<Field?> FindFieldAsync(Guid userId, Guid externalId, CancellationToken cancellationToken);
 
+    /// <summary>The user's fields that are not in the trash.</summary>
     Task<IReadOnlyList<Field>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<FieldVersion> GetVersionAsync(Guid versionId, CancellationToken cancellationToken);
 
     Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken);
 
-    /// <summary>All versions that have an original, each with the format of its original.</summary>
-    IAsyncEnumerable<(FieldVersion Version, string Format)> GetVersionsWithOriginalAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// All versions, ordered by field and number, each with the format of its original if it has one.
+    /// </summary>
+    IAsyncEnumerable<(FieldVersion Version, string? Format)> GetAllVersionsAsync(CancellationToken cancellationToken);
+
+    Task<DeviceBase?> FindDeviceBaseAsync(Guid deviceId, Guid fieldId, CancellationToken cancellationToken);
 
     void Add(Field field);
 
     void Add(FieldVersion version);
 
     void Add(Original original);
+
+    void Add(DeviceBase deviceBase);
+
+    void Add(Conflict conflict);
+
+    void Add(Activity activity);
 
     /// <summary>
     /// Starts a transaction. Everything read and saved until it is committed belongs to it (ADR-0016). Disposing it without

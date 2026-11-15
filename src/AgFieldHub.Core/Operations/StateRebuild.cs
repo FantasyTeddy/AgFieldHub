@@ -4,27 +4,42 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// Rebuilds the derived state of versions from their originals and compares it with the stored state, to show that all
-/// derived data can be rebuilt (ADR-0005, VER-04).
+/// Rebuilds the derived state of versions from their originals and recorded changes, and compares it with the stored state,
+/// to show that all derived data can be rebuilt (ADR-0005, VER-04).
 /// </summary>
 public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, FormatRegistry formats)
 {
-    /// <summary>Checks every version that has an original. Stored data is not changed.</summary>
+    /// <summary>
+    /// Checks every version. Each version is rebuilt from its own original or recorded change and the stored state of its
+    /// predecessor. Stored data is not changed.
+    /// </summary>
     public async Task<RebuildReport> CheckAsync(CancellationToken cancellationToken)
     {
         var checkedVersions = 0;
         var differences = new List<Guid>();
+        var states = new Dictionary<Guid, FieldState>();
+        Guid? fieldId = null;
 
-        await foreach (var (version, format) in store.GetVersionsWithOriginalAsync(cancellationToken))
+        await foreach (var (version, format) in store.GetAllVersionsAsync(cancellationToken))
         {
-            var data = await files.ReadAsync(version.OriginalHash!, cancellationToken);
-            var rebuilt = formats.GetReader(format).Read(data, previous: null).State;
+            if (version.FieldId != fieldId)
+            {
+                states.Clear();
+                fieldId = version.FieldId;
+            }
+
+            var predecessor = version.PredecessorId is { } id ? states[id] : null;
+            var original = version.OriginalHash is { } hash ? await files.ReadAsync(hash, cancellationToken) : null;
+            var reader = format is null ? null : formats.GetReader(format);
+            var rebuilt = VersionStates.Rebuild(version, original, reader, predecessor);
             checkedVersions++;
 
             if (!FieldStateComparison.AreIdentical(rebuilt, version.State))
             {
                 differences.Add(version.Id);
             }
+
+            states[version.Id] = version.State;
         }
 
         return new RebuildReport(checkedVersions, differences);

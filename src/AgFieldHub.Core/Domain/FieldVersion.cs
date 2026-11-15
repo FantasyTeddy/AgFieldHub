@@ -25,6 +25,15 @@ public sealed class FieldVersion
     /// <summary>The hash of the original data, if the version has an original.</summary>
     public string? OriginalHash { get; init; }
 
+    /// <summary>
+    /// The combination record (ADR-0016): the parts taken from the received data. All other parts are taken from the
+    /// predecessor. Null if the version takes everything from the received data, as the first version of a field does.
+    /// </summary>
+    public IReadOnlyList<string>? TakenParts { get; init; }
+
+    /// <summary>The parameters of a change request without a body, which has no original (ADR-0028).</summary>
+    public RecordedChange? Change { get; init; }
+
     public required FieldState State { get; init; }
 }
 
@@ -32,4 +41,7 @@ public enum VersionKind
 {
     /// <summary>A complete upload from a client.</summary>
     Upload,
+
+    /// <summary>A change-only upload from a client, for example a new boundary or a deleted guidance line.</summary>
+    Change,
 }

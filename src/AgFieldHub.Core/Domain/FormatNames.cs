@@ -9,6 +9,12 @@ public static class FormatNames
     /// <summary>The complete field sent with a full upload of the AgShare protocol (<c>UploadFieldDto</c>).</summary>
     public const string AgShareUpload = "agshare/upload-field";
 
+    /// <summary>A new boundary sent alone in the AgShare protocol (<c>PolygonDto</c>), which replaces the boundary.</summary>
+    public const string AgShareBoundary = "agshare/boundary";
+
+    /// <summary>A guidance line sent alone in the AgShare protocol (<c>GuidanceTrackDto</c>), which replaces the line of its name.</summary>
+    public const string AgShareGuidanceLine = "agshare/guidance-line";
+
     /// <summary>The responses of the AgShare protocol (<c>GetFieldDto</c>, <c>GetOwnFieldDto</c>).</summary>
     public const string AgShare = "agshare";
 }

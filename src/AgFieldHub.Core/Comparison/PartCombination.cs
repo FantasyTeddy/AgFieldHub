@@ -21,9 +21,9 @@ public static class PartCombination
         var currentLines = FieldParts.GuidanceLinesByKey(current);
         var baseLines = baseState is null ? [] : FieldParts.GuidanceLinesByKey(baseState);
 
+        var taken = new List<string>();
         var kept = new List<string>();
         var conflicting = new List<string>();
-        var changed = false;
 
         // The checks are passed lazily, because comparing shapes is the expensive part.
         void Decide(string part, Func<bool> uploadEqualsCurrent, Func<bool> uploadEqualsBase, Func<bool> currentEqualsBase)
@@ -41,7 +41,7 @@ public static class PartCombination
                 return;
             }
 
-            changed = true;
+            taken.Add(part);
             if (!currentEqualsBase())
             {
                 // Changed by both, differently, or deleted by one and changed by the other.
@@ -75,7 +75,7 @@ public static class PartCombination
                 (first, second) => ShapeComparison.AreLinesEqual(first.Points, second.Points));
         }
 
-        return new CombinationResult(Compose(upload, current, kept), changed, kept, conflicting);
+        return new CombinationResult(Compose(current, upload, taken), taken, kept, conflicting);
     }
 
     /// <summary>Equality of parts that may be missing: two missing parts are equal, a missing and a present one are not.</summary>
@@ -89,52 +89,56 @@ public static class PartCombination
         };
 
     /// <summary>
-    /// The combined state: every part from the upload, except the kept parts, which are taken from the current state. Used both
-    /// when an upload is stored and when its state is rebuilt from the recorded combination (ADR-0016), so both give the same
-    /// result.
+    /// The combined state: the predecessor's state, with the taken parts from the upload. A taken part that the upload does not
+    /// have is removed. Used both when an upload is stored and when its state is rebuilt from the recorded combination
+    /// (ADR-0016), so both give the same result.
     /// </summary>
-    public static FieldState Compose(FieldState upload, FieldState current, IReadOnlyCollection<string> keptParts)
+    public static FieldState Compose(FieldState predecessor, FieldState upload, IReadOnlyCollection<string> takenParts)
     {
-        if (keptParts.Count == 0)
+        if (takenParts.Count == 0)
         {
-            return upload;
+            return predecessor;
         }
 
-        var kept = keptParts.ToHashSet(StringComparer.Ordinal);
-        var uploadKeys = FieldParts.GuidanceLineKeys(upload.GuidanceLines);
-        var currentLines = FieldParts.GuidanceLinesByKey(current);
+        var taken = takenParts.ToHashSet(StringComparer.Ordinal);
+        var uploadLines = FieldParts.GuidanceLinesByKey(upload);
+        var predecessorKeys = FieldParts.GuidanceLineKeys(predecessor.GuidanceLines);
         var lines = new List<GuidanceLine>();
 
-        // Lines in the order of the upload, then lines kept from the current state that the upload does not have.
-        foreach (var (key, line) in uploadKeys.Zip(upload.GuidanceLines))
+        // The predecessor's lines in their order, replaced or removed where taken, then the taken lines that are new.
+        foreach (var (key, line) in predecessorKeys.Zip(predecessor.GuidanceLines))
         {
-            if (!kept.Contains(key))
+            if (!taken.Contains(key))
             {
                 lines.Add(line);
             }
-            else if (currentLines.TryGetValue(key, out var currentLine))
+            else if (uploadLines.TryGetValue(key, out var uploaded))
             {
-                lines.Add(currentLine);
+                lines.Add(uploaded);
             }
         }
 
-        var uploadKeySet = uploadKeys.ToHashSet(StringComparer.Ordinal);
-        lines.AddRange(currentLines.Where(pair => kept.Contains(pair.Key) && !uploadKeySet.Contains(pair.Key)).Select(pair => pair.Value));
+        var predecessorKeySet = predecessorKeys.ToHashSet(StringComparer.Ordinal);
+        lines.AddRange(uploadLines.Where(pair => taken.Contains(pair.Key) && !predecessorKeySet.Contains(pair.Key)).Select(pair => pair.Value));
 
         return new FieldState(
-            kept.Contains(FieldParts.Name) ? current.Name : upload.Name,
-            kept.Contains(FieldParts.Origin) ? current.Origin : upload.Origin,
-            kept.Contains(FieldParts.Boundary) ? current.Boundary : upload.Boundary,
+            taken.Contains(FieldParts.Name) ? upload.Name : predecessor.Name,
+            taken.Contains(FieldParts.Origin) ? upload.Origin : predecessor.Origin,
+            taken.Contains(FieldParts.Boundary) ? upload.Boundary : predecessor.Boundary,
             lines);
     }
 }
 
 /// <param name="State">The combined state.</param>
-/// <param name="HasChanges">Whether any part of the upload changes the current state. If not, no version is created.</param>
-/// <param name="KeptParts">The parts taken from the current state because only another device changed them.</param>
+/// <param name="TakenParts">The parts taken from the upload. If there are none, the upload changes nothing.</param>
+/// <param name="KeptParts">The parts that differ in the upload, but keep the current value because only another device changed them.</param>
 /// <param name="ConflictingParts">The parts changed both by the uploading device and by another device, differently.</param>
 public sealed record CombinationResult(
     FieldState State,
-    bool HasChanges,
+    IReadOnlyList<string> TakenParts,
     IReadOnlyList<string> KeptParts,
-    IReadOnlyList<string> ConflictingParts);
+    IReadOnlyList<string> ConflictingParts)
+{
+    /// <summary>Whether the upload changes the current state. If not, no version is created (VER-03).</summary>
+    public bool HasChanges => TakenParts.Count > 0;
+}

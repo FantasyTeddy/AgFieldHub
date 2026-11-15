@@ -3,6 +3,7 @@ using AgFieldHub.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,9 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// <summary>Additional configuration settings.</summary>
     public Dictionary<string, string> Settings { get; init; } = [];
 
+    /// <summary>The server's clock. It only moves when a test advances it.</summary>
+    public TestClock Clock { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environment);
@@ -27,6 +31,8 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         {
             builder.UseSetting(key, value);
         }
+
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
 
     /// <summary>Creates a user with one device, and returns the device's API key.</summary>

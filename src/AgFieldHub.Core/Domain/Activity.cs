@@ -1,0 +1,37 @@
+namespace AgFieldHub.Core.Domain;
+
+/// <summary>An event in the activity log, for display (ADR-0015). It is not used to rebuild states.</summary>
+public sealed class Activity
+{
+    public required Guid Id { get; init; }
+
+    public required Guid UserId { get; init; }
+
+    public required Guid FieldId { get; init; }
+
+    public required DateTimeOffset Time { get; init; }
+
+    public required ActivityKind Kind { get; init; }
+
+    public Guid? DeviceId { get; init; }
+
+    public Guid? VersionId { get; init; }
+}
+
+public enum ActivityKind
+{
+    /// <summary>A device uploaded a change, which created a version.</summary>
+    Upload,
+
+    /// <summary>A device downloaded a version (CON-01).</summary>
+    Download,
+
+    /// <summary>A device moved the field to the trash.</summary>
+    Deletion,
+
+    /// <summary>An upload restored the field from the trash, as a new version (DEL-02).</summary>
+    Restoration,
+
+    /// <summary>An upload conflicted with another device's change (CON-04).</summary>
+    Conflict,
+}
