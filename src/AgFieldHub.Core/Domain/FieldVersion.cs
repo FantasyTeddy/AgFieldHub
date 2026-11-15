@@ -1,0 +1,35 @@
+namespace AgFieldHub.Core.Domain;
+
+/// <summary>An immutable version of a field (ADR-0008, ADR-0015).</summary>
+public sealed class FieldVersion
+{
+    public required Guid Id { get; init; }
+
+    public required Guid FieldId { get; init; }
+
+    /// <summary>The number of the version within its field (1, 2, 3, ...), for display only.</summary>
+    public required int Number { get; init; }
+
+    public Guid? PredecessorId { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>The device that sent the data, if the version was created by a client.</summary>
+    public Guid? DeviceId { get; init; }
+
+    /// <summary>The connector through which the data was received, for example "agshare".</summary>
+    public required string Connector { get; init; }
+
+    public required VersionKind Kind { get; init; }
+
+    /// <summary>The hash of the original data, if the version has an original.</summary>
+    public string? OriginalHash { get; init; }
+
+    public required FieldState State { get; init; }
+}
+
+public enum VersionKind
+{
+    /// <summary>A complete upload from a client.</summary>
+    Upload,
+}

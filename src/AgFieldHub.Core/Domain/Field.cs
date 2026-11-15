@@ -1,0 +1,25 @@
+namespace AgFieldHub.Core.Domain;
+
+/// <summary>A field of a user. Its content is held by its versions.</summary>
+public sealed class Field
+{
+    public required Guid Id { get; init; }
+
+    public required Guid UserId { get; init; }
+
+    /// <summary>The id the client uses for the field, scoped to the user (ADR-0008).</summary>
+    public required Guid ExternalId { get; init; }
+
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>The public flag sent by clients, stored and returned unchanged (ADR-0008).</summary>
+    public bool IsPublic { get; set; }
+
+    public Guid CurrentVersionId { get; set; }
+
+    /// <summary>The name of the current version, copied for lists.</summary>
+    public required string Name { get; set; }
+
+    /// <summary>The origin of the current version, copied for lists.</summary>
+    public required GeoPoint Origin { get; set; }
+}
