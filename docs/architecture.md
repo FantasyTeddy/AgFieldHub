@@ -71,7 +71,7 @@ Activity log (for display)
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
-| Device base | Device, field, base version, last unconfirmed read (time and version) |
+| Device base | Device, field, base version, the parts known from older versions, last unconfirmed read (time and version) |
 | Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
 
@@ -107,26 +107,28 @@ Every write request from a client runs in one database transaction:
 
 1. Authenticate the device by its API key.
 2. Find the field by its external id within the user's fields. Create it if it does not exist; restore it if it is in the trash.
-3. Store the original in the file store.
-4. Let the format reader produce the state of the upload. For a change-only request, apply it to the current state.
-5. Determine the device's base version (section 3.2).
-6. Compare the base version, the upload and the current version part by part (section 3.3).
-7. If anything changed, create the new version, with its combination record (section 3.4). If parts conflict, open a conflict.
-8. Update the device base, the activity log and the values copied to the field.
+3. Determine the device's base state (section 3.2).
+4. Let the format reader produce the state of the upload. A change-only request describes a change to what the device knows, so it is applied to the device's base state.
+5. Compare the base state, the upload and the current version part by part (section 3.3).
+6. If anything changed, store the original in the file store and create the new version, with its combination record (section 3.4). If parts conflict, open a conflict.
+7. Update the device base, the activity log and the values copied to the field.
 
-### 3.2 Device base version
+### 3.2 Device base
 
-For each device and field, the server keeps a base version and at most one unconfirmed read (requirement CON-01):
+For each device and field, the server keeps what the device last knew (requirement CON-01): a base version, the parts for which the device knows an older value, and at most one unconfirmed read.
 
-- **On a read:** the previous unconfirmed read, if any, becomes the base version. The new read becomes the unconfirmed read.
+- **On a read:** the previous unconfirmed read, if any, becomes the base version, and the device knows all its parts. The new read becomes the unconfirmed read.
 - **On a full upload:** an unconfirmed read that is at most 10 seconds old is discarded, because it was the client's public-flag check. An older one becomes the base version.
-- **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed).
+- **On a change-only upload:** an unconfirmed read becomes the base version.
+- **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed). For parts in which the current value was kept because only another device changed it (section 3.3), the device still holds its older value. For these parts, the device base keeps the version it knew them from.
+
+The base state is the state of the base version, with these parts taken from the versions recorded for them. A device that has no base state for a field is treated as if its base were an empty field.
 
 Only reads that become a base version are recorded as downloads in the activity log.
 
 ### 3.3 Comparison
 
-For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name. Each part of the upload is compared with the same part in the base version and in the current version:
+For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name. Each part of the upload is compared with the same part in the base state and in the current version:
 
 - Names are compared exactly.
 - Geometries (origin, boundary rings, guidance lines) are converted to metres in a local plane and compared by shape: they are equal if their Hausdorff distance, measured with densification, is at most 1 cm. If the point lists already match point by point within 1 cm, the shape comparison is skipped.
@@ -135,7 +137,7 @@ The rules of requirement CON-02 decide, for each part, whether the uploaded valu
 
 ### 3.4 Combination record
 
-A version whose parts come from more than one source records, for each part, the version it was taken from. Rebuilding the state follows this record instead of repeating the comparison.
+A version created by an upload records which parts it takes from the upload. All other parts are taken from its predecessor, including parts that the upload left unchanged within the tolerance. Rebuilding the state follows this record instead of repeating the comparison.
 
 If a part conflicts, the uploaded value becomes current (requirement CON-04), and a conflict record is opened with:
 
