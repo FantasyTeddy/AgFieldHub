@@ -11,6 +11,7 @@
     <Project Path="src/AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AgFieldHub.ArchitectureTests/AgFieldHub.ArchitectureTests.csproj" />
     <Project Path="tests/AgFieldHub.Connectors.AgShare.Tests/AgFieldHub.Connectors.AgShare.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Core.Tests/AgFieldHub.Core.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Formats.AgShareJson.Tests/AgFieldHub.Formats.AgShareJson.Tests.csproj" />
