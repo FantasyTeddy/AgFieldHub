@@ -1,0 +1,443 @@
+# AgFieldHub Requirements
+
+- Status: Accepted (2026-11-15)
+- Scope: first version (v1)
+
+## 1. Introduction
+
+This document lists the functional and non-functional requirements for the first version of AgFieldHub. It is derived from the [Architecture Decision Records](adr/) and from decisions made during discovery.
+
+AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
+
+## 2. Conventions
+
+Each requirement has:
+
+- an **id**, made of an area prefix and a number (for example `API-03`);
+- a **status** and **source**: *agreed* requirements are confirmed by the project owner and refer to an ADR or to a decision made during discovery. New requirements are added as *proposed* until they are confirmed;
+- an **acceptance criterion** that describes how it is verified.
+
+The term **device** means one installation of AgOpenGPS (or another client) that uses its own API key. The term **current version** means the version of a field that clients receive when they download it.
+
+## 3. Users and roles
+
+| Role | Description |
+|---|---|
+| Farmer | Primary user group for v1. Uses AgOpenGPS on one or more machines and the web interface to check, restore and export fields. |
+| Admin | Operates the server: installs and upgrades it, manages accounts and backups. On a farm server, often the same person as the farmer. |
+
+Farms with employees, contractors and community servers are later user groups. The design must not exclude them.
+
+## 4. Functional requirements
+
+### 4.1 Compatibility API (API)
+
+The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agshare-compatible-api-as-first-connector.md)). The expected client behaviour is described in [agopengps/agshare-protocol.md](agopengps/agshare-protocol.md), which this section refers to as "the protocol document".
+
+- **API-01: Authentication** (agreed; ADR-0007)
+  - Every request is authenticated by the header `Authorization: ApiKey <key>`.
+  - Requests with a missing, unknown or revoked key receive `401`.
+  - Acceptance: the AgOpenGPS connection test reports success for a valid key and "invalid API key" for an invalid or revoked one.
+- **API-02: Field list** (agreed; ADR-0007, ADR-0008)
+  - `GET /api/fields` returns the user's fields that are not in the trash, in the format of `GetOwnFieldDto`.
+  - Acceptance: the AgOpenGPS download dialog lists exactly these fields.
+- **API-03: Field download** (agreed; ADR-0007, ADR-0008)
+  - `GET /api/fields/{id}` returns the current version in the format of `GetFieldDto`.
+  - It returns `404` for unknown fields, for fields of other users, and for fields in the trash.
+  - Acceptance: a field downloaded into AgOpenGPS shows the boundary and guidance lines of the current version.
+- **API-04: Full upload** (agreed; ADR-0007, ADR-0008)
+  - `PUT /api/fields/{id}` creates a field or uploads a complete new state.
+  - The result follows the rules in [section 4.3](#43-conflicts-con).
+  - The request is never rejected because of a conflict.
+  - Acceptance: an upload from AgOpenGPS is reported as successful and appears as a version in the web interface.
+- **API-05: Incremental changes** (agreed; ADR-0007)
+  - The server supports these requests:
+    - `PATCH /api/fields/{id}/boundary`
+    - `PUT /api/fields/{id}/ablines`
+    - `DELETE /api/fields/{id}/ablines?name=`
+  - Each one is applied to the current version according to [section 4.3](#43-conflicts-con).
+  - For a field that does not exist or is in the trash, they return `404`, so the client falls back to a full upload.
+  - Acceptance: the incremental uploads of the AgOpenGPS `develop` branch produce the same server state as full uploads of the same changes.
+- **API-06: Field deletion** (agreed; ADR-0008)
+  - `DELETE /api/fields/{id}` moves the field to the trash ([section 4.4](#44-deletion-and-trash-del)).
+  - Acceptance: after deleting a field in AgOpenGPS `develop`, it no longer appears in the field list and can be restored in the web interface.
+- **API-07: Public field search** (agreed; ADR-0008)
+  - `GET /api/fields/public` returns `200` with an empty list.
+  - Acceptance: an automated test.
+- **API-08: Public flag** (agreed; ADR-0008)
+  - The `IsPublic` value sent by clients is stored and returned unchanged.
+  - Acceptance: an automated round-trip test.
+- **API-09: Supported client versions** (agreed; protocol document section 10)
+  - The server supports both the behaviour of AgOpenGPS release 6.8.6 (full uploads only) and that of the `develop` branch (incremental uploads and deletes).
+  - Acceptance: automated tests that replay the request sequences of both versions, plus a manual test with AgOpenGPS 6.8.6.
+- **API-10: JSON handling** (agreed; protocol document section 2)
+  - Property names in requests are accepted regardless of capitalisation.
+  - Responses use a format the clients can read.
+  - Acceptance: tests with the request and response models of both client versions. The exact capitalisation and date format are confirmed against the real client (open question in the protocol document).
+- **API-11: AgOpenWeb** (agreed; ADR-0007, discovery)
+  - Requests from AgOpenWeb use the same endpoints and are accepted.
+  - AgOpenWeb is not officially tested or documented in v1.
+  - Acceptance: none in v1.
+
+### 4.2 Fields and versions (VER)
+
+- **VER-01: Field identity** (agreed; ADR-0008)
+  - Each field has an internal id.
+  - The id sent by a client is stored as an external id, scoped to the user. The same external id uploaded by another user creates a separate field of that user.
+  - Acceptance: two users uploading the same external id get two independent fields.
+- **VER-02: Versions** (agreed; ADR-0008)
+  - Every write request that changes a field creates a new, immutable version.
+  - A version records the device, the time, the connector and its predecessor.
+  - Acceptance: the version history shows every change with this information. No operation modifies an existing version.
+- **VER-03: Unchanged uploads** (agreed; ADR-0008)
+  - A request that changes nothing (within the tolerance of CON-03) creates no version.
+  - Acceptance: uploading the same field twice creates one version.
+- **VER-04: Original data** (agreed; ADR-0005)
+  - The data of every version is stored exactly as received.
+  - All derived data can be rebuilt from the originals.
+  - Acceptance:
+    - the stored original is byte-identical to the received request body;
+    - a test rebuilds all derived data and compares it with the existing derived data.
+- **VER-05: Server-generated ids** (agreed; discovery)
+  - Fields created on the server (for example by import) receive a server-generated external id, so clients can download them.
+  - Acceptance: an imported field can be downloaded into AgOpenGPS, and its later uploads update the same field.
+- **VER-06: Restore** (agreed; discovery)
+  - The user can restore any earlier version. Restoring creates a new version.
+  - The web interface states that a device receives the restored version only with its next download.
+  - Acceptance: after restoring, the current version equals the restored one, and the history contains all previous versions.
+- **VER-07: Possible duplicates** (agreed; ADR-0008)
+  - Fields with the same name or overlapping boundaries are marked as possible duplicates in the web interface.
+  - They are never merged automatically.
+  - Acceptance: two fields uploaded with different ids and the same name are both kept and marked.
+
+### 4.3 Conflicts (CON)
+
+- **CON-01: Device base version** (agreed; ADR-0008)
+  - For each device and field, the server records the last version the device knew, through an upload or a download.
+  - Before every full upload, AgOpenGPS and AgOpenWeb read the field only to obtain its public flag. Therefore the last read from a device before a full upload is not counted as a download if the upload follows it within 10 seconds. All earlier reads count normally.
+  - Acceptance:
+    - a device that is behind and uploads (read, then upload within 10 seconds) is detected as working from its older base version;
+    - a real download followed later by a read and an upload keeps the downloaded version as the base.
+- **CON-02: Per-part comparison** (agreed; ADR-0008)
+  - An upload is compared part by part with the device's base version and the current version.
+  - For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name.
+  - The rules:
+
+    | Uploading device changed the part | Another device changed the part | Result |
+    |---|---|---|
+    | No | No | Unchanged |
+    | Yes | No | Uploaded value |
+    | No | Yes | Current value |
+    | Yes | Yes, identically | Unchanged |
+    | Yes | Yes, differently | Conflict |
+
+    Deleting a part that another device changed is also a conflict.
+  - Acceptance: one automated test per rule, for both full and incremental uploads.
+- **CON-03: Tolerance** (agreed; ADR-0008)
+  - Geometry is compared with a tolerance, so that differences caused by a download and upload round trip do not count as changes.
+  - Two positions within 1 cm of each other are treated as equal.
+  - Acceptance: downloading a field into AgOpenGPS and uploading it unchanged creates no version and no conflict. Moving a boundary point by more than 1 cm creates a new version.
+- **CON-04: Conflict handling** (agreed; ADR-0008)
+  - A conflicting upload is accepted, and the field is marked as being in conflict.
+  - The latest upload becomes the current version. The other variant remains available.
+  - Acceptance: after a conflict, both variants can be viewed in the web interface, and a download returns the latest upload.
+- **CON-05: Conflict resolution** (agreed; ADR-0008)
+  - The user resolves a conflict per conflicting part, by choosing one variant for each.
+  - Resolving creates a new version and removes the conflict marker.
+  - Acceptance: a resolved field contains the chosen variant of each part, and the history contains both conflicting versions.
+
+### 4.4 Deletion and trash (DEL)
+
+- **DEL-01: Trash** (agreed; ADR-0008)
+  - Deleted fields are moved to a trash and can be restored in the web interface.
+  - Acceptance: a deleted field appears in the trash and, after restoring, in the field list with its full history.
+- **DEL-02: Restore by upload** (agreed; ADR-0008)
+  - An upload to a field in the trash restores it as a new version.
+  - The web interface shows which device deleted the field and which device restored it.
+  - Acceptance: an automated test, and a manual test with two AgOpenGPS installations.
+- **DEL-03: Permanent deletion** (agreed; ADR-0008)
+  - Fields are removed permanently only in the web interface, after explicit confirmation, either individually or by emptying the trash.
+  - The trash is never emptied automatically.
+  - Acceptance: no API request removes data permanently.
+- **DEL-04: Renaming** (agreed; ADR-0008)
+  - The web interface does not offer renaming.
+  - A name change sent by a client is accepted as a new version.
+  - Acceptance: an automated test.
+
+### 4.5 Devices (DEV)
+
+- **DEV-01: Device management** (agreed; ADR-0008, discovery)
+  - The user creates devices with a name. Each device has its own API key.
+  - Devices can be renamed, and their keys revoked.
+  - Acceptance: a revoked key is rejected with `401` (API-01).
+- **DEV-02: Connecting a device** (agreed; discovery)
+  - When a device is created, the web interface shows the server address, the API key and instructions for AgOpenGPS.
+  - It confirms the device's first successful contact live.
+  - Acceptance: the AgOpenGPS connection test makes the confirmation appear without reloading the page.
+- **DEV-03: Last seen** (agreed; discovery)
+  - The web interface shows when each device last contacted the server.
+  - Acceptance: the value updates after each request from the device.
+- **DEV-04: One key per device** (agreed; ADR-0008)
+  - The web interface recommends a separate key for each device.
+  - Acceptance: the recommendation is part of the device set-up.
+- **DEV-05: Key display** (agreed; discovery)
+  - An API key is shown in full only once, when it is created.
+  - A lost key is replaced by creating a new key for the device; the old key is revoked.
+  - Acceptance: after leaving the creation page, the full key cannot be displayed again.
+
+### 4.6 Import and export (IO)
+
+- **IO-01: ISOXML export** (agreed; discovery)
+  - One or more fields are exported as a `TASKDATA` zip, containing the boundary, holes and guidance lines.
+  - Version 4 is the default; version 3 can be selected.
+  - Acceptance: AgOpenGPS imports the exported file with the same boundaries and guidance lines.
+- **IO-02: ISOXML import** (agreed; discovery)
+  - Each partfield in an ISOXML file becomes a new field. An import never overwrites an existing field.
+  - The imported file is stored as the original.
+  - Acceptance: a file exported by AgOpenGPS (version 3 and version 4) is imported with its boundaries and guidance lines.
+- **IO-03: GeoJSON and KML export** (agreed; discovery)
+  - Fields can be exported as GeoJSON and as KML.
+  - Acceptance: the exported files open correctly in a common GIS application.
+- **IO-04: GeoJSON import** (agreed; discovery)
+  - Fields can be imported from GeoJSON.
+  - Acceptance: a GeoJSON export of AgFieldHub imports into equivalent fields.
+- **IO-05: Complete export** (agreed; discovery)
+  - A user can export all their data, including all originals and all versions, as one zip file.
+  - Acceptance: the zip contains every original stored for the user's fields.
+- **IO-06: Conversion losses** (agreed; ADR-0005)
+  - For each export format, the documentation states which information it cannot carry.
+  - Acceptance: the statement exists for every format.
+
+### 4.7 Web interface (UI)
+
+- **UI-01: Navigation** (agreed; discovery)
+  - The main navigation is Dashboard, Fields, Devices and Settings. On phones, it is a bar at the bottom of the screen.
+  - Import, export and the trash are reached from Fields.
+  - Acceptance: review against this structure.
+- **UI-02: Dashboard** (agreed; discovery)
+  - The dashboard shows:
+    - a "needs attention" area with open conflicts and possible duplicates, or a message that everything is up to date;
+    - recent activity;
+    - the devices, with when each was last seen;
+    - the number of fields.
+  - For a new account, it shows the device set-up and a guide for moving from AgShare instead.
+  - Acceptance: review against this list.
+- **UI-03: Conflict banner** (agreed; discovery)
+  - While a conflict is open, a banner on every page links to it.
+  - Acceptance: the banner is visible on all pages while a conflict exists.
+- **UI-04: Field list** (agreed; discovery)
+  - Fields are shown as a list and on a map, with markers for conflicts and possible duplicates.
+  - Acceptance: review.
+- **UI-05: Field detail** (agreed; discovery)
+  - The field page shows the field on a map and its version history, with consecutive versions from the same device grouped into one upload.
+  - It allows comparing a version with the current one, restoring, exporting and deleting, and resolving conflicts.
+  - Acceptance: review.
+- **UI-06: Map** (agreed; ADR-0013, discovery)
+  - Maps use OpenStreetMap by default.
+  - Satellite imagery is available if the admin configures a provider.
+  - Acceptance: the map works without any configuration, and satellite imagery appears once a provider is configured.
+- **UI-07: Phones** (agreed; discovery)
+  - All functions are usable on a phone screen.
+  - Supported browsers are the current versions of Chrome, Edge, Firefox and Safari, on desktop and on phones.
+  - Acceptance: all workflows can be completed in each supported browser, including on a screen 360 pixels wide.
+- **UI-08: In-app guidance** (agreed; ADR-0010, discovery)
+  - Everything a farmer needs to know is explained in the interface itself, including:
+    - the device set-up,
+    - moving from AgShare,
+    - what a restore and a conflict mean.
+  - There is no separate user manual in v1.
+  - Acceptance: review of each workflow.
+- **UI-09: Account settings** (agreed; discovery)
+  - Users can change their email address, password, language and unit system (metric or imperial).
+  - Acceptance: review.
+
+### 4.8 Accounts and administration (ACC)
+
+- **ACC-01: First start** (agreed; discovery)
+  - On first start, the admin account is created in the web interface.
+  - From the server itself, no code is required. From another device, a one-time set-up code is required. The code is shown:
+    - in the console,
+    - in the log,
+    - in a file in the data folder, which is deleted after set-up,
+    - in the install script's final message.
+  - Admin details can also be provided as environment variables.
+  - Acceptance: tests for each path.
+- **ACC-02: Registration** (agreed; discovery)
+  - By default, accounts are created only by invitation.
+  - Open registration can be enabled by the admin.
+  - Acceptance: with the default setting, sign-up without an invitation is not possible.
+- **ACC-03: Roles** (agreed; discovery)
+  - The roles are admin and user.
+  - Admins manage accounts, and have no view of other users' field data in the web interface.
+  - Acceptance: an admin cannot open another user's fields.
+- **ACC-04: Login** (agreed; discovery)
+  - Users log in with their email address and password.
+  - Acceptance: review.
+- **ACC-05: Invitations and password resets** (agreed; discovery)
+  - If email is configured, invitations and password reset links are sent by email.
+  - Otherwise, the admin generates them in the admin area, with a copy button and a QR code.
+  - Acceptance: both paths work, with and without email configured.
+- **ACC-06: Admin password recovery** (agreed; discovery)
+  - A command on the server resets the admin's password.
+  - Acceptance: an automated test.
+- **ACC-07: Admin area** (agreed; discovery, ADR-0011, ADR-0012)
+  - The admin area provides:
+    - user management (invite, disable, reset password);
+    - backup status and "back up now";
+    - server settings (registration, email, satellite imagery);
+    - version information and the update notice.
+  - Acceptance: review.
+- **ACC-08: Visibility** (agreed; ADR-0008)
+  - Fields are private by default.
+  - The public flag from clients is honoured (API-08). There is no public field page in v1.
+  - Acceptance: a new field is not public.
+- **ACC-09: Account deletion** (agreed; discovery)
+  - Users can delete their own account in the settings, after confirming their password. Admins can delete any account.
+  - The account is locked immediately and deleted permanently, with all its fields, versions and devices, after 7 days. Until then, the user or an admin can cancel the deletion.
+  - Data remaining in backups disappears as backups are rotated out. The operator documentation explains this.
+  - Acceptance:
+    - after 7 days, no data of the account remains outside backups;
+    - a deletion cancelled within 7 days leaves all data intact.
+- **ACC-10: Legal pages** (agreed; discovery)
+  - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked from every page, including the login page.
+  - AgFieldHub provides a privacy policy template, in English and German, that describes the data AgFieldHub stores and processes. The operator adds their own details.
+  - Both pages are optional.
+  - Acceptance:
+    - a filled-in page is reachable from every page without logging in;
+    - the template matches the data actually stored (review at each release).
+
+### 4.9 Operation (OPS)
+
+- **OPS-01: Distribution** (agreed; ADR-0011)
+  - AgFieldHub is shipped as:
+    - a Docker image for x86 and ARM;
+    - self-contained downloads for Windows and Linux (x64 and ARM64), with scripts to install and upgrade it as a service.
+  - Acceptance: installation succeeds on each platform with the documented steps.
+- **OPS-02: Storage** (agreed; ADR-0011, ADR-0013)
+  - AgFieldHub stores all data locally, in an SQLite database and a data folder.
+  - Acceptance: a fresh installation needs no external database or storage service.
+- **OPS-03: Backups** (agreed; ADR-0012)
+  - Backups are created:
+    - automatically (daily by default),
+    - on demand,
+    - by command,
+    - before each upgrade.
+  - Each backup is a consistent snapshot, written to a configurable folder and pruned by a retention policy.
+  - The admin area shows the last successful backup and warns about failures or old backups.
+  - Acceptance: see NFR-01.
+- **OPS-04: Restore** (agreed; ADR-0012)
+  - A documented command restores a backup into an empty installation.
+  - Acceptance: see NFR-01.
+- **OPS-05: Upgrades** (agreed; ADR-0011)
+  - On start, AgFieldHub detects whether its data needs migrating. If so, it backs up, migrates, and starts, or stops with a clear message if migration fails.
+  - Downgrades are not supported.
+  - Stored originals are never changed by a migration.
+  - Acceptance: an upgrade test from the previous release, including a test of a failing migration.
+- **OPS-06: Update notice** (agreed; ADR-0011)
+  - The admin area shows when a new release is available.
+  - The check can be switched off. AgFieldHub never updates itself.
+  - Acceptance: with the check switched off, AgFieldHub makes no request to the release server.
+- **OPS-07: Network set-ups** (agreed; discovery)
+  - AgFieldHub can be used over the internet with HTTPS, on a local network, and through a VPN.
+  - **Automatic HTTPS:** the Docker set-up can optionally obtain and renew a Let's Encrypt certificate for a configured domain.
+  - **Own certificate:** operators can provide their own certificate.
+  - **Plain HTTP:** the web interface shows a warning that the API key is sent unencrypted.
+  - Acceptance: AgOpenGPS connects successfully in each documented set-up.
+- **OPS-08: Operator documentation** (agreed; ADR-0010, ADR-0011, ADR-0012, discovery)
+  - English documentation covers:
+    - installation and the network set-ups,
+    - backups and off-site copies,
+    - upgrades,
+    - email configuration,
+    - the fact that operators can technically read all stored data.
+  - Acceptance: review.
+
+### 4.10 Languages (LANG)
+
+- **LANG-01: Languages** (agreed; ADR-0010)
+  - The web interface is available in English and standard German.
+  - Each user chooses their language.
+  - Acceptance: every page can be used in both languages.
+- **LANG-02: Completeness** (agreed; ADR-0010)
+  - Every user-facing text exists in both languages.
+  - Acceptance: an automated check fails if a text is missing in either language.
+- **LANG-03: Formatting** (agreed; ADR-0010)
+  - Dates, numbers and units are formatted according to the user's language and unit system.
+  - Acceptance: review in both languages and both unit systems.
+
+## 5. Non-functional requirements
+
+Several requirements in this document support data protection laws such as the GDPR and the Swiss Federal Act on Data Protection: data export (IO-05), account deletion (ACC-09), legal pages (ACC-10), and NFR-11 to NFR-13. The legal obligations lie with the operator of an installation. AgFieldHub makes it possible to meet them.
+
+- **NFR-01: Backup and restore** (agreed; ADR-0012)
+  - Acceptance: an automated test backs up an installation with fields, versions and conflicts, restores it into an empty installation, and finds all data identical.
+- **NFR-02: No silent data loss** (agreed; ADR-0005, ADR-0008)
+  - No request from a client and no action in the web interface makes stored data unrecoverable, except permanently deleting fields (DEL-03) and deleting an account (ACC-09).
+  - Acceptance: the test suite covers every write path and checks that all previous versions remain available.
+- **NFR-03: Response time** (agreed; ADR-0007, discovery)
+  - The server answers client requests well within the clients' 5-second time limit.
+  - Acceptance: on a Raspberry Pi 4 with 2 GB of memory, holding 500 fields with 20 versions each, 95% of API requests are answered within 1 second.
+- **NFR-04: Platforms** (agreed; ADR-0011, discovery)
+  - AgFieldHub runs on Windows and Linux, on x64 and ARM64. The smallest supported Raspberry Pi is a Raspberry Pi 4 with 2 GB of memory.
+  - Acceptance: the release tests run on each platform, including a Raspberry Pi 4 with 2 GB.
+- **NFR-05: Clean-room implementation** (agreed; ADR-0002)
+  - Contributions are based only on public sources.
+  - Acceptance: review of contributions.
+- **NFR-06: Architecture** (agreed; ADR-0006)
+  - Connectors and format readers and writers depend on the domain model, never the other way round.
+  - Acceptance: an automated check of project dependencies.
+- **NFR-07: Platform currency** (agreed; ADR-0013)
+  - AgFieldHub uses the newest major release of .NET.
+  - Acceptance: review at each .NET release.
+- **NFR-08: Secret storage** (agreed; discovery)
+  - API keys and passwords are stored only as secure hashes.
+  - Acceptance: the database contains no API key or password in readable or decryptable form.
+- **NFR-09: Accessibility** (agreed; discovery)
+  - The web interface has sufficient contrast and can be operated with a keyboard. No formal accessibility standard is targeted in v1.
+  - Acceptance: review of each page.
+- **NFR-10: Protection against guessing** (agreed; discovery)
+  - Repeated failed logins and repeated requests with invalid API keys are slowed down. Requests with valid keys are not affected.
+  - Acceptance: an automated test shows increasing delays after repeated failures.
+- **NFR-11: Outgoing connections** (agreed; ADR-0011, discovery)
+  - Apart from the optional update check and configured email, the server makes no outgoing connections.
+  - The operator documentation states that map images are loaded by the user's browser from the configured map provider (by default OpenStreetMap).
+  - Acceptance: with the update check switched off and no email configured, the server makes no outgoing connections.
+- **NFR-12: Log retention** (agreed; discovery)
+  - Logs that contain IP addresses are deleted after a retention period that the operator can set between 1 and 30 days. The default is 7 days.
+  - Acceptance: an automated test shows that log entries older than the configured period are removed, and that values outside 1 to 30 days are rejected.
+- **NFR-13: No third-party resources** (agreed; discovery)
+  - Fonts, icons and scripts are delivered by AgFieldHub itself and never loaded from other servers. Map images are the only exception (NFR-11).
+  - Acceptance: with the map hidden, the web interface makes no requests to other servers.
+
+## 6. Not in v1
+
+- Sharing fields with specific users, organisations, farms and contractors
+- Notifications (for example email on conflicts)
+- Two-factor authentication and single sign-on
+- Merging duplicate fields
+- Renaming fields in the web interface
+- A public field page and public field search
+- Transfer of complete fields (requires a client protocol that does not exist yet)
+- Official support and documentation for AgOpenWeb
+- A companion application for AgOpenGPS field folders
+- Shapefile import and export
+- Import of KML
+- ISOXML tasks, recorded work data, coverage and machine data
+- Editing fields in the web interface
+- Real-time data exchange between machines
+- Integrations with proprietary platforms
+- PostgreSQL and S3-compatible storage
+- Automatic local HTTPS with a generated certificate authority
+- Uploading backups directly to remote storage
+- A Windows installer (first planned improvement after v1) and Linux packages
+- Languages other than English and German, and a translation platform
+- A separate user manual
+- Compliance with a formal accessibility standard (such as WCAG)
+
+## 7. Assumptions
+
+- Users can configure the server address and API key in AgOpenGPS (verified in the protocol document).
+- AgOpenGPS rejects HTTPS certificates that Windows does not trust (to be tested).
+- Field data per version is small (a few kilobytes for AgShare data).
+
+
