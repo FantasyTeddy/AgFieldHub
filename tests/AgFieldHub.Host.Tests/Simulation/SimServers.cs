@@ -27,8 +27,25 @@ public interface ISimServer : IAsyncDisposable
     Task<IReadOnlyList<SimFlag>> TakeFlagsAsync();
 }
 
-/// <summary>A flagged part: a conflict (the upload became current) or an attention entry (the current value was kept).</summary>
-public sealed record SimFlag(string Part, bool IsConflict);
+/// <summary>The kind of a flag on a part.</summary>
+public enum FlagKind
+{
+    /// <summary>Both changed the part: the upload became current, both variants are kept.</summary>
+    Conflict,
+
+    /// <summary>The upload changed a part another device had changed, but the device may have known that change.</summary>
+    Notice,
+
+    /// <summary>The current value was kept; the upload's value waits to be applied or dismissed.</summary>
+    Attention,
+}
+
+/// <summary>A flagged part.</summary>
+public sealed record SimFlag(string Part, FlagKind Kind)
+{
+    /// <summary>Whether the user is told about the part: every kind is a flag for the invariants.</summary>
+    public bool IsConflict => Kind == FlagKind.Conflict;
+}
 
 /// <summary>Model A: every upload that differs becomes current. Nothing is merged or flagged.</summary>
 public sealed class LatestWinsServer : ISimServer
@@ -146,14 +163,15 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
                 // Certainly unchanged only if every candidate had the uploaded value; otherwise the device may have changed it.
                 if (known.Count > 1)
                 {
-                    _flags.Add(new SimFlag(part, IsConflict: false));
+                    _flags.Add(new SimFlag(part, FlagKind.Attention));
                 }
             }
             else
             {
                 if (known.Count != 1 || !known.Contains(c))
                 {
-                    _flags.Add(new SimFlag(part, IsConflict: true));
+                    // Certainly a conflict if the device cannot have known the current value; otherwise a notice.
+                    _flags.Add(new SimFlag(part, known.Contains(c) ? FlagKind.Notice : FlagKind.Conflict));
                 }
 
                 result = result.With(part, u);
@@ -200,7 +218,7 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
             var known = candidates.Select(candidate => candidate[part]).ToHashSet();
             if (known.Count != 1 || !known.Contains(c))
             {
-                _flags.Add(new SimFlag(part, IsConflict: true));
+                _flags.Add(new SimFlag(part, known.Contains(c) ? FlagKind.Notice : FlagKind.Conflict));
             }
 
             _current = _current.With(part, value);

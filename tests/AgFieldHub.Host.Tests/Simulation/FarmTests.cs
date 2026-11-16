@@ -185,8 +185,8 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
         }
 
         var report = new StringBuilder();
-        report.AppendLine("| Farm | Server | Runs | Uploads | Silent overwrites | Silent ignores | Conflicts per 100 uploads (needed) | Attention entries per 100 uploads (device had changed it) | Uploads with a conflict | Uploads with an attention entry |");
-        report.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+        report.AppendLine("| Farm | Server | Runs | Uploads | Silent overwrites | Silent ignores | Conflicts per 100 uploads (needed) | Attention entries per 100 uploads (device had changed it) | Uploads with a conflict | Uploads with a notice | Notices hiding a real conflict | Uploads with an attention entry |");
+        report.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (var farm in Farm.All)
         {
             var servers = new (string Name, int Runs, Func<Task<ISimServer>> Create)[]
@@ -206,7 +206,7 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
                 }
 
                 report.AppendLine(CultureInfo.InvariantCulture,
-                    $"| {farm.Name} | {name} | {runs} | {total.Uploads} | {total.SilentOverwrites} | {total.SilentIgnores} | {Rate(total.Conflicts, total.Uploads)} ({Rate(total.NeededConflicts, total.Uploads)}) | {Rate(total.AttentionEntries, total.Uploads)} ({Rate(total.AttentionEntriesWithIntention, total.Uploads)}) | {Rate(total.UploadsWithConflict, total.Uploads)} % | {Rate(total.UploadsWithAttention, total.Uploads)} % |");
+                    $"| {farm.Name} | {name} | {runs} | {total.Uploads} | {total.SilentOverwrites} | {total.SilentIgnores} | {Rate(total.Conflicts, total.Uploads)} ({Rate(total.NeededConflicts, total.Uploads)}) | {Rate(total.AttentionEntries, total.Uploads)} ({Rate(total.AttentionEntriesWithIntention, total.Uploads)}) | {Rate(total.UploadsWithConflict, total.Uploads)} % | {Rate(total.UploadsWithNotice, total.Uploads)} % | {total.NoticesHidingAConflict} of {total.Notices} | {Rate(total.UploadsWithAttention, total.Uploads)} % |");
             }
         }
 

@@ -129,7 +129,7 @@ public sealed class HttpSimServer : ISimServer
         }
 
         var conflicts = await db.Conflicts.AsNoTracking().Where(c => c.FieldId == field.Id).OrderBy(c => c.Id).ToListAsync(Cancellation);
-        var flags = conflicts.Skip(_flagsSeen).SelectMany(c => c.Parts).Select(part => new SimFlag(part, IsConflict: true)).ToList();
+        var flags = conflicts.Skip(_flagsSeen).SelectMany(c => c.Parts).Select(part => new SimFlag(part, FlagKind.Conflict)).ToList();
         _flagsSeen = conflicts.Count;
         return flags;
     }

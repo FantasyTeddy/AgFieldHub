@@ -68,6 +68,14 @@ public sealed class SimMetrics
 
     public int AttentionEntries { get; set; }
 
+    public int Notices { get; set; }
+
+    /// <summary>Notices where the device did not in fact know the other device's change: a real conflict shown as a notice.</summary>
+    public int NoticesHidingAConflict { get; set; }
+
+    /// <summary>Uploads with at least one notice.</summary>
+    public int UploadsWithNotice { get; set; }
+
     /// <summary>Uploads that open at least one conflict.</summary>
     public int UploadsWithConflict { get; set; }
 
@@ -92,6 +100,9 @@ public sealed class SimMetrics
         Uploads += other.Uploads;
         Conflicts += other.Conflicts;
         AttentionEntries += other.AttentionEntries;
+        Notices += other.Notices;
+        NoticesHidingAConflict += other.NoticesHidingAConflict;
+        UploadsWithNotice += other.UploadsWithNotice;
         UploadsWithConflict += other.UploadsWithConflict;
         UploadsWithAttention += other.UploadsWithAttention;
         AttentionEntriesWithIntention += other.AttentionEntriesWithIntention;
@@ -376,7 +387,8 @@ public sealed class SimulationRunner
         var flagList = await _server.TakeFlagsAsync();
         var flags = flagList.Select(flag => flag.Part).ToHashSet(StringComparer.Ordinal);
         _metrics.UploadsWithConflict += flagList.Any(flag => flag.IsConflict) ? 1 : 0;
-        _metrics.UploadsWithAttention += flagList.Any(flag => !flag.IsConflict) ? 1 : 0;
+        _metrics.UploadsWithAttention += flagList.Any(flag => flag.Kind == FlagKind.Attention) ? 1 : 0;
+        _metrics.UploadsWithNotice += flagList.Any(flag => flag.Kind == FlagKind.Notice) ? 1 : 0;
         var local = device.Local!;
 
         // The device's intentions in this request: edited parts whose value differs from its last upload or download.
@@ -387,7 +399,11 @@ public sealed class SimulationRunner
         foreach (var flag in flagList)
         {
             var part = flag.Part;
-            if (flag.IsConflict)
+            if (flag.Kind == FlagKind.Notice)
+            {
+                _metrics.Notices++;
+            }
+            else if (flag.IsConflict)
             {
                 _metrics.Conflicts++;
             }
@@ -403,13 +419,17 @@ public sealed class SimulationRunner
             var latest = _latestIntention.GetValueOrDefault(part);
             if (intentions.ContainsKey(part) && latest is not null && !device.Knows(part, latest, _intentionOwner))
             {
-                if (flag.IsConflict)
+                switch (flag.Kind)
                 {
-                    _metrics.NeededConflicts++;
-                }
-                else
-                {
-                    _metrics.NeededAttentionEntries++;
+                    case FlagKind.Conflict:
+                        _metrics.NeededConflicts++;
+                        break;
+                    case FlagKind.Notice:
+                        _metrics.NoticesHidingAConflict++;
+                        break;
+                    default:
+                        _metrics.NeededAttentionEntries++;
+                        break;
                 }
             }
         }
