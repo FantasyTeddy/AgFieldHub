@@ -766,6 +766,50 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         Assert.Equal("Renamed", (await scenario.FieldAsync()).Name);
     }
 
+    [Theory]
+    [InlineData("directly", true)]
+    [InlineData("after 10 seconds", true)]
+    [InlineData("after 11 seconds", false)]
+    [InlineData("after a list request", false)]
+    [InlineData("after a read of another field", false)]
+    [InlineData("after a read by another device", false)]
+    [Requirement("API-08")]
+    public async Task The_public_flag_is_applied_only_if_the_upload_directly_follows_the_devices_read(string when, bool applied)
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var publicField = FieldJson().Replace("\"IsPublic\":false", "\"IsPublic\":true", StringComparison.Ordinal);
+        await scenario.FullUploadAsync(scenario.A, publicField);
+        var otherField = Guid.NewGuid();
+        using (var content = new StringContent(FieldJson(name: "Other"), Encoding.UTF8, "application/json"))
+        {
+            (await scenario.B.Http.PutAsync($"/api/fields/{otherField}", content, Cancellation)).Dispose();
+        }
+
+        scenario.Clock.Advance(Later);
+
+        (await scenario.GetAsync(when == "after a read by another device" ? scenario.A : scenario.B)).Dispose();
+        switch (when)
+        {
+            case "after 10 seconds":
+                scenario.Clock.Advance(TimeSpan.FromSeconds(10));
+                break;
+            case "after 11 seconds":
+                scenario.Clock.Advance(TimeSpan.FromSeconds(11));
+                break;
+            case "after a list request":
+                await Scenario.ListAsync(scenario.B);
+                break;
+            case "after a read of another field":
+                (await scenario.B.Http.GetAsync($"/api/fields/{otherField}", Cancellation)).Dispose();
+                break;
+        }
+
+        // The client sends false, the default of the upload.
+        await scenario.PutAsync(scenario.B, FieldJson());
+
+        Assert.Equal(!applied, (await scenario.FieldAsync()).IsPublic);
+    }
+
     [Fact]
     [Requirement("CON-02")]
     [Requirement("CON-06")]

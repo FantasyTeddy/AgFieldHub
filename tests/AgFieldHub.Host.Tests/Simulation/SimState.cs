@@ -6,6 +6,7 @@ namespace AgFieldHub.Host.Tests.Simulation;
 /// <summary>
 /// A field as the simulation sees it: each part ("name", "boundary", "line:N1", ...) holds a value key, or is missing. Every
 /// edit creates a new, unique value key, so values can be compared exactly and traced back to the edit that created them.
+/// Parallel lines can share a name: a line part holds the keys of all lines of its name, ordered and joined by "+".
 /// </summary>
 public sealed record SimState(ImmutableSortedDictionary<string, string> Parts)
 {
@@ -22,6 +23,16 @@ public sealed record SimState(ImmutableSortedDictionary<string, string> Parts)
     public string? this[string part] => Parts.GetValueOrDefault(part);
 
     public IEnumerable<string> LineNames => Parts.Keys.Where(part => part.StartsWith(LinePrefix, StringComparison.Ordinal)).Select(part => part[LinePrefix.Length..]);
+
+    /// <summary>The keys of the lines in the value of a line part.</summary>
+    public static IReadOnlyList<string> Lines(string? value) => value is null ? [] : value.Split('+');
+
+    /// <summary>The value of a line part with the given lines, or null if there are none. Order and repetitions do not matter.</summary>
+    public static string? JoinLines(IEnumerable<string> lines)
+    {
+        var list = lines.Distinct(StringComparer.Ordinal).OrderBy(SimGeometry.Index).ToList();
+        return list.Count == 0 ? null : string.Join('+', list);
+    }
 
     public SimState With(string part, string? value) =>
         new(value is null ? Parts.Remove(part) : Parts.SetItem(part, value));
@@ -47,7 +58,8 @@ public static class SimGeometry
     public static FieldState ToFieldState(SimState state)
     {
         var lines = state.LineNames
-            .Select(name => new GuidanceLine(name, GuidanceLineType.AB, LinePoints(Index(state[SimState.LinePrefix + name]!))))
+            .SelectMany(name => SimState.Lines(state[SimState.LinePrefix + name]).Select(key =>
+                new GuidanceLine(name, GuidanceLineType.AB, LinePoints(Index(key)))))
             .ToList();
         // Boundaries with an odd index have a hole, so that holes take part in the comparison.
         var boundary = state[SimState.Boundary] is { } key
@@ -67,16 +79,18 @@ public static class SimGeometry
             state = state.With(SimState.Boundary, $"boundary#{(int)Math.Round(East(boundary.Outer[1]) - 50)}");
         }
 
-        foreach (var line in field.GuidanceLines)
+        foreach (var group in field.GuidanceLines.GroupBy(line => line.Name, StringComparer.Ordinal))
         {
-            state = state.With(SimState.LinePrefix + line.Name, $"line#{(int)Math.Round(North(line.Points[0]) / 3)}");
+            state = state.With(
+                SimState.LinePrefix + group.Key,
+                SimState.JoinLines(group.Select(line => $"line#{(int)Math.Round(North(line.Points[0]) / 3)}")));
         }
 
         return state;
     }
 
     /// <summary>The number in a value key such as "boundary#7".</summary>
-    private static int Index(string key) => int.Parse(key[(key.IndexOf('#', StringComparison.Ordinal) + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+    public static int Index(string key) => int.Parse(key[(key.IndexOf('#', StringComparison.Ordinal) + 1)..], System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A closed square ring whose side is 50 m plus the index, so every index gives a clearly different boundary.</summary>
     private static List<GeoPoint> Square(int index)

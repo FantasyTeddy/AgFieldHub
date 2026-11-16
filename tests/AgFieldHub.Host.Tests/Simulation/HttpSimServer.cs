@@ -75,7 +75,7 @@ public sealed class HttpSimServer : ISimServer
             field.Name,
             IsPublic = false,
             Origin = Coordinate(field.Origin),
-            Boundary = new { Outer = field.Boundary?.Outer.Select(Coordinate) ?? [], Holes = Array.Empty<object>() },
+            Boundary = new { Outer = field.Boundary?.Outer.Select(Coordinate) ?? [], Holes = Holes(field.Boundary) },
             AbLines = field.GuidanceLines.Select(Line),
         });
         return SendAsync(device, HttpMethod.Put, string.Empty, json);
@@ -87,14 +87,14 @@ public sealed class HttpSimServer : ISimServer
         return SendAsync(device, HttpMethod.Patch, "/boundary", JsonSerializer.Serialize(new
         {
             Outer = field.Boundary?.Outer.Select(Coordinate) ?? [],
-            Holes = Array.Empty<object>(),
+            Holes = Holes(field.Boundary),
         }));
     }
 
-    public Task<int> PutLineAsync(int device, string name, string value)
+    public Task<int> PutLineAsync(int device, string name, string line)
     {
-        var field = SimGeometry.ToFieldState(SimState.Empty.With(SimState.LinePrefix + name, value));
-        return SendAsync(device, HttpMethod.Put, "/ablines", JsonSerializer.Serialize(Line(field.GuidanceLines[0])));
+        var field = Jitter(SimGeometry.ToFieldState(SimState.Empty.With(SimState.LinePrefix + name, line)));
+        return SendAsync(device, HttpMethod.Put, "/ablines", JsonSerializer.Serialize(Line(Assert.Single(field.GuidanceLines))));
     }
 
     public Task<int> DeleteLineAsync(int device, string name) =>
@@ -210,6 +210,8 @@ public sealed class HttpSimServer : ISimServer
         [.. points.EnumerateArray().Select(point => new GeoPoint(point.GetProperty("Latitude").GetDouble(), point.GetProperty("Longitude").GetDouble()))];
 
     private static object Coordinate(GeoPoint point) => new { point.Latitude, point.Longitude };
+
+    private static IEnumerable<object> Holes(Boundary? boundary) => boundary?.Holes.Select(hole => hole.Select(Coordinate)) ?? [];
 
     private static object Line(GuidanceLine line) => new { line.Name, Type = "AB", Coords = line.Points.Select(Coordinate) };
 }

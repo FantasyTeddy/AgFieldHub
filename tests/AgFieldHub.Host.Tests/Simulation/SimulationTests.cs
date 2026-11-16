@@ -72,8 +72,12 @@ public sealed class SimulationTests(AgFieldHubFactory factory) : IClassFixture<A
             await using var finalServer = await HttpSimServer.CreateAsync(factory, shrunk.Devices.Count);
             expected = await SimulationRunner.RunAsync(finalModel, shrunk);
             actual = await SimulationRunner.RunAsync(finalServer, shrunk);
-            var difference = expected.Trace.Zip(actual.Trace).FirstOrDefault(pair => pair.First != pair.Second);
-            Assert.Fail($"The server differs from model B.\n{shrunk}\nModel:  {difference.First}\nServer: {difference.Second}");
+            // The first step that differs; one trace can also end before the other.
+            var index = Enumerable.Range(0, Math.Max(expected.Trace.Count, actual.Trace.Count))
+                .First(i => expected.Trace.ElementAtOrDefault(i) != actual.Trace.ElementAtOrDefault(i));
+            Assert.Fail($"The server differs from model B.\n{shrunk}\n" +
+                $"Model:  {expected.Trace.ElementAtOrDefault(index) ?? "(no step)"}\n" +
+                $"Server: {actual.Trace.ElementAtOrDefault(index) ?? "(no step)"}");
         }
     }
 

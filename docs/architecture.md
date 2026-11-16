@@ -121,11 +121,11 @@ What a device knows of a field is uncertain: uploads say exactly what it holds, 
 - what the device holds according to its uploads: after a complete upload, the uploaded state; after a change-only request, each earlier possible base with the change applied;
 - the versions the device read since its last upload.
 
-These are the device's possible bases ([ADR-0032](adr/0032-corrections-to-possible-bases.md)).
+These are the device's possible bases ([ADR-0032](adr/0032-corrections-to-possible-bases.md)). A complete upload leaves one. Change-only requests keep one per possible base, so a device that reads the field between change-only requests and never makes a complete upload, as the `develop` client does, collects more of them; they are full states.
 
 The read the client makes for the public flag directly before every complete upload is a possible base like every other read. A device whose only possible base is this read appears to know the current version, and an upload from an old folder of a renamed field is taken for the device's current copy; these are known limitations (ADR-0032).
 
-The server remembers each device's last request in memory, so that the public flag of a complete upload is applied only if the upload directly follows the client's read of the field, as its next request and at most 10 seconds later (requirement API-08), and so that a guidance line that directly follows a line of the same name is added (ADR-0033). After a restart nothing is remembered, and the stored flag is kept.
+The server remembers each device's last request in memory, so that the public flag of a complete upload is applied only if the upload directly follows the client's read of the field, as its next request and at most 10 seconds later (requirement API-08), and so that a guidance line that directly follows a line of the same name is added (ADR-0033). After a restart nothing is remembered, and the stored flag is kept. If the response to the read is lost, or two devices share an API key and one uploads directly after the other's read, the upload's default applies and the field becomes not public.
 
 A device without possible bases is treated as having an empty field.
 

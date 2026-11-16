@@ -68,7 +68,7 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             [ClientKind.Release686, ClientKind.Release686],
             new Open(0),
             new Open(1),
-            new Edit(0, EditKind.NewLine, 1),
+            new Edit(0, EditKind.NewLine, 2),
             new Edit(1, EditKind.NewLine, 2),
             new CloseField(0),
             new CloseField(1));
@@ -85,7 +85,7 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             [ClientKind.Release686, ClientKind.Release686],
             new Open(0),
             new Open(1),
-            new Edit(0, EditKind.NewLine, 1),
+            new Edit(0, EditKind.NewLine, 2),
             new Edit(1, EditKind.NewLine, 0),
             new CloseField(0),
             new CloseField(1));

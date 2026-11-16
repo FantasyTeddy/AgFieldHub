@@ -332,7 +332,14 @@ public sealed class SimulationRunner
         {
             case EditKind.NewLine:
                 // AgOpenGPS names AB lines after their heading, so a new line rarely gets a name that is already used: about
-                // one time in ten, a parallel line with the same heading.
+                // one time in ten each, a parallel line to one of the field's lines, or a name another device used before.
+                if (pick == 1 && lines.Count > 0)
+                {
+                    part = SimState.LinePrefix + lines[^1];
+                    value = SimState.JoinLines([.. SimState.Lines(local[part]), NewValue("line")]);
+                    break;
+                }
+
                 var repeated = _lineNames.Where(name => !lines.Contains(name)).ToList();
                 var name = pick == 0 && repeated.Count > 0 ? repeated[0] : NewLineName();
                 if (lines.Contains(name))
@@ -344,14 +351,20 @@ public sealed class SimulationRunner
                 value = NewValue("line");
                 break;
             case EditKind.ChangeLine or EditKind.DeleteLine:
-                if (lines.Count == 0)
                 {
-                    return;
-                }
+                    if (lines.Count == 0)
+                    {
+                        return;
+                    }
 
-                part = SimState.LinePrefix + lines[pick % lines.Count];
-                value = kind == EditKind.ChangeLine ? NewValue("line") : null;
-                break;
+                    // One line of the name is changed or deleted; the other lines of the name stay.
+                    part = SimState.LinePrefix + lines[pick % lines.Count];
+                    var keys = SimState.Lines(local[part]).ToList();
+                    var index = (pick / lines.Count) % keys.Count;
+                    var replacement = kind == EditKind.ChangeLine ? new[] { NewValue("line") } : [];
+                    value = SimState.JoinLines([.. keys.Take(index), .. replacement, .. keys.Skip(index + 1)]);
+                    break;
+                }
             case EditKind.Boundary:
                 part = SimState.Boundary;
                 value = NewValue("boundary");
@@ -477,7 +490,19 @@ public sealed class SimulationRunner
                 var part = SimState.LinePrefix + name;
                 if (local[part] != record[part])
                 {
-                    changes.Add((part, () => _server.PutLineAsync(device.Index, name, local[part]!)));
+                    // One hash per name: every line of the name is sent, in a row (ADR-0033).
+                    changes.Add((part, async () =>
+                    {
+                        foreach (var key in SimState.Lines(local[part]))
+                        {
+                            if (await _server.PutLineAsync(device.Index, name, key) == 404)
+                            {
+                                return 404;
+                            }
+                        }
+
+                        return 200;
+                    }));
                 }
             }
 
@@ -496,7 +521,7 @@ public sealed class SimulationRunner
                     break;
                 }
 
-                await CheckAsync(device, before, Intentions(folder, [part]));
+                await CheckAsync(device, before, Sendable(Intentions(folder, [part]), before));
                 folder.Sent([part]);
             }
 
@@ -529,6 +554,29 @@ public sealed class SimulationRunner
         }
     }
 
+    /// <summary>
+    /// What change-only requests can deliver. The client sends the lines of a name in a row. It cannot remove one of several lines
+    /// of a name (known limitation, ADR-0033): if every line it sends is already on the server and none replaces the single line
+    /// of the name, the row changes nothing, and the lines on the server stay the intention. Otherwise the intention is the
+    /// device's lines, and lines the server keeps besides them must be flagged.
+    /// </summary>
+    private static Dictionary<string, string?> Sendable(Dictionary<string, string?> intentions, SimState? current) =>
+        intentions.ToDictionary(
+            pair => pair.Key,
+            pair =>
+            {
+                if (!pair.Key.StartsWith(SimState.LinePrefix, StringComparison.Ordinal) || pair.Value is null)
+                {
+                    return pair.Value;
+                }
+
+                var sent = SimState.Lines(pair.Value);
+                var existing = SimState.Lines(current?[pair.Key]);
+                var replaces = existing.Count == 1 && sent[0] != existing[0];
+                return !replaces && sent.All(existing.Contains) ? current![pair.Key] : pair.Value;
+            },
+            StringComparer.Ordinal);
+
     /// <summary>The upload record of the develop client: the boundary and the lines.</summary>
     private static SimState Recorded(SimState local) => local.With(SimState.Name, null).With(SimState.Origin, null);
 
@@ -552,7 +600,13 @@ public sealed class SimulationRunner
 
         var intentions = delivered.ToDictionary(
             pair => pair.Key,
-            pair => new Intention(_intentions.Count + 1, device.Index, pair.Key, pair.Value, _step),
+            pair => new Intention(
+                _intentions.Count + 1,
+                device.Index,
+                pair.Key,
+                pair.Value,
+                _step,
+                [.. SimState.Lines(Value(before, pair.Key)).Except(SimState.Lines(pair.Value))]),
             StringComparer.Ordinal);
         foreach (var intention in intentions.Values)
         {
@@ -580,7 +634,7 @@ public sealed class SimulationRunner
             }
 
             var own = intentions.TryGetValue(part, out var intention) && intention.Value == now;
-            if (!flags.Contains(part) && !(own && device.Knows(origin, _step)))
+            if (!flags.Contains(part) && !(own && device.Knows(origin, _step)) && !KeepsAllLines(origin, was, now))
             {
                 _metrics.SilentOverwrites++;
                 _violations.Add(new Violation(_step, "silent overwrite", part, $"device {device.Index} replaced {origin} by {now ?? "nothing"}"));
@@ -660,8 +714,28 @@ public sealed class SimulationRunner
         return name;
     }
 
-    /// <summary>A change a device delivered: the value it gave a part (null for a deletion), and when.</summary>
-    private sealed record Intention(int Id, int Device, string Part, string? Value, int Step)
+    /// <summary>
+    /// Whether a new value of a line part keeps every line of the previous one and adds none that the change which produced the
+    /// previous value removed. Parallel lines share a part, so adding a line to a name replaces the part's value, but loses
+    /// nothing.
+    /// </summary>
+    private static bool KeepsAllLines(Intention origin, string? was, string? now)
+    {
+        if (!origin.Part.StartsWith(SimState.LinePrefix, StringComparison.Ordinal) || was is null || now is null)
+        {
+            return false;
+        }
+
+        var before = SimState.Lines(was);
+        var after = SimState.Lines(now);
+        return before.All(after.Contains) && !after.Except(before).Any(origin.Removed.Contains);
+    }
+
+    /// <summary>
+    /// A change a device delivered: the value it gave a part (null for a deletion), and when. For a line part, also the lines it
+    /// removed from the current value.
+    /// </summary>
+    private sealed record Intention(int Id, int Device, string Part, string? Value, int Step, IReadOnlyList<string> Removed)
     {
         public override string ToString() => $"{Part}={Value ?? "deleted"} (device {Device}, step {Step})";
     }

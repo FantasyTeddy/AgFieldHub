@@ -14,7 +14,8 @@ public interface ISimServer : IAsyncDisposable
 
     Task<int> PatchBoundaryAsync(int device, string? boundary);
 
-    Task<int> PutLineAsync(int device, string name, string value);
+    /// <summary>Sends one guidance line of a name (endpoint 5).</summary>
+    Task<int> PutLineAsync(int device, string name, string line);
 
     Task<int> DeleteLineAsync(int device, string name);
 
@@ -81,7 +82,8 @@ public sealed class LatestWinsServer : ISimServer
 
     public Task<int> PatchBoundaryAsync(int device, string? boundary) => Change(SimState.Boundary, boundary);
 
-    public Task<int> PutLineAsync(int device, string name, string value) => Change(SimState.LinePrefix + name, value);
+    public Task<int> PutLineAsync(int device, string name, string line) =>
+        Change(SimState.LinePrefix + name, _current is null ? line : LineChanges.Apply(_current, SimState.LinePrefix + name, line, add: false)[SimState.LinePrefix + name]);
 
     public Task<int> DeleteLineAsync(int device, string name) => Change(SimState.LinePrefix + name, null);
 
@@ -147,6 +149,8 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
     private readonly Dictionary<int, List<SimState>> _sent = [];
     private readonly Dictionary<int, List<SimState>> _reads = [];
     private readonly HashSet<int> _lastRequestWasRead = [];
+    private readonly Dictionary<int, (string Part, List<string> Row, TimeSpan At)> _lastLine = [];
+    private TimeSpan _now;
     private readonly List<SimFlag> _flags = [];
     private SimState? _current;
     private bool _trashed;
@@ -158,12 +162,14 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
     public Task ListAsync(int device)
     {
         _lastRequestWasRead.Remove(device);
+        _lastLine.Remove(device);
         return Task.CompletedTask;
     }
 
     public Task<SimState?> GetAsync(int device)
     {
         _lastRequestWasRead.Remove(device);
+        _lastLine.Remove(device);
         if (_current is null || _trashed)
         {
             return Task.FromResult<SimState?>(null);
@@ -178,6 +184,7 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
     {
         var upload = state;
         var reads = Reads(device);
+        _lastLine.Remove(device);
         if (_lastRequestWasRead.Remove(device) && leaveOutPublicFlagRead && reads.Count > 0)
         {
             reads.RemoveAt(reads.Count - 1);
@@ -240,15 +247,53 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
         return Task.FromResult(200);
     }
 
-    public Task<int> PatchBoundaryAsync(int device, string? boundary) => Change(device, SimState.Boundary, boundary);
+    public Task<int> PatchBoundaryAsync(int device, string? boundary)
+    {
+        _lastLine.Remove(device);
+        return Task.FromResult(Change(device, SimState.Boundary, state => state.With(SimState.Boundary, boundary), out _));
+    }
 
-    public Task<int> PutLineAsync(int device, string name, string value) => Change(device, SimState.LinePrefix + name, value);
+    /// <summary>
+    /// A guidance line (ADR-0032, ADR-0033): it changes nothing if it matches a line of its name; it is added if it directly follows
+    /// a line of the same name from the same device (with a notice if the name has a line the row did not send), or if the name
+    /// has several lines (with a notice); otherwise it replaces the single line of its name.
+    /// </summary>
+    public Task<int> PutLineAsync(int device, string name, string line)
+    {
+        var part = SimState.LinePrefix + name;
+        // A row: the client sends the lines of a name within the same second; the server waits at most 10 seconds.
+        var row = _lastLine.Remove(device, out var last) && last.Part == part && _now - last.At <= TimeSpan.FromSeconds(10) ? last.Row : null;
+        var c = _current?[part];
+        var result = Change(device, part, state => LineChanges.Apply(state, part, line, add: row is not null), out var flagged);
+        if (result == 200)
+        {
+            var before = SimState.Lines(c);
+            var after = SimState.Lines(_current![part]);
+            var added = after.Count > before.Count;
+            var notice = row is null
+                ? added && before.Count > 1
+                : added && before.Any(existing => !row.Contains(existing));
+            if (notice && !flagged)
+            {
+                _flags.Add(new SimFlag(part, FlagKind.Notice));
+            }
 
-    public Task<int> DeleteLineAsync(int device, string name) => Change(device, SimState.LinePrefix + name, null);
+            _lastLine[device] = (part, [.. row ?? [], line], _now);
+        }
+
+        return Task.FromResult(result);
+    }
+
+    public Task<int> DeleteLineAsync(int device, string name)
+    {
+        _lastLine.Remove(device);
+        return Task.FromResult(Change(device, SimState.LinePrefix + name, state => state.With(SimState.LinePrefix + name, null), out _));
+    }
 
     public Task<int> DeleteFieldAsync(int device)
     {
         _lastRequestWasRead.Remove(device);
+        _lastLine.Remove(device);
         if (_current is null || _trashed)
         {
             return Task.FromResult(404);
@@ -259,7 +304,11 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
         return Task.FromResult(204);
     }
 
-    public Task AdvanceAsync(TimeSpan time) => Task.CompletedTask;
+    public Task AdvanceAsync(TimeSpan time)
+    {
+        _now += time;
+        return Task.CompletedTask;
+    }
 
     public Task<SimState?> CurrentAsync() => Task.FromResult(_trashed ? null : _current);
 
@@ -274,17 +323,26 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>A change-only request names its part explicitly: taken, with a notice or conflict if not every possible base had the current value.</summary>
-    private Task<int> Change(int device, string part, string? value)
+    /// <summary>
+    /// A change-only request names its part explicitly: taken, with a notice or conflict if not every possible base had the current
+    /// value.
+    /// </summary>
+    /// <param name="device">The device.</param>
+    /// <param name="part">The part the request names.</param>
+    /// <param name="apply">Applies the change to a state.</param>
+    /// <param name="flagged">Whether the part was flagged.</param>
+    private int Change(int device, string part, Func<SimState, SimState> apply, out bool flagged)
     {
         _lastRequestWasRead.Remove(device);
+        flagged = false;
         if (_current is null || _trashed)
         {
-            return Task.FromResult(404);
+            return 404;
         }
 
         _receipts++;
         var c = _current[part];
+        var value = apply(_current)[part];
         var bases = PossibleBases(device);
         var candidates = bases.Count == 0 ? [SimState.Empty] : bases;
         if (value != c)
@@ -293,6 +351,7 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
             if (known.Count != 1 || !known.Contains(c))
             {
                 _flags.Add(new SimFlag(part, known.Contains(c) ? FlagKind.Notice : FlagKind.Conflict));
+                flagged = true;
             }
 
             _current = _current.With(part, value);
@@ -300,9 +359,9 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
         }
 
         // The device holds one of its possible bases with the change applied.
-        _sent[device] = [.. candidates.Select(candidate => candidate.With(part, value)).Distinct()];
+        _sent[device] = [.. candidates.Select(apply).Distinct()];
         Reads(device).Clear();
-        return Task.FromResult(200);
+        return 200;
     }
 
     /// <summary>The device's possible bases: what it holds according to its uploads, and the versions it read since.</summary>
@@ -343,5 +402,24 @@ public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool 
         }
 
         return reads;
+    }
+}
+
+/// <summary>How the server applies one guidance line of a name to a state (ADR-0032, ADR-0033).</summary>
+public static class LineChanges
+{
+    /// <summary>
+    /// Nothing changes if the line matches a line of its name. Otherwise it is added if <paramref name="add"/> is set or the name
+    /// has no line or several lines, and replaces the single line of the name otherwise.
+    /// </summary>
+    public static SimState Apply(SimState state, string part, string line, bool add)
+    {
+        var lines = SimState.Lines(state[part]);
+        if (lines.Contains(line))
+        {
+            return state;
+        }
+
+        return state.With(part, add || lines.Count != 1 ? SimState.JoinLines([.. lines, line]) : line);
     }
 }
