@@ -68,6 +68,12 @@ public sealed class SimMetrics
 
     public int AttentionEntries { get; set; }
 
+    /// <summary>Uploads that open at least one conflict.</summary>
+    public int UploadsWithConflict { get; set; }
+
+    /// <summary>Uploads with at least one attention entry: the web interface shows one entry per upload.</summary>
+    public int UploadsWithAttention { get; set; }
+
     /// <summary>Attention entries where the uploading device had in fact changed the part (for example deleted a line after a download).</summary>
     public int AttentionEntriesWithIntention { get; set; }
 
@@ -86,6 +92,8 @@ public sealed class SimMetrics
         Uploads += other.Uploads;
         Conflicts += other.Conflicts;
         AttentionEntries += other.AttentionEntries;
+        UploadsWithConflict += other.UploadsWithConflict;
+        UploadsWithAttention += other.UploadsWithAttention;
         AttentionEntriesWithIntention += other.AttentionEntriesWithIntention;
         NeededConflicts += other.NeededConflicts;
         NeededAttentionEntries += other.NeededAttentionEntries;
@@ -107,10 +115,8 @@ public sealed record SimResult(IReadOnlyList<Violation> Violations, SimMetrics M
 /// </summary>
 public sealed class SimulationRunner
 {
-    private static readonly string[] LineNames = ["N1", "N2", "N3"];
-
-    /// <summary>Every part the simulation can create.</summary>
-    private static readonly string[] AllPossibleParts = [SimState.Name, SimState.Boundary, .. LineNames.Select(name => SimState.LinePrefix + name)];
+    private readonly List<string> _lineNames = [];
+    private int _nextLineName;
 
     private readonly ISimServer _server;
     private readonly List<SimDevice> _devices;
@@ -148,18 +154,14 @@ public sealed class SimulationRunner
         device.Local = SimState.Empty
             .With(SimState.Name, NewValue("field"))
             .With(SimState.Boundary, NewValue("boundary"))
-            .With(SimState.LinePrefix + "N1", NewValue("line"));
+            .With(SimState.LinePrefix + NewLineName(), NewValue("line"));
         device.Dirty.UnionWith(device.Local.Parts.Keys);
         foreach (var (part, value) in device.Local.Parts)
         {
             _history[part] = [value];
         }
 
-        foreach (var part in AllPossibleParts.Where(part => device.Local[part] is null))
-        {
-            device.Known.Add((part, null));
-        }
-
+        device.Snapshots.Add(device.Local);
         await UploadAsync(device, listFirst: false);
     }
 
@@ -221,13 +223,16 @@ public sealed class SimulationRunner
         switch (kind)
         {
             case EditKind.NewLine:
-                var free = LineNames.Where(name => !lines.Contains(name)).ToList();
-                if (free.Count == 0)
+                // AgOpenGPS names AB lines after their heading, so a new line rarely gets a name that is already used: about
+                // one time in ten, a parallel line with the same heading.
+                var repeated = _lineNames.Where(name => !lines.Contains(name)).ToList();
+                var name = pick == 0 && repeated.Count > 0 ? repeated[0] : NewLineName();
+                if (lines.Contains(name))
                 {
                     return;
                 }
 
-                part = SimState.LinePrefix + free[pick % free.Count];
+                part = SimState.LinePrefix + name;
                 value = NewValue("line");
                 break;
             case EditKind.ChangeLine or EditKind.DeleteLine:
@@ -289,10 +294,10 @@ public sealed class SimulationRunner
         device.Reference = downloaded;
         device.Dirty.Clear();
         device.Record = null;
-        // The device also knows which parts the downloaded field does not have.
-        foreach (var part in AllPossibleParts)
+        device.Snapshots.Add(downloaded);
+        foreach (var (part, value) in downloaded.Parts)
         {
-            device.Known.Add((part, downloaded[part]));
+            device.Known.Add((part, value));
         }
     }
 
@@ -370,6 +375,8 @@ public sealed class SimulationRunner
         var after = await _server.CurrentAsync();
         var flagList = await _server.TakeFlagsAsync();
         var flags = flagList.Select(flag => flag.Part).ToHashSet(StringComparer.Ordinal);
+        _metrics.UploadsWithConflict += flagList.Any(flag => flag.IsConflict) ? 1 : 0;
+        _metrics.UploadsWithAttention += flagList.Any(flag => !flag.IsConflict) ? 1 : 0;
         var local = device.Local!;
 
         // The device's intentions in this request: edited parts whose value differs from its last upload or download.
@@ -455,6 +462,13 @@ public sealed class SimulationRunner
 
     private string NewValue(string kind) => $"{kind}#{_nextValue++}";
 
+    private string NewLineName()
+    {
+        var name = $"L{_nextLineName++}";
+        _lineNames.Add(name);
+        return name;
+    }
+
     private static bool IsDeletion(string intention) => intention.StartsWith("deleted#", StringComparison.Ordinal);
 
     /// <summary>The value an intention gives its part: its own key, or nothing for a deletion.</summary>
@@ -481,9 +495,14 @@ public sealed class SimulationRunner
         /// <summary>The values of parts this device had in its local copy, from its own edits or from downloads.</summary>
         public HashSet<(string Part, string? Value)> Known { get; } = [];
 
+        /// <summary>The states the device's local copy had after creating or downloading the field.</summary>
+        public List<SimState> Snapshots { get; } = [];
+
         /// <summary>Whether the device knew the value an intention gave its part, or made the intention itself.</summary>
         public bool Knows(string part, string intention, Dictionary<string, int> owners) =>
-            Known.Contains((part, ValueOf(intention))) || (owners.TryGetValue(intention, out var owner) && owner == Index);
+            Known.Contains((part, ValueOf(intention)))
+            || (ValueOf(intention) is null && Snapshots.Any(snapshot => snapshot[part] is null))
+            || (owners.TryGetValue(intention, out var owner) && owner == Index);
     }
 }
 
