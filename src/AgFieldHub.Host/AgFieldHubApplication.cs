@@ -40,6 +40,7 @@ internal static class AgFieldHubApplication
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<WriteLock>();
+        services.AddSingleton<RequestTracker>();
         services.AddSingleton<FormatRegistry>();
         services.AddScoped<StateRebuild>();
         services.AddScoped<FieldOperations>();

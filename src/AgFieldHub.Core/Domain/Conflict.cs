@@ -15,8 +15,8 @@ public sealed class Conflict
     /// <summary>The other variant: the current version before the upload.</summary>
     public required Guid OtherVersionId { get; init; }
 
-    /// <summary>The version the uploading device last knew, if any.</summary>
-    public Guid? BaseVersionId { get; init; }
+    /// <summary>The receipt of the conflicting upload.</summary>
+    public required Guid ReceiptId { get; init; }
 
     /// <summary>The conflicting parts.</summary>
     public required IReadOnlyList<string> Parts { get; init; }

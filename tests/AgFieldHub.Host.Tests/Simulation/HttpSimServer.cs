@@ -15,7 +15,8 @@ public sealed class HttpSimServer : ISimServer
     private readonly List<HttpClient> _clients;
     private readonly Guid _userId;
     private readonly Guid _fieldId = Guid.NewGuid();
-    private int _flagsSeen;
+    // Identifiers are time-ordered, but not ordered within the same millisecond: remember which records were reported.
+    private readonly HashSet<Guid> _seen = [];
 
     private HttpSimServer(AgFieldHubFactory factory, Guid userId, List<HttpClient> clients)
     {
@@ -128,9 +129,14 @@ public sealed class HttpSimServer : ISimServer
             return [];
         }
 
-        var conflicts = await db.Conflicts.AsNoTracking().Where(c => c.FieldId == field.Id).OrderBy(c => c.Id).ToListAsync(Cancellation);
-        var flags = conflicts.Skip(_flagsSeen).SelectMany(c => c.Parts).Select(part => new SimFlag(part, FlagKind.Conflict)).ToList();
-        _flagsSeen = conflicts.Count;
+        var conflicts = await db.Conflicts.AsNoTracking().Where(c => c.FieldId == field.Id).ToListAsync(Cancellation);
+        var receipts = await db.Receipts.AsNoTracking().Where(r => r.FieldId == field.Id).ToListAsync(Cancellation);
+        var flags = conflicts.Where(c => _seen.Add(c.Id)).SelectMany(c => c.Parts).Select(part => new SimFlag(part, FlagKind.Conflict))
+            .Concat(receipts.Where(r => _seen.Add(r.Id)).SelectMany(r =>
+                r.NoticeParts.Select(part => new SimFlag(part, FlagKind.Notice))
+                    .Concat(r.AttentionParts.Select(part => new SimFlag(part, FlagKind.Attention)))))
+            .Select(flag => flag with { Part = ToSimPart(flag.Part) })
+            .ToList();
         return flags;
     }
 
@@ -145,6 +151,9 @@ public sealed class HttpSimServer : ISimServer
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    /// <summary>The server's part keys ("line:N1") are the simulation's part keys; the boundary and name have the same keys too.</summary>
+    private static string ToSimPart(string part) => part;
 
     private async Task<int> SendAsync(int device, HttpMethod method, string suffix, string? json)
     {

@@ -5,7 +5,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// The operations of devices on fields: reading, uploading, changing and deleting (ADR-0008; architecture, section 3).
+/// The operations of devices on fields: reading, uploading, changing and deleting (ADR-0008, ADR-0031; architecture, section 3).
 /// Every operation that writes runs in one transaction, one after another (ADR-0016).
 /// </summary>
 public sealed class FieldOperations(
@@ -13,14 +13,9 @@ public sealed class FieldOperations(
     IOriginalFileStore files,
     FormatRegistry formats,
     WriteLock writeLock,
+    RequestTracker requests,
     TimeProvider time)
 {
-    /// <summary>
-    /// A second read of the same field by the same device within this time, without a request for the field list in between,
-    /// is a download: the download dialog reads a field for its preview and again when it is opened (ADR-0030).
-    /// </summary>
-    public static readonly TimeSpan DownloadWindow = TimeSpan.FromSeconds(30);
-
     /// <summary>
     /// Stores a complete upload from a device. The field is identified by its external id within the device user's fields,
     /// and created if it does not exist (ADR-0008). An upload to a field in the trash restores it (DEL-02).
@@ -36,12 +31,12 @@ public sealed class FieldOperations(
     {
         // A complete upload does not depend on the stored data, so it is read before waiting for other writes.
         var reading = formats.GetReader(format).Read(data.Span, previous: null);
-        return WriteAsync(device, externalId, new Received(VersionKind.Upload, _ => reading, data, format, null), connector, cancellationToken);
+        return WriteAsync(device, externalId, new Received(ReceiptKind.Upload, _ => reading, data, format, null), connector, cancellationToken);
     }
 
     /// <summary>
-    /// Stores a change-only upload, such as a new boundary or guidance line (API-05). It is applied to what the device last knew
-    /// of the field. Returns <see cref="WriteResult.NotFound"/> for unknown fields and fields in the trash.
+    /// Stores a change-only request, such as a new boundary or guidance line (API-05). It sets the parts it changes. Returns
+    /// <see cref="WriteResult.NotFound"/> for unknown fields and fields in the trash.
     /// </summary>
     /// <exception cref="InvalidFieldDataException">The data cannot be read in the given format.</exception>
     public Task<WriteResult> StoreChangeAsync(
@@ -56,7 +51,7 @@ public sealed class FieldOperations(
         return WriteAsync(
             device,
             externalId,
-            new Received(VersionKind.Change, previous => reader.Read(data.Span, previous), data, format, null),
+            new Received(ReceiptKind.Change, previous => reader.Read(data.Span, previous), data, format, null),
             connector,
             cancellationToken);
     }
@@ -73,7 +68,7 @@ public sealed class FieldOperations(
             device,
             externalId,
             new Received(
-                VersionKind.Change,
+                ReceiptKind.Change,
                 previous => new FieldReading(change.ApplyTo(previous), IsPublic: null, [FieldParts.GuidanceLine(name)]),
                 null,
                 null,
@@ -90,6 +85,7 @@ public sealed class FieldOperations(
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        requests.Other(device.Id);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null)
@@ -99,6 +95,14 @@ public sealed class FieldOperations(
 
         field.TrashedAt = now;
         field.TrashedByDeviceId = device.Id;
+        store.Add(new Receipt
+        {
+            Id = Guid.CreateVersion7(now),
+            FieldId = field.Id,
+            DeviceId = device.Id,
+            ReceivedAt = now,
+            Kind = ReceiptKind.FieldDeletion,
+        });
         AddActivity(field, ActivityKind.Deletion, now, device.Id, versionId: null);
 
         await store.SaveChangesAsync(cancellationToken);
@@ -106,17 +110,10 @@ public sealed class FieldOperations(
         return true;
     }
 
-    /// <summary>
-    /// Writes the list of the device user's fields in the given format. Fields in the trash are not listed. The device's
-    /// unconfirmed reads are discarded: a read after the list is not the opening of a previewed field (ADR-0030).
-    /// </summary>
+    /// <summary>Writes the list of the device user's fields in the given format. Fields in the trash are not listed.</summary>
     public async Task<byte[]> ListFieldsAsync(Device device, string format, CancellationToken cancellationToken)
     {
-        using (await writeLock.AcquireAsync(cancellationToken))
-        {
-            await store.DiscardUnconfirmedReadsAsync(device.Id, cancellationToken);
-        }
-
+        requests.Other(device.Id);
         var fields = await store.ListFieldsAsync(device.UserId, cancellationToken);
         var summaries = fields
             .Select(field => new FieldSummary(field.ExternalId, field.Name, field.Origin, field.IsPublic, field.CreatedAt))
@@ -126,37 +123,29 @@ public sealed class FieldOperations(
 
     /// <summary>
     /// Writes the current version of a field in the given format, or returns null if the device's user has no such field or it
-    /// is in the trash. A read that opens a previewed field is a download and sets the device's base (ADR-0030).
+    /// is in the trash. The version read becomes one of the device's possible bases (ADR-0031).
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
-        var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null)
         {
+            requests.Other(device.Id);
             return null;
         }
 
         var version = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
         var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-        if (deviceBase.UnconfirmedReadAt is { } previousRead && now - previousRead <= DownloadWindow)
-        {
-            deviceBase.BaseVersionId = version.Id;
-            deviceBase.OlderParts = new Dictionary<string, Guid?>();
-            deviceBase.UnconfirmedReadVersionId = null;
-            deviceBase.UnconfirmedReadAt = null;
-        }
-        else
-        {
-            deviceBase.UnconfirmedReadVersionId = version.Id;
-            deviceBase.UnconfirmedReadAt = now;
-        }
+        var reads = new Dictionary<Guid, int>(deviceBase.ReadVersions);
+        reads[version.Id] = reads.GetValueOrDefault(version.Id) + 1;
+        deviceBase.ReadVersions = reads;
 
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        requests.Read(device.Id, field.Id, version.Id);
         return formats.GetWriter(format).WriteField(new FieldSnapshot(field.ExternalId, field.IsPublic, field.CreatedAt, version.State));
     }
 
@@ -168,16 +157,19 @@ public sealed class FieldOperations(
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
-        var isFullUpload = received.Kind == VersionKind.Upload;
-        if (!isFullUpload && (field is null || field.TrashedAt is not null))
+        var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id);
+        requests.Other(device.Id);
+        if (received.Kind == ReceiptKind.Change && (field is null || field.TrashedAt is not null))
         {
-            // The client falls back to a full upload (API-05).
+            // The client falls back to a complete upload (API-05).
             return WriteResult.NotFound;
         }
 
+        var original = await StoreOriginalAsync(received, cancellationToken);
         WriteResult result;
         if (field is null)
         {
+            result = WriteResult.Created;
             var reading = received.Read(FieldState.Empty);
             field = new Field
             {
@@ -191,16 +183,16 @@ public sealed class FieldOperations(
             };
             store.Add(field);
 
-            var version = await AddVersionAsync(field, null, reading.State, [], received, device, connector, now, cancellationToken);
+            var version = AddVersion(field, null, reading.State, null, received, original, device, connector, now);
             AddActivity(field, ActivityKind.Upload, now, device.Id, version.Id);
+            AddReceipt(field, device, received, original, version, null, now);
 
             var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-            deviceBase.BaseVersionId = version.Id;
-            result = WriteResult.Created;
+            deviceBase.SentStates = [reading.State];
         }
         else
         {
-            result = await WriteToExistingFieldAsync(field, device, received, connector, now, cancellationToken);
+            result = await WriteToExistingFieldAsync(field, device, received, original, lastRead, connector, now, cancellationToken);
         }
 
         await store.SaveChangesAsync(cancellationToken);
@@ -209,44 +201,48 @@ public sealed class FieldOperations(
     }
 
     private async Task<WriteResult> WriteToExistingFieldAsync(
-        Field field, Device device, Received received, string connector, DateTimeOffset now, CancellationToken cancellationToken)
+        Field field,
+        Device device,
+        Received received,
+        string? original,
+        Guid? lastRead,
+        string connector,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
         var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-        var baseVersionId = deviceBase.BaseVersionId;
-        var baseState = await GetBaseStateAsync(deviceBase, current, cancellationToken);
+        var bases = await GetPossibleBasesAsync(deviceBase, received.Kind == ReceiptKind.Upload ? lastRead : null, current, cancellationToken);
 
-        // A change applies to what the device knows. A device that knows nothing of the field claims only the change itself:
-        // it is applied to the current state, every part it changes that differs from the current version is a conflict, and
-        // the device's base records that it knows nothing of the other parts (architecture, section 3.2).
-        var changeWithoutBase = baseState is null && received.Kind == VersionKind.Change;
-        if (changeWithoutBase)
+        ComparisonResult comparison;
+        IReadOnlyList<FieldState> sent;
+        if (received.Kind == ReceiptKind.Upload)
         {
-            baseState = current.State;
+            var reading = received.Read(FieldState.Empty);
+            comparison = PartCombination.Compare(bases, reading.State, current.State);
+            sent = [reading.State];
+
+            // A client that uploads to a field in the trash could not read its public flag (404) and sends false. The stored
+            // flag is kept.
+            if (reading.IsPublic is { } isPublic && field.TrashedAt is null)
+            {
+                field.IsPublic = isPublic;
+            }
+        }
+        else
+        {
+            var reading = received.Read(current.State);
+            comparison = PartCombination.CompareChange(bases, reading.State, current.State, reading.ChangedParts ?? []);
+
+            // The device holds one of its possible bases with the change applied.
+            sent = [.. (bases.Count == 0 ? [FieldState.Empty] : bases).Select(state => received.Read(state).State)];
         }
 
-        var reading = received.Read(baseState ?? FieldState.Empty);
-        var combination = PartCombination.Combine(baseState, reading.State, current.State);
-        if (changeWithoutBase)
-        {
-            combination = combination with { ConflictingParts = combination.TakenParts };
-        }
-
-        // A client that uploads to a field in the trash could not read its public flag (404) and sends false. The stored flag
-        // is kept.
         var restoring = field.TrashedAt is not null;
-        if (reading.IsPublic is { } isPublic && !restoring)
+        FieldVersion? version = null;
+        if (comparison.HasChanges || restoring)
         {
-            field.IsPublic = isPublic;
-        }
-
-        var resultingVersionId = current.Id;
-        if (combination.HasChanges || restoring)
-        {
-            var version = await AddVersionAsync(
-                field, current, reading.State, combination.TakenParts, received, device, connector, now, cancellationToken);
-            resultingVersionId = version.Id;
-
+            version = AddVersion(field, current, comparison.State, comparison.TakenParts, received, original, device, connector, now);
             if (restoring)
             {
                 field.TrashedAt = null;
@@ -254,74 +250,80 @@ public sealed class FieldOperations(
             }
 
             AddActivity(field, restoring ? ActivityKind.Restoration : ActivityKind.Upload, now, device.Id, version.Id);
-
-            if (combination.ConflictingParts.Count > 0)
-            {
-                store.Add(new Conflict
-                {
-                    Id = Guid.CreateVersion7(now),
-                    FieldId = field.Id,
-                    CreatedAt = now,
-                    VersionId = version.Id,
-                    OtherVersionId = current.Id,
-                    BaseVersionId = changeWithoutBase ? null : baseVersionId,
-                    Parts = combination.ConflictingParts,
-                });
-                AddActivity(field, ActivityKind.Conflict, now, device.Id, version.Id);
-            }
         }
 
-        // The device now holds the resulting version, except for parts in which another device's change was kept: for these, it
-        // still holds the value it knew before (architecture, section 3.2).
-        var olderParts = combination.KeptParts.ToDictionary(
-            part => part,
-            part => deviceBase.OlderParts.TryGetValue(part, out var older) ? older : baseVersionId,
-            StringComparer.Ordinal);
-        if (changeWithoutBase)
+        var receipt = AddReceipt(field, device, received, original, version, comparison, now);
+        if (comparison.ConflictingParts.Count > 0)
         {
-            var known = reading.ChangedParts ?? [];
-            foreach (var part in FieldParts.All(combination.State).Concat(FieldParts.All(current.State)))
+            store.Add(new Conflict
             {
-                if (!known.Contains(part))
-                {
-                    olderParts[part] = null;
-                }
-            }
+                Id = Guid.CreateVersion7(now),
+                FieldId = field.Id,
+                CreatedAt = now,
+                VersionId = version!.Id,
+                OtherVersionId = current.Id,
+                ReceiptId = receipt.Id,
+                Parts = comparison.ConflictingParts,
+            });
+            AddActivity(field, ActivityKind.Conflict, now, device.Id, version.Id);
         }
 
-        deviceBase.OlderParts = olderParts;
-        deviceBase.BaseVersionId = resultingVersionId;
-
-        // An upload ends a preview: a later read is not the opening of that preview.
-        deviceBase.UnconfirmedReadVersionId = null;
-        deviceBase.UnconfirmedReadAt = null;
-
-        return combination.HasChanges || restoring ? WriteResult.Updated : WriteResult.Unchanged;
+        deviceBase.SentStates = sent;
+        deviceBase.ReadVersions = new Dictionary<Guid, int>();
+        return version is null ? WriteResult.Unchanged : WriteResult.Updated;
     }
 
-    /// <summary>Creates a version and makes it the field's current version. Its original, if any, is stored first.</summary>
-    private async Task<FieldVersion> AddVersionAsync(
-        Field field,
-        FieldVersion? predecessor,
-        FieldState receivedState,
-        IReadOnlyList<string> takenParts,
-        Received received,
-        Device device,
-        string connector,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// The device's possible bases: what it sent with its last upload and the versions it read since (architecture, section 3.2).
+    /// The read for the public flag directly before a complete upload is left out once.
+    /// </summary>
+    private async Task<IReadOnlyList<FieldState>> GetPossibleBasesAsync(
+        DeviceBase deviceBase, Guid? publicFlagRead, FieldVersion current, CancellationToken cancellationToken)
     {
-        string? hash = null;
-        if (received.Data is { } data)
+        var bases = new List<FieldState>(deviceBase.SentStates);
+
+        foreach (var (versionId, count) in deviceBase.ReadVersions)
         {
-            hash = ContentHash.Compute(data.Span);
-            if (!await store.OriginalExistsAsync(hash, cancellationToken))
+            var reads = versionId == publicFlagRead ? count - 1 : count;
+            if (reads > 0)
             {
-                await files.StoreAsync(hash, data, cancellationToken);
-                store.Add(new Original { Hash = hash, Size = data.Length, Format = received.Format! });
+                bases.Add(versionId == current.Id ? current.State : (await store.GetVersionAsync(versionId, cancellationToken)).State);
             }
         }
 
+        return bases;
+    }
+
+    /// <summary>Stores the received original, if the request has a body. Every receipt keeps its original (VER-08).</summary>
+    private async Task<string?> StoreOriginalAsync(Received received, CancellationToken cancellationToken)
+    {
+        if (received.Data is not { } data)
+        {
+            return null;
+        }
+
+        var hash = ContentHash.Compute(data.Span);
+        if (!await store.OriginalExistsAsync(hash, cancellationToken))
+        {
+            await files.StoreAsync(hash, data, cancellationToken);
+            store.Add(new Original { Hash = hash, Size = data.Length, Format = received.Format! });
+        }
+
+        return hash;
+    }
+
+    /// <summary>Creates a version and makes it the field's current version.</summary>
+    private FieldVersion AddVersion(
+        Field field,
+        FieldVersion? predecessor,
+        FieldState state,
+        IReadOnlyList<string>? takenParts,
+        Received received,
+        string? original,
+        Device device,
+        string connector,
+        DateTimeOffset now)
+    {
         var version = new FieldVersion
         {
             Id = Guid.CreateVersion7(now),
@@ -331,11 +333,11 @@ public sealed class FieldOperations(
             CreatedAt = now,
             DeviceId = device.Id,
             Connector = connector,
-            Kind = predecessor is null ? VersionKind.Upload : received.Kind,
-            OriginalHash = hash,
+            Kind = predecessor is null || received.Kind == ReceiptKind.Upload ? VersionKind.Upload : VersionKind.Change,
+            OriginalHash = original,
             TakenParts = predecessor is null ? null : takenParts,
             Change = received.Change,
-            State = VersionStates.Compose(receivedState, predecessor?.State, takenParts),
+            State = state,
         };
         store.Add(version);
 
@@ -343,6 +345,26 @@ public sealed class FieldOperations(
         field.Name = version.State.Name;
         field.Origin = version.State.Origin;
         return version;
+    }
+
+    private Receipt AddReceipt(
+        Field field, Device device, Received received, string? original, FieldVersion? version, ComparisonResult? comparison, DateTimeOffset now)
+    {
+        var receipt = new Receipt
+        {
+            Id = Guid.CreateVersion7(now),
+            FieldId = field.Id,
+            DeviceId = device.Id,
+            ReceivedAt = now,
+            Kind = received.Kind,
+            OriginalHash = original,
+            Change = received.Change,
+            VersionId = version?.Id,
+            NoticeParts = comparison?.NoticeParts ?? [],
+            AttentionParts = comparison?.AttentionParts ?? [],
+        };
+        store.Add(receipt);
+        return receipt;
     }
 
     private async Task<DeviceBase> GetDeviceBaseAsync(Device device, Field field, CancellationToken cancellationToken)
@@ -356,30 +378,6 @@ public sealed class FieldOperations(
 
         return deviceBase;
     }
-
-    /// <summary>
-    /// The state the device last knew: its base version, with older parts taken from the versions it knew them from. Null if
-    /// the device knows nothing of the field.
-    /// </summary>
-    private async Task<FieldState?> GetBaseStateAsync(DeviceBase deviceBase, FieldVersion current, CancellationToken cancellationToken)
-    {
-        if (deviceBase.BaseVersionId is not { } baseVersionId)
-        {
-            return null;
-        }
-
-        var state = await GetStateAsync(baseVersionId, current, cancellationToken);
-        foreach (var (part, versionId) in deviceBase.OlderParts)
-        {
-            var source = versionId is { } id ? await GetStateAsync(id, current, cancellationToken) : FieldState.Empty;
-            state = PartCombination.Compose(state, source, [part]);
-        }
-
-        return state;
-    }
-
-    private async Task<FieldState> GetStateAsync(Guid versionId, FieldVersion current, CancellationToken cancellationToken) =>
-        versionId == current.Id ? current.State : (await store.GetVersionAsync(versionId, cancellationToken)).State;
 
     private void AddActivity(Field field, ActivityKind kind, DateTimeOffset at, Guid? deviceId, Guid? versionId) =>
         store.Add(new Activity
@@ -400,7 +398,7 @@ public sealed class FieldOperations(
     /// <param name="Format">The format of the original.</param>
     /// <param name="Change">The parameters of a change request without a body (ADR-0028).</param>
     private sealed record Received(
-        VersionKind Kind,
+        ReceiptKind Kind,
         Func<FieldState, FieldReading> Read,
         ReadOnlyMemory<byte>? Data,
         string? Format,

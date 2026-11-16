@@ -28,6 +28,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
             .AddAgFieldHubStorage()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<WriteLock>()
+            .AddSingleton<RequestTracker>()
             .AddSingleton<IFormatReader, TestFormat>()
             .AddSingleton<FormatRegistry>()
             .AddScoped<StateRebuild>()

@@ -3,81 +3,81 @@ using AgFieldHub.Core.Domain;
 namespace AgFieldHub.Core.Comparison;
 
 /// <summary>
-/// The three-way comparison of ADR-0008 and requirement CON-02. Each part of an upload is compared with the same part in
-/// the uploading device's base version and in the current version.
+/// The comparison of ADR-0031 and requirement CON-02. Each part of an upload is compared with the current version and with the
+/// same part in each of the uploading device's possible bases: its last upload and the versions it read since.
 /// </summary>
 public static class PartCombination
 {
-    /// <summary>Compares an upload part by part and combines it with the current state.</summary>
-    /// <param name="baseState">
-    /// The state the uploading device knew, or null if it knew none. A device without a base version is treated as if its
-    /// base were an empty field.
-    /// </param>
+    /// <summary>Compares a complete upload part by part and combines it with the current state.</summary>
+    /// <param name="bases">The device's possible bases. An empty list counts as one empty field.</param>
     /// <param name="upload">The state the device uploaded.</param>
     /// <param name="current">The current state of the field.</param>
-    public static CombinationResult Combine(FieldState? baseState, FieldState upload, FieldState current)
+    public static ComparisonResult Compare(IReadOnlyList<FieldState> bases, FieldState upload, FieldState current)
     {
-        var uploadLines = FieldParts.GuidanceLinesByKey(upload);
-        var currentLines = FieldParts.GuidanceLinesByKey(current);
-        var baseLines = baseState is null ? [] : FieldParts.GuidanceLinesByKey(baseState);
-
-        var taken = new List<string>();
-        var kept = new List<string>();
-        var conflicting = new List<string>();
-
-        // The checks are passed lazily, because comparing shapes is the expensive part.
-        void Decide(string part, Func<bool> uploadEqualsCurrent, Func<bool> uploadEqualsBase, Func<bool> currentEqualsBase)
+        var candidates = bases.Count == 0 ? [FieldState.Empty] : bases;
+        var result = new ResultBuilder();
+        foreach (var part in AllParts([upload, current, .. candidates]))
         {
-            if (uploadEqualsCurrent())
+            if (AreEqual(part, upload, current))
             {
-                // Unchanged, or changed identically by both.
-                return;
+                continue;
             }
 
-            if (uploadEqualsBase())
+            if (candidates.Any(candidate => AreEqual(part, candidate, upload)))
             {
-                // Changed only by another device: the current value is kept.
-                kept.Add(part);
-                return;
+                // Perhaps unchanged by the device: the current value stays. Certain only if every possible base has the value.
+                if (!candidates.All(candidate => AreEqual(part, candidate, upload)))
+                {
+                    result.Attention.Add(part);
+                }
             }
-
-            taken.Add(part);
-            if (!currentEqualsBase())
+            else
             {
-                // Changed by both, differently, or deleted by one and changed by the other.
-                conflicting.Add(part);
+                result.Take(part, candidates, current);
             }
         }
 
-        void DecidePart<T>(string part, T? uploaded, T? currentValue, T? baseValue, Func<T, T, bool> areEqual)
-            where T : class =>
-            Decide(
-                part,
-                () => AreEqual(uploaded, currentValue, areEqual),
-                () => AreEqual(uploaded, baseValue, areEqual),
-                () => AreEqual(currentValue, baseValue, areEqual));
-
-        DecidePart(FieldParts.Name, upload.Name, current.Name, baseState?.Name, string.Equals);
-        Decide(
-            FieldParts.Origin,
-            () => ShapeComparison.AreEqual(upload.Origin, current.Origin),
-            () => baseState is not null && ShapeComparison.AreEqual(upload.Origin, baseState.Origin),
-            () => baseState is not null && ShapeComparison.AreEqual(current.Origin, baseState.Origin));
-        DecidePart(FieldParts.Boundary, upload.Boundary, current.Boundary, baseState?.Boundary, ShapeComparison.AreEqual);
-
-        foreach (var part in uploadLines.Keys.Concat(currentLines.Keys.Where(key => !uploadLines.ContainsKey(key))))
-        {
-            DecidePart(
-                part,
-                uploadLines.GetValueOrDefault(part),
-                currentLines.GetValueOrDefault(part),
-                baseLines.GetValueOrDefault(part),
-                (first, second) => ShapeComparison.AreLinesEqual(
-                    [.. first.Select(line => line.Points)], [.. second.Select(line => line.Points)]));
-        }
-
-        return new CombinationResult(Compose(current, upload, taken), taken, kept, conflicting);
+        return result.Build(upload, current);
     }
+
+    /// <summary>
+    /// Compares a change-only request. It sets the parts it changes; all other parts are not affected.
+    /// </summary>
+    /// <param name="bases">The device's possible bases. An empty list counts as one empty field.</param>
+    /// <param name="received">The current state with the change applied.</param>
+    /// <param name="current">The current state of the field.</param>
+    /// <param name="changedParts">The parts the request changes.</param>
+    public static ComparisonResult CompareChange(
+        IReadOnlyList<FieldState> bases, FieldState received, FieldState current, IReadOnlyCollection<string> changedParts)
+    {
+        var candidates = bases.Count == 0 ? [FieldState.Empty] : bases;
+        var result = new ResultBuilder();
+        foreach (var part in changedParts.Distinct(StringComparer.Ordinal))
+        {
+            if (!AreEqual(part, received, current))
+            {
+                result.Take(part, candidates, current);
+            }
+        }
+
+        return result.Build(received, current);
+    }
+
+    /// <summary>Whether two states have the same value of a part, within the tolerance of CON-03.</summary>
+    public static bool AreEqual(string part, FieldState first, FieldState second) => part switch
+    {
+        FieldParts.Name => first.Name == second.Name,
+        FieldParts.Origin => ShapeComparison.AreEqual(first.Origin, second.Origin),
+        FieldParts.Boundary => ShapeComparison.AreEqual(first.Boundary, second.Boundary),
+        _ => AreEqual(
+            FieldParts.GuidanceLinesByKey(first).GetValueOrDefault(part),
+            FieldParts.GuidanceLinesByKey(second).GetValueOrDefault(part),
+            (firstLines, secondLines) => ShapeComparison.AreLinesEqual(
+                [.. firstLines.Select(line => line.Points)], [.. secondLines.Select(line => line.Points)])),
+    };
+
+    private static IEnumerable<string> AllParts(IEnumerable<FieldState> states) =>
+        states.SelectMany(FieldParts.All).Distinct(StringComparer.Ordinal);
 
     /// <summary>Equality of parts that may be missing: two missing parts are equal, a missing and a present one are not.</summary>
     private static bool AreEqual<T>(T? first, T? second, Func<T, T, bool> areEqual)
@@ -134,14 +134,47 @@ public static class PartCombination
 
 /// <param name="State">The combined state.</param>
 /// <param name="TakenParts">The parts taken from the upload. If there are none, the upload changes nothing.</param>
-/// <param name="KeptParts">The parts that differ in the upload, but keep the current value because only another device changed them.</param>
-/// <param name="ConflictingParts">The parts changed both by the uploading device and by another device, differently.</param>
-public sealed record CombinationResult(
+/// <param name="ConflictingParts">Taken parts the device changed without knowing the current value (CON-04).</param>
+/// <param name="NoticeParts">Taken parts that replaced another device's change the device may have known (CON-06).</param>
+/// <param name="AttentionParts">Parts whose current value was kept although the device may have changed them (CON-06).</param>
+public sealed record ComparisonResult(
     FieldState State,
     IReadOnlyList<string> TakenParts,
-    IReadOnlyList<string> KeptParts,
-    IReadOnlyList<string> ConflictingParts)
+    IReadOnlyList<string> ConflictingParts,
+    IReadOnlyList<string> NoticeParts,
+    IReadOnlyList<string> AttentionParts)
 {
     /// <summary>Whether the upload changes the current state. If not, no version is created (VER-03).</summary>
     public bool HasChanges => TakenParts.Count > 0;
+}
+
+/// <summary>Collects the decisions per part.</summary>
+internal sealed class ResultBuilder
+{
+    public List<string> Taken { get; } = [];
+
+    public List<string> Conflicting { get; } = [];
+
+    public List<string> Notices { get; } = [];
+
+    public List<string> Attention { get; } = [];
+
+    /// <summary>
+    /// Takes the uploaded value of a part. Without a flag if every possible base has the current value; otherwise a notice if
+    /// one has it, and a conflict if none has it.
+    /// </summary>
+    public void Take(string part, IReadOnlyList<FieldState> candidates, FieldState current)
+    {
+        Taken.Add(part);
+        var known = candidates.Count(candidate => PartCombination.AreEqual(part, candidate, current));
+        if (known == candidates.Count)
+        {
+            return;
+        }
+
+        (known > 0 ? Notices : Conflicting).Add(part);
+    }
+
+    public ComparisonResult Build(FieldState upload, FieldState current) =>
+        new(PartCombination.Compose(current, upload, Taken), Taken, Conflicting, Notices, Attention);
 }

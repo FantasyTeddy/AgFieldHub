@@ -32,6 +32,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<Activity> Activities => Set<Activity>();
 
+    public DbSet<Receipt> Receipts => Set<Receipt>();
+
     private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
         (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
         list => list == null ? 0 : list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
@@ -93,12 +95,18 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             deviceBase.HasKey(b => new { b.DeviceId, b.FieldId });
             deviceBase.HasOne<Device>().WithMany().HasForeignKey(b => b.DeviceId);
             deviceBase.HasOne<Field>().WithMany().HasForeignKey(b => b.FieldId);
-            deviceBase.Property(b => b.OlderParts).HasConversion(
-                Json<IReadOnlyDictionary<string, Guid?>>(),
-                new ValueComparer<IReadOnlyDictionary<string, Guid?>>(
+            deviceBase.Property(b => b.SentStates).HasConversion(
+                Json<IReadOnlyList<FieldState>>(),
+                new ValueComparer<IReadOnlyList<FieldState>>(
+                    (first, second) => JsonSerializer.Serialize(first, StateJsonOptions) == JsonSerializer.Serialize(second, StateJsonOptions),
+                    states => states.Count,
+                    states => states.ToList()));
+            deviceBase.Property(b => b.ReadVersions).HasConversion(
+                Json<IReadOnlyDictionary<Guid, int>>(),
+                new ValueComparer<IReadOnlyDictionary<Guid, int>>(
                     (first, second) => first!.Count == second!.Count && first.All(pair => second.Contains(pair)),
-                    parts => parts.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
-                    parts => parts.ToDictionary(pair => pair.Key, pair => pair.Value)));
+                    reads => reads.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
+                    reads => reads.ToDictionary(pair => pair.Key, pair => pair.Value)));
         });
 
         builder.Entity<Conflict>(conflict =>
@@ -108,9 +116,25 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             conflict.HasOne<Field>().WithMany().HasForeignKey(c => c.FieldId);
             conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.VersionId).OnDelete(DeleteBehavior.Restrict);
             conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.OtherVersionId).OnDelete(DeleteBehavior.Restrict);
-            conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.BaseVersionId).OnDelete(DeleteBehavior.Restrict);
+            conflict.HasOne<Receipt>().WithMany().HasForeignKey(c => c.ReceiptId).OnDelete(DeleteBehavior.Restrict);
             conflict.HasOne<FieldVersion>().WithMany().HasForeignKey(c => c.ResolutionVersionId).OnDelete(DeleteBehavior.Restrict);
             conflict.Property(c => c.Parts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+        });
+
+        builder.Entity<Receipt>(receipt =>
+        {
+            receipt.HasKey(r => r.Id);
+            receipt.HasIndex(r => new { r.FieldId, r.ReceivedAt });
+            receipt.HasOne<Field>().WithMany().HasForeignKey(r => r.FieldId);
+            receipt.HasOne<Device>().WithMany().HasForeignKey(r => r.DeviceId).OnDelete(DeleteBehavior.Restrict);
+            receipt.HasOne<FieldVersion>().WithMany().HasForeignKey(r => r.VersionId).OnDelete(DeleteBehavior.Restrict);
+            receipt.HasOne<Original>().WithMany().HasForeignKey(r => r.OriginalHash).OnDelete(DeleteBehavior.Restrict);
+            receipt.Property(r => r.Kind).HasConversion<string>();
+            receipt.Property(r => r.Change).HasConversion(
+                change => change == null ? null : JsonSerializer.Serialize(change, StateJsonOptions),
+                json => json == null ? null : JsonSerializer.Deserialize<RecordedChange>(json, StateJsonOptions));
+            receipt.Property(r => r.NoticeParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+            receipt.Property(r => r.AttentionParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
         });
 
         builder.Entity<Activity>(activity =>

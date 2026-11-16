@@ -77,6 +77,76 @@ public partial class _20261115195955_DataSafety : Migration
             });
 
         migrationBuilder.CreateTable(
+            name: "DeviceBases",
+            columns: table => new
+            {
+                DeviceId = table.Column<Guid>(type: "TEXT", nullable: false),
+                FieldId = table.Column<Guid>(type: "TEXT", nullable: false),
+                SentStates = table.Column<string>(type: "TEXT", nullable: false),
+                ReadVersions = table.Column<string>(type: "TEXT", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_DeviceBases", x => new { x.DeviceId, x.FieldId });
+                table.ForeignKey(
+                    name: "FK_DeviceBases_Devices_DeviceId",
+                    column: x => x.DeviceId,
+                    principalTable: "Devices",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_DeviceBases_Fields_FieldId",
+                    column: x => x.FieldId,
+                    principalTable: "Fields",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "Receipts",
+            columns: table => new
+            {
+                Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                FieldId = table.Column<Guid>(type: "TEXT", nullable: false),
+                DeviceId = table.Column<Guid>(type: "TEXT", nullable: false),
+                ReceivedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                Kind = table.Column<string>(type: "TEXT", nullable: false),
+                OriginalHash = table.Column<string>(type: "TEXT", nullable: true),
+                Change = table.Column<string>(type: "TEXT", nullable: true),
+                VersionId = table.Column<Guid>(type: "TEXT", nullable: true),
+                NoticeParts = table.Column<string>(type: "TEXT", nullable: false),
+                AttentionParts = table.Column<string>(type: "TEXT", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_Receipts", x => x.Id);
+                table.ForeignKey(
+                    name: "FK_Receipts_Devices_DeviceId",
+                    column: x => x.DeviceId,
+                    principalTable: "Devices",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(
+                    name: "FK_Receipts_Fields_FieldId",
+                    column: x => x.FieldId,
+                    principalTable: "Fields",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "FK_Receipts_Originals_OriginalHash",
+                    column: x => x.OriginalHash,
+                    principalTable: "Originals",
+                    principalColumn: "Hash",
+                    onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(
+                    name: "FK_Receipts_Versions_VersionId",
+                    column: x => x.VersionId,
+                    principalTable: "Versions",
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateTable(
             name: "Conflicts",
             columns: table => new
             {
@@ -85,7 +155,7 @@ public partial class _20261115195955_DataSafety : Migration
                 CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
                 VersionId = table.Column<Guid>(type: "TEXT", nullable: false),
                 OtherVersionId = table.Column<Guid>(type: "TEXT", nullable: false),
-                BaseVersionId = table.Column<Guid>(type: "TEXT", nullable: true),
+                ReceiptId = table.Column<Guid>(type: "TEXT", nullable: false),
                 Parts = table.Column<string>(type: "TEXT", nullable: false),
                 ResolutionVersionId = table.Column<Guid>(type: "TEXT", nullable: true)
             },
@@ -99,9 +169,9 @@ public partial class _20261115195955_DataSafety : Migration
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Cascade);
                 table.ForeignKey(
-                    name: "FK_Conflicts_Versions_BaseVersionId",
-                    column: x => x.BaseVersionId,
-                    principalTable: "Versions",
+                    name: "FK_Conflicts_Receipts_ReceiptId",
+                    column: x => x.ReceiptId,
+                    principalTable: "Receipts",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Restrict);
                 table.ForeignKey(
@@ -122,34 +192,6 @@ public partial class _20261115195955_DataSafety : Migration
                     principalTable: "Versions",
                     principalColumn: "Id",
                     onDelete: ReferentialAction.Restrict);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "DeviceBases",
-            columns: table => new
-            {
-                DeviceId = table.Column<Guid>(type: "TEXT", nullable: false),
-                FieldId = table.Column<Guid>(type: "TEXT", nullable: false),
-                BaseVersionId = table.Column<Guid>(type: "TEXT", nullable: true),
-                OlderParts = table.Column<string>(type: "TEXT", nullable: false),
-                UnconfirmedReadVersionId = table.Column<Guid>(type: "TEXT", nullable: true),
-                UnconfirmedReadAt = table.Column<long>(type: "INTEGER", nullable: true)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("PK_DeviceBases", x => new { x.DeviceId, x.FieldId });
-                table.ForeignKey(
-                    name: "FK_DeviceBases_Devices_DeviceId",
-                    column: x => x.DeviceId,
-                    principalTable: "Devices",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
-                table.ForeignKey(
-                    name: "FK_DeviceBases_Fields_FieldId",
-                    column: x => x.FieldId,
-                    principalTable: "Fields",
-                    principalColumn: "Id",
-                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateIndex(
@@ -173,11 +215,6 @@ public partial class _20261115195955_DataSafety : Migration
             column: "VersionId");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Conflicts_BaseVersionId",
-            table: "Conflicts",
-            column: "BaseVersionId");
-
-        migrationBuilder.CreateIndex(
             name: "IX_Conflicts_FieldId",
             table: "Conflicts",
             column: "FieldId");
@@ -186,6 +223,11 @@ public partial class _20261115195955_DataSafety : Migration
             name: "IX_Conflicts_OtherVersionId",
             table: "Conflicts",
             column: "OtherVersionId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Conflicts_ReceiptId",
+            table: "Conflicts",
+            column: "ReceiptId");
 
         migrationBuilder.CreateIndex(
             name: "IX_Conflicts_ResolutionVersionId",
@@ -201,6 +243,26 @@ public partial class _20261115195955_DataSafety : Migration
             name: "IX_DeviceBases_FieldId",
             table: "DeviceBases",
             column: "FieldId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Receipts_DeviceId",
+            table: "Receipts",
+            column: "DeviceId");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Receipts_FieldId_ReceivedAt",
+            table: "Receipts",
+            columns: new[] { "FieldId", "ReceivedAt" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Receipts_OriginalHash",
+            table: "Receipts",
+            column: "OriginalHash");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Receipts_VersionId",
+            table: "Receipts",
+            column: "VersionId");
     }
 
     /// <inheritdoc />
@@ -214,6 +276,9 @@ public partial class _20261115195955_DataSafety : Migration
 
         migrationBuilder.DropTable(
             name: "DeviceBases");
+
+        migrationBuilder.DropTable(
+            name: "Receipts");
 
         migrationBuilder.DropColumn(
             name: "Change",

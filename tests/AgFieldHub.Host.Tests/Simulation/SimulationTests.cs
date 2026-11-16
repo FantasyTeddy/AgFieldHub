@@ -36,6 +36,47 @@ public sealed class SimulationTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.NotNull(failure);
     }
 
+    /// <summary>
+    /// The real server, called over HTTP, gives the same current version and the same flags as model B after every upload, in
+    /// random scenarios and on the example farms.
+    /// </summary>
+    [Fact]
+    [AgFieldHub.Testing.Requirement("CON-01")]
+    [AgFieldHub.Testing.Requirement("CON-02")]
+    [AgFieldHub.Testing.Requirement("CON-06")]
+    public async Task The_server_behaves_like_model_B()
+    {
+        var scenarios = Enumerable.Range(0, Math.Max(1, Seeds / 20)).Select(seed => ScenarioGenerator.Generate(seed, Steps))
+            .Concat(Farm.All.SelectMany(farm => Enumerable.Range(0, 3).Select(farm.Generate)));
+        foreach (var scenario in scenarios)
+        {
+            await using var model = new CertainBaseServer();
+            await using var server = await HttpSimServer.CreateAsync(factory, scenario.Devices.Count);
+            var expected = await SimulationRunner.RunAsync(model, scenario);
+            var actual = await SimulationRunner.RunAsync(server, scenario);
+
+            if (expected.Trace.SequenceEqual(actual.Trace))
+            {
+                Assert.Empty(actual.Violations);
+                continue;
+            }
+
+            var shrunk = await ScenarioGenerator.ShrinkAsync(scenario, async candidate =>
+            {
+                await using var shrunkModel = new CertainBaseServer();
+                await using var shrunkServer = await HttpSimServer.CreateAsync(factory, candidate.Devices.Count);
+                return !(await SimulationRunner.RunAsync(shrunkModel, candidate)).Trace
+                    .SequenceEqual((await SimulationRunner.RunAsync(shrunkServer, candidate)).Trace);
+            });
+            await using var finalModel = new CertainBaseServer();
+            await using var finalServer = await HttpSimServer.CreateAsync(factory, shrunk.Devices.Count);
+            expected = await SimulationRunner.RunAsync(finalModel, shrunk);
+            actual = await SimulationRunner.RunAsync(finalServer, shrunk);
+            var difference = expected.Trace.Zip(actual.Trace).FirstOrDefault(pair => pair.First != pair.Second);
+            Assert.Fail($"The server differs from model B.\n{shrunk}\nModel:  {difference.First}\nServer: {difference.Second}");
+        }
+    }
+
     [Fact]
     public async Task The_invariants_detect_a_server_that_lets_the_latest_upload_win()
     {

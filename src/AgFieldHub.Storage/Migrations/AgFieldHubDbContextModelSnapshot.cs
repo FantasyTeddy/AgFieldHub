@@ -67,9 +67,6 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
-                b.Property<Guid?>("BaseVersionId")
-                    .HasColumnType("TEXT");
-
                 b.Property<long>("CreatedAt")
                     .HasColumnType("INTEGER");
 
@@ -83,6 +80,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
+                b.Property<Guid>("ReceiptId")
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid?>("ResolutionVersionId")
                     .HasColumnType("TEXT");
 
@@ -91,11 +91,11 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("BaseVersionId");
-
                 b.HasIndex("FieldId");
 
                 b.HasIndex("OtherVersionId");
+
+                b.HasIndex("ReceiptId");
 
                 b.HasIndex("ResolutionVersionId");
 
@@ -145,17 +145,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("FieldId")
                     .HasColumnType("TEXT");
 
-                b.Property<Guid?>("BaseVersionId")
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("OlderParts")
+                b.Property<string>("ReadVersions")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<long?>("UnconfirmedReadAt")
-                    .HasColumnType("INTEGER");
-
-                b.Property<Guid?>("UnconfirmedReadVersionId")
+                b.Property<string>("SentStates")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.HasKey("DeviceId", "FieldId");
@@ -284,6 +279,55 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Hash");
 
                 b.ToTable("Originals");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Receipt", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("AttentionParts")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Change")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("DeviceId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("FieldId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NoticeParts")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OriginalHash")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("ReceivedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid?>("VersionId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("DeviceId");
+
+                b.HasIndex("OriginalHash");
+
+                b.HasIndex("VersionId");
+
+                b.HasIndex("FieldId", "ReceivedAt");
+
+                b.ToTable("Receipts");
             });
 
         modelBuilder.Entity("AgFieldHub.Storage.AgFieldHubUser", b =>
@@ -504,11 +548,6 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Conflict", b =>
             {
-                b.HasOne("AgFieldHub.Core.Domain.FieldVersion", null)
-                    .WithMany()
-                    .HasForeignKey("BaseVersionId")
-                    .OnDelete(DeleteBehavior.Restrict);
-
                 b.HasOne("AgFieldHub.Core.Domain.Field", null)
                     .WithMany()
                     .HasForeignKey("FieldId")
@@ -518,6 +557,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("AgFieldHub.Core.Domain.FieldVersion", null)
                     .WithMany()
                     .HasForeignKey("OtherVersionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.Receipt", null)
+                    .WithMany()
+                    .HasForeignKey("ReceiptId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
@@ -582,6 +627,31 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("AgFieldHub.Core.Domain.Original", null)
                     .WithMany()
                     .HasForeignKey("OriginalHash")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Receipt", b =>
+            {
+                b.HasOne("AgFieldHub.Core.Domain.Device", null)
+                    .WithMany()
+                    .HasForeignKey("DeviceId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.Field", null)
+                    .WithMany()
+                    .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.Original", null)
+                    .WithMany()
+                    .HasForeignKey("OriginalHash")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("AgFieldHub.Core.Domain.FieldVersion", null)
+                    .WithMany()
+                    .HasForeignKey("VersionId")
                     .OnDelete(DeleteBehavior.Restrict);
             });
 

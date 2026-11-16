@@ -104,7 +104,7 @@ public sealed class LatestWinsServer : ISimServer
 /// </summary>
 public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool useDownloadEvidence = false) : ISimServer
 {
-    private readonly Dictionary<int, SimState> _bases = [];
+    private readonly Dictionary<int, List<SimState>> _bases = [];
     private readonly Dictionary<int, List<SimState>> _reads = [];
     private readonly HashSet<int> _lastRequestWasRead = [];
     private readonly List<SimFlag> _flags = [];
@@ -224,7 +224,9 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
             _current = _current.With(part, value);
         }
 
-        Uploaded(device, (_bases.GetValueOrDefault(device) ?? SimState.Empty).With(part, value));
+        // The device holds one of its possible bases with the change applied.
+        _bases[device] = [.. candidates.Select(candidate => candidate.With(part, value))];
+        Reads(device).Clear();
         return Task.FromResult(200);
     }
 
@@ -237,7 +239,7 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
         var reads = Reads(device);
         var sent = _bases.GetValueOrDefault(device);
         var evidence = upload.Parts
-            .Where(pair => pair.Value != sent?[pair.Key] && reads.Any(read => read[pair.Key] == pair.Value))
+            .Where(pair => (sent is null || sent.All(state => state[pair.Key] != pair.Value)) && reads.Any(read => read[pair.Key] == pair.Value))
             .ToList();
         if (evidence.Count == 0)
         {
@@ -254,7 +256,7 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
         var candidates = new List<SimState>(Reads(device));
         if (_bases.TryGetValue(device, out var sent))
         {
-            candidates.Add(sent);
+            candidates.AddRange(sent);
         }
 
         return candidates.Count == 0 ? [SimState.Empty] : candidates;
@@ -262,7 +264,7 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
 
     private void Uploaded(int device, SimState sent)
     {
-        _bases[device] = sent;
+        _bases[device] = [sent];
         Reads(device).Clear();
     }
 

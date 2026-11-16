@@ -21,8 +21,6 @@ public interface IFieldStore
 
     Task<DeviceBase?> FindDeviceBaseAsync(Guid deviceId, Guid fieldId, CancellationToken cancellationToken);
 
-    /// <summary>Discards the unconfirmed reads of a device, for all fields. Takes effect immediately.</summary>
-    Task DiscardUnconfirmedReadsAsync(Guid deviceId, CancellationToken cancellationToken);
 
     void Add(Field field);
 
@@ -33,6 +31,8 @@ public interface IFieldStore
     void Add(DeviceBase deviceBase);
 
     void Add(Conflict conflict);
+
+    void Add(Receipt receipt);
 
     void Add(Activity activity);
 

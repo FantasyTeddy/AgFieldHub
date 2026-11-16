@@ -145,7 +145,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         Assert.Equal(["boundary"], conflict.Parts);
         Assert.Equal(versions[2].Id, conflict.VersionId);
         Assert.Equal(versions[1].Id, conflict.OtherVersionId);
-        Assert.Equal(versions[0].Id, conflict.BaseVersionId);
+        Assert.NotEqual(Guid.Empty, conflict.ReceiptId);
         Assert.Null(conflict.ResolutionVersionId);
         Assert.Equal(Ring(2), versions[1].State.Boundary!.Outer.Select(ToPair).ToList());
     }
@@ -330,8 +330,11 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
     [Fact]
     [Requirement("CON-01")]
-    public async Task Opening_a_field_and_then_deleting_another_devices_line_deletes_it()
+    [Requirement("CON-06")]
+    public async Task Deleting_another_devices_line_after_reading_two_versions_is_an_attention_entry()
     {
+        // B read the first version (when it opened the field) and the version with A's new line. Its upload without that line
+        // may be a deletion, or B may not have stored the newer version: the line stays, and the user is asked (ADR-0031).
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
 
@@ -340,8 +343,32 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         scenario.Clock.Advance(Later);
         await scenario.FullUploadAsync(scenario.B, FieldJson(lines: [Line("AB 1", 0)]));
 
+        Assert.Equal(["AB 1", "AB 2"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+        Assert.Empty(await scenario.ConflictsAsync());
+        var receipt = (await scenario.ReceiptsAsync())[^1];
+        Assert.Equal(["line:AB 2"], receipt.AttentionParts);
+        Assert.NotNull(receipt.OriginalHash);
+        Assert.Null(receipt.VersionId);
+    }
+
+    [Fact]
+    [Requirement("CON-02")]
+    public async Task A_device_that_only_downloaded_deletes_another_devices_line_without_a_question()
+    {
+        // A new device knows the field only from its download, so its deletion is certain.
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
+        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "New tablet");
+        using var http = factory.CreateClient(c);
+        var tablet = new TestClient(c.DeviceId, http);
+
+        await scenario.DownloadAllAsync(tablet);
+        scenario.Clock.Advance(Later);
+        await scenario.FullUploadAsync(tablet, FieldJson(lines: [Line("AB 1", 0)]));
+
         Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
         Assert.Empty(await scenario.ConflictsAsync());
+        Assert.Empty((await scenario.ReceiptsAsync())[^1].AttentionParts);
     }
 
     [Fact]
@@ -403,20 +430,22 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     [Fact]
     [Requirement("CON-01")]
     [Requirement("CON-04")]
-    public async Task After_Download_All_changing_a_part_another_device_changed_is_a_conflict()
+    [Requirement("CON-06")]
+    public async Task Changing_a_part_another_device_changed_after_reading_it_is_a_notice()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        // Download All reads each field once, which cannot be told from a preview (ADR-0030). The conflict asks the user to
-        // confirm; B's boundary is current.
+        // B read A's boundary and changes it. B may have worked from it or from its older copy: B's boundary becomes current,
+        // and a notice records that it replaced A's change (ADR-0031).
         scenario.Clock.Advance(Later);
         await scenario.DownloadAllAsync(scenario.B);
         scenario.Clock.Advance(Later);
         await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 3));
 
         Assert.Equal(Ring(3), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
-        Assert.Equal(["boundary"], Assert.Single(await scenario.ConflictsAsync()).Parts);
+        Assert.Empty(await scenario.ConflictsAsync());
+        Assert.Equal(["boundary"], (await scenario.ReceiptsAsync())[^1].NoticeParts);
     }
 
     [Fact]
@@ -599,6 +628,24 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
         var versions = await scenario.VersionsAsync();
         Assert.Equal(Enumerable.Range(1, 11), versions.Select(version => version.Number));
+    }
+
+    [Fact]
+    [Requirement("VER-08")]
+    [Requirement("VER-03")]
+    public async Task An_upload_that_changes_nothing_leaves_a_receipt_with_its_original()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+
+        await scenario.FullUploadAsync(scenario.A, FieldJson());
+
+        Assert.Single(await scenario.VersionsAsync());
+        var receipt = (await scenario.ReceiptsAsync())[^1];
+        Assert.Equal(scenario.A.DeviceId, receipt.DeviceId);
+        Assert.Equal(ReceiptKind.Upload, receipt.Kind);
+        Assert.Null(receipt.VersionId);
+        var hash = receipt.OriginalHash!;
+        Assert.True(File.Exists(Path.Combine(factory.DataFolderPath, "originals", hash[..2], hash[2..4], hash)));
     }
 
     [Fact]
@@ -845,6 +892,14 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
             await using var scope = Factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
             return await db.Conflicts.AsNoTracking().Where(conflict => conflict.FieldId == field.Id).ToListAsync(Cancellation);
+        }
+
+        public async Task<List<Receipt>> ReceiptsAsync()
+        {
+            var field = await FieldAsync();
+            await using var scope = Factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            return await db.Receipts.AsNoTracking().Where(receipt => receipt.FieldId == field.Id).OrderBy(receipt => receipt.Id).ToListAsync(Cancellation);
         }
 
         public async Task<List<Activity>> ActivitiesAsync()

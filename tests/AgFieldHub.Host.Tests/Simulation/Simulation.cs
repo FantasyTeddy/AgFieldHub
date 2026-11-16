@@ -113,7 +113,10 @@ public sealed class SimMetrics
     }
 }
 
-public sealed record SimResult(IReadOnlyList<Violation> Violations, SimMetrics Metrics);
+/// <param name="Violations">The broken invariants.</param>
+/// <param name="Metrics">Counts of uploads and flags.</param>
+/// <param name="Trace">After each upload: the current state and the flags, to compare servers step by step.</param>
+public sealed record SimResult(IReadOnlyList<Violation> Violations, SimMetrics Metrics, IReadOnlyList<string> Trace);
 
 /// <summary>
 /// Runs a scenario against a server and checks two invariants after every upload:
@@ -135,6 +138,7 @@ public sealed class SimulationRunner
     private readonly Dictionary<string, int> _intentionOwner = new(StringComparer.Ordinal);
     private readonly List<Violation> _violations = [];
     private readonly SimMetrics _metrics = new();
+    private readonly List<string> _trace = [];
     private readonly Dictionary<string, List<string>> _history = new(StringComparer.Ordinal);
     private int _nextValue;
     private int _step;
@@ -155,7 +159,7 @@ public sealed class SimulationRunner
             await runner.ExecuteAsync(action);
         }
 
-        return new SimResult(runner._violations, runner._metrics);
+        return new SimResult(runner._violations, runner._metrics, runner._trace);
     }
 
     /// <summary>Device 0 creates the field and uploads it.</summary>
@@ -386,6 +390,7 @@ public sealed class SimulationRunner
         var after = await _server.CurrentAsync();
         var flagList = await _server.TakeFlagsAsync();
         var flags = flagList.Select(flag => flag.Part).ToHashSet(StringComparer.Ordinal);
+        _trace.Add($"step {_step}: {after} | {string.Join(", ", flagList.Select(flag => $"{flag.Kind} {flag.Part}").Order(StringComparer.Ordinal))}");
         _metrics.UploadsWithConflict += flagList.Any(flag => flag.IsConflict) ? 1 : 0;
         _metrics.UploadsWithAttention += flagList.Any(flag => flag.Kind == FlagKind.Attention) ? 1 : 0;
         _metrics.UploadsWithNotice += flagList.Any(flag => flag.Kind == FlagKind.Notice) ? 1 : 0;
@@ -554,7 +559,15 @@ public static class ScenarioGenerator
     }
 
     /// <summary>Removes steps one at a time as long as the scenario still breaks an invariant.</summary>
-    public static async Task<Scenario> ShrinkAsync(Scenario scenario, Func<Task<ISimServer>> createServer)
+    public static Task<Scenario> ShrinkAsync(Scenario scenario, Func<Task<ISimServer>> createServer) =>
+        ShrinkAsync(scenario, async candidate =>
+        {
+            await using var server = await createServer();
+            return (await SimulationRunner.RunAsync(server, candidate)).Violations.Count > 0;
+        });
+
+    /// <summary>Removes steps one at a time as long as the scenario still fails the given check.</summary>
+    public static async Task<Scenario> ShrinkAsync(Scenario scenario, Func<Scenario, Task<bool>> fails)
     {
         var actions = scenario.Actions.ToList();
         var removed = true;
@@ -564,8 +577,7 @@ public static class ScenarioGenerator
             for (var i = actions.Count - 1; i >= 0; i--)
             {
                 var candidate = scenario with { Actions = [.. actions.Take(i), .. actions.Skip(i + 1)] };
-                await using var server = await createServer();
-                if ((await SimulationRunner.RunAsync(server, candidate)).Violations.Count > 0)
+                if (await fails(candidate))
                 {
                     actions.RemoveAt(i);
                     removed = true;
