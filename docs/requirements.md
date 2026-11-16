@@ -117,10 +117,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 ### 4.3 Conflicts (CON)
 
 - **CON-01: Possible bases** (agreed; ADR-0008, ADR-0031, ADR-0032; amended 2026-11-16)
-  - For each device and field, the server keeps what the device sent with its last upload, and every version the device read since. These are the device's possible bases.
+  - For each device and field, the server keeps what the device holds according to its last upload (after a change-only request, each earlier possibility with the change applied), and every version the device read since, including the read directly before a complete upload. These are the device's possible bases.
   - A device without possible bases is treated as having an empty field.
   - Acceptance:
-    - a device that is behind and has not read the field since its last upload uploads without a flag, and changes of other devices are kept;
+    - a device that is behind keeps the changes of other devices: parts it did not change are kept, and parts it changed are taken with a notice or an attention entry where other devices changed them too;
     - previews, Download All and the public-flag check never let a device's later upload replace or ignore a change without a flag;
     - the simulation of AgOpenGPS devices and the example farms find no change that is replaced or ignored without a flag.
 - **CON-02: Per-part comparison** (agreed; ADR-0008, ADR-0031; amended 2026-11-16)
@@ -136,7 +136,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
   - If a device without possible bases uploads a field without a part that the current version has, the part stays, and an attention entry is recorded.
   - A change-only request sets the value of the part it names. If not all possible bases have the current value, this is a notice if a possible base has it, and a conflict otherwise.
-  - A change-only request for a guidance line whose name several lines share changes nothing if one of them has the same geometry, and otherwise adds the line with a notice. It never removes another line.
+  - A change-only request for a guidance line whose name several lines share changes nothing if one of them has the same geometry, and otherwise adds the line with a notice. It never removes another line. If the same device confirmed a line of that name with the request just before, a further line of that name is added (ADR-0033).
   - Deleting a part counts as changing it.
   - Acceptance: one automated test per rule, for both full and incremental uploads.
 - **CON-03: Tolerance** (agreed; ADR-0008, ADR-0016; amended 2026-11-15)

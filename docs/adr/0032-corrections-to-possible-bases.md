@@ -1,6 +1,6 @@
 # ADR-0032: Corrections to possible bases
 
-- Status: Accepted
+- Status: Accepted, the change-only rule for guidance lines amended by [ADR-0033](0033-parallel-lines-of-a-shared-name.md)
 - Date: 2026-11-16
 - Amends: [ADR-0031](0031-possible-bases-and-graded-flags.md)
 
