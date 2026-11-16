@@ -491,18 +491,7 @@ public sealed class SimulationRunner
                 if (local[part] != record[part])
                 {
                     // One hash per name: every line of the name is sent, in a row (ADR-0033).
-                    changes.Add((part, async () =>
-                    {
-                        foreach (var key in SimState.Lines(local[part]))
-                        {
-                            if (await _server.PutLineAsync(device.Index, name, key) == 404)
-                            {
-                                return 404;
-                            }
-                        }
-
-                        return 200;
-                    }));
+                    changes.Add((part, () => SendRowAsync(device, name, local[part]!)));
                 }
             }
 
@@ -552,6 +541,20 @@ public sealed class SimulationRunner
         {
             folder.Record = Recorded(local);
         }
+    }
+
+    /// <summary>Sends the lines of a name in a row, as the develop client does. 404 if a request answers it.</summary>
+    private async Task<int> SendRowAsync(SimDevice device, string name, string lines)
+    {
+        foreach (var line in SimState.Lines(lines))
+        {
+            if (await _server.PutLineAsync(device.Index, name, line) == 404)
+            {
+                return 404;
+            }
+        }
+
+        return 200;
     }
 
     /// <summary>
