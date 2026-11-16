@@ -211,7 +211,7 @@ public sealed class FieldOperations(
         Received received,
         string? original,
         Guid? lastRead,
-        string? lastLine,
+        LineRow? lastLine,
         string connector,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -238,25 +238,30 @@ public sealed class FieldOperations(
         {
             var bases = await GetPossibleBasesAsync(deviceBase, current, cancellationToken);
             var reading = received.Read(current.State);
+            var rowNotice = false;
             if (received.Change is null && IsLine(reading) is { } line)
             {
-                if (line == lastLine)
+                IReadOnlyList<GuidanceLine> row = received.Read(FieldState.Empty).State.GuidanceLines;
+                if (lastLine is { } last && last.Part == line)
                 {
                     // The client sends every line of a changed name in a row: the device sent a line of this name directly
-                    // before, so this one is added (ADR-0033).
+                    // before, so this one is added (ADR-0033). If the name has a line the row did not send, the device may have
+                    // removed or changed it, which the client cannot send: a notice.
                     var read = received.Read;
                     received = received with { Read = state => GuidanceLineAddition.Apply(read(state), state), AddsGuidanceLine = true };
                     reading = received.Read(current.State);
+                    rowNotice = FieldParts.GuidanceLinesByKey(current.State).GetValueOrDefault(line, [])
+                        .Any(existing => !last.Lines.Any(sent => ShapeComparison.AreLinesEqual(sent.Points, existing.Points)));
+                    row = [.. last.Lines, .. row];
                 }
 
-                requests.Line(device.Id, field.Id, line, now);
+                requests.Line(device.Id, field.Id, line, row, now);
             }
 
             comparison = PartCombination.CompareChange(bases, reading.State, current.State, reading.ChangedParts ?? []);
-            if (!received.AddsGuidanceLine)
-            {
-                comparison = WithNoticesForAddedLines(comparison, current.State);
-            }
+            comparison = received.AddsGuidanceLine
+                ? WithNotices(comparison, rowNotice ? comparison.TakenParts : [])
+                : WithNoticesForAddedLines(comparison, current.State);
 
             // The device holds one of its possible bases with the change applied.
             sent = Distinct([.. (bases.Count == 0 ? [FieldState.Empty] : bases).Select(state => received.Read(state).State)]);
@@ -330,8 +335,17 @@ public sealed class FieldOperations(
         var resultLines = FieldParts.GuidanceLinesByKey(comparison.State);
         var added = comparison.TakenParts
             .Where(part => currentLines.TryGetValue(part, out var before) && before.Count > 1
-                && resultLines.TryGetValue(part, out var after) && after.Count > before.Count
-                && !comparison.ConflictingParts.Contains(part) && !comparison.NoticeParts.Contains(part))
+                && resultLines.TryGetValue(part, out var after) && after.Count > before.Count)
+            .ToList();
+        return WithNotices(comparison, added);
+    }
+
+    /// <summary>Adds notices for parts that have no flag yet.</summary>
+    private static ComparisonResult WithNotices(ComparisonResult comparison, IEnumerable<string> parts)
+    {
+        var added = parts
+            .Where(part => !comparison.ConflictingParts.Contains(part) && !comparison.NoticeParts.Contains(part)
+                && !comparison.AttentionParts.Contains(part))
             .ToList();
         return added.Count == 0 ? comparison : comparison with { NoticeParts = [.. comparison.NoticeParts, .. added] };
     }

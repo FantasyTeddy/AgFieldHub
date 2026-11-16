@@ -383,6 +383,24 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         Assert.All((await scenario.ReceiptsAsync())[^2..], receipt => Assert.Empty(receipt.NoticeParts));
     }
 
+    [Fact]
+    [Requirement("API-05")]
+    [Requirement("CON-06")]
+    public async Task Changing_one_of_several_lines_of_a_name_keeps_the_old_line_with_a_notice()
+    {
+        // The device changes the line at 6 to 9; the client sends the lines of the name in a row: 3, then 9 (ADR-0033).
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("N", 3), Line("N", 6)]));
+        scenario.Clock.Advance(Later);
+
+        await scenario.PutLineAsync(scenario.A, Line("N", 3));
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 9));
+
+        Assert.Equal([3, 6, 9], await LineNorthsAsync(scenario));
+        Assert.Equal(["line:N"], (await scenario.ReceiptsAsync())[^1].NoticeParts);
+    }
+
     [Theory]
     [InlineData("another request")]
     [InlineData("another device")]

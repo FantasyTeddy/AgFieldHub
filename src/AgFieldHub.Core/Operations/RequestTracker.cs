@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using AgFieldHub.Core.Domain;
 
 namespace AgFieldHub.Core.Operations;
 
@@ -25,13 +26,14 @@ public sealed class RequestTracker
     public void Read(Guid deviceId, Guid fieldId, Guid versionId, DateTimeOffset at) =>
         _lastRequest[deviceId] = new LastRequest(fieldId, at, versionId, null);
 
-    /// <summary>Records that the device's last request sent a guidance line.</summary>
+    /// <summary>Records that the device's last request sent a guidance line, and the lines of its name sent in this row.</summary>
     /// <param name="deviceId">The device.</param>
     /// <param name="fieldId">The field.</param>
     /// <param name="part">The part key of the line's name.</param>
+    /// <param name="row">The lines of that name the device sent in a row, including this one.</param>
     /// <param name="at">The time of the request.</param>
-    public void Line(Guid deviceId, Guid fieldId, string part, DateTimeOffset at) =>
-        _lastRequest[deviceId] = new LastRequest(fieldId, at, null, part);
+    public void Line(Guid deviceId, Guid fieldId, string part, IReadOnlyList<GuidanceLine> row, DateTimeOffset at) =>
+        _lastRequest[deviceId] = new LastRequest(fieldId, at, null, new LineRow(part, row));
 
     /// <summary>Records that the device's last request was something else.</summary>
     public void Other(Guid deviceId) => _lastRequest[deviceId] = null;
@@ -42,10 +44,10 @@ public sealed class RequestTracker
     public Guid? LastReadOf(Guid deviceId, Guid fieldId, DateTimeOffset now) => Last(deviceId, fieldId, now)?.ReadVersionId;
 
     /// <summary>
-    /// The part key of the name of the guidance line the device sent with its last request, if that request was at most a few
-    /// seconds before.
+    /// The name of the guidance line the device sent with its last request, and the lines of that name it sent in a row, if that
+    /// request was at most a few seconds before.
     /// </summary>
-    public string? LastLineOf(Guid deviceId, Guid fieldId, DateTimeOffset now) => Last(deviceId, fieldId, now)?.Line;
+    public LineRow? LastLineOf(Guid deviceId, Guid fieldId, DateTimeOffset now) => Last(deviceId, fieldId, now)?.Line;
 
     private LastRequest? Last(Guid deviceId, Guid fieldId, DateTimeOffset now) =>
         _lastRequest.TryGetValue(deviceId, out var last) && last is { } request && request.FieldId == fieldId
@@ -53,5 +55,10 @@ public sealed class RequestTracker
             ? request
             : null;
 
-    private sealed record LastRequest(Guid FieldId, DateTimeOffset At, Guid? ReadVersionId, string? Line);
+    private sealed record LastRequest(Guid FieldId, DateTimeOffset At, Guid? ReadVersionId, LineRow? Line);
 }
+
+/// <summary>Guidance lines of one name that a device sent in a row (ADR-0033).</summary>
+/// <param name="Part">The part key of the name.</param>
+/// <param name="Lines">The lines sent so far.</param>
+public sealed record LineRow(string Part, IReadOnlyList<GuidanceLine> Lines);
