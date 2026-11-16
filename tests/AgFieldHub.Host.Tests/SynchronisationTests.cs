@@ -28,6 +28,9 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
         /// <summary>The develop branch: only the changed part.</summary>
         Incremental,
+
+        /// <summary>Release 6.8.6 in bad reception: the read before the upload is lost, the upload arrives.</summary>
+        FullWithLostRead,
     }
 
     [Theory]
@@ -122,8 +125,8 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     }
 
     [Theory]
-    [InlineData(Upload.Full)]
     [InlineData(Upload.Incremental)]
+    [InlineData(Upload.FullWithLostRead)]
     [Requirement("CON-02")]
     [Requirement("CON-04")]
     public async Task Changed_differently_by_both_is_a_conflict_and_the_latest_upload_becomes_current(Upload upload)
@@ -131,9 +134,9 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
 
-        var response = upload == Upload.Full
-            ? await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 3))
-            : await scenario.PatchBoundaryAsync(scenario.B, Boundary(3));
+        var response = upload == Upload.Incremental
+            ? await scenario.PatchBoundaryAsync(scenario.B, Boundary(3))
+            : await scenario.PutAsync(scenario.B, FieldJson(boundary: 3));
 
         // The conflicting upload is accepted, and a download returns it.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -151,26 +154,44 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     }
 
     [Theory]
-    [InlineData(Upload.Full)]
     [InlineData(Upload.Incremental)]
+    [InlineData(Upload.FullWithLostRead)]
     [Requirement("CON-02")]
     public async Task Deleting_a_part_that_another_device_changed_is_a_conflict(Upload upload)
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 1, lines: [Line("AB 1", 5)]));
 
-        if (upload == Upload.Full)
+        if (upload == Upload.Incremental)
         {
-            await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 1, lines: []));
+            await scenario.DeleteLineAsync(scenario.B, "AB 1");
         }
         else
         {
-            await scenario.DeleteLineAsync(scenario.B, "AB 1");
+            await scenario.PutAsync(scenario.B, FieldJson(boundary: 1, lines: []));
         }
 
         var conflict = Assert.Single(await scenario.ConflictsAsync());
         Assert.Equal(["line:AB 1"], conflict.Parts);
         Assert.Empty(await scenario.DownloadLinesAsync(scenario.A));
+    }
+
+    [Fact]
+    [Requirement("CON-02")]
+    [Requirement("CON-06")]
+    public async Task A_complete_upload_that_changes_a_part_another_device_changed_is_a_notice()
+    {
+        // The client reads the field directly before a complete upload; that read is a possible base (ADR-0032), so the device
+        // may have known the other change: the upload is current, with a notice, and the other variant stays in the history.
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(boundary: 2));
+
+        await scenario.FullUploadAsync(scenario.B, FieldJson(boundary: 3));
+
+        Assert.Equal(Ring(3), (await scenario.DownloadBoundaryAsync(scenario.A))[0]);
+        Assert.Empty(await scenario.ConflictsAsync());
+        Assert.Equal(["boundary"], (await scenario.ReceiptsAsync())[^1].NoticeParts);
+        Assert.Equal(Ring(2), (await scenario.VersionsAsync())[1].State.Boundary!.Outer.Select(ToPair).ToList());
     }
 
     [Fact]
@@ -285,20 +306,23 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     [Fact]
     [Requirement("API-05")]
     [Requirement("VER-04")]
-    public async Task Guidance_lines_of_the_same_name_are_replaced_and_deleted_together()
+    public async Task Guidance_lines_of_the_same_name_are_never_removed_by_a_request_for_another_line()
     {
+        // Parallel lines can share a name; the develop client sends each of them alone (ADR-0032).
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3), Line("N", 6)]));
 
+        await scenario.PutLineAsync(scenario.A, Line("N", 6));
+        var afterExisting = await LineNorthsAsync(scenario);
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
         await scenario.PutLineAsync(scenario.A, Line("N", 9));
-        var afterReplace = await scenario.DownloadJsonAsync(scenario.A);
+        var afterNew = await LineNorthsAsync(scenario);
+        var addedNotice = (await scenario.ReceiptsAsync())[^1].NoticeParts;
         await scenario.DeleteLineAsync(scenario.A, "N");
 
-        using (var json = JsonDocument.Parse(afterReplace))
-        {
-            Assert.Equal(["AB 1", "N"], json.RootElement.GetProperty("AbLines").EnumerateArray().Select(line => line.GetProperty("Name").GetString()));
-        }
-
+        Assert.Equal([0, 3, 6], afterExisting);
+        Assert.Equal([0, 3, 6, 9], afterNew);
+        Assert.Equal(["line:N"], addedNotice);
         Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
         Assert.Empty(await scenario.ConflictsAsync());
         await using var scope = factory.Services.CreateAsyncScope();
@@ -605,7 +629,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     public async Task Restoring_by_upload_keeps_the_public_flag()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        await scenario.PutAsync(scenario.A, FieldJson().Replace("\"IsPublic\":false", "\"IsPublic\":true", StringComparison.Ordinal));
+        await scenario.FullUploadAsync(scenario.A, FieldJson().Replace("\"IsPublic\":false", "\"IsPublic\":true", StringComparison.Ordinal));
         await scenario.DeleteFieldAsync(scenario.A);
 
         // The client's read for the public flag returns 404 for a field in the trash, so it sends false.
@@ -613,6 +637,58 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         await scenario.FullUploadAsync(scenario.B, FieldJson());
 
         Assert.True((await scenario.FieldAsync()).IsPublic);
+        Assert.Contains("field", (await scenario.ReceiptsAsync())[^1].NoticeParts);
+    }
+
+    [Fact]
+    [Requirement("API-08")]
+    public async Task The_public_flag_is_applied_only_after_the_clients_read()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var publicField = FieldJson().Replace("\"IsPublic\":false", "\"IsPublic\":true", StringComparison.Ordinal);
+        await scenario.FullUploadAsync(scenario.A, publicField);
+        Assert.True((await scenario.FieldAsync()).IsPublic);
+
+        // The read before the upload was lost, so the client sends its default. B's last read (when it opened the field) was
+        // long before.
+        scenario.Clock.Advance(Later);
+        await scenario.PutAsync(scenario.B, FieldJson(name: "Renamed"));
+
+        Assert.True((await scenario.FieldAsync()).IsPublic);
+        Assert.Equal("Renamed", (await scenario.FieldAsync()).Name);
+    }
+
+    [Fact]
+    [Requirement("CON-02")]
+    [Requirement("CON-06")]
+    public async Task A_device_without_possible_bases_that_lacks_a_line_gets_an_attention_entry()
+    {
+        // A device that never read or uploaded the field, and whose read before the upload was lost, may have deleted the line.
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Copied tablet");
+        using var http = factory.CreateClient(c);
+        var tablet = new TestClient(c.DeviceId, http);
+
+        await scenario.PutAsync(tablet, FieldJson(lines: []));
+
+        Assert.Equal(["AB 1"], (await scenario.DownloadLinesAsync(scenario.A)).Keys);
+        Assert.Equal(["line:AB 1"], (await scenario.ReceiptsAsync())[^1].AttentionParts);
+    }
+
+    [Fact]
+    [Requirement("VER-08")]
+    public async Task Rejected_requests_leave_no_receipt()
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var receipts = (await scenario.ReceiptsAsync()).Count;
+
+        await scenario.SendAsync(scenario.A, HttpMethod.Patch, "/boundary", "not json");
+        await scenario.DeleteFieldAsync(scenario.A);
+        await scenario.PatchBoundaryAsync(scenario.A, Boundary(2));
+        await scenario.DeleteFieldAsync(scenario.A);
+
+        // Only the first deletion was accepted.
+        Assert.Equal(receipts + 1, (await scenario.ReceiptsAsync()).Count);
     }
 
     [Fact]
@@ -719,6 +795,14 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         await using var scope = factory.Services.CreateAsyncScope();
         var report = await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation);
         Assert.Empty(report.Differences);
+    }
+
+    /// <summary>The positions of the field's lines, in metres north of the field corner divided by the line spacing.</summary>
+    private static async Task<List<int>> LineNorthsAsync(Scenario scenario)
+    {
+        using var json = JsonDocument.Parse(await scenario.DownloadJsonAsync(scenario.A));
+        return [.. json.RootElement.GetProperty("AbLines").EnumerateArray()
+            .Select(line => (int)Math.Round((line.GetProperty("Coords")[0].GetProperty("Latitude").GetDouble() - 47) / 1e-4))];
     }
 
     private async Task<Scenario> TwoDevicesWithOneFieldAsync()

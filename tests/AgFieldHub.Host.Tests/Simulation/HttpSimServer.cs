@@ -17,6 +17,7 @@ public sealed class HttpSimServer : ISimServer
     private readonly Guid _fieldId = Guid.NewGuid();
     // Identifiers are time-ordered, but not ordered within the same millisecond: remember which records were reported.
     private readonly HashSet<Guid> _seen = [];
+    private readonly Random _random = new(1);
 
     private HttpSimServer(AgFieldHubFactory factory, Guid userId, List<HttpClient> clients)
     {
@@ -68,7 +69,7 @@ public sealed class HttpSimServer : ISimServer
 
     public Task<int> PutAsync(int device, SimState state)
     {
-        var field = SimGeometry.ToFieldState(state);
+        var field = Jitter(SimGeometry.ToFieldState(state));
         var json = JsonSerializer.Serialize(new
         {
             field.Name,
@@ -99,6 +100,21 @@ public sealed class HttpSimServer : ISimServer
     public Task<int> DeleteLineAsync(int device, string name) =>
         SendAsync(device, HttpMethod.Delete, $"/ablines?name={Uri.EscapeDataString(name)}", null);
 
+    public Task<int> DeleteFieldAsync(int device) => SendAsync(device, HttpMethod.Delete, string.Empty, null);
+
+    public async Task<(int Versions, int Receipts)> CountsAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        if (field is null)
+        {
+            return (0, 0);
+        }
+
+        return (await db.Versions.CountAsync(v => v.FieldId == field.Id, Cancellation), await db.Receipts.CountAsync(r => r.FieldId == field.Id, Cancellation));
+    }
+
     public Task AdvanceAsync(TimeSpan time)
     {
         _factory.Clock.Advance(time);
@@ -110,7 +126,7 @@ public sealed class HttpSimServer : ISimServer
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
         var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
-        if (field is null)
+        if (field is null || field.TrashedAt is not null)
         {
             return null;
         }
@@ -165,6 +181,29 @@ public sealed class HttpSimServer : ISimServer
 
         using var response = await _clients[device].SendAsync(request, Cancellation);
         return (int)response.StatusCode;
+    }
+
+    /// <summary>
+    /// Moves every point by a few millimetres, as a download and upload round trip can (CON-03): the server must treat the values
+    /// as unchanged.
+    /// </summary>
+    private FieldState Jitter(FieldState field)
+    {
+        GeoPoint Move(GeoPoint point)
+        {
+            // About 0 to 4 mm in each direction.
+            const double degrees = 0.004 / 111_000;
+            return new GeoPoint(point.Latitude + (_random.NextDouble() * degrees), point.Longitude + (_random.NextDouble() * degrees));
+        }
+
+        List<GeoPoint> MoveAll(IReadOnlyList<GeoPoint> points) => [.. points.Select(Move)];
+
+        return field with
+        {
+            Origin = Move(field.Origin),
+            Boundary = field.Boundary is { } boundary ? new Boundary(MoveAll(boundary.Outer), [.. boundary.Holes.Select(MoveAll)]) : null,
+            GuidanceLines = [.. field.GuidanceLines.Select(line => line with { Points = MoveAll(line.Points) })],
+        };
     }
 
     private static List<GeoPoint> ToPoints(JsonElement points) =>

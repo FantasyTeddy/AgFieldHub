@@ -77,6 +77,56 @@ public sealed class SimulationTests(AgFieldHubFactory factory) : IClassFixture<A
         }
     }
 
+    /// <summary>Known limitation of ADR-0032: a field folder copied by USB to a device that never uploaded or downloaded it.</summary>
+    [Fact]
+    public async Task The_known_limitation_of_a_copied_folder_is_found()
+    {
+        await using var server = new CertainBaseServer();
+        var result = await SimulationRunner.RunAsync(server, new Scenario(
+            [ClientKind.Release686, ClientKind.Release686, ClientKind.Release686],
+            [
+                new SimAction.Open(1),
+                new SimAction.CopyFolder(2, From: 1),
+                new SimAction.Edit(0, EditKind.Boundary, 0),
+                new SimAction.CloseField(0),
+                new SimAction.CloseField(2),
+            ]));
+
+        Assert.Contains(result.Violations, violation => violation.Kind == "silent overwrite" && violation.Part == SimState.Boundary);
+    }
+
+    /// <summary>Known limitation of ADR-0032: an old folder renamed back to a name the device uploaded under.</summary>
+    [Fact]
+    public async Task The_known_limitation_of_an_old_folder_renamed_back_is_found()
+    {
+        // Device 1 renames the field and adds a line; device 0 downloads and uploads that version from a second folder, renames
+        // that folder locally, and downloads and uploads the next version (without the line) from a third. It then renames the
+        // second folder back to the field's first name and uploads from it: the line comes back.
+        await using var server = new CertainBaseServer();
+        var scenario = new Scenario(
+            [ClientKind.Release686, ClientKind.Release686],
+            [
+                new SimAction.Open(1),
+                new SimAction.Edit(1, EditKind.NewLine, 1),
+                new SimAction.Edit(1, EditKind.Rename, 0),
+                new SimAction.CloseField(1),
+                new SimAction.Open(0),
+                new SimAction.CloseField(0),
+                new SimAction.Edit(1, EditKind.DeleteLine, 1),
+                new SimAction.CloseField(1),
+                new SimAction.Edit(0, EditKind.Rename, 0),
+                new SimAction.DownloadAll(0),
+                new SimAction.CloseField(0),
+                new SimAction.SwitchFolder(0, 1),
+                new SimAction.RenameBack(0),
+                new SimAction.CloseField(0),
+            ]);
+
+        var result = await SimulationRunner.RunAsync(server, scenario);
+
+        Assert.Contains(result.Violations, violation => violation.Kind == "silent overwrite");
+    }
+
     [Fact]
     public async Task The_invariants_detect_a_server_that_lets_the_latest_upload_win()
     {
@@ -102,8 +152,8 @@ public sealed class SimulationTests(AgFieldHubFactory factory) : IClassFixture<A
             ("A: latest upload wins", Seeds, () => Task.FromResult<ISimServer>(new LatestWinsServer())),
             ("B: certain base + attention", Seeds, () => Task.FromResult<ISimServer>(new CertainBaseServer())),
             ("B with download evidence", Seeds, () => Task.FromResult<ISimServer>(new CertainBaseServer(useDownloadEvidence: true))),
-            ("B without leaving out the public-flag read", Seeds, () => Task.FromResult<ISimServer>(new CertainBaseServer(ignorePublicFlagRead: false))),
-            ("current server (ADR-0030)", 150, async () => await HttpSimServer.CreateAsync(factory, 3)),
+            ("B leaving out the public-flag read (ADR-0031)", Seeds, () => Task.FromResult<ISimServer>(new CertainBaseServer(leaveOutPublicFlagRead: true))),
+            ("server (HTTP)", 150, async () => await HttpSimServer.CreateAsync(factory, 3)),
         };
 
         var examples = new StringBuilder();

@@ -18,6 +18,9 @@ public static class FieldParts
 
     public const string Boundary = "boundary";
 
+    /// <summary>Not a part of the state: the field as a whole, for example when it is restored from the trash (ADR-0032).</summary>
+    public const string Field = "field";
+
     private const string GuidanceLinePrefix = "line:";
 
     /// <summary>The key of the part formed by the guidance lines of a name.</summary>

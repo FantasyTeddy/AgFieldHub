@@ -41,10 +41,12 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
     }
 
     [Fact]
-    public async Task Story_farm_2_a_stale_tractor_closes_the_field_twice_without_any_flag()
+    public async Task Story_farm_2_a_stale_tractor_closes_the_field_twice_and_nothing_is_lost()
     {
         // Tractor 2 downloads once. Tractor 1 then adds a line and changes the boundary. Tractor 2 works on its old copy and
-        // closes the field twice. Nothing of tractor 1 is lost, and nobody is asked anything.
+        // closes the field twice. Nothing of tractor 1 is lost. Tractor 2 read the current version directly before each upload,
+        // which is a possible base (ADR-0032), so the server cannot tell whether it removed the line and restored the old
+        // boundary deliberately: each upload gives attention entries for both parts.
         var result = await RunStoryAsync(
             [ClientKind.Release686, ClientKind.Release686],
             new Open(1),
@@ -56,7 +58,7 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             new Wait(3600),
             new CloseField(1));
 
-        AssertFlags(result, conflicts: 0, attentionEntries: 0);
+        AssertFlags(result, conflicts: 0, attentionEntries: 4);
     }
 
     [Fact]
@@ -71,11 +73,12 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             new CloseField(0),
             new CloseField(1));
 
-        AssertFlags(result, conflicts: 0, attentionEntries: 0);
+        // Tractor 2's upload lacks tractor 1's new line, which tractor 2 read directly before: an attention entry.
+        AssertFlags(result, conflicts: 0, attentionEntries: 1);
     }
 
     [Fact]
-    public async Task Story_farm_3_two_tractors_create_a_line_of_the_same_name_is_a_conflict()
+    public async Task Story_farm_3_two_tractors_create_a_line_of_the_same_name_is_a_notice()
     {
         // AgOpenGPS names AB lines after their heading, so two parallel new lines can have the same name.
         var result = await RunStoryAsync(
@@ -87,7 +90,8 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             new CloseField(0),
             new CloseField(1));
 
-        AssertFlags(result, conflicts: 1, attentionEntries: 0);
+        // Tractor 2 read tractor 1's line directly before its upload, so it may have known it: a notice, not a conflict (ADR-0032).
+        AssertFlags(result, conflicts: 0, attentionEntries: 0, notices: 1);
     }
 
     [Fact]
@@ -113,10 +117,10 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
     }
 
     [Fact]
-    public async Task Story_farm_4_a_tractor_that_only_downloaded_keeps_the_offices_newer_boundary_silently()
+    public async Task Story_farm_4_a_tractor_that_only_downloaded_keeps_the_offices_newer_boundary()
     {
-        // A tractor that never uploaded the field knows it only from its download, so its unchanged boundary is certainly the
-        // downloaded one: the office's newer boundary is kept without asking.
+        // The tractor's boundary is the downloaded one; the office's newer boundary is kept. The tractor read the newer boundary
+        // directly before its upload, so it may have changed the boundary back: an attention entry (ADR-0032).
         var result = await RunStoryAsync(
             [ClientKind.Release686, ClientKind.Release686],
             new DownloadAll(1),
@@ -125,7 +129,7 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
             new Edit(1, EditKind.NewLine, 0),
             new CloseField(1));
 
-        AssertFlags(result, conflicts: 0, attentionEntries: 0);
+        AssertFlags(result, conflicts: 0, attentionEntries: 1);
     }
 
     [Fact]
@@ -262,9 +266,10 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
         return result;
     }
 
-    private static void AssertFlags(SimResult result, int conflicts, int attentionEntries)
+    private static void AssertFlags(SimResult result, int conflicts, int attentionEntries, int notices = 0)
     {
         Assert.Equal(conflicts, result.Metrics.Conflicts);
         Assert.Equal(attentionEntries, result.Metrics.AttentionEntries);
+        Assert.Equal(notices, result.Metrics.Notices);
     }
 }

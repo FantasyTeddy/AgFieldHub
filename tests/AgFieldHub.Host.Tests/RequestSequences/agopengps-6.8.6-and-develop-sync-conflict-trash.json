@@ -1,5 +1,5 @@
 {
-  "description": "Two sessions on one server, one user. Session 1, AgOpenGPS 6.8.6 with installations A and B: A uploads a new field; B downloads it; A adds an AB line; B, behind, adds another AB line (A's line is kept); A downloads and drives a new boundary; B, still behind, drives a different boundary (conflict on the boundary). Session 2, the develop build at commit 6b609b1179167e51f9f7bc4fe08cceec2a13e9bd with installations C and D: C uploads a new field, then sends a new AB line, deletes it and sends a new boundary as change-only requests; D downloads and adds an AB line (full upload); C, behind, adds an AB line (change-only); C deletes the field (trash); D sends a change-only request, gets 404, falls back to a full upload and restores the field. Recorded 2026-11-15 with the simulator; API keys removed. One request of B with a mistyped API key (401) is left out.",
+  "description": "Two sessions on one server, one user. Session 1, AgOpenGPS 6.8.6 with installations A and B: A uploads a new field; B downloads it; A adds an AB line; B, behind, adds another AB line (A's line is kept); A downloads and drives a new boundary; B, still behind, drives a different boundary (a notice on the boundary: B read the current version directly before its upload, ADR-0032). Session 2, the develop build at commit 6b609b1179167e51f9f7bc4fe08cceec2a13e9bd with installations C and D: C uploads a new field, then sends a new AB line, deletes it and sends a new boundary as change-only requests; D downloads and adds an AB line (full upload); C, behind, adds an AB line (change-only); C deletes the field (trash); D sends a change-only request, gets 404, falls back to a full upload and restores the field. Recorded 2026-11-15 with the simulator; API keys removed. One request of B with a mistyped API key (401) is left out.",
   "client": "AgOpenGPS 6.8.6 (A, B) and develop 6b609b11 (C, D)",
   "steps": [
     {
@@ -475,7 +475,7 @@
     {
       "id": "dc1c2774-8fe4-40d9-93f2-260a19251925",
       "versions": 5,
-      "conflicts": 1,
+      "conflicts": 0,
       "trashed": false
     },
     {

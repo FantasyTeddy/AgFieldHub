@@ -6,8 +6,10 @@ using static AgFieldHub.Formats.AgShareJson.AgShareJsonReading;
 namespace AgFieldHub.Formats.AgShareJson;
 
 /// <summary>
-/// Reads a guidance line sent alone (<c>PUT /api/fields/{id}/ablines</c>, <c>GuidanceTrackDto</c>). It replaces the lines of
-/// the same name, in the place of the first of them, or is added if there is none.
+/// Reads a guidance line sent alone (<c>PUT /api/fields/{id}/ablines</c>, <c>GuidanceTrackDto</c>), as a change of the lines of
+/// its name. Parallel lines can share a name, and the develop client sends each of them alone, so a line is never removed
+/// (ADR-0032): if a line of that name has the same geometry, nothing changes; if the name has one line, it is replaced; if it has
+/// several and none matches, the line is added. A name that is not used yet adds the line.
 /// </summary>
 public sealed class AgShareGuidanceLineReader : IFormatReader
 {
@@ -17,27 +19,17 @@ public sealed class AgShareGuidanceLineReader : IFormatReader
     {
         ArgumentNullException.ThrowIfNull(previous);
         var line = ToGuidanceLine(Parse<GuidanceTrackDto>(data, "guidance line"));
+        var changed = new[] { FieldParts.GuidanceLine(line.Name) };
 
-        var lines = new List<GuidanceLine>();
-        var replaced = false;
-        foreach (var existing in previous.GuidanceLines)
+        var sameName = previous.GuidanceLines.Where(existing => existing.Name == line.Name).ToList();
+        if (sameName.Any(existing => ShapeComparison.AreLinesEqual(existing.Points, line.Points)))
         {
-            if (existing.Name != line.Name)
-            {
-                lines.Add(existing);
-            }
-            else if (!replaced)
-            {
-                lines.Add(line);
-                replaced = true;
-            }
+            return new FieldReading(previous, IsPublic: null, changed);
         }
 
-        if (!replaced)
-        {
-            lines.Add(line);
-        }
-
-        return new FieldReading(previous with { GuidanceLines = lines }, IsPublic: null, [FieldParts.GuidanceLine(line.Name)]);
+        var lines = sameName.Count == 1
+            ? [.. previous.GuidanceLines.Select(existing => existing.Name == line.Name ? line : existing)]
+            : previous.GuidanceLines.Append(line).ToList();
+        return new FieldReading(previous with { GuidanceLines = lines }, IsPublic: null, changed);
     }
 }

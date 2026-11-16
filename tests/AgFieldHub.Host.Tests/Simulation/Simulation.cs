@@ -1,12 +1,12 @@
 namespace AgFieldHub.Host.Tests.Simulation;
 
-/// <summary>The client version a simulated device behaves like (protocol document, sections 5, 6, 11 and 12).</summary>
+/// <summary>The client version a simulated device behaves like (protocol document, sections 5, 6, 7, 11 and 12).</summary>
 public enum ClientKind
 {
-    /// <summary>Release 6.8.6: every upload is a read followed by a complete upload.</summary>
+    /// <summary>Release 6.8.6: every upload is a read followed by a complete upload; deleting a field is local only.</summary>
     Release686,
 
-    /// <summary>The develop branch: change-only requests based on the client's upload record.</summary>
+    /// <summary>The develop branch: change-only requests based on the client's upload record; deleting a field deletes it on the server.</summary>
     Develop,
 }
 
@@ -23,6 +23,9 @@ public enum EditKind
     /// are therefore not always unique.
     /// </summary>
     Reuse,
+
+    /// <summary>The field origin is moved.</summary>
+    Origin,
 }
 
 /// <summary>One step of a scenario. Steps that are not possible in the current situation do nothing.</summary>
@@ -30,8 +33,11 @@ public abstract record SimAction
 {
     public sealed record Edit(int Device, EditKind Kind, int Pick) : SimAction;
 
-    /// <summary>The field is closed with automatic upload: a 6.8.6 client reads and uploads without requesting the list.</summary>
-    public sealed record CloseField(int Device) : SimAction;
+    /// <summary>
+    /// The field is closed with automatic upload: a 6.8.6 client reads and uploads without requesting the list. With a lost read,
+    /// the read does not reach the server (bad reception) and the upload follows anyway.
+    /// </summary>
+    public sealed record CloseField(int Device, bool LostRead = false) : SimAction;
 
     /// <summary>The bulk upload dialog: the field list, then the upload.</summary>
     public sealed record BulkUpload(int Device) : SimAction;
@@ -44,6 +50,27 @@ public abstract record SimAction
 
     /// <summary>Download All with force overwrite: a download without a preview.</summary>
     public sealed record DownloadAll(int Device) : SimAction;
+
+    /// <summary>The user deletes the field folder in AgOpenGPS. The develop client also deletes the field on the server.</summary>
+    public sealed record DeleteField(int Device) : SimAction;
+
+    /// <summary>
+    /// The user opens another local folder of the field: after a rename, a download is written to a new folder and the old one
+    /// stays (protocol document, section 6).
+    /// </summary>
+    public sealed record SwitchFolder(int Device, int Pick) : SimAction;
+
+    /// <summary>
+    /// The field folder of another device is copied to this device (for example by USB), without the server knowing. A known
+    /// limitation of ADR-0032; not part of the random scenarios.
+    /// </summary>
+    public sealed record CopyFolder(int Device, int From) : SimAction;
+
+    /// <summary>
+    /// The active folder is renamed, outside AgOpenGPS, back to the first name under which the device uploaded the field. A known
+    /// limitation of ADR-0032; not part of the random scenarios.
+    /// </summary>
+    public sealed record RenameBack(int Device) : SimAction;
 
     public sealed record Wait(int Seconds) : SimAction;
 }
@@ -123,31 +150,36 @@ public sealed class SimMetrics
 
 /// <param name="Violations">The broken invariants.</param>
 /// <param name="Metrics">Counts of uploads and flags.</param>
-/// <param name="Trace">After each upload: the current state and the flags, to compare servers step by step.</param>
+/// <param name="Trace">After each upload: the current state, the flags and the number of versions and receipts, to compare servers step by step.</param>
 public sealed record SimResult(IReadOnlyList<Violation> Violations, SimMetrics Metrics, IReadOnlyList<string> Trace);
 
 /// <summary>
-/// Runs a scenario against a server and checks two invariants after every upload:
+/// Runs a scenario against a server and checks two invariants after every request that writes:
 /// <list type="bullet">
-/// <item>no silent overwrite: when the current value of a part changes away from the last delivered intention, the uploading
-/// device knew that intention (it downloaded it or made it), or the part is flagged;</item>
-/// <item>no silent ignore: an intention a device delivers is current afterwards, or the part is flagged.</item>
+/// <item>no silent overwrite: when the current value of a part changes, the device that changed it made that change and knew
+/// the intention that produced the previous value, or the part is flagged;</item>
+/// <item>no silent ignore: a change a device delivers is current afterwards, or the part is flagged.</item>
 /// </list>
-/// An intention is an edit on a device that differs from the device's state after its last upload or download.
+/// An intention is an edit on a device that differs from the device's state after its last upload or download. The field as a
+/// whole is the part "field": deleting it is an intention, and restoring it by an upload must be flagged.
 /// </summary>
 public sealed class SimulationRunner
 {
-    private readonly List<string> _lineNames = [];
-    private int _nextLineName;
+    public const string FieldPart = "field";
 
+    private const string Present = "present";
+
+    private readonly List<string> _lineNames = [];
     private readonly ISimServer _server;
     private readonly List<SimDevice> _devices;
-    private readonly Dictionary<string, string> _latestIntention = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, int> _intentionOwner = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Intention> _intentions = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Part, string? Value), Intention> _provenance = [];
+    private readonly Dictionary<string, Intention> _latest = new(StringComparer.Ordinal);
     private readonly List<Violation> _violations = [];
     private readonly SimMetrics _metrics = new();
     private readonly List<string> _trace = [];
     private readonly Dictionary<string, List<string>> _history = new(StringComparer.Ordinal);
+    private int _nextLineName;
     private int _nextValue;
     private int _step;
 
@@ -174,18 +206,21 @@ public sealed class SimulationRunner
     private async Task CreateFieldAsync()
     {
         var device = _devices[0];
-        device.Local = SimState.Empty
+        var state = SimState.Empty
             .With(SimState.Name, NewValue("field"))
+            .With(SimState.Origin, NewValue("origin"))
             .With(SimState.Boundary, NewValue("boundary"))
             .With(SimState.LinePrefix + NewLineName(), NewValue("line"));
-        device.Dirty.UnionWith(device.Local.Parts.Keys);
-        foreach (var (part, value) in device.Local.Parts)
+        var folder = new Folder { Local = state, Reference = null };
+        folder.Dirty.UnionWith(state.Parts.Keys);
+        foreach (var (part, value) in state.Parts)
         {
             _history[part] = [value];
         }
 
-        device.Snapshots.Add(device.Local);
-        await UploadAsync(device, listFirst: false);
+        device.Folders.Add(folder);
+        device.Active = folder;
+        await UploadAsync(device, listFirst: false, lostRead: false);
     }
 
     private async Task ExecuteAsync(SimAction action)
@@ -193,37 +228,84 @@ public sealed class SimulationRunner
         switch (action)
         {
             case SimAction.Edit edit:
-                Edit(_devices[edit.Device % _devices.Count], edit.Kind, edit.Pick);
+                Edit(Device(edit.Device), edit.Kind, edit.Pick);
 
                 // Editing a field (driving a boundary or a line) takes at least a minute.
                 await _server.AdvanceAsync(TimeSpan.FromMinutes(1));
                 break;
             case SimAction.CloseField close:
-                await UploadAsync(_devices[close.Device % _devices.Count], listFirst: false);
+                await UploadAsync(Device(close.Device), listFirst: false, close.LostRead);
                 break;
             case SimAction.BulkUpload bulk:
-                await UploadAsync(_devices[bulk.Device % _devices.Count], listFirst: true);
+                await UploadAsync(Device(bulk.Device), listFirst: true, lostRead: false);
                 break;
             case SimAction.Preview preview:
-                await _server.ListAsync(preview.Device % _devices.Count);
-                await _server.GetAsync(preview.Device % _devices.Count);
+                await _server.ListAsync(Device(preview.Device).Index);
+                await _server.GetAsync(Device(preview.Device).Index);
                 break;
             case SimAction.Open open:
                 {
-                    var device = _devices[open.Device % _devices.Count];
+                    var device = Device(open.Device);
                     await _server.ListAsync(device.Index);
-                    await _server.GetAsync(device.Index);
-                    await _server.AdvanceAsync(TimeSpan.FromSeconds(5));
-                    Store(device, await _server.GetAsync(device.Index));
+                    if (await _server.GetAsync(device.Index) is not null)
+                    {
+                        await _server.AdvanceAsync(TimeSpan.FromSeconds(5));
+                        Store(device, await _server.GetAsync(device.Index));
+                    }
+
                     break;
                 }
 
             case SimAction.DownloadAll all:
                 {
-                    var device = _devices[all.Device % _devices.Count];
+                    var device = Device(all.Device);
                     await _server.ListAsync(device.Index);
                     await _server.ListAsync(device.Index);
-                    Store(device, await _server.GetAsync(device.Index));
+                    if (await _server.CurrentAsync() is not null)
+                    {
+                        Store(device, await _server.GetAsync(device.Index));
+                    }
+
+                    break;
+                }
+
+            case SimAction.DeleteField delete:
+                await DeleteFieldAsync(Device(delete.Device));
+                break;
+            case SimAction.SwitchFolder change:
+                {
+                    var device = Device(change.Device);
+                    if (device.Folders.Count > 0)
+                    {
+                        device.Active = device.Folders[change.Pick % device.Folders.Count];
+                    }
+
+                    break;
+                }
+
+            case SimAction.CopyFolder copy:
+                {
+                    var device = Device(copy.Device);
+                    if (Device(copy.From).Active is { } source && device != Device(copy.From))
+                    {
+                        var folder = new Folder { Local = source.Local, Reference = source.Reference, Record = source.Record };
+                        folder.Dirty.UnionWith(source.Dirty);
+                        device.Folders.Add(folder);
+                        device.Active = folder;
+                    }
+
+                    break;
+                }
+
+            case SimAction.RenameBack back:
+                {
+                    var device = Device(back.Device);
+                    if (device.Active is { } folder && device.UploadedNames.Count > 0)
+                    {
+                        folder.Local = folder.Local.With(SimState.Name, device.UploadedNames.First());
+                        folder.Dirty.Add(SimState.Name);
+                    }
+
                     break;
                 }
 
@@ -233,13 +315,16 @@ public sealed class SimulationRunner
         }
     }
 
+    private SimDevice Device(int index) => _devices[index % _devices.Count];
+
     private void Edit(SimDevice device, EditKind kind, int pick)
     {
-        if (device.Local is not { } local)
+        if (device.Active is not { } folder)
         {
             return;
         }
 
+        var local = folder.Local;
         var lines = local.LineNames.ToList();
         string? part = null;
         string? value = null;
@@ -275,6 +360,10 @@ public sealed class SimulationRunner
                 part = SimState.Name;
                 value = NewValue("field");
                 break;
+            case EditKind.Origin:
+                part = SimState.Origin;
+                value = NewValue("origin");
+                break;
             case EditKind.Reuse:
                 var used = _history.Where(pair => pair.Value.Count > 0).OrderBy(pair => pair.Key, StringComparer.Ordinal).ToList();
                 if (used.Count == 0)
@@ -285,6 +374,15 @@ public sealed class SimulationRunner
                 (part, var values) = used[pick % used.Count];
                 value = values[(pick / used.Count) % values.Count];
                 break;
+        }
+
+        // Folder names are unique on a device: a field cannot be renamed to the name of another of its folders. Renaming an old
+        // folder back to a name the device uploaded under is a known limitation (ADR-0032), tested separately.
+        if (part == SimState.Name
+            && (device.Folders.Any(other => other != folder && other.Local[SimState.Name] == value)
+                || (device.Folders.Count > 1 && value is not null && device.UploadedNames.Contains(value))))
+        {
+            return;
         }
 
         if (value is not null)
@@ -301,44 +399,73 @@ public sealed class SimulationRunner
             }
         }
 
-        device.Local = local.With(part!, value);
-        device.Dirty.Add(part!);
+        folder.Local = local.With(part!, value);
+        folder.Dirty.Add(part!);
     }
 
-    /// <summary>A download: the local copy is replaced, unsent edits are lost (client behaviour), and the upload record is deleted.</summary>
-    private static void Store(SimDevice device, SimState? downloaded)
+    /// <summary>
+    /// A download: written to the folder named after the field's name on the server, which is created if there is none (an old
+    /// folder of a renamed field stays). Unsent edits in that folder are lost (client behaviour), and its upload record is deleted.
+    /// </summary>
+    private void Store(SimDevice device, SimState? downloaded)
     {
         if (downloaded is null)
         {
             return;
         }
 
-        device.Local = downloaded;
-        device.Reference = downloaded;
-        device.Dirty.Clear();
-        device.Record = null;
-        device.Snapshots.Add(downloaded);
-        foreach (var (part, value) in downloaded.Parts)
+        var folder = device.Folders.FirstOrDefault(f => f.Local[SimState.Name] == downloaded[SimState.Name]);
+        if (folder is null)
         {
-            device.Known.Add((part, value));
+            folder = new Folder { Local = downloaded };
+            device.Folders.Add(folder);
         }
+
+        folder.Local = downloaded;
+        folder.Reference = downloaded;
+        folder.Dirty.Clear();
+        folder.Record = null;
+        device.Active = folder;
+        device.Snapshots.Add((_step, downloaded));
     }
 
-    private async Task UploadAsync(SimDevice device, bool listFirst)
+    private async Task DeleteFieldAsync(SimDevice device)
     {
-        if (device.Local is not { } local)
+        if (device.Active is not { } folder)
         {
             return;
         }
 
+        // Older folders of the field stay on the device, but are not used again: several local copies are a known limitation
+        // (ADR-0032), tested separately with SwitchFolder.
+        device.Folders.Remove(folder);
+        device.Active = null;
+        if (device.Kind != ClientKind.Develop || await _server.CurrentAsync() is null)
+        {
+            return;
+        }
+
+        var before = await _server.CurrentAsync();
+        await _server.DeleteFieldAsync(device.Index);
+        await CheckAsync(device, before, new Dictionary<string, string?> { [FieldPart] = null });
+    }
+
+    private async Task UploadAsync(SimDevice device, bool listFirst, bool lostRead)
+    {
+        if (device.Active is not { } folder)
+        {
+            return;
+        }
+
+        var local = folder.Local;
         if (listFirst)
         {
             await _server.ListAsync(device.Index);
         }
 
-        if (device.Kind == ClientKind.Develop && device.Record is { } record)
+        if (device.Kind == ClientKind.Develop && folder.Record is { } record)
         {
-            // Change-only requests, compared with the upload record, which knows the boundary and lines but not the name.
+            // Change-only requests, compared with the upload record, which knows the boundary and lines but not the name or origin.
             var changes = new List<(string Part, Func<Task<int>> Send)>();
             if (local[SimState.Boundary] != record[SimState.Boundary])
             {
@@ -363,74 +490,147 @@ public sealed class SimulationRunner
             foreach (var (part, send) in changes)
             {
                 var before = await _server.CurrentAsync();
-                var status = await send();
-                if (status == 404)
+                if (await send() == 404)
                 {
                     fellBack = true;
                     break;
                 }
 
-                await CheckAsync(device, before, [part]);
+                await CheckAsync(device, before, Intentions(folder, [part]));
+                folder.Sent([part]);
             }
 
             if (!fellBack)
             {
-                device.Record = local.With(SimState.Name, null);
+                folder.Record = Recorded(local);
                 return;
             }
         }
 
         // A complete upload: the client reads the field for its public flag, then uploads.
-        await _server.GetAsync(device.Index);
+        if (!lostRead)
+        {
+            await _server.GetAsync(device.Index);
+        }
+
         var current = await _server.CurrentAsync();
         await _server.PutAsync(device.Index, local);
-        await CheckAsync(device, current, SimState.AllParts(local, device.Reference).ToList());
+        if (local[SimState.Name] is { } uploadedName && !device.UploadedNames.Contains(uploadedName))
+        {
+            device.UploadedNames.Add(uploadedName);
+        }
+
+        var parts = SimState.AllParts(local, folder.Reference).ToList();
+        await CheckAsync(device, current, Intentions(folder, parts));
+        folder.Sent(parts);
         if (device.Kind == ClientKind.Develop)
         {
-            device.Record = local.With(SimState.Name, null);
+            folder.Record = Recorded(local);
         }
     }
 
-    /// <summary>Checks the invariants for the parts a request delivered, and records the device's intentions as delivered.</summary>
-    private async Task CheckAsync(SimDevice device, SimState? before, IReadOnlyList<string> sentParts)
+    /// <summary>The upload record of the develop client: the boundary and the lines.</summary>
+    private static SimState Recorded(SimState local) => local.With(SimState.Name, null).With(SimState.Origin, null);
+
+    /// <summary>The device's intentions among the parts a request sends: edited parts whose value differs from the reference.</summary>
+    private static Dictionary<string, string?> Intentions(Folder folder, IReadOnlyList<string> parts) =>
+        parts.Where(part => folder.Dirty.Contains(part) && folder.Local[part] != folder.Reference?[part])
+            .ToDictionary(part => part, part => folder.Local[part], StringComparer.Ordinal);
+
+    /// <summary>Checks the invariants after a request that writes, and records the device's intentions as delivered.</summary>
+    private async Task CheckAsync(SimDevice device, SimState? before, Dictionary<string, string?> delivered)
     {
         _metrics.Uploads++;
         var after = await _server.CurrentAsync();
         var flagList = await _server.TakeFlagsAsync();
+        var (versions, receipts) = await _server.CountsAsync();
         var flags = flagList.Select(flag => flag.Part).ToHashSet(StringComparer.Ordinal);
-        _trace.Add($"step {_step}: {after} | {string.Join(", ", flagList.Select(flag => $"{flag.Kind} {flag.Part}").Order(StringComparer.Ordinal))}");
+        _trace.Add($"step {_step}: {after?.ToString() ?? "trash"} | {string.Join(", ", flagList.Select(flag => $"{flag.Kind} {flag.Part}").Order(StringComparer.Ordinal))} | versions {versions}, receipts {receipts}");
         _metrics.UploadsWithConflict += flagList.Any(flag => flag.IsConflict) ? 1 : 0;
         _metrics.UploadsWithAttention += flagList.Any(flag => flag.Kind == FlagKind.Attention) ? 1 : 0;
         _metrics.UploadsWithNotice += flagList.Any(flag => flag.Kind == FlagKind.Notice) ? 1 : 0;
-        var local = device.Local!;
 
-        // The device's intentions in this request: edited parts whose value differs from its last upload or download.
-        var intentions = sentParts
-            .Where(part => device.Dirty.Contains(part) && local[part] != device.Reference?[part])
-            .ToDictionary(part => part, part => local[part] ?? NewValue("deleted"), StringComparer.Ordinal);
+        var intentions = delivered.ToDictionary(
+            pair => pair.Key,
+            pair => new Intention(_intentions.Count + 1, device.Index, pair.Key, pair.Value, _step),
+            StringComparer.Ordinal);
+        foreach (var intention in intentions.Values)
+        {
+            _intentions[$"{intention.Id}"] = intention;
+        }
 
+        CountFlags(device, flagList, intentions);
+
+        // The field as a whole: present or in the trash. Only its existence is compared while it is in the trash.
+        var parts = before is null || after is null ? [FieldPart] : SimState.AllParts(before, after).Append(FieldPart).ToList();
+        var overwritesBefore = _metrics.SilentOverwrites;
+        foreach (var part in parts)
+        {
+            var was = Value(before, part);
+            var now = Value(after, part);
+            if (was == now)
+            {
+                continue;
+            }
+
+            // The intention that produced the previous value, and whether the device replaced it knowingly with its own change.
+            if (!_provenance.TryGetValue((part, was), out var origin))
+            {
+                continue;
+            }
+
+            var own = intentions.TryGetValue(part, out var intention) && intention.Value == now;
+            if (!flags.Contains(part) && !(own && device.Knows(origin, _step)))
+            {
+                _metrics.SilentOverwrites++;
+                _violations.Add(new Violation(_step, "silent overwrite", part, $"device {device.Index} replaced {origin} by {now ?? "nothing"}"));
+            }
+        }
+
+        _metrics.UploadsWithSilentOverwrite += _metrics.SilentOverwrites > overwritesBefore ? 1 : 0;
+
+        foreach (var (part, intention) in intentions)
+        {
+            if (Value(after, part) != intention.Value && !flags.Contains(part))
+            {
+                _metrics.SilentIgnores++;
+                _violations.Add(new Violation(_step, "silent ignore", part, $"device {device.Index} sent {intention.Value ?? "a deletion"}, current is {Value(after, part) ?? "nothing"}"));
+            }
+        }
+
+        // Only intentions that changed the current value become its provenance; an intention that repeats the current value (for
+        // example deleting a line that is already deleted) does not replace the one that produced it.
+        foreach (var (part, intention) in intentions)
+        {
+            device.Sent[(part, intention.Value)] = _step;
+            _latest[part] = intention;
+            if (Value(after, part) == intention.Value && (Value(before, part) != intention.Value || !_provenance.ContainsKey((part, intention.Value))))
+            {
+                _provenance[(part, intention.Value)] = intention;
+            }
+        }
+    }
+
+    private void CountFlags(SimDevice device, IReadOnlyList<SimFlag> flagList, Dictionary<string, Intention> intentions)
+    {
         foreach (var flag in flagList)
         {
             var part = flag.Part;
-            if (flag.Kind == FlagKind.Notice)
+            switch (flag.Kind)
             {
-                _metrics.Notices++;
-            }
-            else if (flag.IsConflict)
-            {
-                _metrics.Conflicts++;
-            }
-            else
-            {
-                _metrics.AttentionEntries++;
-                if (intentions.ContainsKey(part))
-                {
-                    _metrics.AttentionEntriesWithIntention++;
-                }
+                case FlagKind.Notice:
+                    _metrics.Notices++;
+                    break;
+                case FlagKind.Conflict:
+                    _metrics.Conflicts++;
+                    break;
+                default:
+                    _metrics.AttentionEntries++;
+                    _metrics.AttentionEntriesWithIntention += intentions.ContainsKey(part) ? 1 : 0;
+                    break;
             }
 
-            var latest = _latestIntention.GetValueOrDefault(part);
-            if (intentions.ContainsKey(part) && latest is not null && !device.Knows(part, latest, _intentionOwner))
+            if (intentions.ContainsKey(part) && _latest.TryGetValue(part, out var latest) && !device.Knows(latest, _step))
             {
                 switch (flag.Kind)
                 {
@@ -446,55 +646,10 @@ public sealed class SimulationRunner
                 }
             }
         }
-
-        var overwritesBefore = _metrics.SilentOverwrites;
-        foreach (var part in SimState.AllParts(before, after))
-        {
-            var was = before?[part];
-            var now = after?[part];
-            if (was == now || !_latestIntention.TryGetValue(part, out var latest) || was != ValueOf(latest))
-            {
-                continue;
-            }
-
-            var ownIntention = intentions.TryGetValue(part, out var intention) && ValueOf(intention) == now;
-            if (!flags.Contains(part) && !(ownIntention && device.Knows(part, latest, _intentionOwner)))
-            {
-                _metrics.SilentOverwrites++;
-                _violations.Add(new Violation(_step, "silent overwrite", part, $"device {device.Index} replaced {latest} by {now ?? "nothing"}"));
-            }
-        }
-
-        _metrics.UploadsWithSilentOverwrite += _metrics.SilentOverwrites > overwritesBefore ? 1 : 0;
-
-        foreach (var (part, intention) in intentions)
-        {
-            if (after?[part] != ValueOf(intention) && !flags.Contains(part))
-            {
-                _metrics.SilentIgnores++;
-                _violations.Add(new Violation(_step, "silent ignore", part, $"device {device.Index} sent {ValueOf(intention) ?? "a deletion"}, current is {after?[part] ?? "nothing"}"));
-            }
-        }
-
-        foreach (var (part, intention) in intentions)
-        {
-            _intentionOwner[intention] = device.Index;
-            device.Known.Add((part, ValueOf(intention)));
-
-            // An intention with the same value as the latest one (for example deleting a line that is already deleted) carries
-            // no new information: devices that know the latest one know this value.
-            if (!_latestIntention.TryGetValue(part, out var latest) || ValueOf(latest) != ValueOf(intention))
-            {
-                _latestIntention[part] = intention;
-            }
-        }
-
-        foreach (var part in sentParts)
-        {
-            device.Dirty.Remove(part);
-            device.Reference = (device.Reference ?? SimState.Empty).With(part, local[part]);
-        }
     }
+
+    /// <summary>The value of a part; the part "field" is present unless the field is in the trash.</summary>
+    private static string? Value(SimState? state, string part) => part == FieldPart ? (state is null ? null : Present) : state?[part];
 
     private string NewValue(string kind) => $"{kind}#{_nextValue++}";
 
@@ -505,21 +660,18 @@ public sealed class SimulationRunner
         return name;
     }
 
-    private static bool IsDeletion(string intention) => intention.StartsWith("deleted#", StringComparison.Ordinal);
-
-    /// <summary>The value an intention gives its part: its own key, or nothing for a deletion.</summary>
-    private static string? ValueOf(string intention) => IsDeletion(intention) ? null : intention;
-
-    private sealed class SimDevice(int index, ClientKind kind)
+    /// <summary>A change a device delivered: the value it gave a part (null for a deletion), and when.</summary>
+    private sealed record Intention(int Id, int Device, string Part, string? Value, int Step)
     {
-        public int Index { get; } = index;
+        public override string ToString() => $"{Part}={Value ?? "deleted"} (device {Device}, step {Step})";
+    }
 
-        public ClientKind Kind { get; } = kind;
+    /// <summary>A local field folder with its own copy and upload record.</summary>
+    private sealed class Folder
+    {
+        public required SimState Local { get; set; }
 
-        /// <summary>The local copy of the field, or null if the device does not have it.</summary>
-        public SimState? Local { get; set; }
-
-        /// <summary>The local copy as it was after the last upload or download, per part.</summary>
+        /// <summary>The copy as it was after the last upload or download, per part; null before the first.</summary>
         public SimState? Reference { get; set; }
 
         /// <summary>Parts edited since the last upload or download.</summary>
@@ -528,17 +680,65 @@ public sealed class SimulationRunner
         /// <summary>The upload record of the develop client, or null if there is none.</summary>
         public SimState? Record { get; set; }
 
-        /// <summary>The values of parts this device had in its local copy, from its own edits or from downloads.</summary>
-        public HashSet<(string Part, string? Value)> Known { get; } = [];
+        /// <summary>Records that the parts were sent: they are no longer edits.</summary>
+        public void Sent(IEnumerable<string> parts)
+        {
+            foreach (var part in parts)
+            {
+                Dirty.Remove(part);
+                Reference = (Reference ?? SimState.Empty).With(part, Local[part]);
+            }
+        }
+    }
 
-        /// <summary>The states the device's local copy had after creating or downloading the field.</summary>
-        public List<SimState> Snapshots { get; } = [];
+    private sealed class SimDevice(int index, ClientKind kind)
+    {
+        public int Index { get; } = index;
 
-        /// <summary>Whether the device knew the value an intention gave its part, or made the intention itself.</summary>
-        public bool Knows(string part, string intention, Dictionary<string, int> owners) =>
-            Known.Contains((part, ValueOf(intention)))
-            || (ValueOf(intention) is null && Snapshots.Any(snapshot => snapshot[part] is null))
-            || (owners.TryGetValue(intention, out var owner) && owner == Index);
+        public ClientKind Kind { get; } = kind;
+
+        public List<Folder> Folders { get; } = [];
+
+        /// <summary>The folder the user works with, or null if the device has none.</summary>
+        public Folder? Active { get; set; }
+
+        /// <summary>The names under which this device uploaded the field, in order.</summary>
+        public List<string> UploadedNames { get; } = [];
+
+        /// <summary>The downloads of this device: when, and what.</summary>
+        public List<(int Step, SimState State)> Snapshots { get; } = [];
+
+        /// <summary>The values this device delivered itself, per part, with the step of the last delivery (for diagnostics).</summary>
+        public Dictionary<(string Part, string? Value), int> Sent { get; } = [];
+
+
+        /// <summary>
+        /// Whether the device knew an intention: it made it, delivered the same value itself, or downloaded the field after the
+        /// intention was delivered and found its value.
+        /// A deleted part also counts as known if the device's copy did not have that part before its edits (for example a new
+        /// line under a name that another device used before).
+        /// </summary>
+        public bool Knows(Intention intention, int step)
+        {
+            // The device made the intention, or delivered the same value itself (for example a line imported from the same file,
+            // or its own deletion of the same part): it knows what it replaces, and a later change is its own decision.
+            if (intention.Device == Index || Sent.ContainsKey((intention.Part, intention.Value)))
+            {
+                return true;
+            }
+
+            // A present value is known if the device ever had it in a download: it knows the content it replaces. A deletion is
+            // only known from a download after it.
+            if (Snapshots.Any(snapshot => (intention.Value is not null || snapshot.Step >= intention.Step)
+                && Value(snapshot.State, intention.Part) == intention.Value))
+            {
+                return true;
+            }
+
+            // A part the device's copy did not have before its edits is created anew: it cannot bring back what was deleted. A part
+            // the copy had and the device changed, while another device deleted it, is not covered here and needs a flag.
+            return intention.Value is null && intention.Part != FieldPart && Active is { } active && active.Reference?[intention.Part] is null;
+        }
     }
 }
 
@@ -556,12 +756,13 @@ public static class ScenarioGenerator
             var roll = random.Next(100);
             actions.Add(roll switch
             {
-                < 35 => new SimAction.Edit(device, (EditKind)random.Next(6), random.Next(10)),
-                < 55 => new SimAction.CloseField(device),
+                < 35 => new SimAction.Edit(device, (EditKind)random.Next(7), random.Next(10)),
+                < 55 => new SimAction.CloseField(device, LostRead: random.Next(10) == 0),
                 < 60 => new SimAction.BulkUpload(device),
-                < 72 => new SimAction.Preview(device),
-                < 84 => new SimAction.Open(device),
-                < 89 => new SimAction.DownloadAll(device),
+                < 70 => new SimAction.Preview(device),
+                < 80 => new SimAction.Open(device),
+                < 84 => new SimAction.DownloadAll(device),
+                < 88 => new SimAction.DeleteField(device),
                 _ => new SimAction.Wait(random.Next(3) switch { 0 => 3, 1 => 40, _ => 600 }),
             });
         }

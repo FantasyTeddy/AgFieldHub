@@ -18,12 +18,18 @@ public interface ISimServer : IAsyncDisposable
 
     Task<int> DeleteLineAsync(int device, string name);
 
+    /// <summary>Deletes the field (moves it to the trash).</summary>
+    Task<int> DeleteFieldAsync(int device);
+
     Task AdvanceAsync(TimeSpan time);
 
-    /// <summary>The current version, or null if the field does not exist.</summary>
+    /// <summary>The current version, or null if the field does not exist or is in the trash.</summary>
     Task<SimState?> CurrentAsync();
 
-    /// <summary>The parts flagged (conflict or attention entry) since the previous call.</summary>
+    /// <summary>The number of versions and of receipts of the field.</summary>
+    Task<(int Versions, int Receipts)> CountsAsync();
+
+    /// <summary>The parts flagged (conflict, notice or attention entry) since the previous call.</summary>
     Task<IReadOnlyList<SimFlag>> TakeFlagsAsync();
 }
 
@@ -43,25 +49,33 @@ public enum FlagKind
 /// <summary>A flagged part.</summary>
 public sealed record SimFlag(string Part, FlagKind Kind)
 {
-    /// <summary>Whether the user is told about the part: every kind is a flag for the invariants.</summary>
     public bool IsConflict => Kind == FlagKind.Conflict;
 }
 
-/// <summary>Model A: every upload that differs becomes current. Nothing is merged or flagged.</summary>
+/// <summary>
+/// Model A: every upload that differs becomes current, as far as can be observed, the behaviour of AgShare. Nothing is merged or
+/// flagged; there is no history.
+/// </summary>
 public sealed class LatestWinsServer : ISimServer
 {
     private SimState? _current;
+    private bool _trashed;
+    private int _versions;
+    private int _receipts;
 
     public string Description => "A: latest upload wins";
 
     public Task ListAsync(int device) => Task.CompletedTask;
 
-    public Task<SimState?> GetAsync(int device) => Task.FromResult(_current);
+    public Task<SimState?> GetAsync(int device) => Task.FromResult(_trashed ? null : _current);
 
     public Task<int> PutAsync(int device, SimState state)
     {
         var created = _current is null;
+        _versions += created || _trashed || !state.Equals(_current) ? 1 : 0;
+        _receipts++;
         _current = state;
+        _trashed = false;
         return Task.FromResult(created ? 201 : 200);
     }
 
@@ -71,9 +85,23 @@ public sealed class LatestWinsServer : ISimServer
 
     public Task<int> DeleteLineAsync(int device, string name) => Change(SimState.LinePrefix + name, null);
 
+    public Task<int> DeleteFieldAsync(int device)
+    {
+        if (_current is null || _trashed)
+        {
+            return Task.FromResult(404);
+        }
+
+        _trashed = true;
+        _receipts++;
+        return Task.FromResult(204);
+    }
+
     public Task AdvanceAsync(TimeSpan time) => Task.CompletedTask;
 
-    public Task<SimState?> CurrentAsync() => Task.FromResult(_current);
+    public Task<SimState?> CurrentAsync() => Task.FromResult(_trashed ? null : _current);
+
+    public Task<(int Versions, int Receipts)> CountsAsync() => Task.FromResult((_versions, _receipts));
 
     public Task<IReadOnlyList<SimFlag>> TakeFlagsAsync() => Task.FromResult<IReadOnlyList<SimFlag>>([]);
 
@@ -81,36 +109,51 @@ public sealed class LatestWinsServer : ISimServer
 
     private Task<int> Change(string part, string? value)
     {
-        if (_current is null)
+        if (_current is null || _trashed)
         {
             return Task.FromResult(404);
         }
 
-        _current = _current.With(part, value);
+        _receipts++;
+        if (_current[part] != value)
+        {
+            _versions++;
+            _current = _current.With(part, value);
+        }
+
         return Task.FromResult(200);
     }
 }
 
 /// <summary>
-/// Model B: what a device may know of a field is a set of candidate states: what it sent with its last upload, and every version
-/// it read since. The read directly before a complete upload is left out: the client always reads the field for its public
-/// flag before a complete upload, without storing it. Per part, with V the values of the candidates:
+/// Model B (ADR-0031, ADR-0032): what a device may know of a field is a set of possible bases: what it holds according to its
+/// uploads, and every version it read since, including the read directly before a complete upload. Per part, with V the values of
+/// the possible bases:
 /// <list type="bullet">
 /// <item>upload = current: nothing to do;</item>
-/// <item>upload in V (perhaps unchanged by the device): the current value is kept. If every candidate had the uploaded value,
-/// the device certainly did not change it, and this is silent; otherwise it is an attention entry;</item>
-/// <item>upload not in V (changed by the device): taken if every candidate had the current value, otherwise a conflict.</item>
+/// <item>upload in V (perhaps unchanged by the device): the current value is kept. Silent if every possible base had the uploaded
+/// value; otherwise an attention entry. A device without possible bases that lacks a part the current version has also gets an
+/// attention entry;</item>
+/// <item>upload not in V (changed by the device): taken. Silent if every possible base had the current value; otherwise a notice
+/// if one had it, and a conflict if none had it.</item>
 /// </list>
+/// A change-only request takes the part it names, with the same notice and conflict rule. Restoring a field from the trash by an
+/// upload is a notice on the part "field".
 /// </summary>
-public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool useDownloadEvidence = false) : ISimServer
+/// <param name="leaveOutPublicFlagRead">For comparison only: leave out the read directly before a complete upload (ADR-0031).</param>
+/// <param name="useDownloadEvidence">For comparison only: infer downloads from values in the upload (rejected, it relies on unique values).</param>
+public sealed class CertainBaseServer(bool leaveOutPublicFlagRead = false, bool useDownloadEvidence = false) : ISimServer
 {
-    private readonly Dictionary<int, List<SimState>> _bases = [];
+    private readonly Dictionary<int, List<SimState>> _sent = [];
     private readonly Dictionary<int, List<SimState>> _reads = [];
     private readonly HashSet<int> _lastRequestWasRead = [];
     private readonly List<SimFlag> _flags = [];
     private SimState? _current;
+    private bool _trashed;
+    private int _versions;
+    private int _receipts;
 
-    public string Description => useDownloadEvidence ? "B with download evidence" : ignorePublicFlagRead ? "B: certain base + attention" : "B without leaving out the public-flag read";
+    public string Description => "B: possible bases and graded flags";
 
     public Task ListAsync(int device)
     {
@@ -120,34 +163,40 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
 
     public Task<SimState?> GetAsync(int device)
     {
-        if (_current is not null)
+        _lastRequestWasRead.Remove(device);
+        if (_current is null || _trashed)
         {
-            Reads(device).Add(_current);
-            _lastRequestWasRead.Add(device);
+            return Task.FromResult<SimState?>(null);
         }
 
-        return Task.FromResult(_current);
+        Reads(device).Add(_current);
+        _lastRequestWasRead.Add(device);
+        return Task.FromResult<SimState?>(_current);
     }
 
     public Task<int> PutAsync(int device, SimState state)
     {
         var upload = state;
         var reads = Reads(device);
-        if (_lastRequestWasRead.Remove(device) && ignorePublicFlagRead && reads.Count > 0)
+        if (_lastRequestWasRead.Remove(device) && leaveOutPublicFlagRead && reads.Count > 0)
         {
             reads.RemoveAt(reads.Count - 1);
         }
 
+        _receipts++;
         if (_current is null)
         {
             _current = upload;
+            _versions++;
             Uploaded(device, upload);
             return Task.FromResult(201);
         }
 
         var current = _current;
-        var candidates = useDownloadEvidence ? WithDownloadEvidence(device, upload) : Candidates(device);
+        var bases = useDownloadEvidence ? WithDownloadEvidence(device, upload) : PossibleBases(device);
+        var candidates = bases.Count == 0 ? [SimState.Empty] : bases;
         var result = current;
+        var changed = false;
         foreach (var part in SimState.AllParts([upload, current, .. candidates]))
         {
             var u = upload[part];
@@ -160,8 +209,8 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
             var known = candidates.Select(candidate => candidate[part]).ToHashSet();
             if (known.Contains(u))
             {
-                // Certainly unchanged only if every candidate had the uploaded value; otherwise the device may have changed it.
-                if (known.Count > 1)
+                // Certainly unchanged only if every possible base had the uploaded value.
+                if (known.Count > 1 || (bases.Count == 0 && c is not null))
                 {
                     _flags.Add(new SimFlag(part, FlagKind.Attention));
                 }
@@ -170,14 +219,22 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
             {
                 if (known.Count != 1 || !known.Contains(c))
                 {
-                    // Certainly a conflict if the device cannot have known the current value; otherwise a notice.
                     _flags.Add(new SimFlag(part, known.Contains(c) ? FlagKind.Notice : FlagKind.Conflict));
                 }
 
                 result = result.With(part, u);
+                changed = true;
             }
         }
 
+        if (_trashed)
+        {
+            _flags.Add(new SimFlag(SimulationRunner.FieldPart, FlagKind.Notice));
+            _trashed = false;
+            changed = true;
+        }
+
+        _versions += changed ? 1 : 0;
         _current = result;
         Uploaded(device, upload);
         return Task.FromResult(200);
@@ -189,9 +246,24 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
 
     public Task<int> DeleteLineAsync(int device, string name) => Change(device, SimState.LinePrefix + name, null);
 
+    public Task<int> DeleteFieldAsync(int device)
+    {
+        _lastRequestWasRead.Remove(device);
+        if (_current is null || _trashed)
+        {
+            return Task.FromResult(404);
+        }
+
+        _trashed = true;
+        _receipts++;
+        return Task.FromResult(204);
+    }
+
     public Task AdvanceAsync(TimeSpan time) => Task.CompletedTask;
 
-    public Task<SimState?> CurrentAsync() => Task.FromResult(_current);
+    public Task<SimState?> CurrentAsync() => Task.FromResult(_trashed ? null : _current);
+
+    public Task<(int Versions, int Receipts)> CountsAsync() => Task.FromResult((_versions, _receipts));
 
     public Task<IReadOnlyList<SimFlag>> TakeFlagsAsync()
     {
@@ -202,17 +274,19 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    /// <summary>A change-only request names its part explicitly: taken if every candidate had the current value, otherwise a conflict.</summary>
+    /// <summary>A change-only request names its part explicitly: taken, with a notice or conflict if not every possible base had the current value.</summary>
     private Task<int> Change(int device, string part, string? value)
     {
         _lastRequestWasRead.Remove(device);
-        if (_current is null)
+        if (_current is null || _trashed)
         {
             return Task.FromResult(404);
         }
 
+        _receipts++;
         var c = _current[part];
-        var candidates = Candidates(device);
+        var bases = PossibleBases(device);
+        var candidates = bases.Count == 0 ? [SimState.Empty] : bases;
         if (value != c)
         {
             var known = candidates.Select(candidate => candidate[part]).ToHashSet();
@@ -222,49 +296,41 @@ public sealed class CertainBaseServer(bool ignorePublicFlagRead = true, bool use
             }
 
             _current = _current.With(part, value);
+            _versions++;
         }
 
         // The device holds one of its possible bases with the change applied.
-        _bases[device] = [.. candidates.Select(candidate => candidate.With(part, value))];
+        _sent[device] = [.. candidates.Select(candidate => candidate.With(part, value)).Distinct()];
         Reads(device).Clear();
         return Task.FromResult(200);
     }
 
+    /// <summary>The device's possible bases: what it holds according to its uploads, and the versions it read since.</summary>
+    private List<SimState> PossibleBases(int device)
+    {
+        var bases = new List<SimState>(_sent.GetValueOrDefault(device) ?? []);
+        bases.AddRange(Reads(device));
+        return [.. bases.Distinct()];
+    }
+
     /// <summary>
-    /// The candidates, narrowed by the upload itself: a download replaces the whole local copy, so if the upload has a value that
-    /// the device can only have from a read (not from its last upload), the device stored a read with that value.
+    /// For comparison only: the possible bases, narrowed by the upload itself, assuming that a value the device can only have from a
+    /// read proves that it stored that read. Unsafe when values repeat.
     /// </summary>
     private List<SimState> WithDownloadEvidence(int device, SimState upload)
     {
         var reads = Reads(device);
-        var sent = _bases.GetValueOrDefault(device);
+        var sent = _sent.GetValueOrDefault(device);
         var evidence = upload.Parts
             .Where(pair => (sent is null || sent.All(state => state[pair.Key] != pair.Value)) && reads.Any(read => read[pair.Key] == pair.Value))
             .ToList();
-        if (evidence.Count == 0)
-        {
-            return Candidates(device);
-        }
-
         var stored = reads.Where(read => evidence.All(pair => read[pair.Key] == pair.Value)).ToList();
-        return stored.Count == 0 ? Candidates(device) : stored;
-    }
-
-    /// <summary>The states the device may know: its last upload and the versions it read since; an empty field if none.</summary>
-    private List<SimState> Candidates(int device)
-    {
-        var candidates = new List<SimState>(Reads(device));
-        if (_bases.TryGetValue(device, out var sent))
-        {
-            candidates.AddRange(sent);
-        }
-
-        return candidates.Count == 0 ? [SimState.Empty] : candidates;
+        return evidence.Count == 0 || stored.Count == 0 ? PossibleBases(device) : stored;
     }
 
     private void Uploaded(int device, SimState sent)
     {
-        _bases[device] = [sent];
+        _sent[device] = [sent];
         Reads(device).Clear();
     }
 

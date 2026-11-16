@@ -13,6 +13,8 @@ public sealed record SimState(ImmutableSortedDictionary<string, string> Parts)
 
     public const string Boundary = "boundary";
 
+    public const string Origin = "origin";
+
     public const string LinePrefix = "line:";
 
     public static SimState Empty { get; } = new(ImmutableSortedDictionary<string, string>.Empty.WithComparers(StringComparer.Ordinal));
@@ -47,13 +49,19 @@ public static class SimGeometry
         var lines = state.LineNames
             .Select(name => new GuidanceLine(name, GuidanceLineType.AB, LinePoints(Index(state[SimState.LinePrefix + name]!))))
             .ToList();
-        var boundary = state[SimState.Boundary] is { } key ? new Boundary(Square(Index(key)), []) : null;
-        return new FieldState(state[SimState.Name] ?? string.Empty, At(0, 0), boundary, lines);
+        // Boundaries with an odd index have a hole, so that holes take part in the comparison.
+        var boundary = state[SimState.Boundary] is { } key
+            ? new Boundary(Square(Index(key)), Index(key) % 2 == 1 ? [Hole(Index(key))] : [])
+            : null;
+        var origin = state[SimState.Origin] is { } originKey ? At(Index(originKey), 0) : At(0, 0);
+        return new FieldState(state[SimState.Name] ?? string.Empty, origin, boundary, lines);
     }
 
     public static SimState FromFieldState(FieldState field)
     {
-        var state = SimState.Empty.With(SimState.Name, field.Name.Length == 0 ? null : field.Name);
+        var state = SimState.Empty
+            .With(SimState.Name, field.Name.Length == 0 ? null : field.Name)
+            .With(SimState.Origin, $"origin#{(int)Math.Round(East(field.Origin))}");
         if (field.Boundary is { } boundary)
         {
             state = state.With(SimState.Boundary, $"boundary#{(int)Math.Round(East(boundary.Outer[1]) - 50)}");
@@ -75,6 +83,13 @@ public static class SimGeometry
     {
         var side = 50.0 + index;
         return [At(0, 0), At(side, 0), At(side, side), At(0, side), At(0, 0)];
+    }
+
+    /// <summary>A small square hole inside the boundary, 10 m from its corner.</summary>
+    private static List<GeoPoint> Hole(int index)
+    {
+        var side = 5.0 + (index % 7);
+        return [At(10, 10), At(10 + side, 10), At(10 + side, 10 + side), At(10, 10 + side), At(10, 10)];
     }
 
     /// <summary>An east-west AB line, 3 m further north for each index.</summary>

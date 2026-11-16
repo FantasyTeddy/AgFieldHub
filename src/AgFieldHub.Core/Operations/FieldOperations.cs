@@ -127,6 +127,7 @@ public sealed class FieldOperations(
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
@@ -145,7 +146,7 @@ public sealed class FieldOperations(
 
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        requests.Read(device.Id, field.Id, version.Id);
+        requests.Read(device.Id, field.Id, version.Id, now);
         return formats.GetWriter(format).WriteField(new FieldSnapshot(field.ExternalId, field.IsPublic, field.CreatedAt, version.State));
     }
 
@@ -157,7 +158,7 @@ public sealed class FieldOperations(
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
-        var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id);
+        var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id, now);
         requests.Other(device.Id);
         if (received.Kind == ReceiptKind.Change && (field is null || field.TrashedAt is not null))
         {
@@ -212,33 +213,40 @@ public sealed class FieldOperations(
     {
         var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
         var deviceBase = await GetDeviceBaseAsync(device, field, cancellationToken);
-        var bases = await GetPossibleBasesAsync(deviceBase, received.Kind == ReceiptKind.Upload ? lastRead : null, current, cancellationToken);
-
         ComparisonResult comparison;
         IReadOnlyList<FieldState> sent;
         if (received.Kind == ReceiptKind.Upload)
         {
             var reading = received.Read(FieldState.Empty);
+            var bases = await GetPossibleBasesAsync(deviceBase, current, cancellationToken);
             comparison = PartCombination.Compare(bases, reading.State, current.State);
             sent = [reading.State];
 
-            // A client that uploads to a field in the trash could not read its public flag (404) and sends false. The stored
-            // flag is kept.
-            if (reading.IsPublic is { } isPublic && field.TrashedAt is null)
+            // The client sends false when its read before the upload fails (404 for a field in the trash, or a lost request).
+            // The flag is applied only if the upload directly follows that read (API-08, ADR-0032).
+            if (reading.IsPublic is { } isPublic && lastRead is not null)
             {
                 field.IsPublic = isPublic;
             }
         }
         else
         {
+            var bases = await GetPossibleBasesAsync(deviceBase, current, cancellationToken);
             var reading = received.Read(current.State);
             comparison = PartCombination.CompareChange(bases, reading.State, current.State, reading.ChangedParts ?? []);
+            comparison = WithNoticesForAddedLines(comparison, current.State);
 
             // The device holds one of its possible bases with the change applied.
-            sent = [.. (bases.Count == 0 ? [FieldState.Empty] : bases).Select(state => received.Read(state).State)];
+            sent = Distinct([.. (bases.Count == 0 ? [FieldState.Empty] : bases).Select(state => received.Read(state).State)]);
         }
 
         var restoring = field.TrashedAt is not null;
+        if (restoring)
+        {
+            // An upload restores a field another device moved to the trash (DEL-02): recorded as a notice (ADR-0032).
+            comparison = comparison with { NoticeParts = [.. comparison.NoticeParts, FieldParts.Field] };
+        }
+
         FieldVersion? version = null;
         if (comparison.HasChanges || restoring)
         {
@@ -274,25 +282,40 @@ public sealed class FieldOperations(
     }
 
     /// <summary>
-    /// The device's possible bases: what it sent with its last upload and the versions it read since (architecture, section 3.2).
-    /// The read for the public flag directly before a complete upload is left out once.
+    /// The device's possible bases (architecture, section 3.2): what it holds according to its uploads, and the versions it read
+    /// since, including the read directly before a complete upload (ADR-0032).
     /// </summary>
     private async Task<IReadOnlyList<FieldState>> GetPossibleBasesAsync(
-        DeviceBase deviceBase, Guid? publicFlagRead, FieldVersion current, CancellationToken cancellationToken)
+        DeviceBase deviceBase, FieldVersion current, CancellationToken cancellationToken)
     {
         var bases = new List<FieldState>(deviceBase.SentStates);
-
-        foreach (var (versionId, count) in deviceBase.ReadVersions)
+        var read = await store.GetVersionsAsync([.. deviceBase.ReadVersions.Keys.Where(id => id != current.Id)], cancellationToken);
+        foreach (var versionId in deviceBase.ReadVersions.Keys)
         {
-            var reads = versionId == publicFlagRead ? count - 1 : count;
-            if (reads > 0)
-            {
-                bases.Add(versionId == current.Id ? current.State : (await store.GetVersionAsync(versionId, cancellationToken)).State);
-            }
+            bases.Add(versionId == current.Id ? current.State : read[versionId].State);
         }
 
-        return bases;
+        return Distinct(bases);
     }
+
+    /// <summary>
+    /// A change-only request for a line whose name several lines share adds the line instead of replacing them, with a notice
+    /// (ADR-0032).
+    /// </summary>
+    private static ComparisonResult WithNoticesForAddedLines(ComparisonResult comparison, FieldState current)
+    {
+        var currentLines = FieldParts.GuidanceLinesByKey(current);
+        var resultLines = FieldParts.GuidanceLinesByKey(comparison.State);
+        var added = comparison.TakenParts
+            .Where(part => currentLines.TryGetValue(part, out var before) && before.Count > 1
+                && resultLines.TryGetValue(part, out var after) && after.Count > before.Count
+                && !comparison.ConflictingParts.Contains(part) && !comparison.NoticeParts.Contains(part))
+            .ToList();
+        return added.Count == 0 ? comparison : comparison with { NoticeParts = [.. comparison.NoticeParts, .. added] };
+    }
+
+    private static IReadOnlyList<FieldState> Distinct(IReadOnlyList<FieldState> states) =>
+        [.. states.Where((state, index) => !states.Take(index).Any(earlier => FieldStateComparison.AreIdentical(earlier, state)))];
 
     /// <summary>Stores the received original, if the request has a body. Every receipt keeps its original (VER-08).</summary>
     private async Task<string?> StoreOriginalAsync(Received received, CancellationToken cancellationToken)

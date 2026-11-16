@@ -118,7 +118,6 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 - **CON-01: Possible bases** (agreed; ADR-0008, ADR-0031, ADR-0032; amended 2026-11-16)
   - For each device and field, the server keeps what the device sent with its last upload, and every version the device read since. These are the device's possible bases.
-  - If a complete upload has a name under which the device held the field before, the last state it held under that name is also a possible base.
   - A device without possible bases is treated as having an empty field.
   - Acceptance:
     - a device that is behind and has not read the field since its last upload uploads without a flag, and changes of other devices are kept;

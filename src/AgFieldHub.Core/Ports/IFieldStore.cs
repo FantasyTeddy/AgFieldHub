@@ -12,6 +12,9 @@ public interface IFieldStore
 
     Task<FieldVersion> GetVersionAsync(Guid versionId, CancellationToken cancellationToken);
 
+    /// <summary>The versions with the given ids, by id.</summary>
+    Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken);
+
     Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken);
 
     /// <summary>

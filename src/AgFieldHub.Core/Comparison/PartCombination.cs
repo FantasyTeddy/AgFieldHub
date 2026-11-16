@@ -25,8 +25,9 @@ public static class PartCombination
 
             if (candidates.Any(candidate => AreEqual(part, candidate, upload)))
             {
-                // Perhaps unchanged by the device: the current value stays. Certain only if every possible base has the value.
-                if (!candidates.All(candidate => AreEqual(part, candidate, upload)))
+                // Perhaps unchanged by the device: the current value stays. Certain only if every possible base has the value. A
+                // device without possible bases may have deleted a part it never told the server about (ADR-0032).
+                if (!candidates.All(candidate => AreEqual(part, candidate, upload)) || (bases.Count == 0 && Has(current, part)))
                 {
                     result.Attention.Add(part);
                 }
@@ -74,6 +75,14 @@ public static class PartCombination
             FieldParts.GuidanceLinesByKey(second).GetValueOrDefault(part),
             (firstLines, secondLines) => ShapeComparison.AreLinesEqual(
                 [.. firstLines.Select(line => line.Points)], [.. secondLines.Select(line => line.Points)])),
+    };
+
+    /// <summary>Whether a state has a part. The name and the origin are always present.</summary>
+    private static bool Has(FieldState state, string part) => part switch
+    {
+        FieldParts.Name or FieldParts.Origin => true,
+        FieldParts.Boundary => state.Boundary is not null,
+        _ => FieldParts.GuidanceLinesByKey(state).ContainsKey(part),
     };
 
     private static IEnumerable<string> AllParts(IEnumerable<FieldState> states) =>
