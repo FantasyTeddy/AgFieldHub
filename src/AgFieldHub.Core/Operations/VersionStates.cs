@@ -32,7 +32,8 @@ public static class VersionStates
         FieldState received;
         if (original is not null && reader is not null)
         {
-            received = reader.Read(original, previous).State;
+            var reading = reader.Read(original, previous);
+            received = (version.AddsGuidanceLine ? GuidanceLineAddition.Apply(reading, previous) : reading).State;
         }
         else if (version.Change is not null)
         {

@@ -78,7 +78,7 @@ public static class PartCombination
     };
 
     /// <summary>Whether a state has a part. The name and the origin are always present.</summary>
-    private static bool Has(FieldState state, string part) => part switch
+    public static bool Has(FieldState state, string part) => part switch
     {
         FieldParts.Name or FieldParts.Origin => true,
         FieldParts.Boundary => state.Boundary is not null,

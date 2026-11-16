@@ -330,6 +330,71 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     }
 
     [Fact]
+    [Requirement("API-05")]
+    [Requirement("VER-04")]
+    public async Task A_parallel_line_added_under_the_name_of_a_single_line_keeps_that_line()
+    {
+        // The develop client sends every line of a changed name in a row: first the existing line, then the new one (ADR-0033).
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3)]));
+
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 3));
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 6));
+        var afterAdding = await LineNorthsAsync(scenario);
+        var receipt = (await scenario.ReceiptsAsync())[^1];
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 9));
+
+        Assert.Equal([0, 3, 6], afterAdding);
+        Assert.Empty(receipt.NoticeParts);
+        Assert.Empty(receipt.AttentionParts);
+        Assert.Equal([0, 3, 6, 9], await LineNorthsAsync(scenario));
+        Assert.True((await scenario.VersionsAsync()).Single(version => version.Id == receipt.VersionId).AddsGuidanceLine);
+        Assert.Empty(await scenario.ConflictsAsync());
+        await using var scope = factory.Services.CreateAsyncScope();
+        Assert.Empty((await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation)).Differences);
+    }
+
+    [Theory]
+    [InlineData("another request")]
+    [InlineData("another device")]
+    [InlineData("later")]
+    [InlineData("a changed line")]
+    [Requirement("API-05")]
+    public async Task A_line_of_a_name_with_a_single_line_replaces_it_unless_the_device_confirmed_it_directly_before(string between)
+    {
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3)]));
+
+        if (between == "a changed line")
+        {
+            // A request that changes the line is no confirmation.
+            await scenario.PutLineAsync(scenario.A, Line("N", 4));
+        }
+        else
+        {
+            await scenario.PutLineAsync(between == "another device" ? scenario.B : scenario.A, Line("N", 3));
+        }
+
+        switch (between)
+        {
+            case "another request":
+                await scenario.PutLineAsync(scenario.A, Line("AB 1", 0));
+                break;
+            case "later":
+                scenario.Clock.Advance(TimeSpan.FromSeconds(11));
+                break;
+        }
+
+        await scenario.PutLineAsync(scenario.A, Line("N", 6));
+
+        Assert.Equal([0, 6], await LineNorthsAsync(scenario));
+        Assert.DoesNotContain(await scenario.VersionsAsync(), version => version.AddsGuidanceLine);
+    }
+
+    [Fact]
     [Requirement("CON-01")]
     public async Task Previews_and_Download_All_never_make_a_device_look_up_to_date()
     {
@@ -576,11 +641,19 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     public async Task An_invalid_change_is_rejected_and_stores_nothing()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
+        var originalFiles = OriginalFileCount();
 
         Assert.Equal(HttpStatusCode.BadRequest, (await scenario.SendAsync(scenario.A, HttpMethod.Patch, "/boundary", "not json")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await scenario.SendAsync(scenario.A, HttpMethod.Put, "/ablines", "{\"name\": 3}")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await scenario.SendAsync(scenario.A, HttpMethod.Delete, "/ablines", null)).StatusCode);
         Assert.Single(await scenario.VersionsAsync());
+        Assert.Equal(originalFiles, OriginalFileCount());
     }
+
+    /// <summary>The number of stored original files: files named by a SHA-256 hash.</summary>
+    private int OriginalFileCount() =>
+        Directory.GetFiles(factory.DataFolderPath, "*", SearchOption.AllDirectories)
+            .Count(path => Path.GetFileNameWithoutExtension(path) is { Length: 64 } name && name.All(char.IsAsciiHexDigitLower));
 
     [Fact]
     [Requirement("API-06")]

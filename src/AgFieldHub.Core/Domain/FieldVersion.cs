@@ -34,6 +34,12 @@ public sealed class FieldVersion
     /// <summary>The parameters of a change request without a body, which has no original (ADR-0028).</summary>
     public RecordedChange? Change { get; init; }
 
+    /// <summary>
+    /// True if the version's guidance line was added to the lines of its name instead of replacing a single line, because the
+    /// device confirmed a line of that name directly before (ADR-0033).
+    /// </summary>
+    public bool AddsGuidanceLine { get; init; }
+
     public required FieldState State { get; init; }
 }
 

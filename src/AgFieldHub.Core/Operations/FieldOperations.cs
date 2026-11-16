@@ -159,6 +159,7 @@ public sealed class FieldOperations(
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id, now);
+        var confirmedLine = field is null ? null : requests.LastConfirmedLineOf(device.Id, field.Id, now);
         requests.Other(device.Id);
         if (received.Kind == ReceiptKind.Change && (field is null || field.TrashedAt is not null))
         {
@@ -166,7 +167,7 @@ public sealed class FieldOperations(
             return WriteResult.NotFound;
         }
 
-        var original = await StoreOriginalAsync(received, cancellationToken);
+        var original = received.Data is { } body ? ContentHash.Compute(body.Span) : null;
         WriteResult result;
         if (field is null)
         {
@@ -193,9 +194,12 @@ public sealed class FieldOperations(
         }
         else
         {
-            result = await WriteToExistingFieldAsync(field, device, received, original, lastRead, connector, now, cancellationToken);
+            result = await WriteToExistingFieldAsync(
+                field, device, received, original, lastRead, confirmedLine, connector, now, cancellationToken);
         }
 
+        // Stored only once the data was read, so that unreadable data leaves no file behind.
+        await StoreOriginalAsync(received, original, cancellationToken);
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return result;
@@ -207,6 +211,7 @@ public sealed class FieldOperations(
         Received received,
         string? original,
         Guid? lastRead,
+        string? confirmedLine,
         string connector,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -233,6 +238,22 @@ public sealed class FieldOperations(
         {
             var bases = await GetPossibleBasesAsync(deviceBase, current, cancellationToken);
             var reading = received.Read(current.State);
+            if (received.Change is null && IsLine(reading) is { } line)
+            {
+                if (line == confirmedLine)
+                {
+                    // The device confirmed a line of this name directly before: this one is added (ADR-0033).
+                    var read = received.Read;
+                    received = received with { Read = state => GuidanceLineAddition.Apply(read(state), state), AddsGuidanceLine = true };
+                    reading = received.Read(current.State);
+                }
+                else if (PartCombination.Has(current.State, line)
+                    && PartCombination.AreEqual(line, reading.State, current.State))
+                {
+                    requests.ConfirmedLine(device.Id, field.Id, line, now);
+                }
+            }
+
             comparison = PartCombination.CompareChange(bases, reading.State, current.State, reading.ChangedParts ?? []);
             comparison = WithNoticesForAddedLines(comparison, current.State);
 
@@ -314,25 +335,26 @@ public sealed class FieldOperations(
         return added.Count == 0 ? comparison : comparison with { NoticeParts = [.. comparison.NoticeParts, .. added] };
     }
 
+    /// <summary>The part key of a reading that sets a guidance line, if it is one. Deletions have a recorded change instead.</summary>
+    private static string? IsLine(FieldReading reading) =>
+        reading.ChangedParts is { Count: 1 } parts && parts.First() is var part && part.StartsWith(FieldParts.GuidanceLine(string.Empty), StringComparison.Ordinal) ? part : null;
+
     private static IReadOnlyList<FieldState> Distinct(IReadOnlyList<FieldState> states) =>
         [.. states.Where((state, index) => !states.Take(index).Any(earlier => FieldStateComparison.AreIdentical(earlier, state)))];
 
     /// <summary>Stores the received original, if the request has a body. Every receipt keeps its original (VER-08).</summary>
-    private async Task<string?> StoreOriginalAsync(Received received, CancellationToken cancellationToken)
+    private async Task StoreOriginalAsync(Received received, string? hash, CancellationToken cancellationToken)
     {
-        if (received.Data is not { } data)
+        if (received.Data is not { } data || hash is null)
         {
-            return null;
+            return;
         }
 
-        var hash = ContentHash.Compute(data.Span);
         if (!await store.OriginalExistsAsync(hash, cancellationToken))
         {
             await files.StoreAsync(hash, data, cancellationToken);
             store.Add(new Original { Hash = hash, Size = data.Length, Format = received.Format! });
         }
-
-        return hash;
     }
 
     /// <summary>Creates a version and makes it the field's current version.</summary>
@@ -360,6 +382,7 @@ public sealed class FieldOperations(
             OriginalHash = original,
             TakenParts = predecessor is null ? null : takenParts,
             Change = received.Change,
+            AddsGuidanceLine = received.AddsGuidanceLine,
             State = state,
         };
         store.Add(version);
@@ -425,7 +448,11 @@ public sealed class FieldOperations(
         Func<FieldState, FieldReading> Read,
         ReadOnlyMemory<byte>? Data,
         string? Format,
-        RecordedChange? Change);
+        RecordedChange? Change)
+    {
+        /// <summary>True if the guidance line is added to the lines of its name (ADR-0033).</summary>
+        public bool AddsGuidanceLine { get; init; }
+    }
 }
 
 public enum WriteResult

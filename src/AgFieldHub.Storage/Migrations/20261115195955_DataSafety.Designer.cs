@@ -214,6 +214,9 @@ partial class _20261115195955_DataSafety
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<bool>("AddsGuidanceLine")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Change")
                     .HasColumnType("TEXT");
 

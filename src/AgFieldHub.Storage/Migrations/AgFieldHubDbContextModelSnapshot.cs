@@ -216,6 +216,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("TEXT");
 
+                b.Property<bool>("AddsGuidanceLine")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Change")
                     .HasColumnType("TEXT");
 

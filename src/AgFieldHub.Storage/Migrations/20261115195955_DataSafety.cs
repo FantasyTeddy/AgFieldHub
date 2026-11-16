@@ -11,6 +11,13 @@ public partial class _20261115195955_DataSafety : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.AddColumn<bool>(
+            name: "AddsGuidanceLine",
+            table: "Versions",
+            type: "INTEGER",
+            nullable: false,
+            defaultValue: false);
+
         migrationBuilder.AddColumn<string>(
             name: "Change",
             table: "Versions",
@@ -279,6 +286,10 @@ public partial class _20261115195955_DataSafety : Migration
 
         migrationBuilder.DropTable(
             name: "Receipts");
+
+        migrationBuilder.DropColumn(
+            name: "AddsGuidanceLine",
+            table: "Versions");
 
         migrationBuilder.DropColumn(
             name: "Change",
