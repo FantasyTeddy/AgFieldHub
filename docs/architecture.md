@@ -71,7 +71,7 @@ Activity log (for display)
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
-| Device base | Device, field, the state the device sent with its last upload, the versions it read since |
+| Device base | Device, field, the states the device holds according to its uploads, the versions it read since, the last state per name of the field |
 | Receipt | Field, device, time, original or recorded change, resulting version, the parts with a notice or an attention entry and their handling |
 | Conflict | Field, the two variants, the receipt of the conflicting upload, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
@@ -118,10 +118,15 @@ Every write request from a client runs in one database transaction:
 
 What a device knows of a field is uncertain: uploads say exactly what it holds, but a read does not say whether the device stored the field ([ADR-0031](adr/0031-possible-bases-and-graded-flags.md)). For each device and field, the server therefore keeps:
 
-- the state the device sent with its last upload. After a change-only request, this is the previous state with the change applied;
-- the versions the device read since its last upload.
+- what the device holds according to its uploads: after a complete upload, the uploaded state; after a change-only request, each earlier possible base with the change applied;
+- the versions the device read since its last upload;
+- for each name of the field, the last state the device held under that name, from its uploads and reads.
 
-These are the device's possible bases. Clients read the field for its public flag before every complete upload, without storing it. The read directly before a complete upload is therefore left out, if it was the device's last request. The server tracks each device's last request in memory: after a restart, the read is kept, which can only cause an additional attention entry, never a silent mistake.
+These are the device's possible bases ([ADR-0032](adr/0032-corrections-to-possible-bases.md)). The states held under other names only take part when a complete upload has such a name: AgOpenGPS keeps the old folder of a renamed field, and an upload from it must not silently revert the field.
+
+The read the client makes for the public flag directly before every complete upload is a possible base like every other read. A device whose only possible base is this read appears to know the current version; this is a known limitation (ADR-0032).
+
+The server remembers each device's last request in memory, so that the public flag of a complete upload is applied only if the upload directly follows the client's read of the field (requirement API-08). After a restart nothing is remembered, and the stored flag is kept.
 
 A device without possible bases is treated as having an empty field.
 
@@ -135,16 +140,16 @@ For AgShare data, the parts are the name, the origin, the boundary, and each gui
 For each part of a complete upload (requirement CON-02):
 
 - equal to the current value: unchanged;
-- equal to the value of a possible base: the current value stays. If not all possible bases have this value, the device may have changed the part back, and an attention entry is recorded;
+- equal to the value of a possible base: the current value stays. If not all possible bases have this value, the device may have changed the part back, and an attention entry is recorded. A device without possible bases that lacks a part the current version has also gets an attention entry;
 - equal to no possible base: the uploaded value becomes current. If not all possible bases have the current value, a notice is recorded if a possible base has the current value, and a conflict is opened otherwise.
 
-A change-only request sets the parts it changes, with the same notice and conflict rule. Parts it does not change are not affected.
+A change-only request sets the parts it changes, with the same notice and conflict rule. Parts it does not change are not affected. A guidance line whose name several lines share is added, with a notice, unless one of them has the same geometry; other lines are never removed.
 
 ### 3.4 Combination record, receipts and flags
 
 A version created by an upload records which parts it takes from the upload. All other parts are taken from its predecessor, including parts that the upload left unchanged within the tolerance. Rebuilding the state follows this record instead of repeating the comparison.
 
-Every write request leaves a receipt, also when it changes nothing (requirement VER-08). Notices and attention entries are recorded on the receipt, once per upload, with the parts concerned. Applying an attention entry later creates a new version that takes these parts from the receipt's received state.
+Every accepted write request leaves a receipt, also when it changes nothing (requirement VER-08). Restoring a field from the trash by an upload records a notice. Notices and attention entries are recorded on the receipt, once per upload, with the parts concerned. Applying an attention entry later creates a new version that takes these parts from the receipt's received state.
 
 If a part conflicts, the uploaded value becomes current (requirement CON-04), and a conflict record is opened with:
 

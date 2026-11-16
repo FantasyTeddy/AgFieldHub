@@ -1,6 +1,6 @@
 # ADR-0031: Possible bases and graded flags
 
-- Status: Accepted
+- Status: Accepted, amended by [ADR-0032](0032-corrections-to-possible-bases.md)
 - Date: 2026-11-16
 - Supersedes: [ADR-0029](0029-device-base-from-uploads-only.md) and [ADR-0030](0030-recognising-downloads.md)
 

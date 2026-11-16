@@ -64,8 +64,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **API-07: Public field search** (agreed; ADR-0008)
   - `GET /api/fields/public` returns `200` with an empty list.
   - Acceptance: an automated test.
-- **API-08: Public flag** (agreed; ADR-0008)
+- **API-08: Public flag** (agreed; ADR-0008, ADR-0032; amended 2026-11-16)
   - The `IsPublic` value sent by clients is stored and returned unchanged.
+  - The value of a complete upload is applied only if the upload directly follows the device's read of the field, or creates the field: clients send `false` when that read fails.
   - Acceptance: an automated round-trip test.
 - **API-09: Supported client versions** (agreed; protocol document section 10)
   - The server supports both the behaviour of AgOpenGPS release 6.8.6 (full uploads only) and that of the `develop` branch (incremental uploads and deletes).
@@ -109,15 +110,15 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Fields with the same name or overlapping boundaries are marked as possible duplicates in the web interface.
   - They are never merged automatically.
   - Acceptance: two fields uploaded with different ids and the same name are both kept and marked.
-- **VER-08: Receipts** (agreed; ADR-0031)
-  - Every received write request is kept as a receipt: the device, the time, the original or the recorded change, and the resulting version, if any. This includes requests that change nothing.
+- **VER-08: Receipts** (agreed; ADR-0031, ADR-0032; amended 2026-11-16)
+  - Every accepted write request is kept as a receipt: the device, the time, the original or the recorded change, and the resulting version, if any. This includes requests that change nothing. Rejected requests change nothing and leave no receipt.
   - Acceptance: an upload that changes nothing leaves a receipt with its original.
 
 ### 4.3 Conflicts (CON)
 
-- **CON-01: Possible bases** (agreed; ADR-0008, ADR-0031; amended 2026-11-16)
+- **CON-01: Possible bases** (agreed; ADR-0008, ADR-0031, ADR-0032; amended 2026-11-16)
   - For each device and field, the server keeps what the device sent with its last upload, and every version the device read since. These are the device's possible bases.
-  - The read directly before a complete upload is not a possible base: clients read the field for its public flag before every complete upload.
+  - If a complete upload has a name under which the device held the field before, the last state it held under that name is also a possible base.
   - A device without possible bases is treated as having an empty field.
   - Acceptance:
     - a device that is behind and has not read the field since its last upload uploads without a flag, and changes of other devices are kept;
@@ -134,7 +135,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     | Equal to a possible base | Current value | All possible bases have this value | Attention entry (CON-06) |
     | Equal to no possible base | Uploaded value | All possible bases have the current value | Notice (CON-06) if a possible base has the current value, otherwise conflict |
 
+  - If a device without possible bases uploads a field without a part that the current version has, the part stays, and an attention entry is recorded.
   - A change-only request sets the value of the part it names. If not all possible bases have the current value, this is a notice if a possible base has it, and a conflict otherwise.
+  - A change-only request for a guidance line whose name several lines share changes nothing if one of them has the same geometry, and otherwise adds the line with a notice. It never removes another line.
   - Deleting a part counts as changing it.
   - Acceptance: one automated test per rule, for both full and incremental uploads.
 - **CON-03: Tolerance** (agreed; ADR-0008, ADR-0016; amended 2026-11-15)
@@ -155,6 +158,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **CON-06: Notices and attention entries** (agreed; ADR-0031)
   - A notice records that an upload replaced another device's change that the uploading device may have known. The upload is current; the other variant remains in the history.
   - An attention entry records that an upload's value was not applied because the device may have changed it back or may not know the current value. The current value stays.
+  - Restoring a field from the trash by an upload (DEL-02) records a notice.
   - Notices and attention entries are recorded once per upload, with the parts concerned.
   - The web interface shows a short summary of open notices and attention entries on the dashboard, and the details on the field page. A notice can be confirmed, or the other variant restored. An attention entry can be applied, which creates a new version, or dismissed.
   - Acceptance:
@@ -167,7 +171,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Deleted fields are moved to a trash and can be restored in the web interface.
   - Acceptance: a deleted field appears in the trash and, after restoring, in the field list with its full history.
 - **DEL-02: Restore by upload** (agreed; ADR-0008)
-  - An upload to a field in the trash restores it as a new version.
+  - An upload to a field in the trash restores it as a new version, with a notice (CON-06).
   - The web interface shows which device deleted the field and which device restored it.
   - Acceptance: an automated test, and a manual test with two AgOpenGPS installations.
 - **DEL-03: Permanent deletion** (agreed; ADR-0008)

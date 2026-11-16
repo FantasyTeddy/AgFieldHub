@@ -44,4 +44,5 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |
 | [0029](0029-device-base-from-uploads-only.md) | Device base from uploads only | Superseded by ADR-0031 |
 | [0030](0030-recognising-downloads.md) | Recognising downloads | Superseded by ADR-0031 |
-| [0031](0031-possible-bases-and-graded-flags.md) | Possible bases and graded flags | Accepted |
+| [0031](0031-possible-bases-and-graded-flags.md) | Possible bases and graded flags | Accepted, amended by ADR-0032 |
+| [0032](0032-corrections-to-possible-bases.md) | Corrections to possible bases | Accepted |
