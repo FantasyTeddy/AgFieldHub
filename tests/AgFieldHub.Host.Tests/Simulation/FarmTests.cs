@@ -175,6 +175,44 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
         AssertFlags(result, conflicts: 1, attentionEntries: 0);
     }
 
+    /// <summary>
+    /// Compares AgFieldHub with a server that, like AgShare as far as it can be observed from the client, keeps only the latest
+    /// upload. Writes a table per farm, per simulated month, to the file in AGFIELDHUB_AGSHARE_COMPARISON.
+    /// </summary>
+    [Fact]
+    public async Task Comparison_with_a_server_that_keeps_only_the_latest_upload()
+    {
+        var path = Environment.GetEnvironmentVariable("AGFIELDHUB_AGSHARE_COMPARISON");
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        var report = new StringBuilder();
+        report.AppendLine("| Farm | Uploads per month | Latest upload wins: uploads that silently overwrite another machine's change, per month | AgFieldHub: silent overwrites | AgFieldHub: conflicts per month | AgFieldHub: notices per month | AgFieldHub: attention entries per month |");
+        report.AppendLine("|---|---|---|---|---|---|---|");
+        foreach (var farm in Farm.All)
+        {
+            var latest = new SimMetrics { Runs = 0 };
+            var agFieldHub = new SimMetrics { Runs = 0 };
+            for (var seed = 0; seed < Variations; seed++)
+            {
+                await using var latestServer = new LatestWinsServer();
+                latest.Add((await SimulationRunner.RunAsync(latestServer, farm.Generate(seed))).Metrics);
+                await using var model = new CertainBaseServer();
+                agFieldHub.Add((await SimulationRunner.RunAsync(model, farm.Generate(seed))).Metrics);
+            }
+
+            // Farm 7 is simulated for a week; the other farms for a month.
+            var monthsPerRun = farm.Days / 30.0;
+            string PerMonth(int count) => (count / (agFieldHub.Runs * monthsPerRun)).ToString("0.0", CultureInfo.InvariantCulture);
+            report.AppendLine(CultureInfo.InvariantCulture,
+                $"| {farm.Name} | {PerMonth(agFieldHub.Uploads)} | {PerMonth(latest.UploadsWithSilentOverwrite)} | {agFieldHub.SilentOverwrites + agFieldHub.SilentIgnores} | {PerMonth(agFieldHub.UploadsWithConflict)} | {PerMonth(agFieldHub.UploadsWithNotice)} | {PerMonth(agFieldHub.UploadsWithAttention)} |");
+        }
+
+        await File.WriteAllTextAsync(path, report.ToString(), TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task Report()
     {

@@ -93,6 +93,12 @@ public sealed class SimMetrics
 
     public int SilentOverwrites { get; set; }
 
+    /// <summary>Uploads that silently replaced at least one change of another device.</summary>
+    public int UploadsWithSilentOverwrite { get; set; }
+
+    /// <summary>Simulated runs (for example months of a farm) added up in these metrics.</summary>
+    public int Runs { get; set; } = 1;
+
     public int SilentIgnores { get; set; }
 
     public void Add(SimMetrics other)
@@ -109,6 +115,8 @@ public sealed class SimMetrics
         NeededConflicts += other.NeededConflicts;
         NeededAttentionEntries += other.NeededAttentionEntries;
         SilentOverwrites += other.SilentOverwrites;
+        UploadsWithSilentOverwrite += other.UploadsWithSilentOverwrite;
+        Runs += other.Runs;
         SilentIgnores += other.SilentIgnores;
     }
 }
@@ -439,6 +447,7 @@ public sealed class SimulationRunner
             }
         }
 
+        var overwritesBefore = _metrics.SilentOverwrites;
         foreach (var part in SimState.AllParts(before, after))
         {
             var was = before?[part];
@@ -455,6 +464,8 @@ public sealed class SimulationRunner
                 _violations.Add(new Violation(_step, "silent overwrite", part, $"device {device.Index} replaced {latest} by {now ?? "nothing"}"));
             }
         }
+
+        _metrics.UploadsWithSilentOverwrite += _metrics.SilentOverwrites > overwritesBefore ? 1 : 0;
 
         foreach (var (part, intention) in intentions)
         {
