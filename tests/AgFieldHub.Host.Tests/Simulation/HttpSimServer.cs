@@ -1,0 +1,167 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Storage;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AgFieldHub.Host.Tests.Simulation;
+
+/// <summary>The real server, called over HTTP as AgOpenGPS calls it. Each instance uses its own user, devices and field.</summary>
+public sealed class HttpSimServer : ISimServer
+{
+    private readonly AgFieldHubFactory _factory;
+    private readonly List<HttpClient> _clients;
+    private readonly Guid _userId;
+    private readonly Guid _fieldId = Guid.NewGuid();
+    private int _flagsSeen;
+
+    private HttpSimServer(AgFieldHubFactory factory, Guid userId, List<HttpClient> clients)
+    {
+        _factory = factory;
+        _userId = userId;
+        _clients = clients;
+    }
+
+    public string Description => "current server (HTTP)";
+
+    public static async Task<HttpSimServer> CreateAsync(AgFieldHubFactory factory, int devices)
+    {
+        var first = await factory.AddUserWithDeviceAsync();
+        var clients = new List<HttpClient> { factory.CreateClient(first) };
+        for (var i = 1; i < devices; i++)
+        {
+            clients.Add(factory.CreateClient(await factory.AddDeviceAsync(first.UserId, $"Device {i}")));
+        }
+
+        return new HttpSimServer(factory, first.UserId, clients);
+    }
+
+    public async Task ListAsync(int device)
+    {
+        using var response = await _clients[device].GetAsync("/api/fields", Cancellation);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    public async Task<SimState?> GetAsync(int device)
+    {
+        using var response = await _clients[device].GetAsync($"/api/fields/{_fieldId}", Cancellation);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Cancellation));
+        var root = json.RootElement;
+        var rings = root.GetProperty("Boundaries").EnumerateArray().Select(ToPoints).ToList();
+        var field = new FieldState(
+            root.GetProperty("Name").GetString()!,
+            new GeoPoint(root.GetProperty("Latitude").GetDouble(), root.GetProperty("Longitude").GetDouble()),
+            rings.Count == 0 ? null : new Boundary(rings[0], [.. rings.Skip(1)]),
+            [.. root.GetProperty("AbLines").EnumerateArray().Select(line =>
+                new GuidanceLine(line.GetProperty("Name").GetString()!, GuidanceLineType.AB, ToPoints(line.GetProperty("Coords"))))]);
+        return SimGeometry.FromFieldState(field);
+    }
+
+    public Task<int> PutAsync(int device, SimState state)
+    {
+        var field = SimGeometry.ToFieldState(state);
+        var json = JsonSerializer.Serialize(new
+        {
+            field.Name,
+            IsPublic = false,
+            Origin = Coordinate(field.Origin),
+            Boundary = new { Outer = field.Boundary?.Outer.Select(Coordinate) ?? [], Holes = Array.Empty<object>() },
+            AbLines = field.GuidanceLines.Select(Line),
+        });
+        return SendAsync(device, HttpMethod.Put, string.Empty, json);
+    }
+
+    public Task<int> PatchBoundaryAsync(int device, string? boundary)
+    {
+        var field = SimGeometry.ToFieldState(SimState.Empty.With(SimState.Boundary, boundary));
+        return SendAsync(device, HttpMethod.Patch, "/boundary", JsonSerializer.Serialize(new
+        {
+            Outer = field.Boundary?.Outer.Select(Coordinate) ?? [],
+            Holes = Array.Empty<object>(),
+        }));
+    }
+
+    public Task<int> PutLineAsync(int device, string name, string value)
+    {
+        var field = SimGeometry.ToFieldState(SimState.Empty.With(SimState.LinePrefix + name, value));
+        return SendAsync(device, HttpMethod.Put, "/ablines", JsonSerializer.Serialize(Line(field.GuidanceLines[0])));
+    }
+
+    public Task<int> DeleteLineAsync(int device, string name) =>
+        SendAsync(device, HttpMethod.Delete, $"/ablines?name={Uri.EscapeDataString(name)}", null);
+
+    public Task AdvanceAsync(TimeSpan time)
+    {
+        _factory.Clock.Advance(time);
+        return Task.CompletedTask;
+    }
+
+    public async Task<SimState?> CurrentAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        if (field is null)
+        {
+            return null;
+        }
+
+        var version = await db.Versions.AsNoTracking().SingleAsync(v => v.Id == field.CurrentVersionId, Cancellation);
+        return SimGeometry.FromFieldState(version.State);
+    }
+
+    public async Task<IReadOnlyList<SimFlag>> TakeFlagsAsync()
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        if (field is null)
+        {
+            return [];
+        }
+
+        var conflicts = await db.Conflicts.AsNoTracking().Where(c => c.FieldId == field.Id).OrderBy(c => c.Id).ToListAsync(Cancellation);
+        var flags = conflicts.Skip(_flagsSeen).SelectMany(c => c.Parts).Select(part => new SimFlag(part, IsConflict: true)).ToList();
+        _flagsSeen = conflicts.Count;
+        return flags;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        foreach (var client in _clients)
+        {
+            client.Dispose();
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private async Task<int> SendAsync(int device, HttpMethod method, string suffix, string? json)
+    {
+        using var request = new HttpRequestMessage(method, $"/api/fields/{_fieldId}{suffix}");
+        if (json is not null)
+        {
+            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        }
+
+        using var response = await _clients[device].SendAsync(request, Cancellation);
+        return (int)response.StatusCode;
+    }
+
+    private static List<GeoPoint> ToPoints(JsonElement points) =>
+        [.. points.EnumerateArray().Select(point => new GeoPoint(point.GetProperty("Latitude").GetDouble(), point.GetProperty("Longitude").GetDouble()))];
+
+    private static object Coordinate(GeoPoint point) => new { point.Latitude, point.Longitude };
+
+    private static object Line(GuidanceLine line) => new { line.Name, Type = "AB", Coords = line.Points.Select(Coordinate) };
+}
