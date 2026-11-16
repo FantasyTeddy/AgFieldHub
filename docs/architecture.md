@@ -71,8 +71,9 @@ Activity log (for display)
 | Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
-| Device base | Device, field, base version, the parts known from older versions, unconfirmed read (time and version) |
-| Conflict | Field, the two variants, the common base version, the conflicting parts, resolution version |
+| Device base | Device, field, the state the device sent with its last upload, the versions it read since |
+| Receipt | Field, device, time, original or recorded change, resulting version, the parts with a notice or an attention entry and their handling |
+| Conflict | Field, the two variants, the receipt of the conflicting upload, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
 
 Administrative entities: invitations, password reset links, sessions, server settings, legal pages, backup runs.
@@ -107,39 +108,48 @@ Every write request from a client runs in one database transaction:
 
 1. Authenticate the device by its API key.
 2. Find the field by its external id within the user's fields. Create it if it does not exist; restore it if it is in the trash.
-3. Determine the device's base state (section 3.2).
-4. Let the format reader produce the state of the upload. A change-only request describes a change to what the device knows, so it is applied to the device's base state.
-5. Compare the base state, the upload and the current version part by part (section 3.3).
-6. If anything changed, store the original in the file store and create the new version, with its combination record (section 3.4). If parts conflict, open a conflict.
-7. Update the device base, the activity log and the values copied to the field.
+3. Let the format reader produce the state of the upload. A change-only request is applied to the current version; the reader reports the parts it changes.
+4. Determine the device's possible bases (section 3.2).
+5. Compare the upload, the possible bases and the current version part by part (section 3.3).
+6. If anything changed, store the original in the file store and create the new version, with its combination record (section 3.4). Open a conflict for conflicting parts.
+7. Record the receipt with its notices and attention entries, and update the device base, the activity log and the values copied to the field.
 
-### 3.2 Device base
+### 3.2 Possible bases
 
-For each device and field, the server keeps what the device last knew (requirement CON-01, [ADR-0029](adr/0029-device-base-from-uploads-only.md)): a base version, the parts for which the device knows an older value, and at most one unconfirmed read ([ADR-0030](adr/0030-recognising-downloads.md)).
+What a device knows of a field is uncertain: uploads say exactly what it holds, but a read does not say whether the device stored the field ([ADR-0031](adr/0031-possible-bases-and-graded-flags.md)). For each device and field, the server therefore keeps:
 
-- **On a read:** if the device read the same field at most 30 seconds before and requested no field list since, the read is a download: the base version becomes the version read, and the device knows all its parts. Otherwise, the read becomes the unconfirmed read.
-- **On a request for the field list:** the device's unconfirmed reads are discarded.
-- **After any upload:** the base version is the version that resulted from the upload (or the current version, if nothing changed). For parts in which the current value was kept because only another device changed it (section 3.3), the device still holds its older value. For these parts, the device base keeps the version it knew them from.
+- the state the device sent with its last upload. After a change-only request, this is the previous state with the change applied;
+- the versions the device read since its last upload.
 
-The base state is the state of the base version, with these parts taken from the versions recorded for them. A device that has no base state for a field is treated as if its base were an empty field. For a change-only request from such a device, this applies to the parts the request changes: if the current version differs in such a part, including a deletion, it is a conflict. The device knows nothing of the other parts.
+These are the device's possible bases. Clients read the field for its public flag before every complete upload, without storing it. The read directly before a complete upload is therefore left out, if it was the device's last request. The server tracks each device's last request in memory: after a restart, the read is kept, which can only cause an additional attention entry, never a silent mistake.
+
+A device without possible bases is treated as having an empty field.
 
 ### 3.3 Comparison
 
-For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name. Each part of the upload is compared with the same part in the base state and in the current version:
+For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name. Values are compared as follows:
 
 - Names are compared exactly.
 - Geometries (origin, boundary rings, guidance lines) are converted to metres in a local plane and compared by shape: they are equal if their Hausdorff distance, measured with densification, is at most 1 cm. If the point lists already match point by point within 1 cm, the shape comparison is skipped.
 
-The rules of requirement CON-02 decide, for each part, whether the uploaded value, the current value or a conflict results.
+For each part of a complete upload (requirement CON-02):
 
-### 3.4 Combination record
+- equal to the current value: unchanged;
+- equal to the value of a possible base: the current value stays. If not all possible bases have this value, the device may have changed the part back, and an attention entry is recorded;
+- equal to no possible base: the uploaded value becomes current. If not all possible bases have the current value, a notice is recorded if a possible base has the current value, and a conflict is opened otherwise.
+
+A change-only request sets the parts it changes, with the same notice and conflict rule. Parts it does not change are not affected.
+
+### 3.4 Combination record, receipts and flags
 
 A version created by an upload records which parts it takes from the upload. All other parts are taken from its predecessor, including parts that the upload left unchanged within the tolerance. Rebuilding the state follows this record instead of repeating the comparison.
+
+Every write request leaves a receipt, also when it changes nothing (requirement VER-08). Notices and attention entries are recorded on the receipt, once per upload, with the parts concerned. Applying an attention entry later creates a new version that takes these parts from the receipt's received state.
 
 If a part conflicts, the uploaded value becomes current (requirement CON-04), and a conflict record is opened with:
 
 - the new version and the previous current version as the two variants,
-- the base version,
+- the receipt of the upload,
 - the conflicting parts.
 
 ### 3.5 Restore and resolution

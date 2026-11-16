@@ -109,30 +109,33 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Fields with the same name or overlapping boundaries are marked as possible duplicates in the web interface.
   - They are never merged automatically.
   - Acceptance: two fields uploaded with different ids and the same name are both kept and marked.
+- **VER-08: Receipts** (agreed; ADR-0031)
+  - Every received write request is kept as a receipt: the device, the time, the original or the recorded change, and the resulting version, if any. This includes requests that change nothing.
+  - Acceptance: an upload that changes nothing leaves a receipt with its original.
 
 ### 4.3 Conflicts (CON)
 
-- **CON-01: Device base version** (agreed; ADR-0008, ADR-0029, ADR-0030; amended 2026-11-15)
-  - For each device and field, the server records the last version the device knew: the version that resulted from its last upload, or the version it downloaded.
-  - A read counts as a download only if the same device read the same field at most 30 seconds before and requested no field list in between, as the clients' download dialogs do when a field is opened. Other reads (previews, Download All, the public-flag check) do not change the base.
+- **CON-01: Possible bases** (agreed; ADR-0008, ADR-0031; amended 2026-11-16)
+  - For each device and field, the server keeps what the device sent with its last upload, and every version the device read since. These are the device's possible bases.
+  - The read directly before a complete upload is not a possible base: clients read the field for its public flag before every complete upload.
+  - A device without possible bases is treated as having an empty field.
   - Acceptance:
-    - a device that is behind and uploads (read, then upload) is detected as working from its older base version;
-    - previews, Download All and the public-flag check never let a device's later upload replace another device's change without a conflict;
-    - after opening a field in the download dialog, a device's deletion of another device's change is applied.
-- **CON-02: Per-part comparison** (agreed; ADR-0008)
-  - An upload is compared part by part with the device's base version and the current version.
+    - a device that is behind and has not read the field since its last upload uploads without a flag, and changes of other devices are kept;
+    - previews, Download All and the public-flag check never let a device's later upload replace or ignore a change without a flag;
+    - the simulation of AgOpenGPS devices and the example farms find no change that is replaced or ignored without a flag.
+- **CON-02: Per-part comparison** (agreed; ADR-0008, ADR-0031; amended 2026-11-16)
+  - An upload is compared part by part with the device's possible bases and the current version.
   - For AgShare data, the parts are the name, the origin, the boundary, and each guidance line, identified by its name.
-  - The rules:
+  - The rules for a complete upload:
 
-    | Uploading device changed the part | Another device changed the part | Result |
-    |---|---|---|
-    | No | No | Unchanged |
-    | Yes | No | Uploaded value |
-    | No | Yes | Current value |
-    | Yes | Yes, identically | Unchanged |
-    | Yes | Yes, differently | Conflict |
+    | Uploaded value | Result | Without flag if | Otherwise |
+    |---|---|---|---|
+    | Equal to the current value | Unchanged | Always | – |
+    | Equal to a possible base | Current value | All possible bases have this value | Attention entry (CON-06) |
+    | Equal to no possible base | Uploaded value | All possible bases have the current value | Notice (CON-06) if a possible base has the current value, otherwise conflict |
 
-    Deleting a part that another device changed is also a conflict.
+  - A change-only request sets the value of the part it names. If not all possible bases have the current value, this is a notice if a possible base has it, and a conflict otherwise.
+  - Deleting a part counts as changing it.
   - Acceptance: one automated test per rule, for both full and incremental uploads.
 - **CON-03: Tolerance** (agreed; ADR-0008, ADR-0016; amended 2026-11-15)
   - Geometry is compared by shape with a tolerance, so that differences caused by a download and upload round trip do not count as changes.
@@ -149,6 +152,14 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The user resolves a conflict per conflicting part, by choosing one variant for each.
   - Resolving creates a new version and removes the conflict marker.
   - Acceptance: a resolved field contains the chosen variant of each part, and the history contains both conflicting versions.
+- **CON-06: Notices and attention entries** (agreed; ADR-0031)
+  - A notice records that an upload replaced another device's change that the uploading device may have known. The upload is current; the other variant remains in the history.
+  - An attention entry records that an upload's value was not applied because the device may have changed it back or may not know the current value. The current value stays.
+  - Notices and attention entries are recorded once per upload, with the parts concerned.
+  - The web interface shows a short summary of open notices and attention entries on the dashboard, and the details on the field page. A notice can be confirmed, or the other variant restored. An attention entry can be applied, which creates a new version, or dismissed.
+  - Acceptance:
+    - an automated test per kind;
+    - after applying an attention entry, the current version has the upload's value, and the history contains all versions.
 
 ### 4.4 Deletion and trash (DEL)
 
@@ -220,7 +231,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: review against this structure.
 - **UI-02: Dashboard** (agreed; discovery)
   - The dashboard shows:
-    - a "needs attention" area with open conflicts and possible duplicates, or a message that everything is up to date;
+    - a "needs attention" area with open conflicts, possible duplicates and a short summary of open notices and attention entries (CON-06), or a message that everything is up to date;
     - recent activity;
     - the devices, with when each was last seen;
     - the number of fields.
@@ -234,7 +245,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: review.
 - **UI-05: Field detail** (agreed; discovery)
   - The field page shows the field on a map and its version history, with consecutive versions from the same device grouped into one upload.
-  - It allows comparing a version with the current one, restoring, exporting and deleting, and resolving conflicts.
+  - It allows comparing a version with the current one, restoring, exporting and deleting, resolving conflicts, and handling notices and attention entries (CON-06).
   - Acceptance: review.
 - **UI-06: Map** (agreed; ADR-0013, discovery)
   - Maps use OpenStreetMap by default.

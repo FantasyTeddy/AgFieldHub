@@ -36,13 +36,13 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
 ### M2: Data safety
 
 - **Goal:** the complete synchronisation logic of [ADR-0008](adr/0008-field-versioning-conflicts-and-deletion.md) and [ADR-0016](adr/0016-change-detection-and-combination.md):
-  - device base versions ([ADR-0029](adr/0029-device-base-from-uploads-only.md));
+  - possible bases of each device and graded flags ([ADR-0031](adr/0031-possible-bases-and-graded-flags.md));
   - per-part comparison with the shape tolerance;
   - conflicts;
   - change-only uploads and deletes from the AgOpenGPS `develop` branch;
   - the trash, and restoring by upload.
 - **Done when:** all recorded request sequences of both client versions produce the expected history and conflicts.
-- **Requirements:** API-05, API-06, API-07, API-09, API-11, VER-03, CON-01, CON-02, CON-03, CON-04, DEL-02, DEL-04, NFR-02.
+- **Requirements:** API-05, API-06, API-07, API-09, API-11, VER-03, VER-08, CON-01, CON-02, CON-03, CON-04, DEL-02, DEL-04, NFR-02.
 
 ### M3: Web interface
 
@@ -53,7 +53,7 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
   - account settings;
   - English and German.
 - **Done when:** the end-to-end tests of the main workflows pass in both languages and at phone width.
-- **Requirements:** VER-06, VER-07, CON-05, DEL-01, DEL-03, DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, UI-01 to UI-09, LANG-01, LANG-02, LANG-03, ACC-04, NFR-08, NFR-09, NFR-10, NFR-13.
+- **Requirements:** VER-06, VER-07, CON-05, CON-06, DEL-01, DEL-03, DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, UI-01 to UI-09, LANG-01, LANG-02, LANG-03, ACC-04, NFR-08, NFR-09, NFR-10, NFR-13.
 
 ### M4: Operation
 

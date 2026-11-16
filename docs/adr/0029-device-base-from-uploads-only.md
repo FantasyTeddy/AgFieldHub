@@ -1,6 +1,6 @@
 # ADR-0029: Device base from uploads only
 
-- Status: Accepted. The rule that reads never change the device base is superseded by [ADR-0030](0030-recognising-downloads.md).
+- Status: Superseded by [ADR-0031](0031-possible-bases-and-graded-flags.md)
 - Date: 2026-11-15
 - Supersedes: the first rule of the conflict detection in [ADR-0008](0008-field-versioning-conflicts-and-deletion.md) (the device base through a download)
 

@@ -1,6 +1,6 @@
 # ADR-0030: Recognising downloads
 
-- Status: Accepted
+- Status: Superseded by [ADR-0031](0031-possible-bases-and-graded-flags.md)
 - Date: 2026-11-15
 - Supersedes: the rule in [ADR-0029](0029-device-base-from-uploads-only.md) that reads never change the device base
 
