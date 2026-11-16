@@ -159,7 +159,7 @@ public sealed class FieldOperations(
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id, now);
-        var confirmedLine = field is null ? null : requests.LastConfirmedLineOf(device.Id, field.Id, now);
+        var lastLine = field is null ? null : requests.LastLineOf(device.Id, field.Id, now);
         requests.Other(device.Id);
         if (received.Kind == ReceiptKind.Change && (field is null || field.TrashedAt is not null))
         {
@@ -195,7 +195,7 @@ public sealed class FieldOperations(
         else
         {
             result = await WriteToExistingFieldAsync(
-                field, device, received, original, lastRead, confirmedLine, connector, now, cancellationToken);
+                field, device, received, original, lastRead, lastLine, connector, now, cancellationToken);
         }
 
         // Stored only once the data was read, so that unreadable data leaves no file behind.
@@ -211,7 +211,7 @@ public sealed class FieldOperations(
         Received received,
         string? original,
         Guid? lastRead,
-        string? confirmedLine,
+        string? lastLine,
         string connector,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -240,22 +240,23 @@ public sealed class FieldOperations(
             var reading = received.Read(current.State);
             if (received.Change is null && IsLine(reading) is { } line)
             {
-                if (line == confirmedLine)
+                if (line == lastLine)
                 {
-                    // The device confirmed a line of this name directly before: this one is added (ADR-0033).
+                    // The client sends every line of a changed name in a row: the device sent a line of this name directly
+                    // before, so this one is added (ADR-0033).
                     var read = received.Read;
                     received = received with { Read = state => GuidanceLineAddition.Apply(read(state), state), AddsGuidanceLine = true };
                     reading = received.Read(current.State);
                 }
-                else if (PartCombination.Has(current.State, line)
-                    && PartCombination.AreEqual(line, reading.State, current.State))
-                {
-                    requests.ConfirmedLine(device.Id, field.Id, line, now);
-                }
+
+                requests.Line(device.Id, field.Id, line, now);
             }
 
             comparison = PartCombination.CompareChange(bases, reading.State, current.State, reading.ChangedParts ?? []);
-            comparison = WithNoticesForAddedLines(comparison, current.State);
+            if (!received.AddsGuidanceLine)
+            {
+                comparison = WithNoticesForAddedLines(comparison, current.State);
+            }
 
             // The device holds one of its possible bases with the change applied.
             sent = Distinct([.. (bases.Count == 0 ? [FieldState.Empty] : bases).Select(state => received.Read(state).State)]);

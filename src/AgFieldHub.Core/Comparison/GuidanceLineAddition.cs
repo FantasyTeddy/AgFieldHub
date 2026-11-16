@@ -4,8 +4,8 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Comparison;
 
 /// <summary>
-/// A guidance line sent directly after a request that confirmed a line of the same name is added to the lines of that name,
-/// even if the name has a single line (ADR-0033).
+/// A guidance line sent directly after a line of the same name is added to the lines of that name, even if the name has a single
+/// line (ADR-0033).
 /// </summary>
 public static class GuidanceLineAddition
 {

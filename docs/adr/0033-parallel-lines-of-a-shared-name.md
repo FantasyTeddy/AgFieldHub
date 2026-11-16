@@ -12,13 +12,14 @@ AgOpenGPS names AB lines after their heading, so parallel lines can share a name
 
 ## Decision
 
-- A change-only request for a guidance line that matches a line of the same name (within the tolerance) changes nothing. The server remembers this for the device and field, for a few seconds (in memory, like the device's last request).
-- If the same device then sends another line of that name, it is added, even if the name has a single line. The client sends every line of a changed name in a row, so the first one confirmed an existing line.
-- Otherwise the rules of ADR-0032 apply: a name with a single line has that line replaced; a name with several lines gets the line added, with a notice.
+- The server remembers, for each device and field, the name of the guidance line the device sent with its last request, for a few seconds (in memory, like the device's last request).
+- If the same device then sends another line of that name, it is added, even if the name has a single line, and without a notice: the client sends every line of a changed name in a row, so the lines belong together. A line that matches one of that name (within the tolerance) is not added again.
+- The first line of such a row follows the rules of ADR-0032: it changes nothing if it matches a line of that name; a name with a single line has that line replaced; a name with several lines gets the line added, with a notice.
 - The version records that the line was added, so that rebuilding its state does not depend on the order of requests.
 
 ## Consequences
 
-- Adding a parallel line with the `develop` client keeps the existing line.
+- Adding a parallel line with the `develop` client keeps the existing line. If the first line of the row replaces a line another device changed, it is flagged by the rules of ADR-0032, and the following lines are added to it.
+- The client sends lines only when it uploads a field, so two rows of the same name from one device are minutes apart.
 - After a restart of the server between two such requests, the second line replaces the first. The client sends them within the same second, so this is very unlikely, and the history keeps the replaced line.
 - The simulation models several lines per name, so that these rules are checked.

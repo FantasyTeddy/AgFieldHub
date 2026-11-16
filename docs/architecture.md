@@ -125,7 +125,7 @@ These are the device's possible bases ([ADR-0032](adr/0032-corrections-to-possib
 
 The read the client makes for the public flag directly before every complete upload is a possible base like every other read. A device whose only possible base is this read appears to know the current version, and an upload from an old folder of a renamed field is taken for the device's current copy; these are known limitations (ADR-0032).
 
-The server remembers each device's last request in memory, so that the public flag of a complete upload is applied only if the upload directly follows the client's read of the field, as its next request and at most 10 seconds later (requirement API-08), and so that a guidance line that follows a confirmed line of the same name is added (ADR-0033). After a restart nothing is remembered, and the stored flag is kept.
+The server remembers each device's last request in memory, so that the public flag of a complete upload is applied only if the upload directly follows the client's read of the field, as its next request and at most 10 seconds later (requirement API-08), and so that a guidance line that directly follows a line of the same name is added (ADR-0033). After a restart nothing is remembered, and the stored flag is kept.
 
 A device without possible bases is treated as having an empty field.
 
@@ -142,7 +142,7 @@ For each part of a complete upload (requirement CON-02):
 - equal to the value of a possible base: the current value stays. If not all possible bases have this value, the device may have changed the part back, and an attention entry is recorded. A device without possible bases that lacks a part the current version has also gets an attention entry;
 - equal to no possible base: the uploaded value becomes current. If not all possible bases have the current value, a notice is recorded if a possible base has the current value, and a conflict is opened otherwise.
 
-A change-only request sets the parts it changes, with the same notice and conflict rule. Parts it does not change are not affected. A guidance line whose name several lines share is added, with a notice, unless one of them has the same geometry; other lines are never removed. A guidance line sent directly after a request of the same device that confirmed a line of that name is added, even if the name has a single line, because the `develop` client sends every line of a changed name in a row ([ADR-0033](adr/0033-parallel-lines-of-a-shared-name.md)). The version records this, so that its state can be rebuilt.
+A change-only request sets the parts it changes, with the same notice and conflict rule. Parts it does not change are not affected. A guidance line whose name several lines share is added, with a notice, unless one of them has the same geometry; other lines are never removed. A guidance line sent directly after a line of the same name from the same device is added, without a notice, even if the name has a single line, because the `develop` client sends every line of a changed name in a row ([ADR-0033](adr/0033-parallel-lines-of-a-shared-name.md)). The version records this, so that its state can be rebuilt.
 
 ### 3.4 Combination record, receipts and flags
 

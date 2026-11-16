@@ -136,7 +136,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
   - If a device without possible bases uploads a field without a part that the current version has, the part stays, and an attention entry is recorded.
   - A change-only request sets the value of the part it names. If not all possible bases have the current value, this is a notice if a possible base has it, and a conflict otherwise.
-  - A change-only request for a guidance line whose name several lines share changes nothing if one of them has the same geometry, and otherwise adds the line with a notice. It never removes another line. If the same device confirmed a line of that name with the request just before, a further line of that name is added (ADR-0033).
+  - A change-only request for a guidance line whose name several lines share changes nothing if one of them has the same geometry, and otherwise adds the line with a notice. It never removes another line. A line that directly follows a line of the same name from the same device is added, without a notice, because the client sends every line of a changed name in a row (ADR-0033).
   - Deleting a part counts as changing it.
   - Acceptance: one automated test per rule, for both full and incremental uploads.
 - **CON-03: Tolerance** (agreed; ADR-0008, ADR-0016; amended 2026-11-15)

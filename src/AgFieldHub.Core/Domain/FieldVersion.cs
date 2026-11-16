@@ -36,7 +36,7 @@ public sealed class FieldVersion
 
     /// <summary>
     /// True if the version's guidance line was added to the lines of its name instead of replacing a single line, because the
-    /// device confirmed a line of that name directly before (ADR-0033).
+    /// device sent a line of that name directly before (ADR-0033).
     /// </summary>
     public bool AddsGuidanceLine { get; init; }
 

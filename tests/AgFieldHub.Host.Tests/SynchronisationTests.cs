@@ -314,7 +314,9 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
 
         await scenario.PutLineAsync(scenario.A, Line("N", 6));
         var afterExisting = await LineNorthsAsync(scenario);
-        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        // A later upload, not the same row of lines (ADR-0033).
+        scenario.Clock.Advance(Later);
         await scenario.PutLineAsync(scenario.A, Line("N", 9));
         var afterNew = await LineNorthsAsync(scenario);
         var addedNotice = (await scenario.ReceiptsAsync())[^1].NoticeParts;
@@ -357,26 +359,41 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         Assert.Empty((await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation)).Differences);
     }
 
+    [Fact]
+    [Requirement("API-05")]
+    [Requirement("CON-02")]
+    public async Task Lines_that_follow_a_replacing_line_of_the_same_name_are_added_to_it()
+    {
+        // Another device changed the line; this device sends its two lines of the name in a row (ADR-0033).
+        await using var scenario = await TwoDevicesWithOneFieldAsync();
+        await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3)]));
+        await scenario.OpenAsync(scenario.B);
+        scenario.Clock.Advance(Later);
+        await scenario.PutLineAsync(scenario.B, Line("N", 4));
+        scenario.Clock.Advance(Later);
+
+        await scenario.PutLineAsync(scenario.A, Line("N", 3));
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 6));
+        scenario.Clock.Advance(TimeSpan.FromSeconds(1));
+        await scenario.PutLineAsync(scenario.A, Line("N", 9));
+
+        Assert.Equal(["line:N"], Assert.Single(await scenario.ConflictsAsync()).Parts);
+        Assert.Equal([0, 3, 6, 9], await LineNorthsAsync(scenario));
+        Assert.All((await scenario.ReceiptsAsync())[^2..], receipt => Assert.Empty(receipt.NoticeParts));
+    }
+
     [Theory]
     [InlineData("another request")]
     [InlineData("another device")]
     [InlineData("later")]
-    [InlineData("a changed line")]
     [Requirement("API-05")]
-    public async Task A_line_of_a_name_with_a_single_line_replaces_it_unless_the_device_confirmed_it_directly_before(string between)
+    public async Task A_line_of_a_name_with_a_single_line_replaces_it_unless_the_device_sent_a_line_of_that_name_directly_before(string between)
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("N", 3)]));
 
-        if (between == "a changed line")
-        {
-            // A request that changes the line is no confirmation.
-            await scenario.PutLineAsync(scenario.A, Line("N", 4));
-        }
-        else
-        {
-            await scenario.PutLineAsync(between == "another device" ? scenario.B : scenario.A, Line("N", 3));
-        }
+        await scenario.PutLineAsync(between == "another device" ? scenario.B : scenario.A, Line("N", 3));
 
         switch (between)
         {
