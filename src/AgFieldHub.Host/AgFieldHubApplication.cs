@@ -3,6 +3,11 @@ using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Formats.AgShareJson;
 using AgFieldHub.Storage;
+using AgFieldHub.Storage.Passwords;
+using AgFieldHub.WebApi;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace AgFieldHub.Host;
 
@@ -35,11 +40,17 @@ internal static class AgFieldHubApplication
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
                 options.User.RequireUniqueEmail = true;
+
+                // Repeated failed logins lock the account for a while (NFR-10). Failures are also slowed down per address.
+                options.Lockout.MaxFailedAccessAttempts = 10;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
-            .AddEntityFrameworkStores<AgFieldHubDbContext>();
+            .AddEntityFrameworkStores<AgFieldHubDbContext>()
+            .AddPasswordValidator<CommonPasswordValidator>();
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<WriteLock>();
+        services.AddSingleton<FailureThrottle>();
         services.AddSingleton<RequestTracker>();
         services.AddSingleton<FormatRegistry>();
         services.AddScoped<StateRebuild>();
@@ -51,6 +62,27 @@ internal static class AgFieldHubApplication
         services.AddSingleton<IFormatReader, AgShareGuidanceLineReader>();
         services.AddSingleton<IFormatWriter, AgShareWriter>();
         services.AddAgShareConnector();
+        services.AddAgFieldHubWebApi();
+
+        // Keys that protect session and antiforgery cookies are kept in the data folder, so they survive restarts.
+        services.AddDataProtection().SetApplicationName("AgFieldHub");
+        services.AddOptions<KeyManagementOptions>()
+            .Configure<DataFolder, ILoggerFactory>((options, folder, loggers) =>
+                options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(folder.KeysFolder), loggers));
+
+        // The OpenAPI description of the web API, from which the web interface's types are generated (ADR-0017).
+        // The build writes it to frontend/src/api/openapi.json.
+        services.AddOpenApi(options =>
+        {
+            options.ShouldInclude = description =>
+                description.RelativePath?.StartsWith(WebApiEndpoints.PathPrefix[1..], StringComparison.Ordinal) == true;
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info.Title = "AgFieldHub web API";
+                document.Info.Version = "1";
+                return Task.CompletedTask;
+            });
+        });
 
         return builder;
     }
@@ -70,6 +102,7 @@ internal static class AgFieldHubApplication
         app.UseAuthorization();
 
         app.MapAgShareApi();
+        app.MapAgFieldHubWebApi();
 
         // Unknown paths of the AgShare-compatible API and the web API return 404, not the web interface (ADR-0017).
         app.Map("/api/{**path}", () => Results.NotFound());
@@ -92,7 +125,14 @@ internal static class AgFieldHubApplication
     /// <summary>Prepares the data folder and the database before the server accepts requests.</summary>
     private sealed class StorageInitializer(IServiceProvider services) : IHostedService
     {
-        public Task StartAsync(CancellationToken cancellationToken) => services.InitializeAgFieldHubStorageAsync(cancellationToken);
+        public Task StartAsync(CancellationToken cancellationToken) =>
+            IsOpenApiGeneration ? Task.CompletedTask : services.InitializeAgFieldHubStorageAsync(cancellationToken);
+
+        /// <summary>
+        /// Whether the build runs the program only to write the OpenAPI description. The data folder is then left alone.
+        /// </summary>
+        private static bool IsOpenApiGeneration =>
+            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

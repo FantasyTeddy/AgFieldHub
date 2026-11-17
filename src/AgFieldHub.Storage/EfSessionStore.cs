@@ -1,0 +1,28 @@
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Ports;
+using Microsoft.EntityFrameworkCore;
+
+namespace AgFieldHub.Storage;
+
+public sealed class EfSessionStore(AgFieldHubDbContext db) : ISessionStore
+{
+    public Task<Session?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Sessions.AsNoTracking().SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
+
+    public async Task AddAsync(Session session, CancellationToken cancellationToken)
+    {
+        db.Sessions.Add(session);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task UpdateAsync(Session session, CancellationToken cancellationToken) =>
+        db.Sessions.Where(stored => stored.Id == session.Id).ExecuteUpdateAsync(
+            setters => setters.SetProperty(s => s.ExpiresAt, session.ExpiresAt).SetProperty(s => s.Ticket, session.Ticket),
+            cancellationToken);
+
+    public Task RemoveAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Sessions.Where(session => session.Id == id).ExecuteDeleteAsync(cancellationToken);
+
+    public Task RemoveAllOfUserAsync(Guid userId, Guid? except, CancellationToken cancellationToken) =>
+        db.Sessions.Where(session => session.UserId == userId && session.Id != except).ExecuteDeleteAsync(cancellationToken);
+}

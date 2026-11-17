@@ -23,6 +23,14 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// <summary>The server's clock. It only moves when a test advances it.</summary>
     public TestClock Clock { get; } = new();
 
+    /// <summary>Slows down failures by recording the delays instead of waiting (NFR-10).</summary>
+    public RecordingFailureThrottle Throttle => _throttle ??= new RecordingFailureThrottle(Clock);
+
+    private RecordingFailureThrottle? _throttle;
+
+    /// <summary>The password of users created by the factory.</summary>
+    public const string Password = "correct horse battery staple";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environment);
@@ -32,22 +40,42 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         }
 
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<FailureThrottle>(Throttle);
+        });
     }
 
     /// <summary>Creates a user with one device, and returns the device's API key.</summary>
     public async Task<TestDevice> AddUserWithDeviceAsync()
     {
+        var user = await AddUserAsync();
+        return await AddDeviceAsync(user.Id, "Tractor");
+    }
+
+    /// <summary>Creates a user with <see cref="Password"/>.</summary>
+    public async Task<TestUser> AddUserAsync()
+    {
         await using var scope = Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
         var email = $"{Guid.NewGuid():N}@example.com";
         var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = email, Email = email };
-        var result = await users.CreateAsync(user, "correct horse battery staple");
+        var result = await users.CreateAsync(user, Password);
         Assert.True(result.Succeeded);
+        return new TestUser(user.Id, email);
+    }
 
-        var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AddAsync(user.Id, "Tractor", TestContext.Current.CancellationToken);
-        return new TestDevice(user.Id, device.Device.Id, device.ApiKey);
+    /// <summary>A browser of the web interface.</summary>
+    public WebClient CreateWebClient() => new(this);
+
+    /// <summary>A browser of the web interface in which the user is logged in.</summary>
+    public async Task<WebClient> CreateLoggedInClientAsync(TestUser user)
+    {
+        var client = CreateWebClient();
+        using var response = await client.LoginAsync(user.Email, Password);
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        return client;
     }
 
     /// <summary>Creates another device for an existing user.</summary>
@@ -67,6 +95,13 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    /// <summary>Stops the server but keeps the data folder.</summary>
+    public async Task DisposeServerAsync()
+    {
+        await base.DisposeAsync();
+        SqliteConnection.ClearAllPools();
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
@@ -83,3 +118,19 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
 }
 
 public sealed record TestDevice(Guid UserId, Guid DeviceId, string ApiKey);
+
+public sealed record TestUser(Guid Id, string Email);
+
+/// <summary>A failure throttle that records the delays instead of waiting.</summary>
+public sealed class RecordingFailureThrottle(TimeProvider time) : FailureThrottle(time)
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<TimeSpan> _delays = new();
+
+    public IReadOnlyList<TimeSpan> Delays => [.. _delays];
+
+    protected override Task WaitAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        _delays.Enqueue(delay);
+        return Task.CompletedTask;
+    }
+}

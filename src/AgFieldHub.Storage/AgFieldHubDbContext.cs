@@ -34,6 +34,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<Receipt> Receipts => Set<Receipt>();
 
+    public DbSet<Session> Sessions => Set<Session>();
+
     private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
         (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
         list => list == null ? 0 : list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
@@ -51,6 +53,19 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<AgFieldHubUser>(user =>
+        {
+            user.Property(u => u.Language).HasMaxLength(16);
+            user.Property(u => u.UnitSystem).HasConversion<string>().HasMaxLength(16);
+        });
+
+        builder.Entity<Session>(session =>
+        {
+            session.HasKey(s => s.Id);
+            session.HasIndex(s => s.UserId);
+            session.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(s => s.UserId);
+        });
 
         builder.Entity<Device>(device =>
         {

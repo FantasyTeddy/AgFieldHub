@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261115195955_DataSafety";
+    public override string LastMigrationId => "20261117165622_WebInterfaceSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -333,6 +333,32 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Receipts");
             });
 
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Session", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("Ticket")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Sessions");
+            });
+
         modelBuilder.Entity("AgFieldHub.Storage.AgFieldHubUser", b =>
             {
                 b.Property<Guid>("Id")
@@ -352,6 +378,10 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
 
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("INTEGER");
@@ -381,6 +411,11 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("UnitSystem")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
 
                 b.Property<string>("UserName")
                     .HasMaxLength(256)
@@ -656,6 +691,15 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("VersionId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Session", b =>
+            {
+                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

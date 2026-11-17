@@ -23,6 +23,8 @@ public static class StorageServiceCollectionExtensions
                 .AddInterceptors(provider.GetServices<IInterceptor>()));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
+        services.AddScoped<IAccountStore, EfAccountStore>();
+        services.AddScoped<ISessionStore, EfSessionStore>();
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();
         return services;
     }

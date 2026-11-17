@@ -14,7 +14,8 @@ internal sealed class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    DeviceOperations devices)
+    DeviceOperations devices,
+    FailureThrottle throttle)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "AgShareApiKey";
@@ -36,6 +37,10 @@ internal sealed class ApiKeyAuthenticationHandler(
         var device = await devices.AuthenticateAsync(key, Context.RequestAborted);
         if (device is null)
         {
+            // Repeated invalid keys from the same address are slowed down; valid keys never wait (NFR-10).
+            await throttle.OnFailureAsync(
+                "apikey:" + (Context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                Context.RequestAborted);
             return AuthenticateResult.Fail("Unknown or revoked API key.");
         }
 

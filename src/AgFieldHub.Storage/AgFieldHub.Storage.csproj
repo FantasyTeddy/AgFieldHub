@@ -8,6 +8,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Passwords/common-passwords.txt" LogicalName="AgFieldHub.Storage.common-passwords.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
   </ItemGroup>
 

@@ -39,6 +39,9 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore --configuration Release
+      - name: The OpenAPI description of the web API is up to date (ADR-0017)
+        if: matrix.os == 'ubuntu-latest'
+        run: git diff --exit-code -- frontend/src/api/openapi.json
       - name: dotnet test (including the architecture check)
         run: dotnet test --no-build --configuration Release
 
