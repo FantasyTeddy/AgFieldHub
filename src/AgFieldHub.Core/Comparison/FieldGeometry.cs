@@ -1,5 +1,7 @@
 using AgFieldHub.Core.Domain;
 using NetTopologySuite.Geometries;
+using NetTopologySuite.Operation.Overlay;
+using NetTopologySuite.Operation.OverlayNG;
 
 namespace AgFieldHub.Core.Comparison;
 
@@ -35,7 +37,22 @@ public static class FieldGeometry
         }
 
         var smaller = Math.Min(a.Area, b.Area);
-        return smaller > 0 && a.Intersection(b).Area > OverlapShare * smaller;
+        if (smaller <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            // The robust overlay handles nearly collinear rings that the classic one can fail on.
+            var common = OverlayNGRobust.Overlay(a, b, SpatialFunction.Intersection);
+            return common.Area > OverlapShare * smaller;
+        }
+        catch (TopologyException)
+        {
+            // A boundary that cannot be compared is not marked; the field list must still work.
+            return false;
+        }
     }
 
     private static double ReferenceLatitude(Boundary boundary) =>

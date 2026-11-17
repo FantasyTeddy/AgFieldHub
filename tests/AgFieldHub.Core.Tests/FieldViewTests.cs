@@ -32,6 +32,26 @@ public class FieldGeometryTests
     }
 
     [Fact]
+    public void Malformed_boundaries_neither_fail_nor_overlap_by_accident()
+    {
+        // A boundary that crosses itself, one with all points on a line, and one with too few points.
+        var bowtie = new Boundary([Geo.At(0, 0), Geo.At(100, 100), Geo.At(100, 0), Geo.At(0, 100), Geo.At(0, 0)], []);
+        var line = new Boundary([Geo.At(0, 0), Geo.At(50, 0), Geo.At(100, 0), Geo.At(0, 0)], []);
+        var tooShort = new Boundary([Geo.At(0, 0), Geo.At(10, 10)], []);
+        var square = new Boundary(Geo.Square(0, 0, 100), []);
+
+        foreach (var boundary in new[] { bowtie, line, tooShort })
+        {
+            _ = FieldGeometry.Area(boundary);
+            _ = FieldGeometry.Overlap(boundary, square);
+            _ = FieldGeometry.Overlap(square, boundary);
+        }
+
+        Assert.False(FieldGeometry.Overlap(line, square));
+        Assert.False(FieldGeometry.Overlap(tooShort, square));
+    }
+
+    [Fact]
     [Requirement("VER-07")]
     public void A_small_field_inside_a_large_one_overlaps()
     {
@@ -81,6 +101,41 @@ public class FieldDifferencesTests
             FieldDifferences.Compare(State, changed).OrderBy(difference => difference.Part));
     }
 
+    /// <summary>The faster comparison gives the same result as the general part rules, also for names shared by lines.</summary>
+    [Fact]
+    public void The_differences_are_those_of_the_part_rules()
+    {
+        static GuidanceLine Line(string name, double north) => new(name, GuidanceLineType.AB, [Geo.At(0, north), Geo.At(50, north)]);
+        var states = new[]
+        {
+            State,
+            State with { Boundary = null },
+            State with { Name = "South", Origin = Geo.At(5, 5) },
+            State with { GuidanceLines = [] },
+            State with { GuidanceLines = [Line("AB 1", 10), Line("AB 1", 20)] },
+            State with { GuidanceLines = [Line("AB 1", 20), Line("AB 1", 10)] },
+            State with { GuidanceLines = [Line("AB 1", 10), Line("AB 2", 30), Line("AB 2", 40)] },
+            State with { Boundary = new Boundary(Geo.Square(0, 0, 60), [Geo.Square(10, 10, 5)]) },
+        };
+
+        foreach (var from in states)
+        {
+            foreach (var to in states)
+            {
+                var expected = FieldParts.All(from).Concat(FieldParts.All(to)).Distinct(StringComparer.Ordinal)
+                    .Select(part => (part, inFrom: PartCombination.Has(from, part), inTo: PartCombination.Has(to, part)))
+                    .Select(p => p.inFrom && !p.inTo ? new PartDifference(p.part, DifferenceKind.Removed)
+                        : !p.inFrom && p.inTo ? new PartDifference(p.part, DifferenceKind.Added)
+                        : !PartCombination.AreEqual(p.part, from, to) ? new PartDifference(p.part, DifferenceKind.Changed)
+                        : null)
+                    .OfType<PartDifference>()
+                    .OrderBy(d => d.Part, StringComparer.Ordinal);
+
+                Assert.Equal(expected, FieldDifferences.Compare(from, to).OrderBy(d => d.Part, StringComparer.Ordinal));
+            }
+        }
+    }
+
     [Fact]
     public void The_first_version_adds_every_part_it_has()
     {
@@ -119,6 +174,20 @@ public class VersionHistoryTests
         Assert.Equal(
             "6 | 5 | 4 | 3,2,1",
             string.Join(" | ", groups.Select(group => string.Join(",", group.Versions.Select(version => version.Number)))));
+    }
+
+    [Fact]
+    [Requirement("UI-05")]
+    public void An_upload_group_lasts_at_most_ten_minutes()
+    {
+        // A device that uploads every minute for half an hour.
+        var versions = Enumerable.Range(0, 30).Select(i => Version(i + 1, TractorA, TimeSpan.FromMinutes(i))).ToArray();
+
+        var groups = VersionHistory.Group(versions);
+
+        Assert.All(groups, group => Assert.InRange(
+            group.Versions[0].CreatedAt - group.Versions[^1].CreatedAt, TimeSpan.Zero, VersionHistory.MaximumUploadLength));
+        Assert.Equal(3, groups.Count);
     }
 
     private static FieldVersion Version(int number, Guid device, TimeSpan after) => new()

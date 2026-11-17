@@ -46,6 +46,25 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     }
 
     [Fact]
+    [Requirement("UI-04")]
+    public async Task A_field_with_a_boundary_that_crosses_itself_does_not_break_the_list()
+    {
+        var (client, device) = await LoggedInWithDeviceAsync();
+        const string bowtie = """
+            {"Name":"Bowtie","IsPublic":false,"Origin":{"Latitude":47,"Longitude":8},
+             "Boundary":{"Outer":[{"Latitude":47,"Longitude":8},{"Latitude":47.001,"Longitude":8.001},
+               {"Latitude":47,"Longitude":8.001},{"Latitude":47.001,"Longitude":8},{"Latitude":47,"Longitude":8}],"Holes":[]},
+             "AbLines":[]}
+            """;
+        await AgShareUploads.UploadAsync(device, Guid.NewGuid(), bowtie);
+        await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("North"));
+
+        var fields = await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields");
+
+        Assert.Equal(2, fields.Length);
+    }
+
+    [Fact]
     [Requirement("UI-05")]
     public async Task The_history_groups_versions_by_upload_and_shows_what_each_changed()
     {

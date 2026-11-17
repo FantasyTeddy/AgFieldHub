@@ -15,6 +15,12 @@ public static class VersionHistory
     /// </summary>
     public static readonly TimeSpan UploadWindow = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// The longest an upload group lasts from its first version, so that a device that uploads every minute does not end up
+    /// as one group for a whole day.
+    /// </summary>
+    public static readonly TimeSpan MaximumUploadLength = TimeSpan.FromMinutes(10);
+
     /// <summary>The groups, newest first; within a group, the versions are newest first too.</summary>
     public static IReadOnlyList<UploadGroup> Group(IEnumerable<FieldVersion> versions)
     {
@@ -25,7 +31,8 @@ public static class VersionHistory
             if (last is not null
                 && version.DeviceId is not null
                 && version.DeviceId == last.DeviceId
-                && version.CreatedAt - last.CreatedAt <= UploadWindow)
+                && version.CreatedAt - last.CreatedAt <= UploadWindow
+                && version.CreatedAt - groups[^1][0].CreatedAt <= MaximumUploadLength)
             {
                 groups[^1].Add(version);
             }

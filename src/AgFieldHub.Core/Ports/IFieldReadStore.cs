@@ -14,6 +14,9 @@ public interface IFieldReadStore
     /// <summary>All versions of a field, oldest first.</summary>
     Task<IReadOnlyList<FieldVersion>> GetVersionsAsync(Guid fieldId, CancellationToken cancellationToken);
 
+    /// <summary>A version of a field, or null if the field has no such version.</summary>
+    Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken);
+
     /// <summary>The number of open conflicts of a field.</summary>
     Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 }

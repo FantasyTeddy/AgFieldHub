@@ -166,13 +166,18 @@ export function FieldMap({
     }
   }, [fields, state, compare]);
 
+  const mapHeight = phone ? Math.min(height, 260) : height;
+  useEffect(() => {
+    map.current?.invalidateSize();
+  }, [mapHeight]);
+
   return (
     <section
       ref={container}
       aria-label={label}
       aria-roledescription={t("map.roleDescription")}
       style={{
-        height: phone ? Math.min(height, 260) : height,
+        height: mapHeight,
         width: "100%",
         borderRadius: 8,
         zIndex: 0,

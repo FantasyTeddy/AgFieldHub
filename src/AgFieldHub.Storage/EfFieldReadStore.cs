@@ -38,6 +38,9 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
             .OrderBy(version => version.Number)
             .ToListAsync(cancellationToken);
 
+    public Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken) =>
+        db.Versions.AsNoTracking().SingleOrDefaultAsync(version => version.Id == versionId && version.FieldId == fieldId, cancellationToken);
+
     public Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
         db.Conflicts.CountAsync(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null, cancellationToken);
 }

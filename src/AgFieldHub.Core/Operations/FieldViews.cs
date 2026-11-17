@@ -80,14 +80,14 @@ public sealed class FieldViews(IFieldReadStore store)
             return null;
         }
 
-        var versions = await store.GetVersionsAsync(field.Id, cancellationToken);
-        var version = versions.SingleOrDefault(candidate => candidate.Id == versionId);
+        var version = await store.FindVersionAsync(field.Id, versionId, cancellationToken);
         if (version is null)
         {
             return null;
         }
 
-        var current = versions.Single(candidate => candidate.Id == field.CurrentVersionId);
+        var current = await store.FindVersionAsync(field.Id, field.CurrentVersionId, cancellationToken)
+            ?? throw new InvalidOperationException($"The current version of field {field.Id} is missing.");
         return new VersionView(version, current, FieldDifferences.Compare(version.State, current.State));
     }
 

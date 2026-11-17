@@ -72,7 +72,13 @@ function FieldCard({
 export function FieldsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { data: fields } = useSuspenseQuery(fieldsQuery);
+  const { data: unsorted } = useSuspenseQuery(fieldsQuery);
+  const { i18n } = useTranslation();
+  // Sorted in the user's language, for example with Ä next to A in German (LANG-03).
+  const fields = useMemo(() => {
+    const collator = new Intl.Collator(i18n.language, { sensitivity: "base" });
+    return [...unsorted].sort((a, b) => collator.compare(a.name, b.name));
+  }, [unsorted, i18n.language]);
   const [view, setView] = useState<"list" | "map">("list");
   const names = new Map(fields.map((field) => [field.id, field.name]));
   // Kept between renders, so that the map keeps the user's zoom until the fields change.

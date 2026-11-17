@@ -14,7 +14,7 @@ import {
 } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
@@ -52,7 +52,7 @@ function VersionItem({
 }: {
   version: VersionInfo;
   isCurrent: boolean;
-  onCompare: () => void;
+  onCompare: (opener: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -77,7 +77,11 @@ function VersionItem({
       </Text>
       {!isCurrent && (
         <div>
-          <Button variant="default" size="xs" onClick={onCompare}>
+          <Button
+            variant="default"
+            size="xs"
+            onClick={(event) => onCompare(event.currentTarget)}
+          >
             {t("fields.detail.compare")}
           </Button>
         </div>
@@ -99,6 +103,14 @@ function Comparison({
   const { t } = useTranslation();
   const describe = useDescribeDifference();
   const query = useQuery(versionQuery(field.id, versionId));
+  // Keyboard and screen reader users are taken to the comparison when it opens (NFR-09).
+  const heading = useRef<HTMLHeadingElement>(null);
+  const loaded = query.isSuccess;
+  useEffect(() => {
+    if (loaded) {
+      heading.current?.focus();
+    }
+  }, [loaded]);
 
   if (query.isPending) {
     return <Loader size="sm" />;
@@ -110,7 +122,7 @@ function Comparison({
   return (
     <Card withBorder padding="md">
       <Stack>
-        <Title order={2} size="h4">
+        <Title order={2} size="h4" ref={heading} tabIndex={-1}>
           {t("fields.detail.comparing", { number: version.number })}
         </Title>
         <FieldMap
@@ -163,6 +175,12 @@ function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
   const [compared, setCompared] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (compared === null) {
+      opener.current?.focus();
+    }
+  }, [compared]);
 
   return (
     <Page title={field.state.name}>
@@ -256,7 +274,8 @@ function FieldDetails({ field }: { field: FieldDetail }) {
                     key={version.id}
                     version={version}
                     isCurrent={version.id === field.currentVersionId}
-                    onCompare={() => {
+                    onCompare={(button) => {
+                      opener.current = button;
                       setCompared(version.id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}

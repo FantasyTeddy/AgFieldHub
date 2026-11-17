@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
@@ -122,6 +122,37 @@ describe("fields", () => {
     ).toBeInTheDocument();
   });
 
+  it("sorts fields by name in the user's language (LANG-03)", async () => {
+    const field = (id: string, name: string) => ({
+      ...northCopy,
+      id,
+      name,
+      possibleDuplicates: [],
+    });
+    fakeServer((request) =>
+      request.path === "/app/api/fields"
+        ? {
+            body: [
+              field("0195a1b2-0000-7000-8000-0000000000a1", "Bahn"),
+              field("0195a1b2-0000-7000-8000-0000000000a2", "Zelg"),
+              field("0195a1b2-0000-7000-8000-0000000000a3", "Äcker"),
+              field("0195a1b2-0000-7000-8000-0000000000a4", "ahorn"),
+            ],
+          }
+        : { body: { account: testAccount } },
+    );
+
+    renderAt("/fields", <App />);
+
+    const items = within(await screen.findByRole("list")).getAllByRole("link");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Äcker",
+      "ahorn",
+      "Bahn",
+      "Zelg",
+    ]);
+  });
+
   it("shows areas in the user's unit system (LANG-03)", async () => {
     fakeServer((request) =>
       request.path === "/app/api/fields"
@@ -176,15 +207,23 @@ describe("fields", () => {
       screen.getByRole("button", { name: "Compare with the current version" }),
     );
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "Version 1 compared with the current version",
-      }),
-    ).toBeInTheDocument();
+    // The comparison takes the keyboard focus (NFR-09).
+    const heading = await screen.findByRole("heading", {
+      name: "Version 1 compared with the current version",
+    });
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText("In the current version:")).toBeInTheDocument();
     expect(requests.some((r) => r.path.endsWith("/versions/v1"))).toBe(true);
     await userEvent.click(
       screen.getByRole("button", { name: "End comparison" }),
+    );
+    // The focus returns to the button that opened it.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", {
+          name: "Compare with the current version",
+        }),
+      ).toHaveFocus(),
     );
     expect(
       screen.getByRole("region", { name: "Map of North" }),
