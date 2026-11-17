@@ -89,27 +89,55 @@ describe("devices", () => {
     );
   });
 
-  it("creates a new key after asking, and shows it once (DEV-05)", async () => {
+  it("replaces the key after asking, and shows the new key on its own (DEV-05)", async () => {
+    const seen = "2026-11-17T11:00:00+00:00";
+    let contacted = false;
     fakeServer((request) => {
       if (request.path === `/app/api/devices/${device.id}/key`) {
-        return { body: { device, apiKey } };
+        return { body: { device: { ...device, lastSeenAt: seen }, apiKey } };
       }
       if (request.path === `/app/api/devices/${device.id}`) {
-        return { body: device };
+        // A later contact can only come from the new key, because the old one stops working.
+        return {
+          body: {
+            ...device,
+            lastSeenAt: contacted ? new Date().toISOString() : seen,
+          },
+        };
       }
       return { body: { account: testAccount } };
     });
     renderAt(`/devices/${device.id}`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Create new key" }),
+      await screen.findByRole("button", { name: "Replace key" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("The current key stops working at once.");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Create new key" }),
+      within(dialog).getByRole("button", { name: "Replace key" }),
     );
 
     expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
+    // Nothing else is offered next to the new key, for example revoking it.
+    expect(
+      screen.queryByRole("button", { name: "Revoke key" }),
+    ).not.toBeInTheDocument();
+    // The earlier contact does not count; the next one does.
+    expect(
+      screen.getByText(/Waiting for the first contact/),
+    ).toBeInTheDocument();
+    contacted = true;
+    await waitFor(
+      () =>
+        expect(screen.getByText("Fendt 724 is connected.")).toBeInTheDocument(),
+      { timeout: 5000 },
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      await screen.findByRole("button", { name: "Revoke key" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
   });
 });

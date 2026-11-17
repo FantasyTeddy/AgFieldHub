@@ -63,15 +63,15 @@
       "saved": "Name saved.",
       "created": "Created {{time}}",
       "keyTitle": "API key",
-      "keyHelp": "If the key is lost or the tablet is replaced, create a new key. The old key stops working at once.",
-      "newKey": "Create new key",
-      "newKeyConfirm": "Create a new key for {{name}}? The current key stops working at once.",
-      "newKeyDone": "Enter the new key in AgOpenGPS: File menu, “AgShare API”, then “Save” and “Test”.",
+      "keyHelp": "Replacing the key makes the old key stop working at once. Do this if the key is lost or the tablet is replaced. For another AgOpenGPS installation, add a new device instead.",
       "revokeTitle": "Revoke key",
       "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
       "revoke": "Revoke key",
       "revokeConfirm": "Revoke the key of {{name}}? AgOpenGPS can no longer synchronise with it.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "replaceKey": "Replace key",
+      "replaceConfirm": "Replace the key of {{name}}? The current key stops working at once.",
+      "replacedTitle": "Enter the new key in AgOpenGPS"
     }
   },
   "settings": {

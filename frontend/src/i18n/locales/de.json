@@ -63,15 +63,15 @@
       "saved": "Name gespeichert.",
       "created": "Erstellt {{time}}",
       "keyTitle": "API-Schlüssel",
-      "keyHelp": "Wenn der Schlüssel verloren geht oder das Tablet ersetzt wird, erstellen Sie einen neuen Schlüssel. Der alte Schlüssel funktioniert dann sofort nicht mehr.",
-      "newKey": "Neuen Schlüssel erstellen",
-      "newKeyConfirm": "Einen neuen Schlüssel für {{name}} erstellen? Der bisherige Schlüssel funktioniert dann sofort nicht mehr.",
-      "newKeyDone": "Geben Sie den neuen Schlüssel in AgOpenGPS ein: Dateimenü, „AgShare API“, dann „Save“ und „Test“.",
+      "keyHelp": "Wenn Sie den Schlüssel ersetzen, funktioniert der alte Schlüssel sofort nicht mehr. Tun Sie das, wenn der Schlüssel verloren geht oder das Tablet ersetzt wird. Fügen Sie für eine weitere AgOpenGPS-Installation stattdessen ein neues Gerät hinzu.",
       "revokeTitle": "Schlüssel sperren",
       "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
       "revoke": "Schlüssel sperren",
       "revokeConfirm": "Den Schlüssel von {{name}} sperren? AgOpenGPS kann damit nicht mehr synchronisieren.",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "replaceKey": "Schlüssel ersetzen",
+      "replaceConfirm": "Den Schlüssel von {{name}} ersetzen? Der bisherige Schlüssel funktioniert dann sofort nicht mehr.",
+      "replacedTitle": "Neuen Schlüssel in AgOpenGPS eingeben"
     }
   },
   "settings": {

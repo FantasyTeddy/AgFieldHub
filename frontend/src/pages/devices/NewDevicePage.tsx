@@ -11,13 +11,13 @@ import {
 } from "@mantine/core";
 import { IconCircleCheck, IconInfoCircle } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   deviceQuery,
   useCreateDevice,
-  type NewDeviceInfo,
+  type DeviceInfo,
 } from "../../api/devices.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -49,27 +49,36 @@ export function ConnectInstructions({ apiKey }: { apiKey: string }) {
   );
 }
 
-/** Waits for the device's first contact and confirms it without reloading the page (DEV-02). */
-function FirstContact({ created }: { created: NewDeviceInfo }) {
+/**
+ * Waits for the device's next request with its key and confirms it without reloading the page (DEV-02). The device is
+ * the one returned with the key: any later contact must have used that key, because a replaced key stops working.
+ */
+export function FirstContact({
+  device: withKey,
+  done,
+}: {
+  device: DeviceInfo;
+  done?: ReactNode;
+}) {
   const { t } = useTranslation();
+  const contacted = (device: DeviceInfo | undefined) =>
+    !!device?.lastSeenAt && device.lastSeenAt !== withKey.lastSeenAt;
   const { data: device } = useQuery({
-    ...deviceQuery(created.device.id),
-    initialData: created.device,
-    refetchInterval: (query) => (query.state.data?.lastSeenAt ? false : 3000),
+    ...deviceQuery(withKey.id),
+    initialData: withKey,
+    refetchInterval: (query) => (contacted(query.state.data) ? false : 3000),
   });
 
   // An output element announces the change to screen readers.
   return (
     <output style={{ display: "block" }}>
-      {device.lastSeenAt ? (
+      {contacted(device) ? (
         <Alert
           color="green"
           icon={<IconCircleCheck aria-hidden />}
           title={t("devices.new.connected", { name: device.name })}
         >
-          <Button component={Link} to="/devices" mt="xs">
-            {t("devices.new.done")}
-          </Button>
+          {done}
         </Alert>
       ) : (
         <Group gap="sm">
@@ -123,7 +132,14 @@ export function NewDevicePage() {
             {t("devices.new.connectTitle")}
           </Title>
           <ConnectInstructions apiKey={created.apiKey} />
-          <FirstContact created={created} />
+          <FirstContact
+            device={created.device}
+            done={
+              <Button component={Link} to="/devices" mt="xs">
+                {t("devices.new.done")}
+              </Button>
+            }
+          />
         </Stack>
       )}
     </Page>

@@ -44,31 +44,26 @@ export const test = base.extend<
     texts: Texts;
     /** Whether the project has a phone screen (UI-07). */
     phone: boolean;
-    /** A page in which the worker's user is logged in, in the project's language. */
+    /**
+     * A new user for this test only. Tests change what they find, for example the language, so no two tests share a
+     * user.
+     */
+    user: User;
+    /** A page in which the test's user is logged in, in the project's language. */
     loggedIn: Page;
   },
-  { user: User }
+  object
 >({
   // Playwright reads the fixtures a fixture needs from this pattern, so it must be present even when empty.
   // oxlint-disable-next-line no-empty-pattern
-  user: [async ({}, use) => use(await addUser()), { scope: "worker" }],
+  user: async ({}, use) => use(await addUser()),
   language: async ({ locale }, use) =>
     use(locale?.startsWith("de") ? "de" : "en"),
   texts: async ({ language }, use) => use(allTexts[language]),
   phone: async ({ viewport }, use) => use((viewport?.width ?? 1280) < 768),
-  loggedIn: async ({ page, user, language, texts }, use) => {
+  loggedIn: async ({ page, user, texts }, use) => {
     await logIn(page, user, texts);
-    // Wait for the login to finish: it replaces the antiforgery token.
-    await expect(
-      page.getByRole("navigation", { name: texts.nav.label }),
-    ).toBeVisible();
-    // Another test of the worker's user may have chosen a language (LANG-01).
-    const response = await page.request.put("/app/api/account/preferences", {
-      data: { language, unitSystem: "Metric", colorScheme: "Auto" },
-      headers: { "X-XSRF-TOKEN": await xsrfToken(page) },
-    });
-    expect(response.ok()).toBe(true);
-    await page.reload();
+    // A new user has chosen no language, so the interface follows the browser's language, the project's (LANG-01).
     await expect(
       page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
     ).toBeVisible();
@@ -85,15 +80,6 @@ export async function logIn(page: Page, user: User, texts: Texts) {
     .getByRole("textbox", { name: texts.login.password, exact: true })
     .fill(user.password);
   await page.getByRole("button", { name: texts.login.submit }).click();
-}
-
-async function xsrfToken(page: Page): Promise<string> {
-  const cookies = await page.context().cookies();
-  const token = cookies.find((cookie) => cookie.name === "XSRF-TOKEN")?.value;
-  if (token === undefined) {
-    throw new Error("The antiforgery cookie is missing.");
-  }
-  return decodeURIComponent(token);
 }
 
 export { expect };

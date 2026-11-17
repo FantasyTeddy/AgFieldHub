@@ -19,6 +19,7 @@ import {
   useReplaceKey,
   useRevokeDevice,
   type DeviceInfo,
+  type NewDeviceInfo,
 } from "../../api/devices.ts";
 import { ApiProblem } from "../../api/client.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
@@ -26,7 +27,7 @@ import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { DeviceStatus } from "./DevicesPage.tsx";
-import { ConnectInstructions } from "./NewDevicePage.tsx";
+import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
 
 /** A button that asks before it acts. */
 function ConfirmButton({
@@ -113,11 +114,46 @@ function RenameForm({ device }: { device: DeviceInfo }) {
   );
 }
 
+/** After the key was replaced: the new key with the steps in AgOpenGPS, until the user is done (DEV-05). */
+function ReplacedKey({
+  replaced,
+  onDone,
+}: {
+  replaced: NewDeviceInfo;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Page title={replaced.device.name}>
+      <Stack maw={640}>
+        <Title order={2} size="h3">
+          {t("devices.detail.replacedTitle")}
+        </Title>
+        <ConnectInstructions apiKey={replaced.apiKey} />
+        <FirstContact device={replaced.device} />
+        <div>
+          <Button onClick={onDone}>{t("devices.new.done")}</Button>
+        </div>
+      </Stack>
+    </Page>
+  );
+}
+
 function DeviceDetails({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const format = useFormat();
   const replaceKey = useReplaceKey(device.id);
   const revoke = useRevokeDevice(device.id);
+
+  // The new key is shown on its own, so that it is never next to other actions such as revoking.
+  if (replaceKey.data) {
+    return (
+      <ReplacedKey
+        replaced={replaceKey.data}
+        onDone={() => replaceKey.reset()}
+      />
+    );
+  }
 
   return (
     <Page title={device.name}>
@@ -144,23 +180,14 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
         </Title>
         <Text>{t("devices.detail.keyHelp")}</Text>
         <ErrorAlert error={replaceKey.error} />
-        {replaceKey.data ? (
-          <Stack>
-            <Text>{t("devices.detail.newKeyDone")}</Text>
-            <ConnectInstructions apiKey={replaceKey.data.apiKey} />
-          </Stack>
-        ) : (
-          <div>
-            <ConfirmButton
-              label={t("devices.detail.newKey")}
-              question={t("devices.detail.newKeyConfirm", {
-                name: device.name,
-              })}
-              onConfirm={() => replaceKey.mutate()}
-              loading={replaceKey.isPending}
-            />
-          </div>
-        )}
+        <div>
+          <ConfirmButton
+            label={t("devices.detail.replaceKey")}
+            question={t("devices.detail.replaceConfirm", { name: device.name })}
+            onConfirm={() => replaceKey.mutate()}
+            loading={replaceKey.isPending}
+          />
+        </div>
       </Stack>
 
       {!device.revokedAt && (
@@ -187,7 +214,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
   );
 }
 
-/** A device: rename, new key, revoke (DEV-01, DEV-05). */
+/** A device: rename, replace the key, revoke (DEV-01, DEV-05). */
 export function DevicePage() {
   const { t } = useTranslation();
   const { id = "" } = useParams();

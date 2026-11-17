@@ -49,20 +49,29 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   await expect(item).not.toContainText(texts.devices.neverSeen);
   await expect(page.getByText(apiKey)).toHaveCount(0);
 
-  // A new key replaces the old one (DEV-05).
+  // A new key replaces the old one (DEV-05). It is shown on its own until the device has used it.
   await item.getByRole("link", { name }).click();
-  await page.getByRole("button", { name: texts.devices.detail.newKey }).click();
+  await page
+    .getByRole("button", { name: texts.devices.detail.replaceKey })
+    .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: texts.devices.detail.newKey })
+    .getByRole("button", { name: texts.devices.detail.replaceKey })
     .click();
   const newKey = await page
     .getByRole("textbox", { name: texts.devices.key.label, exact: true })
     .inputValue();
   expect(newKey).not.toBe(apiKey);
+  await expect(
+    page.getByRole("button", { name: texts.devices.detail.revoke }),
+  ).toHaveCount(0);
   expect(await connectionTest(agOpenGps, newKey)).toBe(200);
+  await expect(
+    page.getByText(texts.devices.new.connected.replace("{{name}}", name)),
+  ).toBeVisible({ timeout: 10_000 });
   // That the old and revoked keys are rejected is tested in the API tests: rejected keys from one address are slowed
   // down (NFR-10), which would slow down every later project of this run.
+  await page.getByRole("button", { name: texts.devices.new.done }).click();
 
   // A revoked key is rejected (DEV-01).
   await page.getByRole("button", { name: texts.devices.detail.revoke }).click();
