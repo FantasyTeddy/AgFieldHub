@@ -82,7 +82,11 @@
     "metric": "Metric (metres, hectares)",
     "imperial": "Imperial (feet, acres)",
     "saved": "Settings saved.",
-    "logout": "Log out"
+    "logout": "Log out",
+    "colorScheme": "Appearance",
+    "colorAuto": "Automatic (like this device)",
+    "colorLight": "Light",
+    "colorDark": "Dark"
   },
   "languages": {
     "en": "English",

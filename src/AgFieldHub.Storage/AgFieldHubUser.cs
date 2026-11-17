@@ -15,5 +15,8 @@ public sealed class AgFieldHubUser : IdentityUser<Guid>
     /// <summary>The unit system of the web interface (UI-09).</summary>
     public UnitSystem UnitSystem { get; set; }
 
-    public Account ToAccount() => new(Id, Email ?? string.Empty, Language, UnitSystem);
+    /// <summary>The colour scheme of the web interface.</summary>
+    public ColorScheme ColorScheme { get; set; }
+
+    public Account ToAccount() => new(Id, Email ?? string.Empty, Language, UnitSystem, ColorScheme);
 }

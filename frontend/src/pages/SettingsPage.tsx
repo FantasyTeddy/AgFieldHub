@@ -1,7 +1,7 @@
 import { Button, Fieldset, Radio, Select, Stack, Text } from "@mantine/core";
 import { IconLogout } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
-import type { UnitSystem } from "../api/client.ts";
+import type { ColorScheme, UnitSystem } from "../api/client.ts";
 import {
   useLogout,
   useRequiredAccount,
@@ -19,10 +19,15 @@ export function SettingsPage() {
   const preferences = useSetPreferences();
   const logout = useLogout();
 
-  function save(change: { language?: string; unitSystem?: UnitSystem }) {
+  function save(change: {
+    language?: string;
+    unitSystem?: UnitSystem;
+    colorScheme?: ColorScheme;
+  }) {
     preferences.mutate({
       language: change.language ?? i18n.language,
       unitSystem: change.unitSystem ?? account.unitSystem,
+      colorScheme: change.colorScheme ?? account.colorScheme,
     });
   }
 
@@ -51,6 +56,26 @@ export function SettingsPage() {
             <Stack gap="xs" mt="xs">
               <Radio value="Metric" label={t("settings.metric")} />
               <Radio value="Imperial" label={t("settings.imperial")} />
+            </Stack>
+          </Radio.Group>
+          <Radio.Group
+            label={t("settings.colorScheme")}
+            value={account.colorScheme}
+            onChange={(value) =>
+              save({
+                colorScheme:
+                  value === "Dark"
+                    ? "Dark"
+                    : value === "Light"
+                      ? "Light"
+                      : "Auto",
+              })
+            }
+          >
+            <Stack gap="xs" mt="xs">
+              <Radio value="Auto" label={t("settings.colorAuto")} />
+              <Radio value="Light" label={t("settings.colorLight")} />
+              <Radio value="Dark" label={t("settings.colorDark")} />
             </Stack>
           </Radio.Group>
           <Text size="sm" c="dimmed" aria-live="polite">

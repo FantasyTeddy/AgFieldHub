@@ -82,7 +82,11 @@
     "metric": "Metrisch (Meter, Hektar)",
     "imperial": "Angloamerikanisch (Fuß, Acres)",
     "saved": "Einstellungen gespeichert.",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "colorScheme": "Darstellung",
+    "colorAuto": "Automatisch (wie dieses Gerät)",
+    "colorLight": "Hell",
+    "colorDark": "Dunkel"
   },
   "languages": {
     "en": "English",

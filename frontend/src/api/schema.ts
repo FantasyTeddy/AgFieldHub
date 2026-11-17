@@ -445,11 +445,17 @@ export interface components {
             email: string;
             language: null | string;
             unitSystem: components["schemas"]["UnitSystem"];
+            colorScheme: components["schemas"]["ColorScheme"];
         };
         /** @description The body of a failed request. */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
         };
+        /**
+         * @description The colour scheme of the web interface. Automatic follows the device's setting.
+         * @enum {unknown}
+         */
+        ColorScheme: "Auto" | "Light" | "Dark";
         DeviceInfo: {
             /** Format: uuid */
             id: string;
@@ -476,6 +482,7 @@ export interface components {
         PreferencesRequest: {
             language: string;
             unitSystem: components["schemas"]["UnitSystem"];
+            colorScheme: components["schemas"]["ColorScheme"];
         };
         /**
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).

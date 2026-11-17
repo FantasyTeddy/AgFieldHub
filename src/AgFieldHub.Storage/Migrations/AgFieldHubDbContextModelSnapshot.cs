@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261117170320_DeviceLastSeen";
+    public override string LastMigrationId => "20261117175121_ColorScheme";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -370,6 +370,11 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("AccessFailedCount")
                     .HasColumnType("INTEGER");
+
+                b.Property<string>("ColorScheme")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
 
                 b.Property<string>("ConcurrencyStamp")
                     .IsConcurrencyToken()

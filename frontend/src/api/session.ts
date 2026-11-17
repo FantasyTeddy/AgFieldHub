@@ -10,6 +10,7 @@ import {
   ensureOk,
   unwrap,
   type AccountInfo,
+  type ColorScheme,
   type UnitSystem,
 } from "./client.ts";
 
@@ -72,10 +73,13 @@ export function useSetPreferences() {
     mutationFn: async (preferences: {
       language: string;
       unitSystem: UnitSystem;
+      colorScheme: ColorScheme;
     }) =>
       unwrap(
         await api.PUT("/app/api/account/preferences", { body: preferences }),
       ),
+    // The interface changes only when the server has saved the preferences. Changing it before would show a choice
+    // that is lost if the page is reloaded or left while the request is still running.
     onSuccess: (account) =>
       queryClient.setQueryData(sessionQuery.queryKey, { account }),
   });

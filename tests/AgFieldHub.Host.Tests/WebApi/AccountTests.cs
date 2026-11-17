@@ -16,24 +16,30 @@ public sealed class AccountTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         var user = await factory.AddUserAsync();
         using var client = await factory.CreateLoggedInClientAsync(user);
 
-        using var response = await client.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Imperial" });
+        Assert.Equal("Auto", (await client.OpenAsync()).Account!.ColorScheme);
+
+        using var response = await client.PutAsync(
+            "/app/api/account/preferences", new { language = "de", unitSystem = "Imperial", colorScheme = "Dark" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var account = (await client.OpenAsync()).Account!;
         Assert.Equal("de", account.Language);
         Assert.Equal("Imperial", account.UnitSystem);
+        Assert.Equal("Dark", account.ColorScheme);
     }
 
     [Theory]
-    [InlineData("fr", "Metric")]
-    [InlineData("", "Metric")]
-    [InlineData("de", "Nautical")]
-    public async Task Unknown_languages_and_unit_systems_are_rejected(string language, string unitSystem)
+    [InlineData("fr", "Metric", "Auto")]
+    [InlineData("", "Metric", "Auto")]
+    [InlineData("de", "Nautical", "Auto")]
+    [InlineData("de", "Metric", "Sepia")]
+    [InlineData("de", "Metric", null)]
+    public async Task Unknown_preferences_are_rejected(string language, string unitSystem, string? colorScheme)
     {
         var user = await factory.AddUserAsync();
         using var client = await factory.CreateLoggedInClientAsync(user);
 
-        using var response = await client.PutAsync("/app/api/account/preferences", new { language, unitSystem });
+        using var response = await client.PutAsync("/app/api/account/preferences", new { language, unitSystem, colorScheme });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null((await client.OpenAsync()).Account!.Language);
@@ -45,7 +51,7 @@ public sealed class AccountTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         using var client = factory.CreateWebClient();
         await client.OpenAsync();
 
-        using var response = await client.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric" });
+        using var response = await client.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

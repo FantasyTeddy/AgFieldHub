@@ -372,7 +372,8 @@
           "id",
           "email",
           "language",
-          "unitSystem"
+          "unitSystem",
+          "colorScheme"
         ],
         "type": "object",
         "properties": {
@@ -391,6 +392,9 @@
           },
           "unitSystem": {
             "$ref": "#/components/schemas/UnitSystem"
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/ColorScheme"
           }
         }
       },
@@ -405,6 +409,14 @@
           }
         },
         "description": "The body of a failed request."
+      },
+      "ColorScheme": {
+        "enum": [
+          "Auto",
+          "Light",
+          "Dark"
+        ],
+        "description": "The colour scheme of the web interface. Automatic follows the device's setting."
       },
       "DeviceInfo": {
         "required": [
@@ -488,7 +500,8 @@
       "PreferencesRequest": {
         "required": [
           "language",
-          "unitSystem"
+          "unitSystem",
+          "colorScheme"
         ],
         "type": "object",
         "properties": {
@@ -497,6 +510,9 @@
           },
           "unitSystem": {
             "$ref": "#/components/schemas/UnitSystem"
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/ColorScheme"
           }
         }
       },

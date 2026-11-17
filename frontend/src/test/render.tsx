@@ -52,6 +52,7 @@ export const testAccount = {
   email: "farmer@example.com",
   language: "en",
   unitSystem: "Metric" as const,
+  colorScheme: "Auto" as const,
 };
 
 /** Renders the user interface at the given address, with all providers. */

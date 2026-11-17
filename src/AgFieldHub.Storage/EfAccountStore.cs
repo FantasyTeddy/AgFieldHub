@@ -36,7 +36,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
         return new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
     }
 
-    public async Task<Account?> SetPreferencesAsync(Guid id, string language, UnitSystem unitSystem, CancellationToken cancellationToken)
+    public async Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(id.ToString());
         if (user is null)
@@ -44,8 +44,9 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
             return null;
         }
 
-        user.Language = language;
-        user.UnitSystem = unitSystem;
+        user.Language = preferences.Language;
+        user.UnitSystem = preferences.UnitSystem;
+        user.ColorScheme = preferences.ColorScheme;
         var result = await users.UpdateAsync(user);
         return result.Succeeded
             ? user.ToAccount()

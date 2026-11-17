@@ -4,13 +4,21 @@ namespace AgFieldHub.Core.Domain;
 /// A user account as the web interface sees it. The language is null until the user chooses one; the web interface then
 /// uses the browser's language.
 /// </summary>
-public sealed record Account(Guid Id, string Email, string? Language, UnitSystem UnitSystem);
+public sealed record Account(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
 
 /// <summary>The unit system in which the web interface shows lengths and areas (UI-09, LANG-03).</summary>
 public enum UnitSystem
 {
     Metric,
     Imperial,
+}
+
+/// <summary>The colour scheme of the web interface. Automatic follows the device's setting.</summary>
+public enum ColorScheme
+{
+    Auto,
+    Light,
+    Dark,
 }
 
 /// <summary>The languages of the web interface (ADR-0010).</summary>

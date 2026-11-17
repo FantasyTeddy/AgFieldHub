@@ -82,6 +82,6 @@ public sealed class WebClient : IDisposable
 
 public sealed record SessionInfoDto(AccountDto? Account);
 
-public sealed record AccountDto(Guid Id, string Email, string? Language, string UnitSystem);
+public sealed record AccountDto(Guid Id, string Email, string? Language, string UnitSystem, string ColorScheme);
 
 public sealed record ApiErrorDto(string Code);

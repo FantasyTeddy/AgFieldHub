@@ -4,7 +4,7 @@ import {
   type MantineColorsTuple,
 } from "@mantine/core";
 
-// Shade 7 is the primary shade: white text on it has a contrast of about 5:1 (NFR-09).
+// Shade 7 is the primary shade in both colour schemes: white text on it has a contrast of about 5:1 (NFR-09).
 const field: MantineColorsTuple = [
   "#eef7ee",
   "#dcefdc",
@@ -20,7 +20,7 @@ const field: MantineColorsTuple = [
 
 export const theme = createTheme({
   primaryColor: "field",
-  primaryShade: 7,
+  primaryShade: { light: 7, dark: 7 },
   colors: { field },
   defaultRadius: "md",
   // System fonts only: no font files are loaded (NFR-13).
@@ -28,9 +28,10 @@ export const theme = createTheme({
     "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
 });
 
-// Mantine's dimmed text (grey 6) has too little contrast on white; grey 7 has about 8:1 (NFR-09).
+// Mantine's dimmed text has too little contrast (NFR-09): grey 6 on white and dark 2 on the dark background are both
+// below 4.5:1. Grey 7 has about 8:1 on white, dark 1 about 7.7:1 on the dark background.
 export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   variables: {},
   light: { "--mantine-color-dimmed": resolved.colors.gray[7] },
-  dark: {},
+  dark: { "--mantine-color-dimmed": resolved.colors.dark[1] },
 });

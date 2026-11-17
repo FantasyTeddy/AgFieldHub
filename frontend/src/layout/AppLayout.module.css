@@ -4,7 +4,7 @@
   top: -100px;
   z-index: 1000;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  background: var(--mantine-color-white);
+  background: var(--mantine-color-body);
   color: var(--mantine-primary-color-filled);
   border: 2px solid var(--mantine-primary-color-filled);
   border-radius: var(--mantine-radius-md);
@@ -30,7 +30,7 @@
   gap: 2px;
   height: 100%;
   min-width: 0;
-  color: var(--mantine-color-gray-7);
+  color: var(--mantine-color-dimmed);
 }
 
 .bottomItem[data-active] {

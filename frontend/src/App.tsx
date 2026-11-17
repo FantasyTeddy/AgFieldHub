@@ -1,4 +1,6 @@
+import { useMantineColorScheme } from "@mantine/core";
 import { useEffect } from "react";
+import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
@@ -29,10 +31,23 @@ function useLanguage(accountLanguage: string | null | undefined) {
   }, [language]);
 }
 
+/** Shows the user's colour scheme. Before login, the last one used in this browser applies. */
+function useColorScheme(scheme: ColorScheme | undefined) {
+  const { setColorScheme } = useMantineColorScheme();
+  useEffect(() => {
+    if (scheme !== undefined) {
+      setColorScheme(
+        scheme === "Dark" ? "dark" : scheme === "Light" ? "light" : "auto",
+      );
+    }
+  }, [scheme, setColorScheme]);
+}
+
 /** Pages below require a login. Without one, the login page is shown at the same address. */
 function RequireLogin() {
   const account = useAccount();
   useLanguage(account?.language);
+  useColorScheme(account?.colorScheme);
   return account === null ? (
     <LoginPage />
   ) : (

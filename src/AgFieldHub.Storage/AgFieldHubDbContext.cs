@@ -58,6 +58,7 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         {
             user.Property(u => u.Language).HasMaxLength(16);
             user.Property(u => u.UnitSystem).HasConversion<string>().HasMaxLength(16);
+            user.Property(u => u.ColorScheme).HasConversion<string>().HasMaxLength(16);
         });
 
         builder.Entity<Session>(session =>

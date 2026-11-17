@@ -74,7 +74,8 @@ public sealed record LoginRequest(string Email, string Password);
 /// <summary>The logged-in user, or null if nobody is logged in.</summary>
 public sealed record SessionInfo(AccountInfo? Account);
 
-public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem)
+public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme)
 {
-    public static AccountInfo From(Account account) => new(account.Id, account.Email, account.Language, account.UnitSystem);
+    public static AccountInfo From(Account account) =>
+        new(account.Id, account.Email, account.Language, account.UnitSystem, account.ColorScheme);
 }

@@ -10,9 +10,12 @@ public interface IAccountStore
     /// <summary>Checks an email address and password, and counts failures towards the account's lockout.</summary>
     Task<PasswordCheck> CheckPasswordAsync(string email, string password, CancellationToken cancellationToken);
 
-    /// <summary>Sets the language and unit system of the web interface. Returns null if the account does not exist.</summary>
-    Task<Account?> SetPreferencesAsync(Guid id, string language, UnitSystem unitSystem, CancellationToken cancellationToken);
+    /// <summary>Sets the display preferences of the web interface. Returns null if the account does not exist.</summary>
+    Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken);
 }
+
+/// <summary>The display preferences of a user (UI-09).</summary>
+public sealed record Preferences(string Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
 
 public enum PasswordCheckResult
 {

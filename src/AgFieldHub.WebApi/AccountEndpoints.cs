@@ -14,21 +14,24 @@ internal static class AccountEndpoints
     {
         var account = api.MapGroup("/account").WithTags("Account");
 
-        // Language and unit system (LANG-01, LANG-03).
+        // Language, unit system and colour scheme (LANG-01, LANG-03, UI-09).
         account.MapPut("/preferences", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
             PreferencesRequest request, HttpContext context, IAccountStore accounts) =>
         {
-            if (!Languages.IsSupported(request.Language) || !Enum.IsDefined(request.UnitSystem))
+            if (!Languages.IsSupported(request.Language) || !Enum.IsDefined(request.UnitSystem)
+                || !Enum.IsDefined(request.ColorScheme))
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
             var updated = await accounts.SetPreferencesAsync(
-                WebApiUser.GetUserId(context), request.Language, request.UnitSystem, context.RequestAborted);
+                WebApiUser.GetUserId(context),
+                new Preferences(request.Language, request.UnitSystem, request.ColorScheme),
+                context.RequestAborted);
             return updated is null ? TypedResults.NotFound() : TypedResults.Ok(AccountInfo.From(updated));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
     }
 }
 
-public sealed record PreferencesRequest(string Language, UnitSystem UnitSystem);
+public sealed record PreferencesRequest(string Language, UnitSystem UnitSystem, ColorScheme ColorScheme);

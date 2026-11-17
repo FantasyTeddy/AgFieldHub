@@ -4,6 +4,7 @@ import type { components, paths } from "./schema.ts";
 export type AccountInfo = components["schemas"]["AccountInfo"];
 export type ProblemCode = components["schemas"]["ProblemCode"];
 export type UnitSystem = components["schemas"]["UnitSystem"];
+export type ColorScheme = components["schemas"]["ColorScheme"];
 
 /** A failed request. The web interface shows a translated text for its code. */
 export class ApiProblem extends Error {

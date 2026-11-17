@@ -64,7 +64,7 @@ export const test = base.extend<
     ).toBeVisible();
     // Another test of the worker's user may have chosen a language (LANG-01).
     const response = await page.request.put("/app/api/account/preferences", {
-      data: { language, unitSystem: "Metric" },
+      data: { language, unitSystem: "Metric", colorScheme: "Auto" },
       headers: { "X-XSRF-TOKEN": await xsrfToken(page) },
     });
     expect(response.ok()).toBe(true);
