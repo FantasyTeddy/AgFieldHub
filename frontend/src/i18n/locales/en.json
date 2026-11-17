@@ -55,8 +55,9 @@
       "noDifferences": "The current version has the same content.",
       "differencesIntro": "In the current version:",
       "closeCompare": "End comparison",
-      "legendCurrent": "Current version",
-      "firstVersion": "Field created"
+      "firstVersion": "Field created",
+      "legendCurrentBoundary": "Current boundary",
+      "legendCurrentLines": "Current guidance lines"
     },
     "parts": {
       "Name": "Name",
@@ -73,7 +74,9 @@
     "legend": {
       "field": "Field",
       "conflict": "Open conflict",
-      "duplicate": "Possible duplicate"
+      "duplicate": "Possible duplicate",
+      "boundary": "Boundary",
+      "line": "Guidance line"
     }
   },
   "devices": {

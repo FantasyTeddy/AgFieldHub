@@ -1,0 +1,14 @@
+/* Hover backgrounds that are visible in both colour schemes; Mantine's own are hardly visible on white (NFR-09). */
+.navLink:not([data-active]):hover,
+.menuItem[data-hovered] {
+  background-color: var(--mantine-color-gray-2);
+}
+
+:global([data-mantine-color-scheme="dark"]) .navLink:not([data-active]):hover,
+:global([data-mantine-color-scheme="dark"]) .menuItem[data-hovered] {
+  background-color: var(--mantine-color-dark-4);
+}
+
+.menuItem {
+  cursor: pointer;
+}

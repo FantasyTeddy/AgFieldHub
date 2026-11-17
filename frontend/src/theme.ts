@@ -1,8 +1,11 @@
 import {
   createTheme,
+  Menu,
+  NavLink,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from "@mantine/core";
+import classes from "./theme.module.css";
 
 // Shade 7 is the primary shade in both colour schemes: white text on it has a contrast of about 5:1 (NFR-09).
 const field: MantineColorsTuple = [
@@ -23,6 +26,12 @@ export const theme = createTheme({
   primaryShade: { light: 7, dark: 7 },
   colors: { field },
   defaultRadius: "md",
+  // Buttons and form controls show the hand pointer that people expect on web pages.
+  cursorType: "pointer",
+  components: {
+    NavLink: NavLink.extend({ classNames: { root: classes.navLink } }),
+    Menu: Menu.extend({ classNames: { item: classes.menuItem } }),
+  },
   // Animations are left out for users who ask their device for reduced motion.
   respectReducedMotion: true,
   // System fonts only: no font files are loaded (NFR-13).

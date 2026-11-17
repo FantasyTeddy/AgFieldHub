@@ -50,13 +50,22 @@ function polygon(boundary: Boundary, options: L.PolylineOptions) {
   );
 }
 
-function stateLayers(state: FieldState, color: string, dashed: boolean) {
+/**
+ * The layers of a field's content. The current state has its boundary and its guidance lines in their own colours; a
+ * compared state is drawn dashed in one colour.
+ */
+function stateLayers(
+  state: FieldState,
+  boundaryColor: string,
+  lineColor: string,
+  dashed: boolean,
+) {
   const dashArray = dashed ? "6 6" : undefined;
   const layers: L.Layer[] = [];
   if (state.boundary) {
     layers.push(
       polygon(state.boundary, {
-        color,
+        color: boundaryColor,
         weight: 2,
         fillOpacity: dashed ? 0 : 0.15,
         dashArray,
@@ -66,7 +75,7 @@ function stateLayers(state: FieldState, color: string, dashed: boolean) {
   for (const line of state.guidanceLines) {
     layers.push(
       L.polyline(line.points.map(toLatLng), {
-        color,
+        color: lineColor,
         weight: 3,
         dashArray,
       }).bindTooltip(asText(line.name)),
@@ -140,13 +149,13 @@ export function FieldMap({
       group.addLayer(layer);
     }
     if (state) {
-      stateLayers(state, colors.field, false).forEach((layer) =>
+      stateLayers(state, colors.field, colors.line, false).forEach((layer) =>
         group.addLayer(layer),
       );
     }
     if (compare) {
-      stateLayers(compare, colors.compare, true).forEach((layer) =>
-        group.addLayer(layer),
+      stateLayers(compare, colors.compare, colors.compare, true).forEach(
+        (layer) => group.addLayer(layer),
       );
     }
     const bounds = group.getBounds();

@@ -122,7 +122,11 @@ function Comparison({
           items={[
             {
               color: mapColors.field,
-              label: t("fields.detail.legendCurrent"),
+              label: t("fields.detail.legendCurrentBoundary"),
+            },
+            {
+              color: mapColors.line,
+              label: t("fields.detail.legendCurrentLines"),
             },
             {
               color: mapColors.compare,
@@ -196,10 +200,18 @@ function FieldDetails({ field }: { field: FieldDetail }) {
       </SimpleGrid>
 
       {compared === null ? (
-        <FieldMap
-          label={t("fields.detail.mapLabel", { name: field.state.name })}
-          state={field.state}
-        />
+        <Stack gap="xs">
+          <FieldMap
+            label={t("fields.detail.mapLabel", { name: field.state.name })}
+            state={field.state}
+          />
+          <MapLegend
+            items={[
+              { color: mapColors.field, label: t("fields.legend.boundary") },
+              { color: mapColors.line, label: t("fields.legend.line") },
+            ]}
+          />
+        </Stack>
       ) : (
         <Comparison
           field={field}

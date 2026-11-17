@@ -55,8 +55,9 @@
       "noDifferences": "Die aktuelle Version hat denselben Inhalt.",
       "differencesIntro": "In der aktuellen Version:",
       "closeCompare": "Vergleich beenden",
-      "legendCurrent": "Aktuelle Version",
-      "firstVersion": "Feld erstellt"
+      "firstVersion": "Feld erstellt",
+      "legendCurrentBoundary": "Aktuelle Grenze",
+      "legendCurrentLines": "Aktuelle Leitlinien"
     },
     "parts": {
       "Name": "Name",
@@ -73,7 +74,9 @@
     "legend": {
       "field": "Feld",
       "conflict": "Offener Konflikt",
-      "duplicate": "Mögliches Duplikat"
+      "duplicate": "Mögliches Duplikat",
+      "boundary": "Grenze",
+      "line": "Leitlinie"
     }
   },
   "devices": {
