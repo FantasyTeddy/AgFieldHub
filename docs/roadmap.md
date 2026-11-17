@@ -53,18 +53,18 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
   - account settings;
   - English and German.
 - **Done when:** the end-to-end tests of the main workflows pass in both languages and at phone width.
-- **Requirements:** VER-06, VER-07, CON-05, CON-06, DEL-01, DEL-03, DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, UI-01 to UI-09, LANG-01, LANG-02, LANG-03, ACC-04, NFR-08, NFR-09, NFR-10, NFR-13.
+- **Requirements:** VER-06, VER-07, CON-05, CON-06, DEL-01, DEL-03, DEV-01, DEV-02, DEV-03, DEV-04, DEV-05, UI-01 to UI-05, UI-07 to UI-09, LANG-01, LANG-02, LANG-03, ACC-04, NFR-08, NFR-09, NFR-10, NFR-13.
 
 ### M4: Operation
 
 - **Goal:** others can install, run and maintain AgFieldHub:
   - backups and restore, upgrades;
-  - the admin area: users, invitations, optional email, legal pages, update check;
+  - the admin area: users, invitations, optional email, satellite imagery, legal pages, update check;
   - account deletion, log retention, the set-up code;
   - Docker image and downloads for Windows and Linux, with install and upgrade scripts;
   - HTTPS options and the operator documentation.
 - **Done when:** a fresh installation on each supported platform can be set up, backed up, restored and upgraded by following the operator documentation.
-- **Requirements:** ACC-01, ACC-02, ACC-03, ACC-05, ACC-06, ACC-07, ACC-09, ACC-10, OPS-01 to OPS-08, NFR-01, NFR-04, NFR-11, NFR-12.
+- **Requirements:** ACC-01, ACC-02, ACC-03, ACC-05, ACC-06, ACC-07, ACC-09, ACC-10, OPS-01 to OPS-08, UI-06, NFR-01, NFR-04, NFR-11, NFR-12.
 
 ### M5: Import and export
 

@@ -159,9 +159,15 @@ If a part conflicts, the uploaded value becomes current (requirement CON-04), an
 ### 3.5 Restore and resolution
 
 - A restore creates a version whose state is a copy of the restored version's state, and records which version was restored.
-- A resolution creates a version that takes each conflicting part from the variant the user chose, and records these choices. It closes the conflict.
+- A resolution creates a version from the current version, with each conflicting part set to the value the user chose: the value of one of the two variants, or the current value if a later version changed the part again. Other parts keep their current values, so changes made after the conflict are kept. The version records these choices. It closes the conflict.
 
 Both are recorded in the activity log.
+
+### 3.6 Permanent deletion
+
+Permanently deleting a field (requirement DEL-03) removes the field with its versions, receipts, conflicts, possible bases and activity entries. The original files are removed by the file cleanup task once nothing refers to them (section 6.4).
+
+If a device still holds the field and uploads it later, the upload creates a new field.
 
 ## 4. Web API
 
@@ -249,7 +255,7 @@ A backup:
 3. writes everything into one zip file in the backup destination;
 4. deletes old backups according to the retention policy.
 
-Original files are deleted only by the file cleanup task, which removes all files that no version refers to. Backups and the file cleanup share a lock, so they never run at the same time. Every file referenced by a backup's database copy is therefore included in that backup.
+Original files are deleted only by the file cleanup task, which removes all files that no version or receipt refers to. Backups and the file cleanup share a lock, so they never run at the same time. Every file referenced by a backup's database copy is therefore included in that backup.
 
 Restoring unpacks a backup into an empty data folder (OPS-04).
 

@@ -47,3 +47,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0031](0031-possible-bases-and-graded-flags.md) | Possible bases and graded flags | Accepted, amended by ADR-0032 |
 | [0032](0032-corrections-to-possible-bases.md) | Corrections to possible bases | Accepted, line rule amended by ADR-0033 |
 | [0033](0033-parallel-lines-of-a-shared-name.md) | Parallel lines of a shared name | Accepted |
+| [0034](0034-web-interface-libraries.md) | Web interface libraries | Accepted |
