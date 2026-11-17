@@ -1,5 +1,9 @@
 using System.Net;
+using AgFieldHub.Core.Operations;
+using AgFieldHub.Storage;
 using AgFieldHub.Testing;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
 
@@ -139,26 +143,57 @@ public sealed class SessionTests(AgFieldHubFactory factory) : IClassFixture<AgFi
 
     [Fact]
     [Requirement("NFR-10")]
-    public async Task Repeated_failed_logins_are_slowed_down_increasingly()
+    public async Task After_repeated_failed_logins_an_address_must_wait_increasingly_long()
     {
         await using var ownFactory = new AgFieldHubFactory();
         var user = await ownFactory.AddUserAsync();
         using var client = ownFactory.CreateWebClient();
+        await client.OpenAsync();
 
-        for (var i = 0; i < 6; i++)
+        // Three failures cost nothing; the fourth starts a waiting time of one second.
+        for (var i = 0; i < 4; i++)
         {
-            using var failed = await client.LoginAsync(user.Email, "wrong password, long enough");
-            Assert.Equal(HttpStatusCode.Unauthorized, failed.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, await LoginStatusAsync(client, user.Email, WrongPassword));
         }
 
-        Assert.Equal(
-            [TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)],
-            ownFactory.Throttle.Delays);
+        // Within the waiting time, even the right password is refused without being checked.
+        using (var refused = await client.PostAsync("/app/api/session", new { email = user.Email, password = AgFieldHubFactory.Password }))
+        {
+            Assert.Equal(HttpStatusCode.TooManyRequests, refused.StatusCode);
+            Assert.Equal("1", refused.Headers.GetValues("Retry-After").Single());
+            var error = await refused.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation);
+            Assert.Equal("TooManyAttempts", error!.Code);
+            Assert.Equal(1, error.RetryAfterSeconds);
+        }
 
-        // A successful login does not wait.
-        using var success = await client.LoginAsync(user.Email, AgFieldHubFactory.Password);
-        Assert.Equal(HttpStatusCode.OK, success.StatusCode);
-        Assert.Equal(3, ownFactory.Throttle.Delays.Count);
+        // The next failure doubles the waiting time.
+        ownFactory.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginStatusAsync(client, user.Email, WrongPassword));
+        ownFactory.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await LoginStatusAsync(client, user.Email, AgFieldHubFactory.Password));
+
+        ownFactory.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(HttpStatusCode.OK, await LoginStatusAsync(client, user.Email, AgFieldHubFactory.Password));
+    }
+
+    [Fact]
+    [Requirement("NFR-10")]
+    public async Task Parallel_failed_logins_from_one_address_check_no_more_passwords()
+    {
+        await using var ownFactory = new AgFieldHubFactory();
+        var user = await ownFactory.AddUserAsync();
+        using var client = ownFactory.CreateWebClient();
+        await client.OpenAsync();
+
+        var statuses = await Task.WhenAll(Enumerable.Range(0, 30)
+            .Select(_ => LoginStatusAsync(client, user.Email, WrongPassword)));
+
+        // Only the free failures and the one that starts the waiting time are checked; all others are refused unchecked.
+        Assert.InRange(statuses.Count(status => status == HttpStatusCode.Unauthorized), 1, FailureThrottle.FreeFailures + 1);
+        Assert.All(
+            statuses.Where(status => status != HttpStatusCode.Unauthorized),
+            status => Assert.Equal(HttpStatusCode.TooManyRequests, status));
+        Assert.InRange(await AccessFailedCountAsync(ownFactory, user.Id), 1, FailureThrottle.FreeFailures + 1);
     }
 
     [Fact]
@@ -168,38 +203,62 @@ public sealed class SessionTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         await using var ownFactory = new AgFieldHubFactory();
         var user = await ownFactory.AddUserAsync();
         using var client = ownFactory.CreateWebClient();
+        await client.OpenAsync();
 
+        // The attacker waits out each waiting time of the address.
         for (var i = 0; i < 10; i++)
         {
-            using var failed = await client.LoginAsync(user.Email, "wrong password, long enough");
+            Assert.Equal(HttpStatusCode.Unauthorized, await LoginStatusAsync(client, user.Email, WrongPassword));
+            ownFactory.Clock.Advance(FailureThrottle.MaximumDelay);
         }
 
-        using var locked = await client.LoginAsync(user.Email, AgFieldHubFactory.Password);
-        Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginStatusAsync(client, user.Email, AgFieldHubFactory.Password));
 
         ownFactory.Clock.Advance(TimeSpan.FromMinutes(6));
-        using var unlocked = await client.LoginAsync(user.Email, AgFieldHubFactory.Password);
-        Assert.Equal(HttpStatusCode.OK, unlocked.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, await LoginStatusAsync(client, user.Email, AgFieldHubFactory.Password));
     }
 
     [Fact]
     [Requirement("NFR-10")]
-    public async Task Repeated_invalid_API_keys_are_slowed_down_but_valid_keys_are_not()
+    public async Task Invalid_API_keys_from_an_address_must_wait_but_valid_keys_never_do()
     {
         await using var ownFactory = new AgFieldHubFactory();
         var device = await ownFactory.AddUserWithDeviceAsync();
         using var invalid = ownFactory.CreateClient(device with { ApiKey = "AgFieldHub-00000000-0000-4000-8000-000000000000" });
         using var valid = ownFactory.CreateClient(device);
 
-        for (var i = 0; i < 5; i++)
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 6; i++)
         {
-            using var rejected = await invalid.GetAsync("/api/fields", Cancellation);
-            Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
+            using var response = await invalid.GetAsync("/api/fields", Cancellation);
+            statuses.Add(response.StatusCode);
         }
 
+        Assert.Equal(
+            [
+                HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized,
+                HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests,
+            ],
+            statuses);
+
+        // A valid key from the same address, during the waiting time.
         using var accepted = await valid.GetAsync("/api/fields", Cancellation);
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
-        Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)], ownFactory.Throttle.Delays);
+    }
+
+    private const string WrongPassword = "wrong password, long enough";
+
+    private static async Task<HttpStatusCode> LoginStatusAsync(WebClient client, string email, string password)
+    {
+        using var response = await client.PostAsync("/app/api/session", new { email, password });
+        return response.StatusCode;
+    }
+
+    private static async Task<int> AccessFailedCountAsync(AgFieldHubFactory factory, Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+        return (await users.FindByIdAsync(userId.ToString()))!.AccessFailedCount;
     }
 
     [Fact]

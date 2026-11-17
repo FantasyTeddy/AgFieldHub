@@ -7,6 +7,7 @@ import {
 import { createContext, useContext } from "react";
 import {
   api,
+  ApiProblem,
   ensureOk,
   unwrap,
   type AccountInfo,
@@ -42,8 +43,19 @@ export function useRequiredAccount(): AccountInfo {
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (login: { email: string; password: string }) =>
-      unwrap(await api.POST("/app/api/session", { body: login })),
+    mutationFn: async (login: { email: string; password: string }) => {
+      try {
+        return unwrap(await api.POST("/app/api/session", { body: login }));
+      } catch (error) {
+        // The antiforgery token may still belong to a session that has ended. Fetching the session gives a new one;
+        // the login is then tried once more.
+        if (error instanceof ApiProblem && error.code === "Antiforgery") {
+          await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
+          return unwrap(await api.POST("/app/api/session", { body: login }));
+        }
+        throw error;
+      }
+    },
     onSuccess: (session) => {
       // Data of a previous user must not be shown to the next one.
       queryClient.removeQueries({
@@ -57,8 +69,18 @@ export function useLogin() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => ensureOk(await api.DELETE("/app/api/session")),
-    onSettled: () => {
+    mutationFn: async () => {
+      try {
+        ensureOk(await api.DELETE("/app/api/session"));
+      } catch (error) {
+        // Only a session that has already ended counts as logged out. Otherwise the session may still be valid on the
+        // server, and showing the login page would hide that, for example on a shared computer.
+        if (!(error instanceof ApiProblem && error.status === 401)) {
+          throw error;
+        }
+      }
+    },
+    onSuccess: () => {
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== "session",
       });
@@ -71,7 +93,7 @@ export function useSetPreferences() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (preferences: {
-      language: string;
+      language: string | null;
       unitSystem: UnitSystem;
       colorScheme: ColorScheme;
     }) =>

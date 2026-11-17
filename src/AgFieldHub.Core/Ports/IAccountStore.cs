@@ -15,7 +15,8 @@ public interface IAccountStore
 }
 
 /// <summary>The display preferences of a user (UI-09).</summary>
-public sealed record Preferences(string Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
+/// <remarks>A null language means that the user has not chosen one; the web interface then follows the browser.</remarks>
+public sealed record Preferences(string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
 
 public enum PasswordCheckResult
 {

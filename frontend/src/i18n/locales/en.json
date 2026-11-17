@@ -155,7 +155,9 @@
     "InvalidRequest": "Some of the entries are missing or invalid.",
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",
-    "InvalidDeviceName": "The device name must not be empty or longer than 100 characters."
+    "InvalidDeviceName": "The device name must not be empty or longer than 100 characters.",
+    "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
+    "TooManyAttempts_other": "Too many failed attempts. Try again in {{count}} seconds."
   },
   "map": {
     "roleDescription": "Map"

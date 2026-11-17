@@ -67,6 +67,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       },
@@ -503,9 +513,16 @@
         "properties": {
           "code": {
             "$ref": "#/components/schemas/ProblemCode"
+          },
+          "retryAfterSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
-        "description": "The body of a failed request."
+        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts."
       },
       "BoundaryInfo": {
         "required": [
@@ -848,7 +865,10 @@
         "type": "object",
         "properties": {
           "language": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "unitSystem": {
             "$ref": "#/components/schemas/UnitSystem"
@@ -856,14 +876,16 @@
           "colorScheme": {
             "$ref": "#/components/schemas/ColorScheme"
           }
-        }
+        },
+        "description": "The display preferences. A null language keeps it unchosen, so that the browser's language is used."
       },
       "ProblemCode": {
         "enum": [
           "Antiforgery",
           "InvalidLogin",
           "InvalidRequest",
-          "InvalidDeviceName"
+          "InvalidDeviceName",
+          "TooManyAttempts"
         ],
         "description": "Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010)."
       },

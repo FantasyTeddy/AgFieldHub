@@ -76,6 +76,7 @@ export default defineConfig({
       AgFieldHub__DataFolder: process.env.AGFIELDHUB_E2E_DATA_FOLDER,
       // The browsers count as a reverse proxy, so that each test can send its own client address (tests/fixtures.ts).
       AgFieldHub__TrustedProxies__0: "127.0.0.1",
+      AgFieldHub__TrustedProxies__1: "::1",
     },
     reuseExistingServer: !process.env.CI,
   },

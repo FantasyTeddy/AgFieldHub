@@ -10,11 +10,18 @@ export type ColorScheme = components["schemas"]["ColorScheme"];
 export class ApiProblem extends Error {
   readonly code: ProblemCode | "Unexpected";
   readonly status: number;
+  /** For TooManyAttempts: how many seconds to wait before trying again. */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(status: number, code: ProblemCode | "Unexpected") {
+  constructor(
+    status: number,
+    code: ProblemCode | "Unexpected",
+    retryAfterSeconds?: number,
+  ) {
     super(`The request failed with status ${status} (${code}).`);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -73,6 +80,7 @@ const problemCodes: Record<ProblemCode, true> = {
   InvalidLogin: true,
   InvalidRequest: true,
   InvalidDeviceName: true,
+  TooManyAttempts: true,
 };
 
 function isProblemCode(value: unknown): value is ProblemCode {
@@ -106,5 +114,12 @@ function problemOf(result: { error?: unknown; response: Response }) {
     isProblemCode(result.error.code)
       ? result.error.code
       : "Unexpected";
-  return new ApiProblem(result.response.status, code);
+  const retryAfterSeconds =
+    typeof result.error === "object" &&
+    result.error !== null &&
+    "retryAfterSeconds" in result.error &&
+    typeof result.error.retryAfterSeconds === "number"
+      ? result.error.retryAfterSeconds
+      : undefined;
+  return new ApiProblem(result.response.status, code, retryAfterSeconds);
 }

@@ -1,0 +1,124 @@
+using System.Net;
+using AgFieldHub.Storage;
+using AgFieldHub.Testing;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AgFieldHub.Host.Tests.WebApi;
+
+/// <summary>Sessions, cookies and antiforgery protection beyond the basic login.</summary>
+public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixture<AgFieldHubFactory>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    [Requirement("ACC-04")]
+    public async Task Unknown_and_existing_accounts_cost_the_same_password_check()
+    {
+        var hasher = new CountingPasswordHasher();
+        await using var ownFactory = new AgFieldHubFactory
+        {
+            TestServices = services => services.AddSingleton<IPasswordHasher<AgFieldHubUser>>(hasher),
+        };
+        var user = await ownFactory.AddUserAsync();
+        using var client = ownFactory.CreateWebClient();
+        await client.OpenAsync();
+
+        hasher.Verifications = 0;
+        (await client.PostAsync("/app/api/session", new { email = user.Email, password = "wrong password, long enough" })).Dispose();
+        var existing = hasher.Verifications;
+
+        hasher.Verifications = 0;
+        (await client.PostAsync("/app/api/session", new { email = "nobody@example.com", password = "wrong password, long enough" })).Dispose();
+
+        Assert.Equal(1, existing);
+        Assert.Equal(existing, hasher.Verifications);
+    }
+
+    [Fact]
+    [Requirement("ACC-04")]
+    public async Task Expired_sessions_are_deleted()
+    {
+        await using var ownFactory = new AgFieldHubFactory();
+        var user = await ownFactory.AddUserAsync();
+        using var client = await ownFactory.CreateLoggedInClientAsync(user);
+        using (await ownFactory.CreateLoggedInClientAsync(user))
+        {
+            Assert.Equal(2, await SessionCountAsync(ownFactory, user.Id));
+        }
+
+        ownFactory.Clock.Advance(TimeSpan.FromDays(31));
+
+        // Using an expired session deletes it; the next login deletes all other expired ones.
+        Assert.Null((await client.OpenAsync()).Account);
+        Assert.Equal(1, await SessionCountAsync(ownFactory, user.Id));
+        using (await ownFactory.CreateLoggedInClientAsync(user))
+        {
+            Assert.Equal(1, await SessionCountAsync(ownFactory, user.Id));
+        }
+    }
+
+    [Fact]
+    public async Task Cookies_are_secure_on_HTTPS()
+    {
+        using var client = factory.CreateDefaultClient(new Uri("https://localhost/"));
+
+        using var response = await client.GetAsync("/app/api/session", Cancellation);
+
+        var cookies = response.Headers.GetValues("Set-Cookie").ToList();
+        Assert.Equal(2, cookies.Count);
+        Assert.All(cookies, cookie => Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Every web API request that changes data, found from the server's endpoints, refuses a missing token.</summary>
+    [Fact]
+    public async Task Every_request_that_changes_data_needs_the_antiforgery_token()
+    {
+        var user = await factory.AddUserAsync();
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        client.SendAntiforgeryToken = false;
+        var unsafeEndpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/app/api/", StringComparison.Ordinal) == true)
+            .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+                .Where(method => method is not ("GET" or "HEAD" or "OPTIONS"))
+                .Select(method => (Method: method, Path: Path(endpoint))))
+            .ToList();
+
+        Assert.True(unsafeEndpoints.Count >= 7, $"Only {unsafeEndpoints.Count} endpoints found.");
+        foreach (var (method, path) in unsafeEndpoints)
+        {
+            using var response = await client.SendAsync(new HttpMethod(method), path, new { });
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{method} {path}: {response.StatusCode}");
+            var error = await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation);
+            Assert.True(error?.Code == "Antiforgery", $"{method} {path}: {error?.Code}");
+        }
+    }
+
+    private static string Path(RouteEndpoint endpoint) =>
+        "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part =>
+            part is Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal ? literal.Content : Guid.NewGuid().ToString()))));
+
+    private static async Task<int> SessionCountAsync(AgFieldHubFactory factory, Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Sessions.CountAsync(s => s.UserId == userId, Cancellation);
+    }
+
+    private sealed class CountingPasswordHasher : IPasswordHasher<AgFieldHubUser>
+    {
+        private readonly PasswordHasher<AgFieldHubUser> _inner = new();
+
+        public int Verifications { get; set; }
+
+        public string HashPassword(AgFieldHubUser user, string password) => _inner.HashPassword(user, password);
+
+        public PasswordVerificationResult VerifyHashedPassword(AgFieldHubUser user, string hashedPassword, string providedPassword)
+        {
+            Verifications++;
+            return _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        }
+    }
+}

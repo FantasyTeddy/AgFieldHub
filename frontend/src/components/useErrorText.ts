@@ -9,7 +9,9 @@ export function useErrorText(): (error: unknown) => string {
   const { t } = useTranslation();
   return (error) =>
     error instanceof ApiProblem
-      ? t(`errors.${error.code}`)
+      ? error.code === "TooManyAttempts"
+        ? t("errors.TooManyAttempts", { count: error.retryAfterSeconds ?? 1 })
+        : t(`errors.${error.code}`)
       : error instanceof TypeError
         ? t("errors.network")
         : t("errors.Unexpected");

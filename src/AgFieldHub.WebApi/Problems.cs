@@ -20,15 +20,26 @@ public enum ProblemCode
 
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
+
+    /// <summary>Too many failed attempts from this address; <c>RetryAfterSeconds</c> says when to try again (NFR-10).</summary>
+    TooManyAttempts,
 }
 
-/// <summary>The body of a failed request.</summary>
-public sealed record ApiError(ProblemCode Code);
+/// <summary>The body of a failed request. <c>RetryAfterSeconds</c> is set for <see cref="ProblemCode.TooManyAttempts"/>.</summary>
+public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null);
 
 internal static class Problems
 {
     public static JsonHttpResult<ApiError> Create(int statusCode, ProblemCode code) =>
         TypedResults.Json(new ApiError(code), statusCode: statusCode);
+
+    /// <summary>429 with the waiting time, also in the Retry-After header.</summary>
+    public static JsonHttpResult<ApiError> TooManyAttempts(HttpContext context, TimeSpan wait)
+    {
+        var seconds = (int)Math.Ceiling(wait.TotalSeconds);
+        context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return TypedResults.Json(new ApiError(ProblemCode.TooManyAttempts, seconds), statusCode: StatusCodes.Status429TooManyRequests);
+    }
 
     /// <summary>Describes the failures of an endpoint in the OpenAPI description.</summary>
     public static RouteHandlerBuilder ProducesProblems(this RouteHandlerBuilder builder, params int[] statusCodes)

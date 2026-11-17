@@ -8,9 +8,11 @@ export function createQueryClient(): QueryClient {
       queries: { retry: 1, refetchOnWindowFocus: true },
     },
   });
-  // A request that finds the session ended shows the login page.
-  setUnauthorizedHandler(() =>
-    queryClient.setQueryData(sessionQuery.queryKey, { account: null }),
-  );
+  // A request that finds the session ended shows the login page. The session is fetched again, because that also
+  // hands out a new antiforgery token: the old one belongs to the ended login and would be refused at the next login.
+  setUnauthorizedHandler(() => {
+    queryClient.setQueryData(sessionQuery.queryKey, { account: null });
+    void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+  });
   return queryClient;
 }

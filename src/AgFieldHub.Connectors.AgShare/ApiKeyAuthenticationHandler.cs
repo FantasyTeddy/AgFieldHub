@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using AgFieldHub.Core.Domain;
@@ -25,6 +26,9 @@ internal sealed class ApiKeyAuthenticationHandler(
 
     private const string Prefix = "ApiKey ";
 
+    /// <summary>The request item that holds the waiting time of a refused request.</summary>
+    private static readonly object RetryAfterItem = new();
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         string? header = Request.Headers.Authorization;
@@ -37,10 +41,17 @@ internal sealed class ApiKeyAuthenticationHandler(
         var device = await devices.AuthenticateAsync(key, Context.RequestAborted);
         if (device is null)
         {
-            // Repeated invalid keys from the same address are slowed down; valid keys never wait (NFR-10).
-            await throttle.OnFailureAsync(
-                "apikey:" + (Context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
-                Context.RequestAborted);
+            // Repeated invalid keys from the same address are refused with 429 until their waiting time has passed.
+            // Keys are checked first, so a valid key is never affected (NFR-10); keys cannot be guessed, so checking an
+            // invalid key costs an attacker nothing.
+            var source = FailureThrottle.Source("apikey", Context.Connection.RemoteIpAddress);
+            if (throttle.WaitingTime(source) is { } wait)
+            {
+                Context.Items[RetryAfterItem] = wait;
+                return AuthenticateResult.Fail("Too many invalid API keys.");
+            }
+
+            throttle.RecordFailure(source);
             return AuthenticateResult.Fail("Unknown or revoked API key.");
         }
 
@@ -56,6 +67,13 @@ internal sealed class ApiKeyAuthenticationHandler(
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
+        if (Context.Items[RetryAfterItem] is TimeSpan wait)
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return Task.CompletedTask;
+        }
+
         Response.StatusCode = StatusCodes.Status401Unauthorized;
         Response.Headers.WWWAuthenticate = "ApiKey";
         return Task.CompletedTask;

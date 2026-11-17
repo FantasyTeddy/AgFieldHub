@@ -24,15 +24,13 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// <summary>The server's clock. It only moves when a test advances it.</summary>
     public TestClock Clock { get; } = new();
 
-    /// <summary>Slows down failures by recording the delays instead of waiting (NFR-10).</summary>
-    public RecordingFailureThrottle Throttle => _throttle ??= new RecordingFailureThrottle(Clock);
-
-    private RecordingFailureThrottle? _throttle;
-
     /// <summary>
     /// The address every request comes from, for example a reverse proxy. The in-memory server has none unless one is set.
     /// </summary>
     public System.Net.IPAddress? ConnectionAddress { get; init; }
+
+    /// <summary>Replaces services of the server for a test.</summary>
+    public Action<IServiceCollection>? TestServices { get; init; }
 
     /// <summary>The password of users created by the factory.</summary>
     public const string Password = "correct horse battery staple";
@@ -49,11 +47,12 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
-            services.AddSingleton<FailureThrottle>(Throttle);
             if (ConnectionAddress is not null)
             {
                 services.AddSingleton<IStartupFilter>(new ConnectionAddressFilter(ConnectionAddress));
             }
+
+            TestServices?.Invoke(services);
         });
     }
 
@@ -144,18 +143,4 @@ internal sealed class ConnectionAddressFilter(System.Net.IPAddress address) : IS
             });
             next(app);
         };
-}
-
-/// <summary>A failure throttle that records the delays instead of waiting.</summary>
-public sealed class RecordingFailureThrottle(TimeProvider time) : FailureThrottle(time)
-{
-    private readonly System.Collections.Concurrent.ConcurrentQueue<TimeSpan> _delays = new();
-
-    public IReadOnlyList<TimeSpan> Delays => [.. _delays];
-
-    protected override Task WaitAsync(TimeSpan delay, CancellationToken cancellationToken)
-    {
-        _delays.Enqueue(delay);
-        return Task.CompletedTask;
-    }
 }

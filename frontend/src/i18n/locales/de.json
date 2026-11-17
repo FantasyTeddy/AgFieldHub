@@ -155,7 +155,9 @@
     "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
-    "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein."
+    "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein.",
+    "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
+    "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut."
   },
   "map": {
     "roleDescription": "Karte"

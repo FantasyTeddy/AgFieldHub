@@ -36,12 +36,30 @@ internal static class SessionEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
-            var check = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password, context.RequestAborted);
+            // Repeated failures from one address are refused before the password is checked, so that neither waiting
+            // nor sending requests in parallel lets an attacker try more passwords (NFR-10).
+            var source = FailureSource(context);
+            if (throttle.BeginAttempt(source) is { } wait)
+            {
+                return Problems.TooManyAttempts(context, wait);
+            }
+
+            PasswordCheck check;
+            var failed = true;
+            try
+            {
+                check = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password, context.RequestAborted);
+                failed = check.Result != PasswordCheckResult.Success;
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed);
+            }
+
             if (check is not { Result: PasswordCheckResult.Success, Account: { } account })
             {
-                // Repeated failures from the same address are slowed down (NFR-10). A locked account gives the same answer
-                // as a wrong password, so that the answer does not tell whether an account exists.
-                await throttle.OnFailureAsync(FailureSource(context), context.RequestAborted);
+                // A locked account gives the same answer as a wrong password, so that the answer does not tell whether
+                // an account exists.
                 return Problems.Create(StatusCodes.Status401Unauthorized, ProblemCode.InvalidLogin);
             }
 
@@ -53,7 +71,7 @@ internal static class SessionEndpoints
             Antiforgery.IssueToken(context, principal);
             return TypedResults.Ok(new SessionInfo(AccountInfo.From(account)));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status429TooManyRequests);
 
         session.MapDelete("", async Task<NoContent> (HttpContext context) =>
         {
@@ -66,7 +84,7 @@ internal static class SessionEndpoints
 
     /// <summary>The source of a failed login, for slowing down repeated failures.</summary>
     public static string FailureSource(HttpContext context) =>
-        "login:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        FailureThrottle.Source("login", context.Connection.RemoteIpAddress);
 }
 
 public sealed record LoginRequest(string Email, string Password);

@@ -13,6 +13,9 @@ public interface ISessionStore
 
     Task RemoveAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Deletes all sessions that expired before the given time.</summary>
+    Task RemoveExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Ends all sessions of a user, except the one given.</summary>
     Task RemoveAllOfUserAsync(Guid userId, Guid? except, CancellationToken cancellationToken);
 }

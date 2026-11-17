@@ -7,6 +7,8 @@ namespace AgFieldHub.Storage;
 /// <summary>Accounts through ASP.NET Core Identity, which hashes passwords and locks out repeated failures (ADR-0018).</summary>
 public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccountStore
 {
+    private static string? s_unusedHash;
+
     public async Task<Account?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         var user = await users.FindByIdAsync(id.ToString());
@@ -18,11 +20,13 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
         var user = await users.FindByEmailAsync(email);
         if (user is null)
         {
+            SpendHashingTime(password);
             return new PasswordCheck(PasswordCheckResult.Failed);
         }
 
         if (await users.IsLockedOutAsync(user))
         {
+            SpendHashingTime(password);
             return new PasswordCheck(PasswordCheckResult.LockedOut);
         }
 
@@ -34,6 +38,17 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
 
         await users.ResetAccessFailedCountAsync(user);
         return new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
+    }
+
+    /// <summary>
+    /// Checks the password against a hash of no account, so that unknown and locked accounts take as long to answer as a
+    /// wrong password. Otherwise the time of the answer would tell whether an account exists.
+    /// </summary>
+    private void SpendHashingTime(string password)
+    {
+        var nobody = new AgFieldHubUser();
+        s_unusedHash ??= users.PasswordHasher.HashPassword(nobody, "the password of no account");
+        users.PasswordHasher.VerifyHashedPassword(nobody, s_unusedHash, password);
     }
 
     public async Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken)

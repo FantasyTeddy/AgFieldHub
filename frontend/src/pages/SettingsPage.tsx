@@ -25,7 +25,8 @@ export function SettingsPage() {
     colorScheme?: ColorScheme;
   }) {
     preferences.mutate({
-      language: change.language ?? i18n.language,
+      // A language the user has not chosen stays unchosen, so that the browser's language keeps being used (LANG-01).
+      language: change.language ?? account.language ?? null,
       unitSystem: change.unitSystem ?? account.unitSystem,
       colorScheme: change.colorScheme ?? account.colorScheme,
     });
@@ -45,9 +46,11 @@ export function SettingsPage() {
             value={i18n.language}
             onChange={(language) => language && save({ language })}
             allowDeselect={false}
+            disabled={preferences.isPending}
           />
           <Radio.Group
             label={t("settings.unitSystem")}
+            disabled={preferences.isPending}
             value={account.unitSystem}
             onChange={(value) =>
               save({ unitSystem: value === "Imperial" ? "Imperial" : "Metric" })
@@ -60,6 +63,7 @@ export function SettingsPage() {
           </Radio.Group>
           <Radio.Group
             label={t("settings.colorScheme")}
+            disabled={preferences.isPending}
             value={account.colorScheme}
             onChange={(value) =>
               save({
@@ -83,6 +87,7 @@ export function SettingsPage() {
           </Text>
         </Stack>
       </Fieldset>
+      <ErrorAlert error={logout.error} />
       <div>
         <Button
           variant="default"

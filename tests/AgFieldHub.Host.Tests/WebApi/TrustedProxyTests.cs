@@ -19,21 +19,19 @@ public sealed class TrustedProxyTests
         };
         var user = await factory.AddUserAsync();
 
-        // Four clients fail once each: none waits, because each has its own count.
+        // Four clients fail four times each: none has to wait before that, because each has its own count.
         for (var client = 1; client <= 4; client++)
         {
-            await FailLoginAsync(factory, user, $"192.0.2.{client}");
+            for (var i = 0; i < 4; i++)
+            {
+                Assert.Equal(HttpStatusCode.Unauthorized, await LoginAsync(factory, user, $"192.0.2.{client}"));
+            }
         }
 
-        Assert.Empty(factory.Throttle.Delays);
-
-        // The same client failing again and again is slowed down.
-        for (var i = 0; i < 4; i++)
-        {
-            await FailLoginAsync(factory, user, "192.0.2.1");
-        }
-
-        Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)], factory.Throttle.Delays);
+        // Now each of them has to wait, but another client does not.
+        Assert.Equal(HttpStatusCode.TooManyRequests, await LoginAsync(factory, user, "192.0.2.1"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await LoginAsync(factory, user, "192.0.2.4"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await LoginAsync(factory, user, "192.0.2.5"));
     }
 
     [Theory]
@@ -48,13 +46,13 @@ public sealed class TrustedProxyTests
         };
         var user = await factory.AddUserAsync();
 
-        // A client cannot escape the slowdown by claiming other addresses.
-        for (var client = 1; client <= 5; client++)
+        // A client cannot escape the waiting time by claiming other addresses.
+        for (var client = 1; client <= 4; client++)
         {
-            await FailLoginAsync(factory, user, $"192.0.2.{client}");
+            Assert.Equal(HttpStatusCode.Unauthorized, await LoginAsync(factory, user, $"192.0.2.{client}"));
         }
 
-        Assert.Equal([TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2)], factory.Throttle.Delays);
+        Assert.Equal(HttpStatusCode.TooManyRequests, await LoginAsync(factory, user, "192.0.2.5"));
     }
 
     [Fact]
@@ -67,11 +65,12 @@ public sealed class TrustedProxyTests
         Assert.Contains("AgFieldHub:TrustedProxies", exception.ToString(), StringComparison.Ordinal);
     }
 
-    private static async Task FailLoginAsync(AgFieldHubFactory factory, TestUser user, string clientAddress)
+    /// <summary>A failed login of a client behind the proxy.</summary>
+    private static async Task<HttpStatusCode> LoginAsync(AgFieldHubFactory factory, TestUser user, string clientAddress)
     {
         using var client = factory.CreateWebClient();
         client.ForwardedFor = clientAddress;
         using var response = await client.LoginAsync(user.Email, "wrong password, long enough");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        return response.StatusCode;
     }
 }

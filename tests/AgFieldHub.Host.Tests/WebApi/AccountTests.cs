@@ -46,6 +46,22 @@ public sealed class AccountTests(AgFieldHubFactory factory) : IClassFixture<AgFi
     }
 
     [Fact]
+    [Requirement("LANG-01")]
+    public async Task Changing_other_preferences_keeps_the_language_unchosen()
+    {
+        var user = await factory.AddUserAsync();
+        using var client = await factory.CreateLoggedInClientAsync(user);
+
+        using var response = await client.PutAsync(
+            "/app/api/account/preferences", new { language = (string?)null, unitSystem = "Imperial", colorScheme = "Dark" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var account = (await client.OpenAsync()).Account!;
+        Assert.Null(account.Language);
+        Assert.Equal("Imperial", account.UnitSystem);
+    }
+
+    [Fact]
     public async Task Account_settings_require_a_login()
     {
         using var client = factory.CreateWebClient();

@@ -23,6 +23,9 @@ public sealed class EfSessionStore(AgFieldHubDbContext db) : ISessionStore
     public Task RemoveAsync(Guid id, CancellationToken cancellationToken) =>
         db.Sessions.Where(session => session.Id == id).ExecuteDeleteAsync(cancellationToken);
 
+    public Task RemoveExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.Sessions.Where(session => session.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
+
     public Task RemoveAllOfUserAsync(Guid userId, Guid? except, CancellationToken cancellationToken) =>
         db.Sessions.Where(session => session.UserId == userId && session.Id != except).ExecuteDeleteAsync(cancellationToken);
 }

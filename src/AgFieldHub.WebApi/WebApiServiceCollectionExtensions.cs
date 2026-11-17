@@ -56,6 +56,7 @@ public static class WebApiServiceCollectionExtensions
             options.HeaderName = Antiforgery.HeaderName;
             options.Cookie.Name = "AgFieldHub.Antiforgery";
             options.Cookie.SameSite = SameSiteMode.Strict;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         });
 
         services.Configure<JsonOptions>(options =>

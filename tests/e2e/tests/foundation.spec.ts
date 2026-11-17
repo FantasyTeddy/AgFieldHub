@@ -170,3 +170,33 @@ test("the colour scheme follows the device or the user's choice (UI-09)", async 
   await expect(auto).toBeChecked();
   await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
 });
+
+test("after the session has ended, the user can log in again without reloading (ACC-04)", async ({
+  loggedIn: page,
+  user,
+  texts,
+}) => {
+  // The session ends while the page stays open, for example after 30 days without use.
+  await page.context().clearCookies({ name: "AgFieldHub.Session" });
+
+  // The next request finds no session and shows the login page.
+  await page
+    .getByRole("navigation", { name: texts.nav.label })
+    .getByRole("link", { name: texts.nav.devices })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: texts.login.title }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("textbox", { name: texts.login.email, exact: true })
+    .fill(user.email);
+  await page
+    .getByRole("textbox", { name: texts.login.password, exact: true })
+    .fill(user.password);
+  await page.getByRole("button", { name: texts.login.submit }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: texts.devices.title }),
+  ).toBeVisible();
+});

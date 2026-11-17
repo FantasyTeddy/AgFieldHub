@@ -6,3 +6,7 @@
 
 # Shell scripts must keep LF line endings to run in bash.
 *.sh text eol=lf
+
+# Generated files are compared in CI; they keep the line endings the generators write.
+frontend/src/api/openapi.json text eol=lf
+frontend/src/api/schema.ts text eol=lf

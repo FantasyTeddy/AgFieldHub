@@ -18,7 +18,7 @@ internal static class AccountEndpoints
         account.MapPut("/preferences", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
             PreferencesRequest request, HttpContext context, IAccountStore accounts) =>
         {
-            if (!Languages.IsSupported(request.Language) || !Enum.IsDefined(request.UnitSystem)
+            if ((request.Language is not null && !Languages.IsSupported(request.Language)) || !Enum.IsDefined(request.UnitSystem)
                 || !Enum.IsDefined(request.ColorScheme))
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
@@ -34,4 +34,5 @@ internal static class AccountEndpoints
     }
 }
 
-public sealed record PreferencesRequest(string Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
+/// <summary>The display preferences. A null language keeps it unchosen, so that the browser's language is used.</summary>
+public sealed record PreferencesRequest(string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme);

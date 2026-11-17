@@ -72,6 +72,15 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
             };
         };
         delete: {
@@ -571,9 +580,11 @@ export interface components {
             unitSystem: components["schemas"]["UnitSystem"];
             colorScheme: components["schemas"]["ColorScheme"];
         };
-        /** @description The body of a failed request. */
+        /** @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts. */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
+            /** Format: int32 */
+            retryAfterSeconds?: null | number;
         };
         BoundaryInfo: {
             outer: components["schemas"]["PointInfo"][];
@@ -673,8 +684,9 @@ export interface components {
             /** Format: double */
             lon: number;
         };
+        /** @description The display preferences. A null language keeps it unchosen, so that the browser's language is used. */
         PreferencesRequest: {
-            language: string;
+            language: null | string;
             unitSystem: components["schemas"]["UnitSystem"];
             colorScheme: components["schemas"]["ColorScheme"];
         };
@@ -682,7 +694,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "TooManyAttempts";
         /** @description The logged-in user, or null if nobody is logged in. */
         SessionInfo: {
             account: null | components["schemas"]["AccountInfo"];

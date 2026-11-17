@@ -24,7 +24,11 @@ internal sealed class SessionTicketStore(IServiceScopeFactory scopes, TimeProvid
         };
 
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ISessionStore>().AddAsync(session, CancellationToken.None);
+        var sessions = scope.ServiceProvider.GetRequiredService<ISessionStore>();
+
+        // Each login also clears out sessions that have expired, so that abandoned logins do not stay in the database.
+        await sessions.RemoveExpiredAsync(now, CancellationToken.None);
+        await sessions.AddAsync(session, CancellationToken.None);
         return session.Id.ToString();
     }
 
@@ -56,9 +60,16 @@ internal sealed class SessionTicketStore(IServiceScopeFactory scopes, TimeProvid
         }
 
         await using var scope = scopes.CreateAsyncScope();
-        var session = await scope.ServiceProvider.GetRequiredService<ISessionStore>().FindAsync(id, CancellationToken.None);
-        if (session is null || session.ExpiresAt <= time.GetUtcNow())
+        var sessions = scope.ServiceProvider.GetRequiredService<ISessionStore>();
+        var session = await sessions.FindAsync(id, CancellationToken.None);
+        if (session is null)
         {
+            return null;
+        }
+
+        if (session.ExpiresAt <= time.GetUtcNow())
+        {
+            await sessions.RemoveAsync(session.Id, CancellationToken.None);
             return null;
         }
 
