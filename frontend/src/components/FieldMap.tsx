@@ -30,6 +30,16 @@ export interface FieldMapProps {
 
 const toLatLng = (point: Point): L.LatLngTuple => [point.lat, point.lon];
 
+/**
+ * Text for a tooltip. Leaflet inserts tooltip strings as HTML, and names come from devices, so they are passed as text
+ * nodes: a name can never become markup or script.
+ */
+function asText(text: string): HTMLElement {
+  const element = document.createElement("span");
+  element.textContent = text;
+  return element;
+}
+
 function polygon(boundary: Boundary, options: L.PolylineOptions) {
   return L.polygon(
     [
@@ -59,7 +69,7 @@ function stateLayers(state: FieldState, color: string, dashed: boolean) {
         color,
         weight: 3,
         dashArray,
-      }).bindTooltip(line.name),
+      }).bindTooltip(asText(line.name)),
     );
   }
   return layers;
@@ -125,7 +135,7 @@ export function FieldMap({
         color: field.marker ? colors[field.marker] : colors.field,
         weight: 2,
         fillOpacity: 0.2,
-      }).bindTooltip(field.name);
+      }).bindTooltip(asText(field.name));
       layer.on("click", () => select.current?.(field.id));
       group.addLayer(layer);
     }

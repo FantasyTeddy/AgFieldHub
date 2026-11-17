@@ -106,3 +106,40 @@ test("other users' fields cannot be opened", async ({
     page.getByRole("heading", { level: 1, name: texts.fields.notFound }),
   ).toBeVisible();
 });
+
+test("field and line names are shown as text, never as HTML", async ({
+  loggedIn: page,
+  texts,
+  playwright,
+  baseURL,
+  clientAddress,
+}) => {
+  const agOpenGps = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": clientAddress },
+  });
+  const apiKey = await createDevice(page, "Fendt 724");
+  const name = '<img src=x onerror="window.injected=1">';
+  await uploadField(
+    agOpenGps,
+    apiKey,
+    crypto.randomUUID(),
+    fieldUpload(name, { lines: [[name, 10]] }),
+  );
+
+  // Hovering over the field and the line on the maps shows their names as tooltips.
+  await page.goto("/fields");
+  await page.getByText(texts.fields.view.map, { exact: true }).click();
+  const fieldOutline = page.locator("path.leaflet-interactive").first();
+  await fieldOutline.hover();
+  await expect(page.locator(".leaflet-tooltip")).toHaveText(name);
+
+  await page.goto("/fields");
+  await page.getByRole("link", { name }).click();
+  await page.locator("path.leaflet-interactive").nth(1).hover({ force: true });
+  await expect(page.locator(".leaflet-tooltip").first()).toHaveText(name);
+
+  expect(await page.evaluate(() => "injected" in window)).toBe(false);
+  expect(await page.locator(".leaflet-tooltip img").count()).toBe(0);
+  await agOpenGps.dispose();
+});
