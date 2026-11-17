@@ -1,3 +1,4 @@
+using System.Net;
 using AgFieldHub.Connectors.AgShare;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
@@ -8,6 +9,8 @@ using AgFieldHub.WebApi;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
 
 namespace AgFieldHub.Host;
 
@@ -16,6 +19,12 @@ internal static class AgFieldHubApplication
 {
     /// <summary>The configuration key of the data folder (ADR-0019).</summary>
     public const string DataFolderKey = "AgFieldHub:DataFolder";
+
+    /// <summary>
+    /// The configuration key of the trusted reverse proxies: a list of IP addresses. Only for requests from these addresses
+    /// is the client's address taken from <c>X-Forwarded-For</c> and the protocol from <c>X-Forwarded-Proto</c>.
+    /// </summary>
+    public const string TrustedProxiesKey = "AgFieldHub:TrustedProxies";
 
     public static WebApplicationBuilder CreateBuilder(string[] args)
     {
@@ -70,6 +79,8 @@ internal static class AgFieldHubApplication
             .Configure<DataFolder, ILoggerFactory>((options, folder, loggers) =>
                 options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(folder.KeysFolder), loggers));
 
+        services.AddOptions<ForwardedHeadersOptions>().Configure<IConfiguration>(ConfigureTrustedProxies);
+
         // The OpenAPI description of the web API, from which the web interface's types are generated (ADR-0017).
         // The build writes it to frontend/src/api/openapi.json.
         services.AddOpenApi(options =>
@@ -94,6 +105,13 @@ internal static class AgFieldHubApplication
         // Developer tool: records AgShare requests when enabled in the Development environment.
         app.UseRequestRecording();
 
+        // Behind a reverse proxy, the client's address is the one the proxy reports, for example for slowing down failed
+        // logins per address (NFR-10). Without trusted proxies, the forwarding headers are ignored.
+        if (app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value.KnownProxies.Count > 0)
+        {
+            app.UseForwardedHeaders();
+        }
+
         // The web interface is built into static files in wwwroot (ADR-0013).
         app.UseDefaultFiles();
         app.UseStaticFiles();
@@ -112,6 +130,23 @@ internal static class AgFieldHubApplication
         app.MapFallbackToFile("index.html");
 
         return app;
+    }
+
+    /// <summary>Trusts only the configured proxies; by default, ASP.NET Core would trust the local computer.</summary>
+    private static void ConfigureTrustedProxies(ForwardedHeadersOptions options, IConfiguration configuration)
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+        foreach (var value in configuration.GetSection(TrustedProxiesKey).Get<string[]>() ?? [])
+        {
+            if (!IPAddress.TryParse(value, out var address))
+            {
+                throw new InvalidOperationException($"{TrustedProxiesKey} contains \"{value}\", which is not an IP address.");
+            }
+
+            options.KnownProxies.Add(address);
+        }
     }
 
     /// <summary>The configured data folder, or the folder <c>data</c> next to the program (ADR-0027).</summary>

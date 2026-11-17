@@ -1,5 +1,6 @@
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,6 +29,11 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
 
     private RecordingFailureThrottle? _throttle;
 
+    /// <summary>
+    /// The address every request comes from, for example a reverse proxy. The in-memory server has none unless one is set.
+    /// </summary>
+    public System.Net.IPAddress? ConnectionAddress { get; init; }
+
     /// <summary>The password of users created by the factory.</summary>
     public const string Password = "correct horse battery staple";
 
@@ -44,6 +50,10 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<FailureThrottle>(Throttle);
+            if (ConnectionAddress is not null)
+            {
+                services.AddSingleton<IStartupFilter>(new ConnectionAddressFilter(ConnectionAddress));
+            }
         });
     }
 
@@ -120,6 +130,21 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
 public sealed record TestDevice(Guid UserId, Guid DeviceId, string ApiKey);
 
 public sealed record TestUser(Guid Id, string Email);
+
+/// <summary>Gives every request a client address, before the server's own middleware runs.</summary>
+internal sealed class ConnectionAddressFilter(System.Net.IPAddress address) : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
+        app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+}
 
 /// <summary>A failure throttle that records the delays instead of waiting.</summary>
 public sealed class RecordingFailureThrottle(TimeProvider time) : FailureThrottle(time)

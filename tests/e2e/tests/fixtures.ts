@@ -49,6 +49,11 @@ export const test = base.extend<
      * user.
      */
     user: User;
+    /**
+     * The client address of this test, sent as X-Forwarded-For. Failed logins and invalid keys are slowed down per
+     * address (NFR-10), so tests must not share one.
+     */
+    clientAddress: string;
     /** A page in which the test's user is logged in, in the project's language. */
     loggedIn: Page;
   },
@@ -57,6 +62,13 @@ export const test = base.extend<
   // Playwright reads the fixtures a fixture needs from this pattern, so it must be present even when empty.
   // oxlint-disable-next-line no-empty-pattern
   user: async ({}, use) => use(await addUser()),
+  // oxlint-disable-next-line no-empty-pattern
+  clientAddress: async ({}, use) => {
+    const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
+    await use(`10.${a}.${b}.${c}`);
+  },
+  extraHTTPHeaders: async ({ clientAddress }, use) =>
+    use({ "X-Forwarded-For": clientAddress }),
   language: async ({ locale }, use) =>
     use(locale?.startsWith("de") ? "de" : "en"),
   texts: async ({ language }, use) => use(allTexts[language]),

@@ -197,6 +197,7 @@ Decisions are recorded in [ADR-0018](adr/0018-authentication-and-secrets.md).
 - Requests that change data are protected against cross-site request forgery by ASP.NET Core's built-in mechanisms.
 - Passwords: at least 12 characters, no rules about character types, common passwords rejected. Stored with Identity's password hashing.
 - Repeated failed logins are slowed down (Identity lockout and rate limiting, NFR-10).
+- Failures are counted per client address. Behind a reverse proxy, the client address is taken from the proxy's `X-Forwarded-For` header, but only if the proxy's address is configured as trusted.
 
 ### 5.2 Devices
 
@@ -231,7 +232,7 @@ The keys must be included in backups. Without them, sessions and open invitation
 
 | Where | What |
 |---|---|
-| Configuration file and environment variables | Data folder, network address and port, certificate, admin details for automated set-up (ACC-01) |
+| Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
 | Admin area (stored in the database) | Registration, email, map provider, legal pages, log retention, update check, backup schedule, destination and retention |
 
 ### 6.3 Background tasks

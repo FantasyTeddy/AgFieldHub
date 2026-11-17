@@ -14,9 +14,13 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   texts,
   playwright,
   baseURL,
+  clientAddress,
 }) => {
   // AgOpenGPS has no cookies of the browser.
-  const agOpenGps = await playwright.request.newContext({ baseURL });
+  const agOpenGps = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": clientAddress },
+  });
   const name = `Tractor ${crypto.randomUUID().slice(0, 8)}`;
 
   await page.goto("/devices");
@@ -65,12 +69,11 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   await expect(
     page.getByRole("button", { name: texts.devices.detail.revoke }),
   ).toHaveCount(0);
+  expect(await connectionTest(agOpenGps, apiKey)).toBe(401);
   expect(await connectionTest(agOpenGps, newKey)).toBe(200);
   await expect(
     page.getByText(texts.devices.new.connected.replace("{{name}}", name)),
   ).toBeVisible({ timeout: 10_000 });
-  // That the old and revoked keys are rejected is tested in the API tests: rejected keys from one address are slowed
-  // down (NFR-10), which would slow down every later project of this run.
   await page.getByRole("button", { name: texts.devices.new.done }).click();
 
   // A revoked key is rejected (DEV-01).
@@ -80,6 +83,7 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
     .getByRole("button", { name: texts.devices.detail.revoke })
     .click();
   await expect(page.getByText(texts.devices.revoked)).toBeVisible();
+  expect(await connectionTest(agOpenGps, newKey)).toBe(401);
 
   await agOpenGps.dispose();
 });

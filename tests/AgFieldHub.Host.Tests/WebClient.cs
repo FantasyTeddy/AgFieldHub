@@ -28,6 +28,9 @@ public sealed class WebClient : IDisposable
     /// <summary>Whether requests carry the antiforgery header.</summary>
     public bool SendAntiforgeryToken { get; set; } = true;
 
+    /// <summary>The client address a reverse proxy would report, sent as X-Forwarded-For.</summary>
+    public string? ForwardedFor { get; set; }
+
     /// <summary>A token to send instead of the one from the cookie.</summary>
     public string? AntiforgeryTokenOverride { get; set; }
 
@@ -55,6 +58,11 @@ public sealed class WebClient : IDisposable
         if (SendAntiforgeryToken && token is not null)
         {
             request.Headers.Add("X-XSRF-TOKEN", token);
+        }
+
+        if (ForwardedFor is not null)
+        {
+            request.Headers.Add("X-Forwarded-For", ForwardedFor);
         }
 
         return await _client.SendAsync(request, Cancellation);

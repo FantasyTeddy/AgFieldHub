@@ -5,10 +5,7 @@ test.describe("login and navigation", () => {
     page,
     user,
     texts,
-    phone,
   }) => {
-    // Failed logins from one address are slowed down for all projects (NFR-10), so only desktop projects fail one.
-    test.skip(phone, "Covered by the desktop project of the same language.");
     await logIn(page, { ...user, password: "not the password" }, texts);
 
     await expect(page.getByRole("alert")).toHaveText(texts.errors.InvalidLogin);
