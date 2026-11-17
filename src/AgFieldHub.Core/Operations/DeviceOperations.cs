@@ -3,18 +3,27 @@ using AgFieldHub.Core.Ports;
 
 namespace AgFieldHub.Core.Operations;
 
+/// <summary>Devices and their API keys (DEV-01 to DEV-05).</summary>
 public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
 {
+    /// <summary>A device name without surrounding white space, or null if it is empty or too long.</summary>
+    public static string? NormaliseName(string? name)
+    {
+        var trimmed = name?.Trim();
+        return string.IsNullOrEmpty(trimmed) || trimmed.Length > Device.MaxNameLength ? null : trimmed;
+    }
+
     /// <summary>Creates a device with a new API key. The key is returned once; only its hash is stored.</summary>
     public async Task<NewDevice> AddAsync(Guid userId, string name, CancellationToken cancellationToken)
     {
+        var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
         var key = ApiKey.Generate();
         var now = time.GetUtcNow();
         var device = new Device
         {
             Id = Guid.CreateVersion7(now),
             UserId = userId,
-            Name = name,
+            Name = validName,
             KeyHash = ApiKey.Hash(key),
             CreatedAt = now,
         };
@@ -29,6 +38,68 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
     {
         var device = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
         return device is { RevokedAt: null } ? device : null;
+    }
+
+    /// <summary>Records that the device made a request with its valid key (DEV-02, DEV-03).</summary>
+    public Task RecordContactAsync(Device device, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        device.LastSeenAt = now;
+        return store.SetLastSeenAsync(device.Id, now, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
+        store.ListAsync(userId, cancellationToken);
+
+    public Task<Device?> FindAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken) =>
+        store.FindAsync(userId, deviceId, cancellationToken);
+
+    /// <summary>Renames a device of the user. Returns null if the user has no such device.</summary>
+    public async Task<Device?> RenameAsync(Guid userId, Guid deviceId, string name, CancellationToken cancellationToken)
+    {
+        var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
+        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        if (device is null)
+        {
+            return null;
+        }
+
+        device.Name = validName;
+        await store.SaveChangesAsync(cancellationToken);
+        return device;
+    }
+
+    /// <summary>Revokes the device's key, so that its requests are rejected (DEV-01). Returns null if there is no such device.</summary>
+    public async Task<Device?> RevokeAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
+    {
+        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        if (device is null)
+        {
+            return null;
+        }
+
+        device.RevokedAt ??= time.GetUtcNow();
+        await store.SaveChangesAsync(cancellationToken);
+        return device;
+    }
+
+    /// <summary>
+    /// Gives the device a new key, for example when its key was lost (DEV-05). The old key stops working at once. The device
+    /// keeps its history, so the server still knows what it holds of each field. A revoked device becomes valid again.
+    /// </summary>
+    public async Task<NewDevice?> ReplaceKeyAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
+    {
+        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        if (device is null)
+        {
+            return null;
+        }
+
+        var key = ApiKey.Generate();
+        device.KeyHash = ApiKey.Hash(key);
+        device.RevokedAt = null;
+        await store.SaveChangesAsync(cancellationToken);
+        return new NewDevice(device, key);
     }
 }
 

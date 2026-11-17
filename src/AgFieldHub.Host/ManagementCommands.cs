@@ -86,8 +86,15 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
                 return 1;
             }
 
+            var deviceName = DeviceOperations.NormaliseName(parseResult.GetRequiredValue(name));
+            if (deviceName is null)
+            {
+                error.WriteLine($"The device name must not be empty or longer than {Core.Domain.Device.MaxNameLength} characters.");
+                return 1;
+            }
+
             var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-                .AddAsync(user.Id, parseResult.GetRequiredValue(name), cancellationToken);
+                .AddAsync(user.Id, deviceName, cancellationToken);
 
             output.WriteLine($"Created device \"{device.Device.Name}\" for {address}.");
             output.WriteLine($"API key: {device.ApiKey}");

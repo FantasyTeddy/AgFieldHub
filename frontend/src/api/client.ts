@@ -66,14 +66,16 @@ export const api = createClient<paths>({
 });
 api.use(antiforgery, unauthorized);
 
-const problemCodes: readonly string[] = [
-  "Antiforgery",
-  "InvalidLogin",
-  "InvalidRequest",
-] satisfies ProblemCode[];
+// Every problem code of the web API; a new code fails the build until it is added here.
+const problemCodes: Record<ProblemCode, true> = {
+  Antiforgery: true,
+  InvalidLogin: true,
+  InvalidRequest: true,
+  InvalidDeviceName: true,
+};
 
 function isProblemCode(value: unknown): value is ProblemCode {
-  return typeof value === "string" && problemCodes.includes(value);
+  return typeof value === "string" && Object.hasOwn(problemCodes, value);
 }
 
 /** Returns the data of a response, or throws an {@link ApiProblem}. */

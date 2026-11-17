@@ -44,6 +44,9 @@ internal sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("Unknown or revoked API key.");
         }
 
+        // Shown as "last seen", and confirms a new device's first contact in the web interface (DEV-02, DEV-03).
+        await devices.RecordContactAsync(device, Context.RequestAborted);
+
         Context.Items[typeof(Device)] = device;
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim(UserIdClaim, device.UserId.ToString())],

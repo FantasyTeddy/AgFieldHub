@@ -5,9 +5,11 @@ import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { DevicePage } from "./pages/devices/DevicePage.tsx";
+import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
+import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
 import {
   DashboardPage,
-  DevicesPage,
   FieldsPage,
   NotFoundPage,
 } from "./pages/SimplePages.tsx";
@@ -48,6 +50,8 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="fields" element={<FieldsPage />} />
           <Route path="devices" element={<DevicesPage />} />
+          <Route path="devices/new" element={<NewDevicePage />} />
+          <Route path="devices/:id" element={<DevicePage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

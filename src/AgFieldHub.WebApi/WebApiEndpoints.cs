@@ -19,6 +19,7 @@ public static class WebApiEndpoints
         // Everything else requires a login.
         var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);
         authorised.MapAccountEndpoints();
+        authorised.MapDeviceEndpoints();
 
         return app;
     }

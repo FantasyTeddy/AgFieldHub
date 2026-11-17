@@ -1,0 +1,115 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { App } from "../../App.tsx";
+import { fakeServer, renderAt, testAccount } from "../../test/render.tsx";
+
+const device = {
+  id: "0195a1b2-0000-7000-8000-0000000000d1",
+  name: "Fendt 724",
+  createdAt: "2026-11-17T10:00:00+00:00",
+  lastSeenAt: null as string | null,
+  revokedAt: null as string | null,
+};
+const apiKey = "AgFieldHub-3f2b9c1e-8a4d-4f6b-9e2a-7c5d1b0e4a93";
+
+describe("devices", () => {
+  it("lists the devices with when they were last seen (DEV-03)", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? {
+            body: [
+              device,
+              {
+                ...device,
+                id: "0195a1b2-0000-7000-8000-0000000000d2",
+                name: "Office",
+                lastSeenAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+              },
+            ],
+          }
+        : { body: { account: testAccount } },
+    );
+
+    renderAt("/devices", <App />);
+
+    const list = await screen.findByRole("list");
+    const items = within(list).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Fendt 724");
+    expect(items[0]).toHaveTextContent("Never connected");
+    expect(items[1]).toHaveTextContent("Last seen 5 minutes ago");
+  });
+
+  it("guides through the set-up and confirms the first contact (DEV-02, DEV-04)", async () => {
+    let contacted = false;
+    const requests = fakeServer((request) => {
+      if (request.method === "POST" && request.path === "/app/api/devices") {
+        return { status: 201, body: { device, apiKey } };
+      }
+      if (request.path === `/app/api/devices/${device.id}`) {
+        return {
+          body: {
+            ...device,
+            lastSeenAt: contacted ? new Date().toISOString() : null,
+          },
+        };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt("/devices/new", <App />);
+
+    // The recommendation of one key per device is part of the set-up (DEV-04).
+    expect(
+      await screen.findByText(
+        /separate device for each AgOpenGPS installation/,
+      ),
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/^Name/), "Fendt 724");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create device" }),
+    );
+
+    expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
+    expect(screen.getByLabelText("Server address")).toHaveValue(
+      window.location.origin,
+    );
+    expect(requests.find((r) => r.method === "POST")!.body).toEqual({
+      name: "Fendt 724",
+    });
+    expect(
+      screen.getByText(/Waiting for the first contact/),
+    ).toBeInTheDocument();
+
+    // The device connects; the page confirms it without being reloaded.
+    contacted = true;
+    await waitFor(
+      () =>
+        expect(screen.getByText("Fendt 724 is connected.")).toBeInTheDocument(),
+      { timeout: 5000 },
+    );
+  });
+
+  it("creates a new key after asking, and shows it once (DEV-05)", async () => {
+    fakeServer((request) => {
+      if (request.path === `/app/api/devices/${device.id}/key`) {
+        return { body: { device, apiKey } };
+      }
+      if (request.path === `/app/api/devices/${device.id}`) {
+        return { body: device };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt(`/devices/${device.id}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create new key" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("The current key stops working at once.");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Create new key" }),
+    );
+
+    expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
+  });
+});

@@ -67,7 +67,11 @@ describe("App", () => {
   });
 
   it("has the main navigation with the current page marked (UI-01)", async () => {
-    fakeServer(() => ({ body: { account: testAccount } }));
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [] }
+        : { body: { account: testAccount } },
+    );
 
     renderAt("/devices", <App />);
 

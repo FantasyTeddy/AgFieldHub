@@ -25,7 +25,54 @@
     "title": "Felder"
   },
   "devices": {
-    "title": "Geräte"
+    "title": "Geräte",
+    "intro": "Ein Gerät ist eine AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor. Jedes Gerät hat einen eigenen Schlüssel.",
+    "add": "Gerät hinzufügen",
+    "empty": "Noch keine Geräte. Fügen Sie für jede AgOpenGPS-Installation, die ihre Felder synchronisieren soll, ein Gerät hinzu.",
+    "neverSeen": "Noch nie verbunden",
+    "lastSeen": "Zuletzt gesehen {{time}}",
+    "revoked": "Schlüssel gesperrt",
+    "back": "Alle Geräte",
+    "notFound": "Dieses Gerät gibt es nicht.",
+    "new": {
+      "title": "Gerät hinzufügen",
+      "name": "Name",
+      "nameHint": "Zum Beispiel der Traktor oder der Computer, etwa „Fendt 724“.",
+      "create": "Gerät erstellen",
+      "recommendation": "Erstellen Sie für jede AgOpenGPS-Installation ein eigenes Gerät. Installationen mit demselben Schlüssel können die Änderungen der anderen ohne Hinweis überschreiben.",
+      "connectTitle": "AgOpenGPS verbinden",
+      "step1": "Öffnen Sie in AgOpenGPS das Dateimenü (oben links) und wählen Sie „AgShare API“.",
+      "step2": "Server: Geben Sie die Serveradresse unten ein, mit http:// oder https://.",
+      "step3": "API-Schlüssel: Geben Sie den Schlüssel unten ein.",
+      "step4": "Drücken Sie „Save“, schalten Sie auf „Activated“ und drücken Sie „Test“.",
+      "serverAddress": "Serveradresse",
+      "localhost": "Diese Adresse funktioniert nur auf diesem Computer. Verwenden Sie auf dem Traktor die Adresse, unter der er diesen Server erreicht, zum Beispiel http://192.168.1.10:5080.",
+      "waiting": "Warten auf die erste Verbindung. Drücken Sie in AgOpenGPS auf „Test“.",
+      "connected": "{{name}} ist verbunden.",
+      "done": "Fertig"
+    },
+    "key": {
+      "label": "API-Schlüssel",
+      "once": "Der Schlüssel wird nur jetzt angezeigt. Wenn er verloren geht, erstellen Sie auf der Seite des Geräts einen neuen Schlüssel.",
+      "copy": "Kopieren",
+      "copied": "Kopiert"
+    },
+    "detail": {
+      "name": "Name",
+      "save": "Speichern",
+      "saved": "Name gespeichert.",
+      "created": "Erstellt {{time}}",
+      "keyTitle": "API-Schlüssel",
+      "keyHelp": "Wenn der Schlüssel verloren geht oder das Tablet ersetzt wird, erstellen Sie einen neuen Schlüssel. Der alte Schlüssel funktioniert dann sofort nicht mehr.",
+      "newKey": "Neuen Schlüssel erstellen",
+      "newKeyConfirm": "Einen neuen Schlüssel für {{name}} erstellen? Der bisherige Schlüssel funktioniert dann sofort nicht mehr.",
+      "newKeyDone": "Geben Sie den neuen Schlüssel in AgOpenGPS ein: Dateimenü, „AgShare API“, dann „Save“ und „Test“.",
+      "revokeTitle": "Schlüssel sperren",
+      "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
+      "revoke": "Schlüssel sperren",
+      "revokeConfirm": "Den Schlüssel von {{name}} sperren? AgOpenGPS kann damit nicht mehr synchronisieren.",
+      "cancel": "Abbrechen"
+    }
   },
   "settings": {
     "title": "Einstellungen",
@@ -51,6 +98,7 @@
     "InvalidLogin": "Die E-Mail-Adresse oder das Passwort ist falsch. Warten Sie nach vielen Fehlversuchen einige Minuten, bevor Sie es erneut versuchen.",
     "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
-    "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal."
+    "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+    "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein."
   }
 }

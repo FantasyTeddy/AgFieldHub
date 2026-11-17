@@ -13,11 +13,6 @@ export function FieldsPage() {
   return <Page title={t("fields.title")} />;
 }
 
-export function DevicesPage() {
-  const { t } = useTranslation();
-  return <Page title={t("devices.title")} />;
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (

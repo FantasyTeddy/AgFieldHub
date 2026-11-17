@@ -1,0 +1,85 @@
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { api, unwrap } from "./client.ts";
+import type { components } from "./schema.ts";
+
+export type DeviceInfo = components["schemas"]["DeviceInfo"];
+export type NewDeviceInfo = components["schemas"]["NewDeviceInfo"];
+
+export const devicesQuery = queryOptions({
+  queryKey: ["devices"],
+  queryFn: async () => unwrap(await api.GET("/app/api/devices")),
+});
+
+export function deviceQuery(id: string) {
+  return queryOptions({
+    queryKey: ["devices", id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/devices/{id}", { params: { path: { id } } }),
+      ),
+  });
+}
+
+function useUpdateDevice() {
+  const queryClient = useQueryClient();
+  return (device: DeviceInfo) => {
+    queryClient.setQueryData(deviceQuery(device.id).queryKey, device);
+    void queryClient.invalidateQueries({
+      queryKey: devicesQuery.queryKey,
+      exact: true,
+    });
+  };
+}
+
+export function useCreateDevice() {
+  const update = useUpdateDevice();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(await api.POST("/app/api/devices", { body: { name } })),
+    onSuccess: (created) => update(created.device),
+  });
+}
+
+export function useRenameDevice(id: string) {
+  const update = useUpdateDevice();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(
+        await api.PUT("/app/api/devices/{id}/name", {
+          params: { path: { id } },
+          body: { name },
+        }),
+      ),
+    onSuccess: update,
+  });
+}
+
+export function useRevokeDevice(id: string) {
+  const update = useUpdateDevice();
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/app/api/devices/{id}/revoke", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: update,
+  });
+}
+
+export function useReplaceKey(id: string) {
+  const update = useUpdateDevice();
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/app/api/devices/{id}/key", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: (replaced) => update(replaced.device),
+  });
+}

@@ -1,0 +1,76 @@
+import type { APIRequestContext } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
+
+/** The connection test of AgOpenGPS: the field list with the API key. */
+async function connectionTest(request: APIRequestContext, apiKey: string) {
+  const response = await request.get("/api/fields", {
+    headers: { Authorization: `ApiKey ${apiKey}` },
+  });
+  return response.status();
+}
+
+test("a device is set up, confirmed live, given a new key and revoked (DEV-01, DEV-02, DEV-03, DEV-05)", async ({
+  loggedIn: page,
+  texts,
+  playwright,
+  baseURL,
+}) => {
+  // AgOpenGPS has no cookies of the browser.
+  const agOpenGps = await playwright.request.newContext({ baseURL });
+  const name = `Tractor ${crypto.randomUUID().slice(0, 8)}`;
+
+  await page.goto("/devices");
+  await page.getByRole("link", { name: texts.devices.add }).click();
+  await expect(page.getByText(texts.devices.new.recommendation)).toBeVisible();
+  await page.getByRole("textbox", { name: texts.devices.new.name }).fill(name);
+  await page.getByRole("button", { name: texts.devices.new.create }).click();
+
+  const keyInput = page.getByRole("textbox", {
+    name: texts.devices.key.label,
+    exact: true,
+  });
+  const apiKey = await keyInput.inputValue();
+  expect(apiKey).toMatch(/^AgFieldHub-/);
+  await expect(
+    page.getByRole("textbox", { name: texts.devices.new.serverAddress }),
+  ).toHaveValue(new URL(baseURL!).origin);
+  await expect(page.getByText(texts.devices.new.waiting)).toBeVisible();
+
+  // The connection test in AgOpenGPS makes the confirmation appear without reloading (DEV-02).
+  expect(await connectionTest(agOpenGps, apiKey)).toBe(200);
+  await expect(
+    page.getByText(texts.devices.new.connected.replace("{{name}}", name)),
+  ).toBeVisible({ timeout: 10_000 });
+
+  // The list shows when the device was last seen (DEV-03), and the key is not shown again (DEV-05).
+  await page.getByRole("link", { name: texts.devices.new.done }).click();
+  const item = page.getByRole("listitem").filter({ hasText: name });
+  await expect(item).toBeVisible();
+  await expect(item).not.toContainText(texts.devices.neverSeen);
+  await expect(page.getByText(apiKey)).toHaveCount(0);
+
+  // A new key replaces the old one (DEV-05).
+  await item.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: texts.devices.detail.newKey }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: texts.devices.detail.newKey })
+    .click();
+  const newKey = await page
+    .getByRole("textbox", { name: texts.devices.key.label, exact: true })
+    .inputValue();
+  expect(newKey).not.toBe(apiKey);
+  expect(await connectionTest(agOpenGps, newKey)).toBe(200);
+  // That the old and revoked keys are rejected is tested in the API tests: rejected keys from one address are slowed
+  // down (NFR-10), which would slow down every later project of this run.
+
+  // A revoked key is rejected (DEV-01).
+  await page.getByRole("button", { name: texts.devices.detail.revoke }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: texts.devices.detail.revoke })
+    .click();
+  await expect(page.getByText(texts.devices.revoked)).toBeVisible();
+
+  await agOpenGps.dispose();
+});

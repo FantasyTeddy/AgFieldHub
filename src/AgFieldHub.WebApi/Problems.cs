@@ -17,6 +17,9 @@ public enum ProblemCode
 
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
+
+    /// <summary>A device name is empty or longer than 100 characters.</summary>
+    InvalidDeviceName,
 }
 
 /// <summary>The body of a failed request.</summary>

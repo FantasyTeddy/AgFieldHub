@@ -25,7 +25,54 @@
     "title": "Fields"
   },
   "devices": {
-    "title": "Devices"
+    "title": "Devices",
+    "intro": "A device is one AgOpenGPS installation, for example the tablet in a tractor. Each device has its own key.",
+    "add": "Add device",
+    "empty": "No devices yet. Add a device for each AgOpenGPS installation that should synchronise its fields.",
+    "neverSeen": "Never connected",
+    "lastSeen": "Last seen {{time}}",
+    "revoked": "Key revoked",
+    "back": "All devices",
+    "notFound": "This device does not exist.",
+    "new": {
+      "title": "Add device",
+      "name": "Name",
+      "nameHint": "For example the tractor or the computer, such as “Fendt 724”.",
+      "create": "Create device",
+      "recommendation": "Create a separate device for each AgOpenGPS installation. Installations that share a key can overwrite each other's changes without a notice.",
+      "connectTitle": "Connect AgOpenGPS",
+      "step1": "In AgOpenGPS, open the File menu (top left) and choose “AgShare API”.",
+      "step2": "Server: enter the server address below, including http:// or https://.",
+      "step3": "API key: enter the key below.",
+      "step4": "Press “Save”, switch to “Activated” and press “Test”.",
+      "serverAddress": "Server address",
+      "localhost": "This address works only on this computer. On the tractor, use the address under which it reaches this server, for example http://192.168.1.10:5080.",
+      "waiting": "Waiting for the first contact. Press “Test” in AgOpenGPS.",
+      "connected": "{{name}} is connected.",
+      "done": "Done"
+    },
+    "key": {
+      "label": "API key",
+      "once": "The key is shown only now. If it is lost, create a new key on the device's page.",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "detail": {
+      "name": "Name",
+      "save": "Save",
+      "saved": "Name saved.",
+      "created": "Created {{time}}",
+      "keyTitle": "API key",
+      "keyHelp": "If the key is lost or the tablet is replaced, create a new key. The old key stops working at once.",
+      "newKey": "Create new key",
+      "newKeyConfirm": "Create a new key for {{name}}? The current key stops working at once.",
+      "newKeyDone": "Enter the new key in AgOpenGPS: File menu, “AgShare API”, then “Save” and “Test”.",
+      "revokeTitle": "Revoke key",
+      "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
+      "revoke": "Revoke key",
+      "revokeConfirm": "Revoke the key of {{name}}? AgOpenGPS can no longer synchronise with it.",
+      "cancel": "Cancel"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -51,6 +98,7 @@
     "InvalidLogin": "The email address or password is wrong. After many failed attempts, wait a few minutes before trying again.",
     "InvalidRequest": "Some of the entries are missing or invalid.",
     "Unexpected": "Something went wrong. Please try again.",
-    "network": "The server cannot be reached. Check the connection and try again."
+    "network": "The server cannot be reached. Check the connection and try again.",
+    "InvalidDeviceName": "The device name must not be empty or longer than 100 characters."
   }
 }
