@@ -1,7 +1,41 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, beforeAll, vi } from "vitest";
+import { initI18n } from "../i18n/i18n.ts";
+
+// jsdom lacks APIs that Mantine uses.
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }),
+});
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+window.ResizeObserver = ResizeObserverStub;
+
+beforeAll(async () => {
+  await initI18n("en");
+});
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  document.cookie
+    .split("; ")
+    .filter((cookie) => cookie.length > 0)
+    .forEach((cookie) => {
+      document.cookie = `${cookie.split("=")[0]}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    });
 });

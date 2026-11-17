@@ -10,20 +10,32 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
-    "lint": "oxlint --type-aware --deny-warnings"
+    "lint": "oxlint --type-aware --deny-warnings",
+    "generate:api": "openapi-typescript src/api/openapi.json -o src/api/schema.ts"
   },
   "dependencies": {
+    "@mantine/core": "^9.8.1",
+    "@mantine/hooks": "^9.8.1",
+    "@mantine/notifications": "^9.8.1",
+    "@tabler/icons-react": "^3.52.0",
+    "@tanstack/react-query": "^5.108.0",
+    "i18next": "^27.1.5",
+    "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.2",
+    "react-router": "^8.5.1"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.12",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/spdx-satisfies": "^6.0.0",
     "@vitejs/plugin-react": "^6.1.2",
     "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
     "rollup-plugin-license": "^3.7.2",
     "spdx-satisfies": "^6.0.1",
     "vite": "^8.3.6",

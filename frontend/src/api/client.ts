@@ -1,0 +1,107 @@
+import createClient, { type Middleware } from "openapi-fetch";
+import type { components, paths } from "./schema.ts";
+
+export type AccountInfo = components["schemas"]["AccountInfo"];
+export type ProblemCode = components["schemas"]["ProblemCode"];
+export type UnitSystem = components["schemas"]["UnitSystem"];
+
+/** A failed request. The web interface shows a translated text for its code. */
+export class ApiProblem extends Error {
+  readonly code: ProblemCode | "Unexpected";
+  readonly status: number;
+
+  constructor(status: number, code: ProblemCode | "Unexpected") {
+    super(`The request failed with status ${status} (${code}).`);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** Reads a cookie that the server made readable for the web interface. */
+function readCookie(name: string): string | undefined {
+  return document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
+
+// Requests that change data send the antiforgery token from its cookie in a header (ADR-0018).
+const antiforgery: Middleware = {
+  onRequest({ request }) {
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      const token = readCookie("XSRF-TOKEN");
+      if (token !== undefined) {
+        request.headers.set("X-XSRF-TOKEN", decodeURIComponent(token));
+      }
+    }
+    return request;
+  },
+};
+
+let onUnauthorized: () => void = () => {};
+
+/** Called when a request fails because the session has ended, for example after 30 days without use. */
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler;
+}
+
+const unauthorized: Middleware = {
+  onResponse({ response, request }) {
+    if (
+      response.status === 401 &&
+      !new URL(request.url).pathname.endsWith("/app/api/session")
+    ) {
+      onUnauthorized();
+    }
+    return response;
+  },
+};
+
+/** The web API (ADR-0017). Types are generated from its OpenAPI description. */
+export const api = createClient<paths>({
+  baseUrl: window.location.origin,
+  credentials: "same-origin",
+  // Resolved on each request, so that tests can replace fetch.
+  fetch: (request) => globalThis.fetch(request),
+});
+api.use(antiforgery, unauthorized);
+
+const problemCodes: readonly string[] = [
+  "Antiforgery",
+  "InvalidLogin",
+  "InvalidRequest",
+] satisfies ProblemCode[];
+
+function isProblemCode(value: unknown): value is ProblemCode {
+  return typeof value === "string" && problemCodes.includes(value);
+}
+
+/** Returns the data of a response, or throws an {@link ApiProblem}. */
+export function unwrap<T>(result: {
+  data?: T;
+  error?: unknown;
+  response: Response;
+}): T {
+  if (result.response.ok && result.data !== undefined) {
+    return result.data;
+  }
+  throw problemOf(result);
+}
+
+/** Checks a response without content, such as 204, or throws an {@link ApiProblem}. */
+export function ensureOk(result: { error?: unknown; response: Response }) {
+  if (!result.response.ok) {
+    throw problemOf(result);
+  }
+}
+
+function problemOf(result: { error?: unknown; response: Response }) {
+  const code =
+    typeof result.error === "object" &&
+    result.error !== null &&
+    "code" in result.error &&
+    isProblemCode(result.error.code)
+      ? result.error.code
+      : "Unexpected";
+  return new ApiProblem(result.response.status, code);
+}

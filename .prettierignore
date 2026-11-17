@@ -3,3 +3,7 @@
 **/test-results
 **/playwright-report
 **/blob-report
+
+# Generated from the web API (ADR-0017); CI checks that they are up to date.
+frontend/src/api/openapi.json
+frontend/src/api/schema.ts

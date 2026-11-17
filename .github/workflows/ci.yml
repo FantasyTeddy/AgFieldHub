@@ -57,6 +57,10 @@ jobs:
         with:
           dotnet: "false"
           node: "true"
+      - name: The types of the web API are up to date (ADR-0017)
+        run: |
+          npm run generate:api --workspace frontend
+          git diff --exit-code -- frontend/src/api/schema.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check

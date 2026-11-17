@@ -1,0 +1,64 @@
+import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
+import { vi } from "vitest";
+import { createQueryClient } from "../api/queryClient.ts";
+import { Providers } from "../Providers.tsx";
+
+export interface FakeResponse {
+  status?: number;
+  body?: unknown;
+}
+
+/** A request the fake server received. */
+export interface ReceivedRequest {
+  method: string;
+  path: string;
+  body: unknown;
+  headers: Headers;
+}
+
+/**
+ * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
+ */
+export function fakeServer(
+  handler: (request: ReceivedRequest) => FakeResponse | undefined,
+) {
+  const requests: ReceivedRequest[] = [];
+  vi.stubGlobal("fetch", async (input: Request) => {
+    const text = await input.text();
+    const request: ReceivedRequest = {
+      method: input.method,
+      path: new URL(input.url).pathname,
+      body: text.length > 0 ? (JSON.parse(text) as unknown) : undefined,
+      headers: input.headers,
+    };
+    requests.push(request);
+    const response = handler(request) ?? { status: 404 };
+    const status = response.status ?? 200;
+    return new Response(
+      response.body === undefined ? null : JSON.stringify(response.body),
+      {
+        status,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  });
+  return requests;
+}
+
+export const testAccount = {
+  id: "0195a1b2-0000-7000-8000-000000000001",
+  email: "farmer@example.com",
+  language: "en",
+  unitSystem: "Metric" as const,
+};
+
+/** Renders the user interface at the given address, with all providers. */
+export function renderAt(path: string, ui: ReactNode) {
+  return render(
+    <Providers queryClient={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+    </Providers>,
+  );
+}

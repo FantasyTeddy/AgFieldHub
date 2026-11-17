@@ -33,7 +33,8 @@ const browsers = [
 // Phone width from requirement UI-07.
 const phoneViewport = { width: 360, height: 780 };
 
-// Languages of the web interface (ADR-0010). Until language selection exists, only the browser locale differs.
+// Languages of the web interface (ADR-0010). The browser locale sets the language of the login page; the tests set the
+// account's language to the same one (tests/fixtures.ts).
 const languages = [
   { name: "en", locale: "en-GB" },
   { name: "de", locale: "de-DE" },

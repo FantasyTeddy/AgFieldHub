@@ -1,9 +1,57 @@
-function App() {
-  return (
-    <main>
-      <h1>AgFieldHub</h1>
-    </main>
+import { useEffect } from "react";
+import { Outlet, Route, Routes } from "react-router";
+import { AccountContext, useAccount } from "./api/session.ts";
+import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
+import { AppLayout } from "./layout/AppLayout.tsx";
+import { LoginPage } from "./pages/LoginPage.tsx";
+import { SettingsPage } from "./pages/SettingsPage.tsx";
+import {
+  DashboardPage,
+  DevicesPage,
+  FieldsPage,
+  NotFoundPage,
+} from "./pages/SimplePages.tsx";
+
+/**
+ * Shows the web interface in the user's language, or before login in the browser's language (LANG-01).
+ */
+function useLanguage(accountLanguage: string | null | undefined) {
+  const language =
+    typeof accountLanguage === "string" && isLanguage(accountLanguage)
+      ? accountLanguage
+      : browserLanguage();
+  useEffect(() => {
+    if (i18n.language !== language) {
+      void i18n.changeLanguage(language);
+    }
+  }, [language]);
+}
+
+/** Pages below require a login. Without one, the login page is shown at the same address. */
+function RequireLogin() {
+  const account = useAccount();
+  useLanguage(account?.language);
+  return account === null ? (
+    <LoginPage />
+  ) : (
+    <AccountContext value={account}>
+      <Outlet />
+    </AccountContext>
   );
 }
 
-export default App;
+export function App() {
+  return (
+    <Routes>
+      <Route element={<RequireLogin />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="fields" element={<FieldsPage />} />
+          <Route path="devices" element={<DevicesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}

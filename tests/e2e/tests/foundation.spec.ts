@@ -1,0 +1,148 @@
+import { allTexts, expect, logIn, test } from "./fixtures.ts";
+
+test.describe("login and navigation", () => {
+  test("a wrong password is rejected (ACC-04)", async ({
+    page,
+    user,
+    texts,
+    phone,
+  }) => {
+    // Failed logins from one address are slowed down for all projects (NFR-10), so only desktop projects fail one.
+    test.skip(phone, "Covered by the desktop project of the same language.");
+    await logIn(page, { ...user, password: "not the password" }, texts);
+
+    await expect(page.getByRole("alert")).toHaveText(texts.errors.InvalidLogin);
+    await expect(
+      page.getByRole("heading", { name: texts.login.title }),
+    ).toBeVisible();
+  });
+
+  test("the main navigation leads to every area (UI-01, UI-07)", async ({
+    loggedIn: page,
+    texts,
+    phone,
+  }) => {
+    const navigation = page.getByRole("navigation", { name: texts.nav.label });
+    await expect(navigation).toBeVisible();
+
+    if (phone) {
+      // On phones, the navigation is a bar at the bottom of the screen.
+      const box = await navigation.boundingBox();
+      const viewport = page.viewportSize()!;
+      expect(box!.y + box!.height).toBeGreaterThanOrEqual(viewport.height - 1);
+    }
+
+    for (const [label, heading] of [
+      [texts.nav.fields, texts.fields.title],
+      [texts.nav.devices, texts.devices.title],
+      [texts.nav.settings, texts.settings.title],
+      [texts.nav.dashboard, texts.dashboard.title],
+    ] as const) {
+      await navigation.getByRole("link", { name: label }).click();
+      await expect(
+        page.getByRole("heading", { level: 1, name: heading }),
+      ).toBeVisible();
+      await expect(
+        navigation.getByRole("link", { name: label }),
+      ).toHaveAttribute("aria-current", "page");
+    }
+
+    // Nothing is wider than the screen (UI-07).
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("the navigation can be used with the keyboard (NFR-09)", async ({
+    loggedIn: page,
+    texts,
+    browserName,
+  }) => {
+    // The first Tab reaches the link that skips to the content. WebKit, like Safari, skips links on Tab by default.
+    if (browserName !== "webkit") {
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("link", { name: texts.app.skipToContent }),
+      ).toBeFocused();
+    }
+
+    const settings = page
+      .getByRole("navigation", { name: texts.nav.label })
+      .getByRole("link", { name: texts.nav.settings });
+    await settings.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("heading", { level: 1, name: texts.settings.title }),
+    ).toBeVisible();
+  });
+
+  test("the user chooses the language (LANG-01)", async ({
+    loggedIn: page,
+    texts,
+    language,
+  }) => {
+    const other = language === "de" ? "en" : "de";
+    await page.goto("/settings");
+
+    await page
+      .getByRole("combobox", { name: texts.settings.language, exact: true })
+      .click();
+    await page.getByRole("option", { name: texts.languages[other] }).click();
+
+    const otherTexts = allTexts[other];
+    await expect(
+      page.getByRole("heading", { level: 1, name: otherTexts.settings.title }),
+    ).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", other);
+
+    // The choice is kept for the next visit.
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { level: 1, name: otherTexts.settings.title }),
+    ).toBeVisible();
+  });
+
+  test("logging out shows the login page (ACC-04)", async ({
+    loggedIn: page,
+    texts,
+  }) => {
+    await page.goto("/settings");
+
+    await page.getByRole("button", { name: texts.settings.logout }).click();
+
+    await expect(
+      page.getByRole("heading", { name: texts.login.title }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: texts.login.title }),
+    ).toBeVisible();
+  });
+
+  test("no resources are loaded from other servers (NFR-13)", async ({
+    page,
+    user,
+    texts,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL!).origin;
+    const foreign: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).origin !== origin) {
+        foreign.push(request.url());
+      }
+    });
+
+    await logIn(page, user, texts);
+    await expect(
+      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
+    await page.goto("/settings");
+    await expect(
+      page.getByRole("heading", { level: 1, name: texts.settings.title }),
+    ).toBeVisible();
+
+    expect(foreign).toEqual([]);
+  });
+});

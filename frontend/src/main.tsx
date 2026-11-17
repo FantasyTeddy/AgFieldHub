@@ -1,9 +1,20 @@
+import "@mantine/core/styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
+import { BrowserRouter } from "react-router";
+import { App } from "./App.tsx";
+import { browserLanguage, initI18n } from "./i18n/i18n.ts";
+import { createQueryClient } from "./api/queryClient.ts";
+import { Providers } from "./Providers.tsx";
+
+await initI18n(browserLanguage());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <Providers queryClient={createQueryClient()}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </Providers>
   </StrictMode>,
 );

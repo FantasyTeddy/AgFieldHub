@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "AgFieldHub",
+    "skipToContent": "Skip to content",
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "fields": "Fields",
+    "devices": "Devices",
+    "settings": "Settings"
+  },
+  "login": {
+    "title": "Log in",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Log in"
+  },
+  "dashboard": {
+    "title": "Dashboard"
+  },
+  "fields": {
+    "title": "Fields"
+  },
+  "devices": {
+    "title": "Devices"
+  },
+  "settings": {
+    "title": "Settings",
+    "display": "Display",
+    "language": "Language",
+    "unitSystem": "Units",
+    "metric": "Metric (metres, hectares)",
+    "imperial": "Imperial (feet, acres)",
+    "saved": "Settings saved.",
+    "logout": "Log out"
+  },
+  "languages": {
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist.",
+    "home": "Go to the dashboard"
+  },
+  "errors": {
+    "Antiforgery": "Your session has changed. Reload the page and try again.",
+    "InvalidLogin": "The email address or password is wrong. After many failed attempts, wait a few minutes before trying again.",
+    "InvalidRequest": "Some of the entries are missing or invalid.",
+    "Unexpected": "Something went wrong. Please try again.",
+    "network": "The server cannot be reached. Check the connection and try again."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "AgFieldHub",
+    "skipToContent": "Zum Inhalt springen",
+    "loading": "Wird geladen…",
+    "retry": "Erneut versuchen"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "dashboard": "Übersicht",
+    "fields": "Felder",
+    "devices": "Geräte",
+    "settings": "Einstellungen"
+  },
+  "login": {
+    "title": "Anmelden",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "submit": "Anmelden"
+  },
+  "dashboard": {
+    "title": "Übersicht"
+  },
+  "fields": {
+    "title": "Felder"
+  },
+  "devices": {
+    "title": "Geräte"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "display": "Anzeige",
+    "language": "Sprache",
+    "unitSystem": "Einheiten",
+    "metric": "Metrisch (Meter, Hektar)",
+    "imperial": "Angloamerikanisch (Fuß, Acres)",
+    "saved": "Einstellungen gespeichert.",
+    "logout": "Abmelden"
+  },
+  "languages": {
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "text": "Diese Seite gibt es nicht.",
+    "home": "Zur Übersicht"
+  },
+  "errors": {
+    "Antiforgery": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "InvalidLogin": "Die E-Mail-Adresse oder das Passwort ist falsch. Warten Sie nach vielen Fehlversuchen einige Minuten, bevor Sie es erneut versuchen.",
+    "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
+    "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
+    "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal."
+  }
+}
