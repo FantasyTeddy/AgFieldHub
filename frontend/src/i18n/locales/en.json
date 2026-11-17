@@ -22,7 +22,59 @@
     "title": "Dashboard"
   },
   "fields": {
-    "title": "Fields"
+    "title": "Fields",
+    "intro": "Fields come from AgOpenGPS. Every upload that changes a field is kept as a version.",
+    "empty": "No fields yet. Fields appear here once a device uploads them from AgOpenGPS.",
+    "view": {
+      "label": "View",
+      "list": "List",
+      "map": "Map"
+    },
+    "lastChanged": "Changed {{time}}",
+    "conflict": "Conflict",
+    "duplicate": "Possible duplicate of {{names}}",
+    "duplicateHelp": "Fields with the same name or overlapping boundaries are marked as possible duplicates. They are never merged automatically.",
+    "noBoundary": "No boundary",
+    "mapLabel": "Map of all fields",
+    "back": "All fields",
+    "notFound": "This field does not exist.",
+    "detail": {
+      "mapLabel": "Map of {{name}}",
+      "area": "Area",
+      "lines": "Guidance lines",
+      "created": "Created",
+      "inTrash": "This field is in the trash.",
+      "historyTitle": "History",
+      "historyHelp": "Every upload that changed the field is kept as a version, so earlier states can always be viewed. Consecutive versions from the same device form one upload.",
+      "version": "Version {{number}}",
+      "current": "Current",
+      "unknownDevice": "Unknown device",
+      "noChanges": "No changes",
+      "compare": "Compare with the current version",
+      "comparing": "Version {{number}} compared with the current version",
+      "noDifferences": "The current version has the same content.",
+      "differencesIntro": "In the current version:",
+      "closeCompare": "End comparison",
+      "legendCurrent": "Current version",
+      "firstVersion": "Field created"
+    },
+    "parts": {
+      "Name": "Name",
+      "Origin": "Reference point",
+      "Boundary": "Boundary",
+      "GuidanceLine": "Guidance line “{{name}}”"
+    },
+    "changes": {
+      "Added": "added",
+      "Removed": "removed",
+      "Changed": "changed"
+    },
+    "change": "{{part}} {{change}}",
+    "legend": {
+      "field": "Field",
+      "conflict": "Open conflict",
+      "duplicate": "Possible duplicate"
+    }
   },
   "devices": {
     "title": "Devices",
@@ -104,5 +156,8 @@
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",
     "InvalidDeviceName": "The device name must not be empty or longer than 100 characters."
+  },
+  "map": {
+    "roleDescription": "Map"
   }
 }

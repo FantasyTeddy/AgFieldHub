@@ -1,0 +1,195 @@
+using AgFieldHub.Core.Comparison;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+
+namespace AgFieldHub.WebApi;
+
+/// <summary>The user's fields: list, map, history and comparison (UI-04, UI-05, VER-07).</summary>
+internal static class FieldEndpoints
+{
+    public static void MapFieldEndpoints(this RouteGroupBuilder api)
+    {
+        var fields = api.MapGroup("/fields").WithTags("Fields");
+
+        fields.MapGet("", async Task<Ok<FieldListItemInfo[]>> (HttpContext context, FieldViews views) =>
+        {
+            var list = await views.ListAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+            return TypedResults.Ok(list.Select(FieldListItemInfo.From).ToArray());
+        });
+
+        fields.MapGet("{id:guid}", async Task<Results<Ok<FieldDetailInfo>, NotFound>> (
+            Guid id, HttpContext context, FieldViews views, DeviceOperations devices) =>
+        {
+            var userId = WebApiUser.GetUserId(context);
+            var view = await views.GetAsync(userId, id, context.RequestAborted);
+            if (view is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var deviceNames = await DeviceNamesAsync(devices, userId, context.RequestAborted);
+            return TypedResults.Ok(FieldDetailInfo.From(view, deviceNames));
+        });
+
+        fields.MapGet("{id:guid}/versions/{versionId:guid}", async Task<Results<Ok<VersionDetailInfo>, NotFound>> (
+            Guid id, Guid versionId, HttpContext context, FieldViews views, DeviceOperations devices) =>
+        {
+            var userId = WebApiUser.GetUserId(context);
+            var view = await views.GetVersionAsync(userId, id, versionId, context.RequestAborted);
+            if (view is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var deviceNames = await DeviceNamesAsync(devices, userId, context.RequestAborted);
+            return TypedResults.Ok(VersionDetailInfo.From(view, deviceNames));
+        });
+    }
+
+    private static async Task<IReadOnlyDictionary<Guid, string>> DeviceNamesAsync(
+        DeviceOperations devices, Guid userId, CancellationToken cancellationToken) =>
+        (await devices.ListAsync(userId, cancellationToken)).ToDictionary(device => device.Id, device => device.Name);
+}
+
+/// <summary>A position in WGS84 degrees.</summary>
+public sealed record PointInfo(double Lat, double Lon)
+{
+    public static PointInfo From(GeoPoint point) => new(point.Latitude, point.Longitude);
+
+    public static PointInfo[] From(IEnumerable<GeoPoint> points) => [.. points.Select(From)];
+}
+
+public sealed record BoundaryInfo(PointInfo[] Outer, PointInfo[][] Holes)
+{
+    public static BoundaryInfo? From(Boundary? boundary) =>
+        boundary is null ? null : new(PointInfo.From(boundary.Outer), [.. boundary.Holes.Select(PointInfo.From)]);
+}
+
+public sealed record GuidanceLineInfo(string Name, GuidanceLineType Type, PointInfo[] Points);
+
+/// <summary>The content of a field after a version.</summary>
+public sealed record FieldStateInfo(string Name, PointInfo Origin, BoundaryInfo? Boundary, GuidanceLineInfo[] GuidanceLines)
+{
+    public static FieldStateInfo From(FieldState state) => new(
+        state.Name,
+        PointInfo.From(state.Origin),
+        BoundaryInfo.From(state.Boundary),
+        [.. state.GuidanceLines.Select(line => new GuidanceLineInfo(line.Name, line.Type, PointInfo.From(line.Points)))]);
+}
+
+/// <summary>A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02).</summary>
+public enum PartKind
+{
+    Name,
+    Origin,
+    Boundary,
+    GuidanceLine,
+}
+
+/// <summary>A part that differs between two versions. <c>LineName</c> is set for guidance lines.</summary>
+public sealed record PartDifferenceInfo(PartKind Part, string? LineName, DifferenceKind Change)
+{
+    private const string LinePrefix = "line:";
+
+    public static PartDifferenceInfo From(PartDifference difference) => difference.Part switch
+    {
+        FieldParts.Name => new(PartKind.Name, null, difference.Kind),
+        FieldParts.Origin => new(PartKind.Origin, null, difference.Kind),
+        FieldParts.Boundary => new(PartKind.Boundary, null, difference.Kind),
+        var part when part.StartsWith(LinePrefix, StringComparison.Ordinal) =>
+            new(PartKind.GuidanceLine, part[LinePrefix.Length..], difference.Kind),
+        var part => throw new InvalidOperationException($"Unknown part {part}."),
+    };
+
+    public static PartDifferenceInfo[] From(IEnumerable<PartDifference> differences) => [.. differences.Select(From)];
+}
+
+public sealed record FieldListItemInfo(
+    Guid Id,
+    string Name,
+    BoundaryInfo? Boundary,
+    double Area,
+    DateTimeOffset LastChangedAt,
+    int OpenConflicts,
+    Guid[] PossibleDuplicates)
+{
+    public static FieldListItemInfo From(FieldListItem item) => new(
+        item.Id,
+        item.Name,
+        BoundaryInfo.From(item.Boundary),
+        item.Area,
+        item.LastChangedAt,
+        item.OpenConflicts,
+        [.. item.PossibleDuplicates]);
+}
+
+/// <summary>A version in the history, with what it changed compared with its predecessor.</summary>
+public sealed record VersionInfo(
+    Guid Id,
+    int Number,
+    DateTimeOffset CreatedAt,
+    Guid? DeviceId,
+    string? DeviceName,
+    VersionKind Kind,
+    PartDifferenceInfo[] Changes);
+
+/// <summary>Consecutive versions from the same device, shown as one upload (UI-05). Newest first.</summary>
+public sealed record UploadGroupInfo(Guid? DeviceId, string? DeviceName, VersionInfo[] Versions);
+
+public sealed record FieldDetailInfo(
+    Guid Id,
+    FieldStateInfo State,
+    double Area,
+    Guid CurrentVersionId,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? TrashedAt,
+    int OpenConflicts,
+    UploadGroupInfo[] History)
+{
+    public static FieldDetailInfo From(FieldView view, IReadOnlyDictionary<Guid, string> deviceNames) => new(
+        view.Field.Id,
+        FieldStateInfo.From(view.Current.State),
+        view.Area,
+        view.Current.Id,
+        view.Field.CreatedAt,
+        view.Field.TrashedAt,
+        view.OpenConflicts,
+        [.. view.History.Select(group => new UploadGroupInfo(
+            group.DeviceId,
+            DeviceName(group.DeviceId, deviceNames),
+            [.. group.Versions.Select(version => new VersionInfo(
+                version.Id,
+                version.Number,
+                version.CreatedAt,
+                version.DeviceId,
+                DeviceName(version.DeviceId, deviceNames),
+                version.Kind,
+                PartDifferenceInfo.From(view.Changes[version.Id])))]))]);
+
+    internal static string? DeviceName(Guid? deviceId, IReadOnlyDictionary<Guid, string> deviceNames) =>
+        deviceId is { } id ? deviceNames.GetValueOrDefault(id) : null;
+}
+
+/// <summary>A version with its content and how the current version differs from it.</summary>
+public sealed record VersionDetailInfo(
+    Guid Id,
+    int Number,
+    DateTimeOffset CreatedAt,
+    string? DeviceName,
+    bool IsCurrent,
+    FieldStateInfo State,
+    PartDifferenceInfo[] DifferencesToCurrent)
+{
+    public static VersionDetailInfo From(VersionView view, IReadOnlyDictionary<Guid, string> deviceNames) => new(
+        view.Version.Id,
+        view.Version.Number,
+        view.Version.CreatedAt,
+        FieldDetailInfo.DeviceName(view.Version.DeviceId, deviceNames),
+        view.Version.Id == view.Current.Id,
+        FieldStateInfo.From(view.Version.State),
+        PartDifferenceInfo.From(view.Differences));
+}

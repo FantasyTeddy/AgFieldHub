@@ -22,7 +22,59 @@
     "title": "Übersicht"
   },
   "fields": {
-    "title": "Felder"
+    "title": "Felder",
+    "intro": "Felder kommen aus AgOpenGPS. Jeder Upload, der ein Feld verändert, bleibt als Version erhalten.",
+    "empty": "Noch keine Felder. Felder erscheinen hier, sobald ein Gerät sie aus AgOpenGPS hochlädt.",
+    "view": {
+      "label": "Ansicht",
+      "list": "Liste",
+      "map": "Karte"
+    },
+    "lastChanged": "Geändert {{time}}",
+    "conflict": "Konflikt",
+    "duplicate": "Mögliches Duplikat von {{names}}",
+    "duplicateHelp": "Felder mit demselben Namen oder überlappenden Grenzen werden als mögliche Duplikate markiert. Sie werden nie automatisch zusammengeführt.",
+    "noBoundary": "Keine Grenze",
+    "mapLabel": "Karte aller Felder",
+    "back": "Alle Felder",
+    "notFound": "Dieses Feld gibt es nicht.",
+    "detail": {
+      "mapLabel": "Karte von {{name}}",
+      "area": "Fläche",
+      "lines": "Leitlinien",
+      "created": "Erstellt",
+      "inTrash": "Dieses Feld ist im Papierkorb.",
+      "historyTitle": "Verlauf",
+      "historyHelp": "Jeder Upload, der das Feld verändert hat, bleibt als Version erhalten, damit frühere Stände jederzeit angesehen werden können. Aufeinanderfolgende Versionen desselben Geräts bilden einen Upload.",
+      "version": "Version {{number}}",
+      "current": "Aktuell",
+      "unknownDevice": "Unbekanntes Gerät",
+      "noChanges": "Keine Änderungen",
+      "compare": "Mit der aktuellen Version vergleichen",
+      "comparing": "Version {{number}} im Vergleich zur aktuellen Version",
+      "noDifferences": "Die aktuelle Version hat denselben Inhalt.",
+      "differencesIntro": "In der aktuellen Version:",
+      "closeCompare": "Vergleich beenden",
+      "legendCurrent": "Aktuelle Version",
+      "firstVersion": "Feld erstellt"
+    },
+    "parts": {
+      "Name": "Name",
+      "Origin": "Bezugspunkt",
+      "Boundary": "Grenze",
+      "GuidanceLine": "Leitlinie „{{name}}“"
+    },
+    "changes": {
+      "Added": "hinzugefügt",
+      "Removed": "entfernt",
+      "Changed": "geändert"
+    },
+    "change": "{{part}} {{change}}",
+    "legend": {
+      "field": "Feld",
+      "conflict": "Offener Konflikt",
+      "duplicate": "Mögliches Duplikat"
+    }
   },
   "devices": {
     "title": "Geräte",
@@ -104,5 +156,8 @@
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
     "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein."
+  },
+  "map": {
+    "roleDescription": "Karte"
   }
 }

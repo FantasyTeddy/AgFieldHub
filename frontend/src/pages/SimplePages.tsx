@@ -8,11 +8,6 @@ export function DashboardPage() {
   return <Page title={t("dashboard.title")} />;
 }
 
-export function FieldsPage() {
-  const { t } = useTranslation();
-  return <Page title={t("fields.title")} />;
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (

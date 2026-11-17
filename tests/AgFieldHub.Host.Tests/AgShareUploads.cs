@@ -1,0 +1,62 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace AgFieldHub.Host.Tests;
+
+/// <summary>Complete fields in the AgShare upload format, for tests that need fields on the server.</summary>
+public static class AgShareUploads
+{
+    private const double MetresPerDegree = 111_320;
+
+    /// <summary>
+    /// A field with a square boundary of the given side, whose south-west corner is <paramref name="east"/> metres east of a
+    /// fixed point, and the given east-west guidance lines of 100 m (name, metres north of the corner).
+    /// </summary>
+    public static string Field(string name, double side = 100, double east = 0, params (string Name, double North)[] lines)
+    {
+        const double latitude = 47;
+        var longitude = 8 + (east / (MetresPerDegree * Math.Cos(latitude * Math.PI / 180)));
+        var dLat = side / MetresPerDegree;
+        var dLon = side / (MetresPerDegree * Math.Cos(latitude * Math.PI / 180));
+        // Guidance lines are 100 m long, whatever the size of the boundary, so that changing one does not change the other.
+        var lineLength = 100 / (MetresPerDegree * Math.Cos(latitude * Math.PI / 180));
+        static object Point(double lat, double lon) => new { Latitude = lat, Longitude = lon };
+        return JsonSerializer.Serialize(new
+        {
+            Name = name,
+            IsPublic = false,
+            Origin = Point(latitude, longitude),
+            Boundary = new
+            {
+                Outer = new[]
+                {
+                    Point(latitude, longitude),
+                    Point(latitude, longitude + dLon),
+                    Point(latitude + dLat, longitude + dLon),
+                    Point(latitude + dLat, longitude),
+                    Point(latitude, longitude),
+                },
+                Holes = Array.Empty<object>(),
+            },
+            AbLines = lines.Select(line => new
+            {
+                line.Name,
+                Type = "AB",
+                Coords = new[]
+                {
+                    Point(latitude + (line.North / MetresPerDegree), longitude),
+                    Point(latitude + (line.North / MetresPerDegree), longitude + lineLength),
+                },
+            }),
+        });
+    }
+
+    /// <summary>Uploads a complete field as a device does, and checks that it was accepted.</summary>
+    public static async Task UploadAsync(HttpClient device, Guid externalId, string json)
+    {
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+        using var response = await device.PutAsync($"/api/fields/{externalId}", content, TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.NoContent, response.StatusCode.ToString());
+    }
+}

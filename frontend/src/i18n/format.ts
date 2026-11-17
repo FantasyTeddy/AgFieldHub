@@ -1,4 +1,7 @@
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
+import type { UnitSystem } from "../api/client.ts";
+import { AccountContext } from "../api/session.ts";
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * 24 * 60 * 60],
@@ -26,11 +29,34 @@ export function formatRelativeTime(
   return format.format(0, "second");
 }
 
-/** Formatting of dates and times in the user's language (LANG-03). */
+const squareMetresPerAcre = 4046.8564224;
+
+/** An area in hectares or acres, depending on the unit system (LANG-03). */
+export function formatArea(
+  squareMetres: number,
+  language: string,
+  unitSystem: UnitSystem,
+): string {
+  const [value, unit] =
+    unitSystem === "Imperial"
+      ? [squareMetres / squareMetresPerAcre, "acre"]
+      : [squareMetres / 10_000, "hectare"];
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+/** Formatting of dates, times and areas in the user's language and unit system (LANG-03). */
 export function useFormat() {
   const { i18n } = useTranslation();
   const language = i18n.language;
+  // Outside pages that require a login, there is no account; metric is the default.
+  const unitSystem = useContext(AccountContext)?.unitSystem ?? "Metric";
   return {
+    area: (squareMetres: number) =>
+      formatArea(squareMetres, language, unitSystem),
     dateTime: (value: string | Date) =>
       new Intl.DateTimeFormat(language, {
         dateStyle: "medium",

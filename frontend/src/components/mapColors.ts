@@ -1,0 +1,7 @@
+/** The colours of the field map and its legends. Drawn on the light map background in both colour schemes. */
+export const mapColors = {
+  field: "#2f7d32",
+  conflict: "#c92a2a",
+  duplicate: "#e8590c",
+  compare: "#1864ab",
+};

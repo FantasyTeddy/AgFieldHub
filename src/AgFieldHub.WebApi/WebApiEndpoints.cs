@@ -20,6 +20,7 @@ public static class WebApiEndpoints
         var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);
         authorised.MapAccountEndpoints();
         authorised.MapDeviceEndpoints();
+        authorised.MapFieldEndpoints();
 
         return app;
     }

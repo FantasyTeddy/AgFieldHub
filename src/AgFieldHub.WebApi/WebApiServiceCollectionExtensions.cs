@@ -58,7 +58,14 @@ public static class WebApiServiceCollectionExtensions
             options.Cookie.SameSite = SameSiteMode.Strict;
         });
 
-        services.Configure<JsonOptions>(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.Configure<JsonOptions>(options =>
+        {
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+
+            // Numbers are numbers: the web defaults would also accept them as strings, which the web interface never sends,
+            // and which would make every number in the generated types a string or a number.
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
         return services;
     }
 

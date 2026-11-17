@@ -24,6 +24,7 @@ public static class StorageServiceCollectionExtensions
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
         services.AddScoped<IAccountStore, EfAccountStore>();
+        services.AddScoped<IFieldReadStore, EfFieldReadStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();
         return services;

@@ -1,0 +1,163 @@
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+import { useMediaQuery } from "@mantine/hooks";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import type { Boundary, FieldState, Point } from "../api/fields.ts";
+import { mapColors as colors } from "./mapColors.ts";
+
+/** A field outline on an overview map. */
+export interface MapField {
+  id: string;
+  name: string;
+  boundary: Boundary | null | undefined;
+  /** Drawn in a warning colour: red for an open conflict, orange for a possible duplicate. */
+  marker?: "conflict" | "duplicate";
+}
+
+export interface FieldMapProps {
+  /** Accessible name of the map. */
+  label: string;
+  /** Outlines of several fields; each can be selected. */
+  fields?: MapField[];
+  onSelect?: (id: string) => void;
+  /** The content of one field: boundary, holes and guidance lines. */
+  state?: FieldState;
+  /** A second state drawn dashed on top, for comparison. */
+  compare?: FieldState;
+  height?: number;
+}
+
+const toLatLng = (point: Point): L.LatLngTuple => [point.lat, point.lon];
+
+function polygon(boundary: Boundary, options: L.PolylineOptions) {
+  return L.polygon(
+    [
+      boundary.outer.map(toLatLng),
+      ...boundary.holes.map((hole) => hole.map(toLatLng)),
+    ],
+    options,
+  );
+}
+
+function stateLayers(state: FieldState, color: string, dashed: boolean) {
+  const dashArray = dashed ? "6 6" : undefined;
+  const layers: L.Layer[] = [];
+  if (state.boundary) {
+    layers.push(
+      polygon(state.boundary, {
+        color,
+        weight: 2,
+        fillOpacity: dashed ? 0 : 0.15,
+        dashArray,
+      }),
+    );
+  }
+  for (const line of state.guidanceLines) {
+    layers.push(
+      L.polyline(line.points.map(toLatLng), {
+        color,
+        weight: 3,
+        dashArray,
+      }).bindTooltip(line.name),
+    );
+  }
+  return layers;
+}
+
+/**
+ * A map with OpenStreetMap as background (UI-06). The map images are the only resources loaded from another server
+ * (NFR-13). Leaflet is used directly, without a React wrapper (ADR-0034).
+ */
+export function FieldMap({
+  label,
+  fields,
+  onSelect,
+  state,
+  compare,
+  height = 320,
+}: FieldMapProps) {
+  const { t } = useTranslation();
+  // On phones, a lower map leaves room to scroll the page past it.
+  const phone = useMediaQuery("(max-width: 48em)", undefined, {
+    getInitialValueInEffect: false,
+  });
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const content = useRef<L.FeatureGroup | null>(null);
+  const select = useRef(onSelect);
+  useEffect(() => {
+    select.current = onSelect;
+  }, [onSelect]);
+
+  // The map is created once; its content follows the props below.
+  useEffect(() => {
+    if (container.current === null) {
+      return undefined;
+    }
+    const created = L.map(container.current, { zoomSnap: 0.5 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(created);
+    content.current = L.featureGroup().addTo(created);
+    map.current = created;
+    return () => {
+      created.remove();
+      map.current = null;
+      content.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const group = content.current;
+    const current = map.current;
+    if (group === null || current === null) {
+      return;
+    }
+    group.clearLayers();
+    for (const field of fields ?? []) {
+      if (!field.boundary) {
+        continue;
+      }
+      const layer = polygon(field.boundary, {
+        color: field.marker ? colors[field.marker] : colors.field,
+        weight: 2,
+        fillOpacity: 0.2,
+      }).bindTooltip(field.name);
+      layer.on("click", () => select.current?.(field.id));
+      group.addLayer(layer);
+    }
+    if (state) {
+      stateLayers(state, colors.field, false).forEach((layer) =>
+        group.addLayer(layer),
+      );
+    }
+    if (compare) {
+      stateLayers(compare, colors.compare, true).forEach((layer) =>
+        group.addLayer(layer),
+      );
+    }
+    const bounds = group.getBounds();
+    if (bounds.isValid()) {
+      current.fitBounds(bounds, { padding: [16, 16] });
+    } else {
+      current.setView([47, 8], 6);
+    }
+  }, [fields, state, compare]);
+
+  return (
+    <section
+      ref={container}
+      aria-label={label}
+      aria-roledescription={t("map.roleDescription")}
+      style={{
+        height: phone ? Math.min(height, 260) : height,
+        width: "100%",
+        borderRadius: 8,
+        zIndex: 0,
+      }}
+    />
+  );
+}

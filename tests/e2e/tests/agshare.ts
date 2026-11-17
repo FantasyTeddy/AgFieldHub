@@ -1,0 +1,84 @@
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+
+const metresPerDegree = 111_320;
+const latitude = 47;
+const metresPerDegreeLongitude =
+  metresPerDegree * Math.cos((latitude * Math.PI) / 180);
+
+/**
+ * A complete field in the AgShare upload format: a square boundary of the given side whose south-west corner is `east`
+ * metres east of a fixed point, and east-west guidance lines of 100 m (name, metres north of the corner).
+ */
+export function fieldUpload(
+  name: string,
+  { side = 100, east = 0, lines = [] as [string, number][] } = {},
+) {
+  const longitude = 8 + east / metresPerDegreeLongitude;
+  const dLat = side / metresPerDegree;
+  const dLon = side / metresPerDegreeLongitude;
+  const point = (lat: number, lon: number) => ({
+    Latitude: lat,
+    Longitude: lon,
+  });
+  return {
+    Name: name,
+    IsPublic: false,
+    Origin: point(latitude, longitude),
+    Boundary: {
+      Outer: [
+        point(latitude, longitude),
+        point(latitude, longitude + dLon),
+        point(latitude + dLat, longitude + dLon),
+        point(latitude + dLat, longitude),
+        point(latitude, longitude),
+      ],
+      Holes: [],
+    },
+    AbLines: lines.map(([lineName, north]) => ({
+      Name: lineName,
+      Type: "AB",
+      Coords: [
+        point(latitude + north / metresPerDegree, longitude),
+        point(
+          latitude + north / metresPerDegree,
+          longitude + 100 / metresPerDegreeLongitude,
+        ),
+      ],
+    })),
+  };
+}
+
+/** Creates a device for the logged-in user through the web API and returns its key. */
+export async function createDevice(page: Page, name: string): Promise<string> {
+  const cookies = await page.context().cookies();
+  const token = cookies.find((cookie) => cookie.name === "XSRF-TOKEN")?.value;
+  const response = await page.request.post("/app/api/devices", {
+    data: { name },
+    headers: { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") },
+  });
+  expect(response.status()).toBe(201);
+  const body: unknown = await response.json();
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("apiKey" in body) ||
+    typeof body.apiKey !== "string"
+  ) {
+    throw new Error("The response has no API key.");
+  }
+  return body.apiKey;
+}
+
+/** Uploads a complete field as AgOpenGPS does. */
+export async function uploadField(
+  agOpenGps: APIRequestContext,
+  apiKey: string,
+  fieldId: string,
+  field: ReturnType<typeof fieldUpload>,
+) {
+  const response = await agOpenGps.put(`/api/fields/${fieldId}`, {
+    data: field,
+    headers: { Authorization: `ApiKey ${apiKey}` },
+  });
+  expect(response.ok()).toBe(true);
+}

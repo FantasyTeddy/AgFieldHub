@@ -363,6 +363,103 @@
           }
         }
       }
+    },
+    "/app/api/fields": {
+      "get": {
+        "tags": [
+          "Fields"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldListItemInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}": {
+      "get": {
+        "tags": [
+          "Fields"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldDetailInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/versions/{versionId}": {
+      "get": {
+        "tags": [
+          "Fields"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "versionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDetailInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -409,6 +506,30 @@
           }
         },
         "description": "The body of a failed request."
+      },
+      "BoundaryInfo": {
+        "required": [
+          "outer",
+          "holes"
+        ],
+        "type": "object",
+        "properties": {
+          "outer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PointInfo"
+            }
+          },
+          "holes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PointInfo"
+              }
+            }
+          }
+        }
       },
       "ColorScheme": {
         "enum": [
@@ -466,6 +587,177 @@
           }
         }
       },
+      "DifferenceKind": {
+        "enum": [
+          "Added",
+          "Removed",
+          "Changed"
+        ],
+        "description": "How a part differs between two states of a field."
+      },
+      "FieldDetailInfo": {
+        "required": [
+          "id",
+          "state",
+          "area",
+          "currentVersionId",
+          "createdAt",
+          "trashedAt",
+          "openConflicts",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FieldStateInfo"
+          },
+          "area": {
+            "type": "number",
+            "format": "double"
+          },
+          "currentVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trashedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "openConflicts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadGroupInfo"
+            }
+          }
+        }
+      },
+      "FieldListItemInfo": {
+        "required": [
+          "id",
+          "name",
+          "boundary",
+          "area",
+          "lastChangedAt",
+          "openConflicts",
+          "possibleDuplicates"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "boundary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoundaryInfo"
+              }
+            ]
+          },
+          "area": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastChangedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openConflicts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "possibleDuplicates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "FieldStateInfo": {
+        "required": [
+          "name",
+          "origin",
+          "boundary",
+          "guidanceLines"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PointInfo"
+          },
+          "boundary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoundaryInfo"
+              }
+            ]
+          },
+          "guidanceLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuidanceLineInfo"
+            }
+          }
+        },
+        "description": "The content of a field after a version."
+      },
+      "GuidanceLineInfo": {
+        "required": [
+          "name",
+          "type",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/GuidanceLineType"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PointInfo"
+            }
+          }
+        }
+      },
+      "GuidanceLineType": {
+        "enum": [
+          "AB",
+          "Curve"
+        ]
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -496,6 +788,56 @@
           }
         },
         "description": "A device with its API key, which is shown only in this response (DEV-05)."
+      },
+      "PartDifferenceInfo": {
+        "required": [
+          "part",
+          "lineName",
+          "change"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartKind"
+          },
+          "lineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/DifferenceKind"
+          }
+        },
+        "description": "A part that differs between two versions. `LineName` is set for guidance lines."
+      },
+      "PartKind": {
+        "enum": [
+          "Name",
+          "Origin",
+          "Boundary",
+          "GuidanceLine"
+        ],
+        "description": "A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02)."
+      },
+      "PointInfo": {
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A position in WGS84 degrees."
       },
       "PreferencesRequest": {
         "required": [
@@ -550,6 +892,136 @@
           "Imperial"
         ],
         "description": "The unit system in which the web interface shows lengths and areas (UI-09, LANG-03)."
+      },
+      "UploadGroupInfo": {
+        "required": [
+          "deviceId",
+          "deviceName",
+          "versions"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VersionInfo"
+            }
+          }
+        },
+        "description": "Consecutive versions from the same device, shown as one upload (UI-05). Newest first."
+      },
+      "VersionDetailInfo": {
+        "required": [
+          "id",
+          "number",
+          "createdAt",
+          "deviceName",
+          "isCurrent",
+          "state",
+          "differencesToCurrent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isCurrent": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FieldStateInfo"
+          },
+          "differencesToCurrent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartDifferenceInfo"
+            }
+          }
+        },
+        "description": "A version with its content and how the current version differs from it."
+      },
+      "VersionInfo": {
+        "required": [
+          "id",
+          "number",
+          "createdAt",
+          "deviceId",
+          "deviceName",
+          "kind",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/VersionKind"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartDifferenceInfo"
+            }
+          }
+        },
+        "description": "A version in the history, with what it changed compared with its predecessor."
+      },
+      "VersionKind": {
+        "enum": [
+          "Upload",
+          "Change"
+        ]
       }
     }
   },
@@ -559,6 +1031,9 @@
     },
     {
       "name": "Devices"
+    },
+    {
+      "name": "Fields"
     },
     {
       "name": "Session"

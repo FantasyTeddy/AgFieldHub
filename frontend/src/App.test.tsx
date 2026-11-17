@@ -22,6 +22,9 @@ describe("App", () => {
         account = testAccount;
         return { body: { account } };
       }
+      if (request.path === "/app/api/fields") {
+        return { body: [] };
+      }
       return { body: { account } };
     });
     document.cookie = "XSRF-TOKEN=token%2Fvalue; path=/";

@@ -1,0 +1,22 @@
+using AgFieldHub.Core.Domain;
+
+namespace AgFieldHub.Core.Ports;
+
+/// <summary>Reads fields for the web interface. It never changes data.</summary>
+public interface IFieldReadStore
+{
+    /// <summary>The user's fields that are not in the trash, each with its current state.</summary>
+    Task<IReadOnlyList<FieldOverview>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>A field of the user, by its internal id, or null if the user has no such field.</summary>
+    Task<Field?> FindFieldAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken);
+
+    /// <summary>All versions of a field, oldest first.</summary>
+    Task<IReadOnlyList<FieldVersion>> GetVersionsAsync(Guid fieldId, CancellationToken cancellationToken);
+
+    /// <summary>The number of open conflicts of a field.</summary>
+    Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
+}
+
+/// <summary>A field with its current state, as shown in lists and on maps.</summary>
+public sealed record FieldOverview(Field Field, FieldState State, DateTimeOffset LastChangedAt, int OpenConflicts);

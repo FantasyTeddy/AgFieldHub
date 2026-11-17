@@ -1,0 +1,193 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../../App.tsx";
+import { fakeServer, renderAt, testAccount } from "../../test/render.tsx";
+
+// Leaflet needs a real layout; the end-to-end tests cover the map.
+vi.mock("../../components/FieldMap.tsx", () => ({
+  FieldMap: ({ label }: { label: string }) => (
+    <section aria-label={label}>map</section>
+  ),
+}));
+
+const square = {
+  outer: [
+    { lat: 47, lon: 8 },
+    { lat: 47, lon: 8.001 },
+    { lat: 47.001, lon: 8.001 },
+    { lat: 47, lon: 8 },
+  ],
+  holes: [],
+};
+
+const north = {
+  id: "0195a1b2-0000-7000-8000-0000000000f1",
+  name: "North",
+  boundary: square,
+  area: 12_500,
+  lastChangedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+  openConflicts: 1,
+  possibleDuplicates: ["0195a1b2-0000-7000-8000-0000000000f2"],
+};
+const northCopy = {
+  ...north,
+  id: "0195a1b2-0000-7000-8000-0000000000f2",
+  name: "North copy",
+  openConflicts: 0,
+  possibleDuplicates: [north.id],
+};
+
+const state = {
+  name: "North",
+  origin: { lat: 47, lon: 8 },
+  boundary: square,
+  guidanceLines: [
+    {
+      name: "AB 1",
+      type: "AB",
+      points: [
+        { lat: 47, lon: 8 },
+        { lat: 47, lon: 8.001 },
+      ],
+    },
+  ],
+};
+
+const detail = {
+  id: north.id,
+  state,
+  area: 12_500,
+  currentVersionId: "v2",
+  createdAt: "2026-11-17T08:00:00+00:00",
+  trashedAt: null,
+  openConflicts: 0,
+  history: [
+    {
+      deviceId: "d1",
+      deviceName: "Fendt 724",
+      versions: [
+        {
+          id: "v2",
+          number: 2,
+          createdAt: "2026-11-17T09:00:00+00:00",
+          deviceId: "d1",
+          deviceName: "Fendt 724",
+          kind: "Upload",
+          changes: [
+            { part: "GuidanceLine", lineName: "AB 1", change: "Added" },
+          ],
+        },
+      ],
+    },
+    {
+      deviceId: "d2",
+      deviceName: null,
+      versions: [
+        {
+          id: "v1",
+          number: 1,
+          createdAt: "2026-11-17T08:00:00+00:00",
+          deviceId: "d2",
+          deviceName: null,
+          kind: "Upload",
+          changes: [{ part: "Name", lineName: null, change: "Added" }],
+        },
+      ],
+    },
+  ],
+};
+
+describe("fields", () => {
+  it("lists fields with area, conflicts and possible duplicates (UI-04, VER-07, LANG-03)", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/fields"
+        ? { body: [north, northCopy] }
+        : { body: { account: testAccount } },
+    );
+
+    renderAt("/fields", <App />);
+
+    const items = within(await screen.findByRole("list")).getAllByRole(
+      "listitem",
+    );
+    expect(items[0]).toHaveTextContent("North");
+    expect(items[0]).toHaveTextContent("1.25 ha");
+    expect(items[0]).toHaveTextContent("Changed 2 hours ago");
+    expect(items[0]).toHaveTextContent("Conflict");
+    expect(items[0]).toHaveTextContent("Possible duplicate of North copy");
+    expect(items[1]).not.toHaveTextContent("Conflict");
+    expect(
+      screen.getByText(/They are never merged automatically/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows areas in the user's unit system (LANG-03)", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/fields"
+        ? { body: [north] }
+        : { body: { account: { ...testAccount, unitSystem: "Imperial" } } },
+    );
+
+    renderAt("/fields", <App />);
+
+    expect(await screen.findByText(/3\.09 ac/)).toBeInTheDocument();
+  });
+
+  it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
+    const requests = fakeServer((request) => {
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return { body: detail };
+      }
+      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+        return {
+          body: {
+            id: "v1",
+            number: 1,
+            createdAt: "2026-11-17T08:00:00+00:00",
+            deviceName: null,
+            isCurrent: false,
+            state: { ...state, guidanceLines: [] },
+            differencesToCurrent: [
+              { part: "GuidanceLine", lineName: "AB 1", change: "Added" },
+            ],
+          },
+        };
+      }
+      return { body: { account: testAccount } };
+    });
+
+    renderAt(`/fields/${north.id}`, <App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "North" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Fendt 724")).toBeInTheDocument();
+    expect(screen.getByText("Unknown device")).toBeInTheDocument();
+    expect(screen.getByText("Guidance line “AB 1” added")).toBeInTheDocument();
+    // The current version cannot be compared with itself.
+    expect(
+      screen.getAllByRole("button", {
+        name: "Compare with the current version",
+      }),
+    ).toHaveLength(1);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Compare with the current version" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Version 1 compared with the current version",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("In the current version:")).toBeInTheDocument();
+    expect(requests.some((r) => r.path.endsWith("/versions/v1"))).toBe(true);
+    await userEvent.click(
+      screen.getByRole("button", { name: "End comparison" }),
+    );
+    expect(
+      screen.getByRole("region", { name: "Map of North" }),
+    ).toBeInTheDocument();
+  });
+});

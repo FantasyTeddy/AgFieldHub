@@ -435,6 +435,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldListItemInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldDetailInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    versionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VersionDetailInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -450,6 +574,10 @@ export interface components {
         /** @description The body of a failed request. */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
+        };
+        BoundaryInfo: {
+            outer: components["schemas"]["PointInfo"][];
+            holes: components["schemas"]["PointInfo"][][];
         };
         /**
          * @description The colour scheme of the web interface. Automatic follows the device's setting.
@@ -470,6 +598,54 @@ export interface components {
         DeviceNameRequest: {
             name: string;
         };
+        /**
+         * @description How a part differs between two states of a field.
+         * @enum {unknown}
+         */
+        DifferenceKind: "Added" | "Removed" | "Changed";
+        FieldDetailInfo: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["FieldStateInfo"];
+            /** Format: double */
+            area: number;
+            /** Format: uuid */
+            currentVersionId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            trashedAt: null | string;
+            /** Format: int32 */
+            openConflicts: number;
+            history: components["schemas"]["UploadGroupInfo"][];
+        };
+        FieldListItemInfo: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            boundary: null | components["schemas"]["BoundaryInfo"];
+            /** Format: double */
+            area: number;
+            /** Format: date-time */
+            lastChangedAt: string;
+            /** Format: int32 */
+            openConflicts: number;
+            possibleDuplicates: string[];
+        };
+        /** @description The content of a field after a version. */
+        FieldStateInfo: {
+            name: string;
+            origin: components["schemas"]["PointInfo"];
+            boundary: null | components["schemas"]["BoundaryInfo"];
+            guidanceLines: components["schemas"]["GuidanceLineInfo"][];
+        };
+        GuidanceLineInfo: {
+            name: string;
+            type: components["schemas"]["GuidanceLineType"];
+            points: components["schemas"]["PointInfo"][];
+        };
+        /** @enum {unknown} */
+        GuidanceLineType: "AB" | "Curve";
         LoginRequest: {
             email: string;
             password: string;
@@ -478,6 +654,24 @@ export interface components {
         NewDeviceInfo: {
             device: components["schemas"]["DeviceInfo"];
             apiKey: string;
+        };
+        /** @description A part that differs between two versions. `LineName` is set for guidance lines. */
+        PartDifferenceInfo: {
+            part: components["schemas"]["PartKind"];
+            lineName: null | string;
+            change: components["schemas"]["DifferenceKind"];
+        };
+        /**
+         * @description A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02).
+         * @enum {unknown}
+         */
+        PartKind: "Name" | "Origin" | "Boundary" | "GuidanceLine";
+        /** @description A position in WGS84 degrees. */
+        PointInfo: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
         };
         PreferencesRequest: {
             language: string;
@@ -498,6 +692,42 @@ export interface components {
          * @enum {unknown}
          */
         UnitSystem: "Metric" | "Imperial";
+        /** @description Consecutive versions from the same device, shown as one upload (UI-05). Newest first. */
+        UploadGroupInfo: {
+            /** Format: uuid */
+            deviceId: null | string;
+            deviceName: null | string;
+            versions: components["schemas"]["VersionInfo"][];
+        };
+        /** @description A version with its content and how the current version differs from it. */
+        VersionDetailInfo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: date-time */
+            createdAt: string;
+            deviceName: null | string;
+            isCurrent: boolean;
+            state: components["schemas"]["FieldStateInfo"];
+            differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
+        };
+        /** @description A version in the history, with what it changed compared with its predecessor. */
+        VersionInfo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            deviceName: null | string;
+            kind: components["schemas"]["VersionKind"];
+            changes: components["schemas"]["PartDifferenceInfo"][];
+        };
+        /** @enum {unknown} */
+        VersionKind: "Upload" | "Change";
     };
     responses: never;
     parameters: never;

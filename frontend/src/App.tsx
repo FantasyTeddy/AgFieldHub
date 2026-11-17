@@ -1,5 +1,5 @@
 import { useMantineColorScheme } from "@mantine/core";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount } from "./api/session.ts";
@@ -10,11 +10,19 @@ import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicePage } from "./pages/devices/DevicePage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
-import {
-  DashboardPage,
-  FieldsPage,
-  NotFoundPage,
-} from "./pages/SimplePages.tsx";
+import { DashboardPage, NotFoundPage } from "./pages/SimplePages.tsx";
+
+// The field pages bring the map library, so they are loaded only when they are opened.
+const FieldsPage = lazy(() =>
+  import("./pages/fields/FieldsPage.tsx").then((module) => ({
+    default: module.FieldsPage,
+  })),
+);
+const FieldPage = lazy(() =>
+  import("./pages/fields/FieldPage.tsx").then((module) => ({
+    default: module.FieldPage,
+  })),
+);
 
 /**
  * Shows the web interface in the user's language, or before login in the browser's language (LANG-01).
@@ -64,6 +72,7 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="fields" element={<FieldsPage />} />
+          <Route path="fields/:id" element={<FieldPage />} />
           <Route path="devices" element={<DevicesPage />} />
           <Route path="devices/new" element={<NewDevicePage />} />
           <Route path="devices/:id" element={<DevicePage />} />

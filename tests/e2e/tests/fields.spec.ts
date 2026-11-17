@@ -1,0 +1,108 @@
+import { createDevice, fieldUpload, uploadField } from "./agshare.ts";
+import { expect, test } from "./fixtures.ts";
+
+test("fields are listed, shown on a map, and their history compared (UI-04, UI-05, VER-07)", async ({
+  loggedIn: page,
+  texts,
+  playwright,
+  baseURL,
+  clientAddress,
+}) => {
+  // The test acts as AgOpenGPS: it uploads fields with a device key.
+  const agOpenGps = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": clientAddress },
+  });
+  const apiKey = await createDevice(page, "Fendt 724");
+  const northId = crypto.randomUUID();
+  await uploadField(
+    agOpenGps,
+    apiKey,
+    northId,
+    fieldUpload("North", { lines: [["AB 1", 10]] }),
+  );
+  await uploadField(
+    agOpenGps,
+    apiKey,
+    crypto.randomUUID(),
+    fieldUpload("North copy", { east: 50 }),
+  );
+  await uploadField(
+    agOpenGps,
+    apiKey,
+    crypto.randomUUID(),
+    fieldUpload("South", { east: 5_000 }),
+  );
+  // A second upload of North adds a line: a new version.
+  await uploadField(
+    agOpenGps,
+    apiKey,
+    northId,
+    fieldUpload("North", {
+      lines: [
+        ["AB 1", 10],
+        ["AB 2", 30],
+      ],
+    }),
+  );
+
+  // The list: each field with its area; overlapping fields are marked as possible duplicates (VER-07).
+  await page.goto("/fields");
+  const north = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "North", exact: true }),
+  });
+  await expect(north).toContainText(
+    texts.fields.duplicate.replace("{{names}}", "North copy"),
+  );
+  const south = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "South", exact: true }),
+  });
+  await expect(south).toBeVisible();
+  await expect(south).not.toContainText(
+    texts.fields.duplicate.replace("{{names}}", ""),
+  );
+
+  // The map shows the outlines (UI-04).
+  await page.getByText(texts.fields.view.map, { exact: true }).click();
+  const map = page.getByRole("region", { name: texts.fields.mapLabel });
+  await expect(map).toBeVisible();
+  await expect(map.locator("path.leaflet-interactive")).toHaveCount(3);
+
+  // The field page: the history with what each version changed (UI-05).
+  await page.getByText(texts.fields.view.list, { exact: true }).click();
+  await north.getByRole("link", { name: "North", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "North" }),
+  ).toBeVisible();
+  const lineAdded = texts.fields.change
+    .replace(
+      "{{part}}",
+      texts.fields.parts.GuidanceLine.replace("{{name}}", "AB 2"),
+    )
+    .replace("{{change}}", texts.fields.changes.Added);
+  await expect(page.getByText(lineAdded)).toBeVisible();
+
+  // Comparing the first version with the current one.
+  await page.getByRole("button", { name: texts.fields.detail.compare }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: texts.fields.detail.comparing.replace("{{number}}", "1"),
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: lineAdded }).first(),
+  ).toBeVisible();
+
+  await agOpenGps.dispose();
+});
+
+test("other users' fields cannot be opened", async ({
+  loggedIn: page,
+  texts,
+}) => {
+  await page.goto(`/fields/${crypto.randomUUID()}`);
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: texts.fields.notFound }),
+  ).toBeVisible();
+});
