@@ -1,12 +1,7 @@
-import { Button, Fieldset, Radio, Select, Stack, Text } from "@mantine/core";
-import { IconLogout } from "@tabler/icons-react";
+import { Fieldset, Radio, Select, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { ColorScheme, UnitSystem } from "../api/client.ts";
-import {
-  useLogout,
-  useRequiredAccount,
-  useSetPreferences,
-} from "../api/session.ts";
+import { useRequiredAccount, useSetPreferences } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Page } from "../components/Page.tsx";
 import { languages } from "../i18n/i18n.ts";
@@ -17,7 +12,6 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const account = useRequiredAccount();
   const preferences = useSetPreferences();
-  const logout = useLogout();
 
   function save(change: {
     language?: string;
@@ -87,17 +81,6 @@ export function SettingsPage() {
           </Text>
         </Stack>
       </Fieldset>
-      <ErrorAlert error={logout.error} />
-      <div>
-        <Button
-          variant="default"
-          leftSection={<IconLogout size={18} aria-hidden />}
-          onClick={() => logout.mutate()}
-          loading={logout.isPending}
-        >
-          {t("settings.logout")}
-        </Button>
-      </div>
     </Page>
   );
 }

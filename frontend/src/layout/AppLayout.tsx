@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
 import { Loading } from "../components/Loading.tsx";
+import { AccountMenu } from "./AccountMenu.tsx";
 import classes from "./AppLayout.module.css";
 
 interface NavigationItem {
@@ -95,11 +96,14 @@ export function AppLayout() {
         {t("app.skipToContent")}
       </a>
       <AppShell.Header>
-        <Group h="100%" px="md" gap="xs">
-          <IconPlant2 size={28} aria-hidden className={classes.logo} />
-          <Text component="span" fw={700} size="lg">
-            {t("app.name")}
-          </Text>
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap">
+            <IconPlant2 size={28} aria-hidden className={classes.logo} />
+            <Text component="span" fw={700} size="lg">
+              {t("app.name")}
+            </Text>
+          </Group>
+          <AccountMenu phone={phone} />
         </Group>
       </AppShell.Header>
 

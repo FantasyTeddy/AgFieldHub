@@ -23,6 +23,8 @@ export const theme = createTheme({
   primaryShade: { light: 7, dark: 7 },
   colors: { field },
   defaultRadius: "md",
+  // Animations are left out for users who ask their device for reduced motion.
+  respectReducedMotion: true,
   // System fonts only: no font files are loaded (NFR-13).
   fontFamily:
     "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",

@@ -1,0 +1,75 @@
+import { ActionIcon, Button, Menu } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
+import {
+  IconChevronDown,
+  IconLogout,
+  IconSettings,
+  IconUserCircle,
+} from "@tabler/icons-react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { useLogout, useRequiredAccount } from "../api/session.ts";
+import { useErrorText } from "../components/useErrorText.ts";
+
+/** The logged-in user, with the way to the settings and to log out, at the top of every page. */
+export function AccountMenu({ phone }: { phone: boolean }) {
+  const { t } = useTranslation();
+  const account = useRequiredAccount();
+  const errorText = useErrorText();
+  const logout = useLogout();
+
+  function logOut() {
+    logout.mutate(undefined, {
+      // The menu is closed by then, so a failure is shown as a notification on whatever page is open.
+      onError: (error) =>
+        notifications.show({ color: "red", message: errorText(error) }),
+    });
+  }
+
+  return (
+    <Menu position="bottom-end" width={240}>
+      <Menu.Target>
+        {phone ? (
+          <ActionIcon
+            variant="subtle"
+            size="lg"
+            aria-label={t("account.menu")}
+            loading={logout.isPending}
+          >
+            <IconUserCircle size={24} aria-hidden />
+          </ActionIcon>
+        ) : (
+          <Button
+            variant="subtle"
+            color="gray"
+            leftSection={<IconUserCircle size={20} aria-hidden />}
+            rightSection={<IconChevronDown size={16} aria-hidden />}
+            aria-label={`${t("account.menu")}: ${account.email}`}
+            loading={logout.isPending}
+            // A long address is cut off; the menu and the accessible name show it in full.
+            maw={320}
+            styles={{ label: { overflow: "hidden", textOverflow: "ellipsis" } }}
+          >
+            {account.email}
+          </Button>
+        )}
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{account.email}</Menu.Label>
+        <Menu.Item
+          component={Link}
+          to="/settings"
+          leftSection={<IconSettings size={16} aria-hidden />}
+        >
+          {t("nav.settings")}
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<IconLogout size={16} aria-hidden />}
+          onClick={logOut}
+        >
+          {t("account.logout")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}

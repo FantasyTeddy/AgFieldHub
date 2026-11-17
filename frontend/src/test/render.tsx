@@ -58,7 +58,7 @@ export const testAccount = {
 /** Renders the user interface at the given address, with all providers. */
 export function renderAt(path: string, ui: ReactNode) {
   return render(
-    <Providers queryClient={createQueryClient()}>
+    <Providers queryClient={createQueryClient()} env="test">
       <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
     </Providers>,
   );

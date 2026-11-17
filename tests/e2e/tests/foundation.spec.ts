@@ -100,13 +100,16 @@ test.describe("login and navigation", () => {
     ).toBeVisible();
   });
 
-  test("logging out shows the login page (ACC-04)", async ({
+  test("logging out from any page shows the login page (ACC-04)", async ({
     loggedIn: page,
     texts,
   }) => {
-    await page.goto("/settings");
+    await page.goto("/fields");
 
-    await page.getByRole("button", { name: texts.settings.logout }).click();
+    await page
+      .getByRole("button", { name: new RegExp(`^${texts.account.menu}`) })
+      .click();
+    await page.getByRole("menuitem", { name: texts.account.logout }).click();
 
     await expect(
       page.getByRole("heading", { name: texts.login.title }),
@@ -198,5 +201,21 @@ test("after the session has ended, the user can log in again without reloading (
 
   await expect(
     page.getByRole("heading", { level: 1, name: texts.devices.title }),
+  ).toBeVisible();
+});
+
+test("the account menu works on devices that ask for reduced motion (NFR-09)", async ({
+  loggedIn: page,
+  texts,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+
+  await page
+    .getByRole("button", { name: new RegExp(`^${texts.account.menu}`) })
+    .click();
+  await page.getByRole("menuitem", { name: texts.nav.settings }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: texts.settings.title }),
   ).toBeVisible();
 });

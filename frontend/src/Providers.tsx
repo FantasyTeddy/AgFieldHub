@@ -1,4 +1,5 @@
 import { MantineProvider } from "@mantine/core";
+import { Notifications } from "@mantine/notifications";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { Suspense, type ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
@@ -11,16 +12,21 @@ import { cssVariablesResolver, theme } from "./theme.ts";
 export function Providers({
   queryClient,
   children,
+  env = "default",
 }: {
   queryClient: QueryClient;
   children: ReactNode;
+  /** "test" turns off transitions and portals, as Mantine recommends for tests. */
+  env?: "default" | "test";
 }) {
   return (
     <MantineProvider
       theme={theme}
       cssVariablesResolver={cssVariablesResolver}
       defaultColorScheme="auto"
+      env={env}
     >
+      <Notifications position="top-center" />
       <QueryClientProvider client={queryClient}>
         <I18nextProvider i18n={i18n}>
           <ErrorBoundary>

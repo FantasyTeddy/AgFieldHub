@@ -30,6 +30,35 @@ describe("settings", () => {
     );
   });
 
+  it("logs out from the account menu on every page", async () => {
+    let account: typeof testAccount | null = testAccount;
+    const requests = fakeServer((request) => {
+      if (request.method === "DELETE") {
+        account = null;
+        return { status: 204 };
+      }
+      if (request.path === "/app/api/devices") {
+        return { body: [] };
+      }
+      return { body: { account } };
+    });
+    renderAt("/devices", <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Account: farmer@example.com",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Log out" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Log in" }),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.method === "DELETE")).toBe(true);
+  });
+
   it("stays logged in and shows the problem when logging out fails", async () => {
     fakeServer((request) =>
       request.method === "DELETE"
@@ -39,12 +68,17 @@ describe("settings", () => {
     renderAt("/settings", <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Log out" }),
+      await screen.findByRole("button", {
+        name: "Account: farmer@example.com",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Log out" }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Something went wrong.",
-    );
+    expect(
+      await screen.findByText(/Something went wrong\./),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 1, name: "Settings" }),
     ).toBeInTheDocument();
