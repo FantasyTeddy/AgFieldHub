@@ -60,6 +60,7 @@ internal static class AgFieldHubApplication
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<WriteLock>();
         services.AddSingleton<FailureThrottle>();
+        services.AddSingleton<LoginThrottle>();
         services.AddSingleton<RequestTracker>();
         services.AddSingleton<FormatRegistry>();
         services.AddScoped<StateRebuild>();
@@ -112,6 +113,12 @@ internal static class AgFieldHubApplication
         {
             app.UseForwardedHeaders();
         }
+        else
+        {
+            app.WarnAboutUntrustedProxies();
+        }
+
+        app.UseSecurityHeaders();
 
         // The web interface is built into static files in wwwroot (ADR-0013).
         app.UseDefaultFiles();

@@ -59,6 +59,18 @@ export const test = base.extend<
   },
   object
 >({
+  // Every page is checked for violations of the server's Content-Security-Policy: a violation means that something the
+  // web interface needs is blocked, or that something unexpected tried to run.
+  page: async ({ page }, use) => {
+    const violations: string[] = [];
+    page.on("console", (message) => {
+      if (/Content.Security.Policy/i.test(message.text())) {
+        violations.push(message.text());
+      }
+    });
+    await use(page);
+    expect(violations).toEqual([]);
+  },
   // Playwright reads the fixtures a fixture needs from this pattern, so it must be present even when empty.
   // oxlint-disable-next-line no-empty-pattern
   user: async ({}, use) => use(await addUser()),

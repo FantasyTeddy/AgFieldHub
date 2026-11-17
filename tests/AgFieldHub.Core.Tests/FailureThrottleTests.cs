@@ -90,6 +90,33 @@ public class FailureThrottleTests
         Assert.Equal(same, a == b);
     }
 
+    [Fact]
+    public void IPv6_addresses_can_be_counted_per_wider_network()
+    {
+        var a = FailureThrottle.Source("login", IPAddress.Parse("2001:db8:1:2::1"), ipv6PrefixLength: 48);
+        var b = FailureThrottle.Source("login", IPAddress.Parse("2001:db8:1:ffff::1"), ipv6PrefixLength: 48);
+        var c = FailureThrottle.Source("login", IPAddress.Parse("2001:db8:2::1"), ipv6PrefixLength: 48);
+
+        Assert.Equal(a, b);
+        Assert.NotEqual(a, c);
+    }
+
+    [Fact]
+    public void A_success_clears_the_count()
+    {
+        var throttle = new FailureThrottle(_clock);
+        for (var i = 0; i < FailureThrottle.FreeFailures; i++)
+        {
+            Assert.Null(throttle.BeginAttempt("a"));
+            throttle.EndAttempt("a", failed: true);
+        }
+
+        Assert.Null(throttle.BeginAttempt("a"));
+        throttle.EndAttempt("a", failed: false);
+
+        Assert.Equal(0, throttle.Count);
+    }
+
     private sealed class ManualClock : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 11, 17, 8, 0, 0, TimeSpan.Zero);

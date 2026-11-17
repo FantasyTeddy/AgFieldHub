@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
 using System.Net;
 using AgFieldHub.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AgFieldHub.Host.Tests.WebApi;
 
@@ -56,6 +59,41 @@ public sealed class TrustedProxyTests
     }
 
     [Fact]
+    public async Task Forwarded_requests_without_a_trusted_proxy_are_reported_once_in_the_log()
+    {
+        var log = new CapturingLoggerProvider();
+        await using var factory = new AgFieldHubFactory
+        {
+            ConnectionAddress = Proxy,
+            TestServices = services => services.AddSingleton<ILoggerProvider>(log),
+        };
+        var user = await factory.AddUserAsync();
+
+        await LoginAsync(factory, user, "192.0.2.1");
+        await LoginAsync(factory, user, "192.0.2.2");
+
+        var warning = Assert.Single(log.Messages, message => message.Contains("X-Forwarded-For", StringComparison.Ordinal));
+        Assert.Contains("AgFieldHub:TrustedProxies", warning, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Forwarded_requests_from_a_trusted_proxy_are_not_reported()
+    {
+        var log = new CapturingLoggerProvider();
+        await using var factory = new AgFieldHubFactory
+        {
+            ConnectionAddress = Proxy,
+            Settings = { ["AgFieldHub:TrustedProxies:0"] = "10.0.0.1" },
+            TestServices = services => services.AddSingleton<ILoggerProvider>(log),
+        };
+        var user = await factory.AddUserAsync();
+
+        await LoginAsync(factory, user, "192.0.2.1");
+
+        Assert.DoesNotContain(log.Messages, message => message.Contains("X-Forwarded-For", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task An_invalid_proxy_address_stops_the_server_with_a_clear_message()
     {
         await using var factory = new AgFieldHubFactory { Settings = { ["AgFieldHub:TrustedProxies:0"] = "not an address" } };
@@ -72,5 +110,34 @@ public sealed class TrustedProxyTests
         client.ForwardedFor = clientAddress;
         using var response = await client.LoginAsync(user.Email, "wrong password, long enough");
         return response.StatusCode;
+    }
+
+    private sealed class CapturingLoggerProvider : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<string> _messages = new();
+
+        public IReadOnlyList<string> Messages => [.. _messages];
+
+        public ILogger CreateLogger(string categoryName) => new Logger(_messages);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class Logger(ConcurrentQueue<string> messages) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    messages.Enqueue(formatter(state, exception));
+                }
+            }
+        }
     }
 }

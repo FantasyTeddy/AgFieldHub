@@ -18,8 +18,11 @@ namespace AgFieldHub.Core.Operations;
 /// remembered; when there are more, the oldest are forgotten first. Sources are kept in memory, so a restart forgets them.
 /// </para>
 /// </remarks>
-public sealed class FailureThrottle(TimeProvider time)
+/// <param name="time">The clock.</param>
+/// <param name="freeFailures">How many failures in a row cost nothing.</param>
+public sealed class FailureThrottle(TimeProvider time, int freeFailures = FailureThrottle.FreeFailures)
 {
+    /// <summary>The default number of failures in a row that cost nothing.</summary>
     public const int FreeFailures = 3;
 
     public const int MaximumSources = 10_000;
@@ -74,7 +77,9 @@ public sealed class FailureThrottle(TimeProvider time)
         }
     }
 
-    /// <summary>Ends an attempt started with <see cref="BeginAttempt"/>, and counts it if it failed.</summary>
+    /// <summary>
+    /// Ends an attempt started with <see cref="BeginAttempt"/>. A failure is counted; a success clears the source's count.
+    /// </summary>
     public void EndAttempt(string source, bool failed)
     {
         lock (_lock)
@@ -83,9 +88,9 @@ public sealed class FailureThrottle(TimeProvider time)
             {
                 RecordFailureLocked(source);
             }
-            else if (_sources.TryGetValue(source, out var entry))
+            else
             {
-                _sources[source] = entry with { InProgress = false };
+                _sources.Remove(source);
             }
         }
     }
@@ -110,24 +115,25 @@ public sealed class FailureThrottle(TimeProvider time)
         }
     }
 
-    /// <summary>The waiting time after the given failure in a row.</summary>
-    public static TimeSpan DelayAfter(int failures)
+    /// <summary>The waiting time after the given failure in a row, when the given number of failures is free.</summary>
+    public static TimeSpan DelayAfter(int failures, int free = FreeFailures)
     {
-        if (failures <= FreeFailures)
+        if (failures <= free)
         {
             return TimeSpan.Zero;
         }
 
-        var exponent = Math.Min(failures - FreeFailures - 1, 10);
+        var exponent = Math.Min(failures - free - 1, 10);
         var delay = TimeSpan.FromSeconds(1 << exponent);
         return delay < MaximumDelay ? delay : MaximumDelay;
     }
 
     /// <summary>
-    /// The source of a request from an address, for a purpose such as "login". IPv6 addresses count per /64 network, which a
-    /// single connection usually has to itself; otherwise one client could use a new address for every attempt.
+    /// The source of a request from an address, for a purpose such as "login". IPv6 addresses count per network, by default
+    /// per /64, which a single connection usually has to itself; otherwise one client could use a new address for every
+    /// attempt.
     /// </summary>
-    public static string Source(string purpose, IPAddress? address)
+    public static string Source(string purpose, IPAddress? address, int ipv6PrefixLength = 64)
     {
         if (address is null)
         {
@@ -142,8 +148,9 @@ public sealed class FailureThrottle(TimeProvider time)
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
             var bytes = address.GetAddressBytes();
-            Array.Clear(bytes, 8, 8);
-            return $"{purpose}:{new IPAddress(bytes)}/64";
+            var keep = ipv6PrefixLength / 8;
+            Array.Clear(bytes, keep, bytes.Length - keep);
+            return $"{purpose}:{new IPAddress(bytes)}/{ipv6PrefixLength}";
         }
 
         return $"{purpose}:{address}";
@@ -153,7 +160,7 @@ public sealed class FailureThrottle(TimeProvider time)
     {
         var now = time.GetUtcNow();
         var failures = (Current(source, now)?.Failures ?? 0) + 1;
-        _sources[source] = new Entry(failures, now, now + DelayAfter(failures), false);
+        _sources[source] = new Entry(failures, now, now + DelayAfter(failures, freeFailures), false);
         if (_sources.Count > MaximumSources)
         {
             Shrink(now);

@@ -29,7 +29,7 @@ internal static class SessionEndpoints
         });
 
         session.MapPost("", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            LoginRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
+            LoginRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
             {
@@ -38,8 +38,8 @@ internal static class SessionEndpoints
 
             // Repeated failures from one address are refused before the password is checked, so that neither waiting
             // nor sending requests in parallel lets an attacker try more passwords (NFR-10).
-            var source = FailureSource(context);
-            if (throttle.BeginAttempt(source) is { } wait)
+            var address = context.Connection.RemoteIpAddress;
+            if (throttle.BeginAttempt(address, request.Email) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
@@ -53,7 +53,7 @@ internal static class SessionEndpoints
             }
             finally
             {
-                throttle.EndAttempt(source, failed);
+                throttle.EndAttempt(address, request.Email, failed);
             }
 
             if (check is not { Result: PasswordCheckResult.Success, Account: { } account })
@@ -82,9 +82,6 @@ internal static class SessionEndpoints
             .ProducesProblems(StatusCodes.Status400BadRequest);
     }
 
-    /// <summary>The source of a failed login, for slowing down repeated failures.</summary>
-    public static string FailureSource(HttpContext context) =>
-        FailureThrottle.Source("login", context.Connection.RemoteIpAddress);
 }
 
 public sealed record LoginRequest(string Email, string Password);

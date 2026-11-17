@@ -72,6 +72,23 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
         Assert.All(cookies, cookie => Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/fields")]
+    [InlineData("/app/api/session")]
+    public async Task Responses_carry_the_security_headers(string path)
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(path, Cancellation);
+
+        var policy = response.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("script-src 'self'", policy, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", policy, StringComparison.Ordinal);
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
+    }
+
     /// <summary>Every web API request that changes data, found from the server's endpoints, refuses a missing token.</summary>
     [Fact]
     public async Task Every_request_that_changes_data_needs_the_antiforgery_token()
