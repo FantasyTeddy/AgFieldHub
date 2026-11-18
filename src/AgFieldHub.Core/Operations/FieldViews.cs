@@ -29,6 +29,20 @@ public sealed record FieldView(
 /// <summary>A version compared with the current version (UI-05). <c>Differences</c> says how the current version differs from it.</summary>
 public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences);
 
+/// <summary>An open conflict in a list, for example for the banner on every page (UI-03).</summary>
+public sealed record OpenConflict(Guid ConflictId, Guid FieldId, string FieldName, DateTimeOffset CreatedAt);
+
+/// <summary>
+/// An open conflict with its two variants (CON-04). For each conflicting part, <c>InUse</c> says which variant's value the
+/// current version has, or <see cref="ConflictChoice.Current"/> if a later version changed the part again, so that the
+/// current value is a third choice.
+/// </summary>
+public sealed record ConflictView(
+    Conflict Conflict,
+    FieldVersion Upload,
+    FieldVersion Other,
+    IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
+
 /// <summary>Views of the user's fields for the web interface. They never change data.</summary>
 public sealed class FieldViews(IFieldReadStore store)
 {
@@ -90,6 +104,47 @@ public sealed class FieldViews(IFieldReadStore store)
             ?? throw new InvalidOperationException($"The current version of field {field.Id} is missing.");
         return new VersionView(version, current, FieldDifferences.Compare(version.State, current.State));
     }
+
+    public async Task<IReadOnlyList<OpenConflict>> ListOpenConflictsAsync(Guid userId, CancellationToken cancellationToken) =>
+        [.. (await store.ListOpenConflictsAsync(userId, cancellationToken))
+            .Select(row => new OpenConflict(row.Conflict.Id, row.Conflict.FieldId, row.FieldName, row.Conflict.CreatedAt))];
+
+    /// <summary>The open conflicts of a field with their variants, or null if the user has no such field.</summary>
+    public async Task<IReadOnlyList<ConflictView>?> GetConflictsAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    {
+        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return null;
+        }
+
+        var conflicts = await store.GetOpenConflictsAsync(field.Id, cancellationToken);
+        if (conflicts.Count == 0)
+        {
+            return [];
+        }
+
+        var versions = (await store.GetVersionsAsync(field.Id, cancellationToken)).ToDictionary(version => version.Id);
+        var current = versions[field.CurrentVersionId].State;
+        return [.. conflicts.Select(conflict =>
+        {
+            var upload = versions[conflict.VersionId];
+            var other = versions[conflict.OtherVersionId];
+            return new ConflictView(
+                conflict,
+                upload,
+                other,
+                [.. conflict.Parts.Select(part => (part,
+                    Equal(part, current, upload.State) ? ConflictChoice.Upload
+                    : Equal(part, current, other.State) ? ConflictChoice.Other
+                    : ConflictChoice.Current))]);
+        })];
+    }
+
+    /// <summary>Whether two states have the same value of a part, including both lacking it.</summary>
+    private static bool Equal(string part, FieldState first, FieldState second) =>
+        PartCombination.Has(first, part) == PartCombination.Has(second, part)
+        && (!PartCombination.Has(first, part) || PartCombination.AreEqual(part, first, second));
 
     /// <summary>
     /// Fields with the same name or overlapping boundaries (VER-07). They are only marked, never merged. Names are compared

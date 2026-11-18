@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
+import { fieldConflictsQuery } from "../../api/conflicts.ts";
 import {
   fieldQuery,
   useRestoreVersion,
@@ -34,6 +35,7 @@ import { mapColors } from "../../components/mapColors.ts";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
+import { ConflictSection } from "./ConflictSection.tsx";
 import { useDescribeDifference } from "./describe.ts";
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -81,6 +83,9 @@ function VersionItem({
                       number: version.restoredVersionNumber,
                     }),
                   ]
+                : []),
+              ...(version.kind === "Resolution"
+                ? [t("fields.detail.resolution")]
                 : []),
               ...(version.changes.length === 0
                 ? [t("fields.detail.noChanges")]
@@ -223,6 +228,20 @@ function Comparison({
   );
 }
 
+/** The open conflicts of the field, oldest first. */
+function Conflicts({ field }: { field: FieldDetail }) {
+  const query = useQuery(fieldConflictsQuery(field.id));
+  if (query.isPending) {
+    return <Loader size="sm" />;
+  }
+  if (query.isError) {
+    return <ErrorAlert error={query.error} />;
+  }
+  return query.data.map((conflict) => (
+    <ConflictSection key={conflict.id} field={field} conflict={conflict} />
+  ));
+}
+
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -245,11 +264,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
       {field.trashedAt && (
         <Alert color="yellow">{t("fields.detail.inTrash")}</Alert>
       )}
-      {field.openConflicts > 0 && (
-        <Badge color="red.9" style={{ alignSelf: "flex-start" }}>
-          {t("fields.conflict")}
-        </Badge>
-      )}
+      {field.openConflicts > 0 && <Conflicts field={field} />}
       <SimpleGrid cols={{ base: 2, sm: 3 }} maw={640}>
         <Fact
           label={t("fields.detail.area")}

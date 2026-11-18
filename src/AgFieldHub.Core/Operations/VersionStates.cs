@@ -19,15 +19,38 @@ public static class VersionStates
     public static FieldState Compose(FieldState received, FieldState? predecessor, IReadOnlyCollection<string>? takenParts) =>
         predecessor is null || takenParts is null ? received : PartCombination.Compose(predecessor, received, takenParts);
 
+    /// <summary>
+    /// The state of a resolution: the current state, with each chosen part taken from the chosen version's state, in the order
+    /// of the choices (architecture, section 3.5).
+    /// </summary>
+    public static FieldState Resolve(FieldState current, IEnumerable<ResolutionChoice> choices, Func<Guid, FieldState> stateOf) =>
+        choices.Aggregate(current, (state, choice) => PartCombination.Compose(state, stateOf(choice.VersionId), [choice.Part]));
+
     /// <summary>Rebuilds the state of a version from its original or its recorded change, and its predecessor's state.</summary>
     /// <param name="version">The version.</param>
     /// <param name="original">The content of the version's original, if it has one.</param>
     /// <param name="reader">The reader of the original's format, if it has one.</param>
     /// <param name="predecessor">The stored state of the predecessor, or null for the first version.</param>
     /// <param name="restored">For a restore, the stored state of the restored version.</param>
+    /// <param name="stateOf">For a resolution, the stored state of a version of the field.</param>
     public static FieldState Rebuild(
-        FieldVersion version, byte[]? original, IFormatReader? reader, FieldState? predecessor, FieldState? restored = null)
+        FieldVersion version,
+        byte[]? original,
+        IFormatReader? reader,
+        FieldState? predecessor,
+        FieldState? restored = null,
+        Func<Guid, FieldState>? stateOf = null)
     {
+        if (version.Kind == VersionKind.Resolution)
+        {
+            if (predecessor is null || version.ResolutionChoices is null || stateOf is null)
+            {
+                throw new InvalidOperationException($"Resolution {version.Id} cannot be rebuilt.");
+            }
+
+            return Resolve(predecessor, version.ResolutionChoices, stateOf);
+        }
+
         if (version.Kind == VersionKind.Restore)
         {
             return restored ?? throw new InvalidOperationException($"Version {version.Id} restores a version that is missing.");

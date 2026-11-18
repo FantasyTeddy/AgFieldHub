@@ -68,7 +68,8 @@
       "restoreSummary": "Version {{number}} becomes the current version again. Nothing is deleted.",
       "restoreAction": "Download the field again on every device",
       "restoreActionText": "Devices keep their own copy until they download the field again.",
-      "restoreDetails": "If a device uploads the field before that, it can replace restored parts with its own; you then see a notice. The restored version stays in the history."
+      "restoreDetails": "If a device uploads the field before that, it can replace restored parts with its own; you then see a notice. The restored version stays in the history.",
+      "resolution": "Conflict resolved"
     },
     "parts": {
       "Name": "Name",
@@ -88,6 +89,27 @@
       "duplicate": "Possible duplicate",
       "boundary": "Boundary",
       "line": "Guidance line"
+    },
+    "conflicts": {
+      "title": "Conflict from {{time}}",
+      "explanation": "{{upload}} and {{other}} changed the same parts of this field independently, without knowing each other's change. Both variants are kept in the history. Until you decide, devices download the field as it is now.",
+      "mapLabel": "Version {{upload}} and version {{other}} on a map",
+      "legendBoundary": "Boundary of version {{number}} ({{source}})",
+      "legendLines": "Guidance lines of version {{number}}",
+      "legendOther": "Version {{number}} ({{source}})",
+      "choose": "Choose which variant to keep for each part:",
+      "variant": "Version {{number}} from {{source}}, {{time}}",
+      "current": "The current value (changed again later)",
+      "inUse": "In use",
+      "chooseAll": "Choose a variant for each part to resolve the conflict.",
+      "resolve": "Resolve conflict",
+      "resolveTitle": "Resolve the conflict?",
+      "resolveSummary": "A new version with your choices becomes the current version. Nothing is deleted.",
+      "resolveSummaryUnchanged": "The values in use stay as they are, and the conflict is closed.",
+      "resolveActionText": "Devices keep their own copy until they download the field again. If a device uploads its unchanged copy before that, your choice stays.",
+      "resolveDetails": "Both variants stay in the history. All other parts keep their current values.",
+      "resolved": "Conflict resolved. Version {{number}} is now the current version.",
+      "closed": "Conflict resolved. The values in use stay."
     }
   },
   "devices": {
@@ -177,7 +199,8 @@
     "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
     "TooManyAttempts_other": "Too many failed attempts. Try again in {{count}} seconds.",
     "AlreadyCurrent": "The current version already has this content.",
-    "FieldInTrash": "This field is in the trash. Restore it from the trash first."
+    "FieldInTrash": "This field is in the trash. Restore it from the trash first.",
+    "FieldChanged": "The field changed while you were deciding. The page now shows the latest state; check your choices and try again."
   },
   "map": {
     "roleDescription": "Map"
@@ -185,5 +208,13 @@
   "account": {
     "menu": "Account",
     "logout": "Log out"
+  },
+  "conflictBanner": {
+    "one": "The field “{{name}}” has a conflict",
+    "several_one": "{{count}} field has conflicts",
+    "several_other": "{{count}} fields have conflicts",
+    "text": "Two devices changed the same parts independently. Choose which variant to keep.",
+    "open": "Open the field",
+    "list": "Show fields"
   }
 }

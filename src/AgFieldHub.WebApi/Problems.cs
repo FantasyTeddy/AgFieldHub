@@ -24,6 +24,9 @@ public enum ProblemCode
     /// <summary>The current version of the field already has this content; nothing was restored.</summary>
     AlreadyCurrent,
 
+    /// <summary>The field changed since the page was loaded; the choice may rest on outdated values.</summary>
+    FieldChanged,
+
     /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
     FieldInTrash,
 

@@ -1,0 +1,50 @@
+import { Alert, Anchor } from "@mantine/core";
+import { IconAlertTriangle } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { openConflictsQuery } from "../api/conflicts.ts";
+
+// The link is in the text colour, underlined: the green of links has too little contrast on the red banner (NFR-09).
+const linkStyle = { c: "inherit", fw: 600, underline: "always" } as const;
+
+/**
+ * While a conflict is open, a banner on every page links to it (UI-03): to the field, or to the field list if several
+ * fields have conflicts.
+ */
+export function ConflictBanner() {
+  const { t } = useTranslation();
+  const query = useQuery(openConflictsQuery);
+  const conflicts = query.data ?? [];
+  const fields = [...new Map(conflicts.map((c) => [c.fieldId, c])).values()];
+  const first = fields[0];
+  if (first === undefined) {
+    return null;
+  }
+  return (
+    <Alert
+      color="red"
+      variant="light"
+      icon={<IconAlertTriangle aria-hidden />}
+      mb="md"
+      // The title is in the text colour: Mantine's red title has too little contrast on its light background (NFR-09).
+      styles={{ title: { color: "var(--mantine-color-text)" } }}
+      title={
+        fields.length === 1
+          ? t("conflictBanner.one", { name: first.fieldName })
+          : t("conflictBanner.several", { count: fields.length })
+      }
+    >
+      {t("conflictBanner.text")}{" "}
+      {fields.length === 1 ? (
+        <Anchor component={Link} to={`/fields/${first.fieldId}`} {...linkStyle}>
+          {t("conflictBanner.open")}
+        </Anchor>
+      ) : (
+        <Anchor component={Link} to="/fields" {...linkStyle}>
+          {t("conflictBanner.list")}
+        </Anchor>
+      )}
+    </Alert>
+  );
+}

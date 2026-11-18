@@ -22,6 +22,7 @@ public static class WebApiEndpoints
         authorised.MapDeviceEndpoints();
         authorised.MapFieldEndpoints();
         authorised.MapFieldActionEndpoints();
+        authorised.MapConflictEndpoints();
 
         return app;
     }

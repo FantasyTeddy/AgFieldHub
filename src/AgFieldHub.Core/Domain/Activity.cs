@@ -34,4 +34,7 @@ public enum ActivityKind
 
     /// <summary>The user restored an earlier version in the web interface (VER-06).</summary>
     VersionRestored,
+
+    /// <summary>The user resolved a conflict in the web interface (CON-05).</summary>
+    ConflictResolved,
 }

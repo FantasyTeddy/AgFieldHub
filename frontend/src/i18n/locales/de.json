@@ -68,7 +68,8 @@
       "restoreSummary": "Version {{number}} wird wieder die aktuelle Version. Es wird nichts gelöscht.",
       "restoreAction": "Feld auf jedem Gerät erneut herunterladen",
       "restoreActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen.",
-      "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf."
+      "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf.",
+      "resolution": "Konflikt gelöst"
     },
     "parts": {
       "Name": "Name",
@@ -88,6 +89,27 @@
       "duplicate": "Mögliches Duplikat",
       "boundary": "Grenze",
       "line": "Leitlinie"
+    },
+    "conflicts": {
+      "title": "Konflikt vom {{time}}",
+      "explanation": "{{upload}} und {{other}} haben dieselben Teile dieses Felds unabhängig voneinander geändert, ohne die Änderung des anderen zu kennen. Beide Varianten bleiben im Verlauf erhalten. Bis Sie entscheiden, laden Geräte das Feld so herunter, wie es jetzt ist.",
+      "mapLabel": "Version {{upload}} und Version {{other}} auf einer Karte",
+      "legendBoundary": "Grenze von Version {{number}} ({{source}})",
+      "legendLines": "Leitlinien von Version {{number}}",
+      "legendOther": "Version {{number}} ({{source}})",
+      "choose": "Wählen Sie für jeden Teil, welche Variante bleiben soll:",
+      "variant": "Version {{number}} von {{source}}, {{time}}",
+      "current": "Der aktuelle Wert (später erneut geändert)",
+      "inUse": "In Verwendung",
+      "chooseAll": "Wählen Sie für jeden Teil eine Variante, um den Konflikt zu lösen.",
+      "resolve": "Konflikt lösen",
+      "resolveTitle": "Konflikt lösen?",
+      "resolveSummary": "Eine neue Version mit Ihrer Auswahl wird die aktuelle Version. Es wird nichts gelöscht.",
+      "resolveSummaryUnchanged": "Die verwendeten Werte bleiben, wie sie sind, und der Konflikt wird geschlossen.",
+      "resolveActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen. Lädt ein Gerät vorher seine unveränderte Kopie hoch, bleibt Ihre Auswahl bestehen.",
+      "resolveDetails": "Beide Varianten bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
+      "resolved": "Konflikt gelöst. Version {{number}} ist jetzt die aktuelle Version.",
+      "closed": "Konflikt gelöst. Die verwendeten Werte bleiben."
     }
   },
   "devices": {
@@ -177,7 +199,8 @@
     "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
     "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut.",
     "AlreadyCurrent": "Die aktuelle Version hat bereits diesen Inhalt.",
-    "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her."
+    "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her.",
+    "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut."
   },
   "map": {
     "roleDescription": "Karte"
@@ -185,5 +208,13 @@
   "account": {
     "menu": "Konto",
     "logout": "Abmelden"
+  },
+  "conflictBanner": {
+    "one": "Das Feld „{{name}}“ hat einen Konflikt",
+    "several_one": "{{count}} Feld hat Konflikte",
+    "several_other": "{{count}} Felder haben Konflikte",
+    "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Wählen Sie, welche Variante bleiben soll.",
+    "open": "Feld öffnen",
+    "list": "Felder anzeigen"
   }
 }

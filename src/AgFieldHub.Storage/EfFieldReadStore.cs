@@ -41,6 +41,27 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
     public Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken) =>
         db.Versions.AsNoTracking().SingleOrDefaultAsync(version => version.Id == versionId && version.FieldId == fieldId, cancellationToken);
 
+    public async Task<IReadOnlyList<(Conflict Conflict, string FieldName)>> ListOpenConflictsAsync(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Conflicts.AsNoTracking()
+            .Where(conflict => conflict.ResolutionVersionId == null)
+            .Join(
+                db.Fields.AsNoTracking().Where(field => field.UserId == userId && field.TrashedAt == null),
+                conflict => conflict.FieldId,
+                field => field.Id,
+                (conflict, field) => new { Conflict = conflict, field.Name })
+            .ToListAsync(cancellationToken);
+        return [.. rows.OrderByDescending(row => row.Conflict.CreatedAt).Select(row => (row.Conflict, row.Name))];
+    }
+
+    public async Task<IReadOnlyList<Conflict>> GetOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
+        (await db.Conflicts.AsNoTracking()
+            .Where(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null)
+            .ToListAsync(cancellationToken))
+        .OrderBy(conflict => conflict.CreatedAt)
+        .ToList();
+
     public Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
         db.Conflicts.CountAsync(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null, cancellationToken);
 }

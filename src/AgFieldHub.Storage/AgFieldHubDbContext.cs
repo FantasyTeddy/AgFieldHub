@@ -96,7 +96,14 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             version.HasOne<Original>().WithMany().HasForeignKey(v => v.OriginalHash).OnDelete(DeleteBehavior.Restrict);
             version.Property(v => v.Kind).HasConversion<string>();
 
-            // UserId and RestoredVersionId have no foreign keys: adding one to an existing SQLite table rebuilds the table
+            version.Property(v => v.ResolutionChoices).HasConversion(
+                Json<IReadOnlyList<ResolutionChoice>?>(),
+                new ValueComparer<IReadOnlyList<ResolutionChoice>?>(
+                    (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
+                    choices => choices == null ? 0 : choices.Aggregate(0, (hash, choice) => HashCode.Combine(hash, choice)),
+                    choices => choices == null ? null : choices.ToList()));
+
+            // UserId, RestoredVersionId and ResolvedConflictId have no foreign keys: adding one to an existing SQLite table rebuilds the table
             // outside the migration's transaction (as for Field.TrashedByDeviceId).
 
             // The derived state is stored as one JSON document (ADR-0015).

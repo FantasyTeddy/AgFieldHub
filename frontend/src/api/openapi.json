@@ -532,6 +532,136 @@
           }
         }
       }
+    },
+    "/app/api/conflicts": {
+      "get": {
+        "tags": [
+          "Conflicts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenConflictInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/conflicts": {
+      "get": {
+        "tags": [
+          "Conflicts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldConflictInfo"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
+      "post": {
+        "tags": [
+          "Conflicts"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "conflictId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -618,6 +748,102 @@
         ],
         "description": "The colour scheme of the web interface. Automatic follows the device's setting."
       },
+      "ConflictChoice": {
+        "enum": [
+          "Upload",
+          "Other",
+          "Current"
+        ],
+        "description": "Which value of a conflicting part a resolution keeps."
+      },
+      "ConflictPartChoice": {
+        "required": [
+          "part",
+          "lineName",
+          "choice"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartKind"
+          },
+          "lineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "choice": {
+            "$ref": "#/components/schemas/ConflictChoice"
+          }
+        },
+        "description": "The choice for one conflicting part."
+      },
+      "ConflictPartInfo": {
+        "required": [
+          "part",
+          "lineName",
+          "inUse"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartKind"
+          },
+          "lineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inUse": {
+            "$ref": "#/components/schemas/ConflictChoice"
+          }
+        },
+        "description": "A conflicting part, and the variant whose value is in use now: `Current` if a later version changed the part again."
+      },
+      "ConflictVariantInfo": {
+        "required": [
+          "versionId",
+          "number",
+          "createdAt",
+          "deviceId",
+          "deviceName",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/FieldStateInfo"
+          }
+        },
+        "description": "A variant of a conflict: the version and its content."
+      },
       "DeviceInfo": {
         "required": [
           "id",
@@ -673,6 +899,39 @@
           "Changed"
         ],
         "description": "How a part differs between two states of a field."
+      },
+      "FieldConflictInfo": {
+        "required": [
+          "id",
+          "createdAt",
+          "upload",
+          "other",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/ConflictVariantInfo"
+          },
+          "other": {
+            "$ref": "#/components/schemas/ConflictVariantInfo"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConflictPartInfo"
+            }
+          }
+        },
+        "description": "An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was\ncurrent before."
       },
       "FieldDetailInfo": {
         "required": [
@@ -868,6 +1127,33 @@
         },
         "description": "A device with its API key, which is shown only in this response (DEV-05)."
       },
+      "OpenConflictInfo": {
+        "required": [
+          "conflictId",
+          "fieldId",
+          "fieldName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "conflictId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "An open conflict, for the banner on every page (UI-03)."
+      },
       "PartDifferenceInfo": {
         "required": [
           "part",
@@ -948,10 +1234,58 @@
           "InvalidRequest",
           "InvalidDeviceName",
           "AlreadyCurrent",
+          "FieldChanged",
           "FieldInTrash",
           "TooManyAttempts"
         ],
         "description": "Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010)."
+      },
+      "ResolvedInfo": {
+        "required": [
+          "versionId",
+          "number"
+        ],
+        "type": "object",
+        "properties": {
+          "versionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "The version a resolution created, or none if the chosen values were already current."
+      },
+      "ResolveRequest": {
+        "required": [
+          "currentVersionId",
+          "choices"
+        ],
+        "type": "object",
+        "properties": {
+          "currentVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "choices": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConflictPartChoice"
+            }
+          }
+        },
+        "description": "A resolution: a choice for each conflicting part, and the current version the user saw. If the field changed since, the\nresolution is refused."
       },
       "RestoredInfo": {
         "required": [
@@ -1133,7 +1467,8 @@
         "enum": [
           "Upload",
           "Change",
-          "Restore"
+          "Restore",
+          "Resolution"
         ]
       }
     }
@@ -1141,6 +1476,9 @@
   "tags": [
     {
       "name": "Account"
+    },
+    {
+      "name": "Conflicts"
     },
     {
       "name": "Devices"

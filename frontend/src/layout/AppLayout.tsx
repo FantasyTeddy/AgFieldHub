@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
+import { ConflictBanner } from "./ConflictBanner.tsx";
 import classes from "./AppLayout.module.css";
 
 interface NavigationItem {
@@ -116,6 +117,7 @@ export function AppLayout() {
       )}
 
       <AppShell.Main id="main" tabIndex={-1} className={classes.main}>
+        <ConflictBanner />
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>

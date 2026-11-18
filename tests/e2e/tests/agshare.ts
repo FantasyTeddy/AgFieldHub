@@ -82,3 +82,60 @@ export async function uploadField(
   });
   expect(response.ok()).toBe(true);
 }
+
+/** AgOpenGPS with one device key, sending requests in the order the client sends them. */
+export function agOpenGpsDevice(agOpenGps: APIRequestContext, apiKey: string) {
+  const headers = { Authorization: `ApiKey ${apiKey}` };
+  const ok = (response: { ok(): boolean }) => {
+    expect(response.ok()).toBe(true);
+  };
+  return {
+    /** Opens a field from the download dialog: the field list, a preview, then the download. */
+    async download(fieldId: string) {
+      ok(await agOpenGps.get("/api/fields", { headers }));
+      ok(await agOpenGps.get(`/api/fields/${fieldId}`, { headers }));
+      ok(await agOpenGps.get(`/api/fields/${fieldId}`, { headers }));
+    },
+    /** A full upload: the field list, a read for the public flag, then the upload. */
+    async fullUpload(fieldId: string, field: ReturnType<typeof fieldUpload>) {
+      ok(await agOpenGps.get("/api/fields", { headers }));
+      await agOpenGps.get(`/api/fields/${fieldId}`, { headers });
+      ok(
+        await agOpenGps.put(`/api/fields/${fieldId}`, { data: field, headers }),
+      );
+    },
+    /** A changed boundary as the development version sends it right after the change, without a read before it. */
+    async patchBoundary(
+      fieldId: string,
+      field: ReturnType<typeof fieldUpload>,
+    ) {
+      ok(
+        await agOpenGps.patch(`/api/fields/${fieldId}/boundary`, {
+          data: field.Boundary,
+          headers,
+        }),
+      );
+    },
+    /** The eastern edge of the field's boundary in a download. */
+    async eastEdge(fieldId: string) {
+      const response = await agOpenGps.get(`/api/fields/${fieldId}`, {
+        headers,
+      });
+      const field: unknown = await response.json();
+      const rings =
+        typeof field === "object" && field !== null && "Boundaries" in field
+          ? field.Boundaries
+          : undefined;
+      if (!Array.isArray(rings) || !Array.isArray(rings[0])) {
+        throw new Error("The download has no boundary.");
+      }
+      return Math.max(
+        ...(rings[0] as unknown[]).map((point) =>
+          typeof point === "object" && point !== null && "Longitude" in point
+            ? Number(point.Longitude)
+            : Number.NaN,
+        ),
+      );
+    },
+  };
+}

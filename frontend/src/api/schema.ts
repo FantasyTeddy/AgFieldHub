@@ -631,6 +631,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpenConflictInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldConflictInfo"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    conflictId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResolveRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolvedInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -658,6 +804,36 @@ export interface components {
          * @enum {unknown}
          */
         ColorScheme: "Auto" | "Light" | "Dark";
+        /**
+         * @description Which value of a conflicting part a resolution keeps.
+         * @enum {unknown}
+         */
+        ConflictChoice: "Upload" | "Other" | "Current";
+        /** @description The choice for one conflicting part. */
+        ConflictPartChoice: {
+            part: components["schemas"]["PartKind"];
+            lineName: null | string;
+            choice: components["schemas"]["ConflictChoice"];
+        };
+        /** @description A conflicting part, and the variant whose value is in use now: `Current` if a later version changed the part again. */
+        ConflictPartInfo: {
+            part: components["schemas"]["PartKind"];
+            lineName: null | string;
+            inUse: components["schemas"]["ConflictChoice"];
+        };
+        /** @description A variant of a conflict: the version and its content. */
+        ConflictVariantInfo: {
+            /** Format: uuid */
+            versionId: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            deviceId: null | string;
+            deviceName: null | string;
+            state: components["schemas"]["FieldStateInfo"];
+        };
         DeviceInfo: {
             /** Format: uuid */
             id: string;
@@ -677,6 +853,19 @@ export interface components {
          * @enum {unknown}
          */
         DifferenceKind: "Added" | "Removed" | "Changed";
+        /**
+         * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
+         *     current before.
+         */
+        FieldConflictInfo: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            upload: components["schemas"]["ConflictVariantInfo"];
+            other: components["schemas"]["ConflictVariantInfo"];
+            parts: components["schemas"]["ConflictPartInfo"][];
+        };
         FieldDetailInfo: {
             /** Format: uuid */
             id: string;
@@ -729,6 +918,16 @@ export interface components {
             device: components["schemas"]["DeviceInfo"];
             apiKey: string;
         };
+        /** @description An open conflict, for the banner on every page (UI-03). */
+        OpenConflictInfo: {
+            /** Format: uuid */
+            conflictId: string;
+            /** Format: uuid */
+            fieldId: string;
+            fieldName: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         /** @description A part that differs between two versions. `LineName` is set for guidance lines. */
         PartDifferenceInfo: {
             part: components["schemas"]["PartKind"];
@@ -757,7 +956,23 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "FieldInTrash" | "TooManyAttempts";
+        /** @description The version a resolution created, or none if the chosen values were already current. */
+        ResolvedInfo: {
+            /** Format: uuid */
+            versionId: null | string;
+            /** Format: int32 */
+            number: null | number;
+        };
+        /**
+         * @description A resolution: a choice for each conflicting part, and the current version the user saw. If the field changed since, the
+         *     resolution is refused.
+         */
+        ResolveRequest: {
+            /** Format: uuid */
+            currentVersionId: string;
+            choices: null | components["schemas"]["ConflictPartChoice"][];
+        };
         /** @description The version that a restore created. */
         RestoredInfo: {
             /** Format: uuid */
@@ -814,7 +1029,7 @@ export interface components {
             changes: components["schemas"]["PartDifferenceInfo"][];
         };
         /** @enum {unknown} */
-        VersionKind: "Upload" | "Change" | "Restore";
+        VersionKind: "Upload" | "Change" | "Restore" | "Resolution";
     };
     responses: never;
     parameters: never;

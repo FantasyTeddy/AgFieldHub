@@ -19,6 +19,7 @@ export function ConfirmButton({
   details,
   onConfirm,
   loading,
+  disabled = false,
   color,
   variant = "default",
 }: {
@@ -34,6 +35,8 @@ export function ConfirmButton({
   details?: ReactNode;
   onConfirm: () => void;
   loading: boolean;
+  /** The button cannot be used yet, for example until all choices are made. */
+  disabled?: boolean;
   color?: string;
   variant?: "default" | "filled";
 }) {
@@ -73,7 +76,12 @@ export function ConfirmButton({
   );
   return (
     <>
-      <Button variant={variant} color={color} onClick={() => setOpen(true)}>
+      <Button
+        variant={variant}
+        color={color}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </Button>
       <Modal

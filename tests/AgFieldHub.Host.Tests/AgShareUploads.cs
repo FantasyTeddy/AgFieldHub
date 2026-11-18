@@ -64,6 +64,30 @@ public static class AgShareUploads
         await UploadAsync(device, externalId, json);
     }
 
+    /// <summary>
+    /// A changed boundary as the AgOpenGPS development version sends it right after the change, without reading the field
+    /// first: only the boundary of the given field (protocol document, section 12).
+    /// </summary>
+    public static Task PatchBoundaryAsync(HttpClient device, Guid externalId, string json) =>
+        SendPartAsync(device, HttpMethod.Patch, $"/api/fields/{externalId}/boundary", JsonElement.Parse(json).GetProperty("Boundary"));
+
+    /// <summary>
+    /// A changed guidance line as the AgOpenGPS development version sends it right after the change, without reading the field
+    /// first: the first guidance line of the given field (protocol document, section 12).
+    /// </summary>
+    public static Task PutLineAsync(HttpClient device, Guid externalId, string json) =>
+        SendPartAsync(device, HttpMethod.Put, $"/api/fields/{externalId}/ablines", JsonElement.Parse(json).GetProperty("AbLines")[0]);
+
+    private static async Task SendPartAsync(HttpClient device, HttpMethod method, string path, JsonElement part)
+    {
+        using var request = new HttpRequestMessage(method, path)
+        {
+            Content = new StringContent(part.GetRawText(), Encoding.UTF8, "application/json"),
+        };
+        using var response = await device.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+    }
+
     /// <summary>Uploads a complete field as a device does, and checks that it was accepted.</summary>
     public static async Task UploadAsync(HttpClient device, Guid externalId, string json)
     {

@@ -35,12 +35,15 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
             checkedVersions++;
 
             // A restore whose restored version is missing cannot be rebuilt; it is reported, and the check goes on.
-            if (version.Kind == VersionKind.Restore && restored is null)
+            // A version whose referenced versions are missing cannot be rebuilt; it is reported, and the check goes on.
+            if ((version.Kind == VersionKind.Restore && restored is null)
+                || (version.Kind == VersionKind.Resolution
+                    && version.ResolutionChoices?.Any(choice => !states.ContainsKey(choice.VersionId)) != false))
             {
                 differences.Add(version.Id);
             }
             else if (!FieldStateComparison.AreIdentical(
-                VersionStates.Rebuild(version, original, reader, predecessor, restored), version.State))
+                VersionStates.Rebuild(version, original, reader, predecessor, restored, id => states[id]), version.State))
             {
                 differences.Add(version.Id);
             }

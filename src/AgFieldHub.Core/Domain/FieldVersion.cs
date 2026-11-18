@@ -46,6 +46,15 @@ public sealed class FieldVersion
     /// <summary>For a restore: the version whose state this version takes (VER-06).</summary>
     public Guid? RestoredVersionId { get; init; }
 
+    /// <summary>For a resolution: the conflict it resolves (CON-05).</summary>
+    public Guid? ResolvedConflictId { get; init; }
+
+    /// <summary>
+    /// For a resolution: for each conflicting part, in order, the version whose value of the part the resolution takes. All
+    /// other parts are taken from the predecessor (architecture, section 3.5).
+    /// </summary>
+    public IReadOnlyList<ResolutionChoice>? ResolutionChoices { get; init; }
+
     public required FieldState State { get; init; }
 }
 
@@ -59,4 +68,10 @@ public enum VersionKind
 
     /// <summary>The user restored an earlier version; the state is a copy of that version's state (VER-06).</summary>
     Restore,
+
+    /// <summary>The user resolved a conflict; each conflicting part is taken from the chosen version (CON-05).</summary>
+    Resolution,
 }
+
+/// <summary>A part of a field and the version whose value of the part a resolution takes.</summary>
+public sealed record ResolutionChoice(string Part, Guid VersionId);

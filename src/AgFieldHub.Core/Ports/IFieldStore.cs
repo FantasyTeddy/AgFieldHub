@@ -12,6 +12,9 @@ public interface IFieldStore
 
     Task<FieldVersion> GetVersionAsync(Guid versionId, CancellationToken cancellationToken);
 
+    /// <summary>A conflict of a field, tracked for changes, or null if the field has no such conflict.</summary>
+    Task<Conflict?> FindConflictAsync(Guid fieldId, Guid conflictId, CancellationToken cancellationToken);
+
     /// <summary>A field of the user by its internal id, tracked for changes, or null if the user has no such field.</summary>
     Task<Field?> FindFieldByIdAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken);
 
