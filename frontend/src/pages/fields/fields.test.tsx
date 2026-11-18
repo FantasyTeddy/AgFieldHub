@@ -229,4 +229,69 @@ describe("fields", () => {
       screen.getByRole("region", { name: "Map of North" }),
     ).toBeInTheDocument();
   });
+  it("restores a version after explaining what happens to devices (VER-06, UI-08)", async () => {
+    const requests = fakeServer((request) => {
+      if (request.method === "POST" && request.path.endsWith("/restore")) {
+        return { body: { versionId: "v3", number: 3 } };
+      }
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return { body: detail };
+      }
+      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+        return {
+          body: {
+            id: "v1",
+            number: 1,
+            createdAt: "2026-11-17T08:00:00+00:00",
+            deviceName: null,
+            isCurrent: false,
+            state: { ...state, guidanceLines: [] },
+            differencesToCurrent: [
+              { part: "GuidanceLine", lineName: "AB 1", change: "Added" },
+            ],
+          },
+        };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt(`/fields/${north.id}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Compare with the current version",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Restore this version" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "The current version stays in the history",
+    );
+    expect(dialog).toHaveTextContent(
+      "Devices receive the restored version only with their next download",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Restore this version" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Version 1 restored as version 3. Devices receive it with their next download.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      requests.some(
+        (r) =>
+          r.method === "POST" &&
+          r.path === `/app/api/fields/${north.id}/versions/v1/restore`,
+      ),
+    ).toBe(true);
+    // The comparison is closed; the field's map is shown again.
+    expect(
+      screen.queryByRole("heading", {
+        name: "Version 1 compared with the current version",
+      }),
+    ).not.toBeInTheDocument();
+  });
 });

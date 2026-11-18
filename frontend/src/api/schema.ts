@@ -568,6 +568,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/fields/{id}/versions/{versionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    versionId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RestoredInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -694,7 +757,14 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldInTrash" | "TooManyAttempts";
+        /** @description The version that a restore created. */
+        RestoredInfo: {
+            /** Format: uuid */
+            versionId: string;
+            /** Format: int32 */
+            number: number;
+        };
         /** @description The logged-in user, or null if nobody is logged in. */
         SessionInfo: {
             account: null | components["schemas"]["AccountInfo"];
@@ -724,7 +794,10 @@ export interface components {
             state: components["schemas"]["FieldStateInfo"];
             differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
         };
-        /** @description A version in the history, with what it changed compared with its predecessor. */
+        /**
+         * @description A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
+         *     restore.
+         */
         VersionInfo: {
             /** Format: uuid */
             id: string;
@@ -736,10 +809,12 @@ export interface components {
             deviceId: null | string;
             deviceName: null | string;
             kind: components["schemas"]["VersionKind"];
+            /** Format: int32 */
+            restoredVersionNumber: null | number;
             changes: components["schemas"]["PartDifferenceInfo"][];
         };
         /** @enum {unknown} */
-        VersionKind: "Upload" | "Change";
+        VersionKind: "Upload" | "Change" | "Restore";
     };
     responses: never;
     parameters: never;

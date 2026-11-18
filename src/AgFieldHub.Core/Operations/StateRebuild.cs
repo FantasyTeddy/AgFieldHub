@@ -31,7 +31,8 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
             var predecessor = version.PredecessorId is { } id ? states[id] : null;
             var original = version.OriginalHash is { } hash ? await files.ReadAsync(hash, cancellationToken) : null;
             var reader = format is null ? null : formats.GetReader(format);
-            var rebuilt = VersionStates.Rebuild(version, original, reader, predecessor);
+            var restored = version.RestoredVersionId is { } restoredId ? states.GetValueOrDefault(restoredId) : null;
+            var rebuilt = VersionStates.Rebuild(version, original, reader, predecessor, restored);
             checkedVersions++;
 
             if (!FieldStateComparison.AreIdentical(rebuilt, version.State))

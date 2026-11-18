@@ -24,8 +24,15 @@ public static class VersionStates
     /// <param name="original">The content of the version's original, if it has one.</param>
     /// <param name="reader">The reader of the original's format, if it has one.</param>
     /// <param name="predecessor">The stored state of the predecessor, or null for the first version.</param>
-    public static FieldState Rebuild(FieldVersion version, byte[]? original, IFormatReader? reader, FieldState? predecessor)
+    /// <param name="restored">For a restore, the stored state of the restored version.</param>
+    public static FieldState Rebuild(
+        FieldVersion version, byte[]? original, IFormatReader? reader, FieldState? predecessor, FieldState? restored = null)
     {
+        if (version.Kind == VersionKind.Restore)
+        {
+            return restored ?? throw new InvalidOperationException($"Version {version.Id} restores a version that is missing.");
+        }
+
         // A change only ever takes the parts it changes, and these come from the received data alone. So the change can be
         // applied to the predecessor here, although it was applied to the device's base state when it was received.
         var previous = predecessor ?? FieldState.Empty;

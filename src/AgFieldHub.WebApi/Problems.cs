@@ -21,6 +21,12 @@ public enum ProblemCode
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
 
+    /// <summary>The current version of the field already has this content; nothing was restored.</summary>
+    AlreadyCurrent,
+
+    /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
+    FieldInTrash,
+
     /// <summary>Too many failed attempts from this address; <c>RetryAfterSeconds</c> says when to try again (NFR-10).</summary>
     TooManyAttempts,
 }

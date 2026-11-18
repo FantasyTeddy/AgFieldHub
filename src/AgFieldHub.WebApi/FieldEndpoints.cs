@@ -50,6 +50,26 @@ internal static class FieldEndpoints
         });
     }
 
+    /// <summary>Restoring an earlier version as a new version (VER-06).</summary>
+    public static void MapFieldActionEndpoints(this RouteGroupBuilder api)
+    {
+        var fields = api.MapGroup("/fields").WithTags("Fields");
+
+        fields.MapPost("{id:guid}/versions/{versionId:guid}/restore", async Task<Results<Ok<RestoredInfo>, NotFound, JsonHttpResult<ApiError>>> (
+            Guid id, Guid versionId, HttpContext context, FieldUserOperations operations) =>
+        {
+            var result = await operations.RestoreAsync(WebApiUser.GetUserId(context), id, versionId, context.RequestAborted);
+            return result.Outcome switch
+            {
+                RestoreOutcome.Restored => TypedResults.Ok(new RestoredInfo(result.Version!.Id, result.Version.Number)),
+                RestoreOutcome.AlreadyCurrent => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.AlreadyCurrent),
+                RestoreOutcome.FieldInTrash => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FieldInTrash),
+                _ => TypedResults.NotFound(),
+            };
+        })
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+    }
+
     private static async Task<IReadOnlyDictionary<Guid, string>> DeviceNamesAsync(
         DeviceOperations devices, Guid userId, CancellationToken cancellationToken) =>
         (await devices.ListAsync(userId, cancellationToken)).ToDictionary(device => device.Id, device => device.Name);
@@ -127,7 +147,10 @@ public sealed record FieldListItemInfo(
         [.. item.PossibleDuplicates]);
 }
 
-/// <summary>A version in the history, with what it changed compared with its predecessor.</summary>
+/// <summary>
+/// A version in the history, with what it changed compared with its predecessor. <c>RestoredVersionNumber</c> is set for a
+/// restore.
+/// </summary>
 public sealed record VersionInfo(
     Guid Id,
     int Number,
@@ -135,7 +158,11 @@ public sealed record VersionInfo(
     Guid? DeviceId,
     string? DeviceName,
     VersionKind Kind,
+    int? RestoredVersionNumber,
     PartDifferenceInfo[] Changes);
+
+/// <summary>The version that a restore created.</summary>
+public sealed record RestoredInfo(Guid VersionId, int Number);
 
 /// <summary>Consecutive versions from the same device, shown as one upload (UI-05). Newest first.</summary>
 public sealed record UploadGroupInfo(Guid? DeviceId, string? DeviceName, VersionInfo[] Versions);
@@ -150,7 +177,14 @@ public sealed record FieldDetailInfo(
     int OpenConflicts,
     UploadGroupInfo[] History)
 {
-    public static FieldDetailInfo From(FieldView view, IReadOnlyDictionary<Guid, string> deviceNames) => new(
+    public static FieldDetailInfo From(FieldView view, IReadOnlyDictionary<Guid, string> deviceNames)
+    {
+        var numbers = view.History.SelectMany(group => group.Versions).ToDictionary(version => version.Id, version => version.Number);
+        return From(view, deviceNames, numbers);
+    }
+
+    private static FieldDetailInfo From(
+        FieldView view, IReadOnlyDictionary<Guid, string> deviceNames, IReadOnlyDictionary<Guid, int> numbers) => new(
         view.Field.Id,
         FieldStateInfo.From(view.Current.State),
         view.Area,
@@ -168,6 +202,7 @@ public sealed record FieldDetailInfo(
                 version.DeviceId,
                 DeviceName(version.DeviceId, deviceNames),
                 version.Kind,
+                version.RestoredVersionId is { } restored ? numbers.GetValueOrDefault(restored) : null,
                 PartDifferenceInfo.From(view.Changes[version.Id])))]))]);
 
     internal static string? DeviceName(Guid? deviceId, IReadOnlyDictionary<Guid, string> deviceNames) =>

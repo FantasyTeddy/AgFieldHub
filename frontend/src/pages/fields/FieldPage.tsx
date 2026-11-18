@@ -12,6 +12,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -20,10 +21,12 @@ import { Link, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
 import {
   fieldQuery,
+  useRestoreVersion,
   versionQuery,
   type FieldDetail,
   type VersionInfo,
 } from "../../api/fields.ts";
+import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { FieldMap } from "../../components/FieldMap.tsx";
 import { MapLegend } from "../../components/MapLegend.tsx";
@@ -71,9 +74,18 @@ function VersionItem({
       <Text size="sm">
         {version.number === 1
           ? t("fields.detail.firstVersion")
-          : version.changes.length === 0
-            ? t("fields.detail.noChanges")
-            : version.changes.map(describe).join(", ")}
+          : [
+              ...(version.kind === "Restore" && version.restoredVersionNumber
+                ? [
+                    t("fields.detail.restoredVersion", {
+                      number: version.restoredVersionNumber,
+                    }),
+                  ]
+                : []),
+              ...(version.changes.length === 0
+                ? [t("fields.detail.noChanges")]
+                : version.changes.map(describe)),
+            ].join(", ")}
       </Text>
       {!isCurrent && (
         <div>
@@ -103,6 +115,7 @@ function Comparison({
   const { t } = useTranslation();
   const describe = useDescribeDifference();
   const query = useQuery(versionQuery(field.id, versionId));
+  const restore = useRestoreVersion(field.id);
   // Keyboard and screen reader users are taken to the comparison when it opens (NFR-09).
   const heading = useRef<HTMLHeadingElement>(null);
   const loaded = query.isSuccess;
@@ -161,11 +174,43 @@ function Comparison({
             </List>
           </div>
         )}
-        <div>
+        <ErrorAlert error={restore.error} />
+        <Group gap="sm">
+          {version.differencesToCurrent.length > 0 && !field.trashedAt && (
+            <ConfirmButton
+              label={t("fields.detail.restore")}
+              variant="filled"
+              loading={restore.isPending}
+              question={
+                <>
+                  <Text>
+                    {t("fields.detail.restoreExplanation", {
+                      number: version.number,
+                    })}
+                  </Text>
+                  <Text>{t("fields.detail.restoreDevices")}</Text>
+                </>
+              }
+              onConfirm={() =>
+                restore.mutate(version.id, {
+                  onSuccess: (restored) => {
+                    notifications.show({
+                      color: "green",
+                      message: t("fields.detail.restored", {
+                        number: version.number,
+                        newNumber: restored.number,
+                      }),
+                    });
+                    onClose();
+                  },
+                })
+              }
+            />
+          )}
           <Button variant="default" onClick={onClose}>
             {t("fields.detail.closeCompare")}
           </Button>
-        </div>
+        </Group>
       </Stack>
     </Card>
   );
@@ -260,7 +305,9 @@ function FieldDetails({ field }: { field: FieldDetail }) {
               padding="sm"
             >
               <Text size="sm" c="dimmed" mb="xs">
-                {group.deviceName ?? t("fields.detail.unknownDevice")}
+                {group.deviceId === null
+                  ? t("fields.detail.webInterface")
+                  : (group.deviceName ?? t("fields.detail.unknownDevice"))}
               </Text>
               <Stack
                 component="ol"

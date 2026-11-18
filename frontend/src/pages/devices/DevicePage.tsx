@@ -2,7 +2,6 @@ import {
   Anchor,
   Button,
   Group,
-  Modal,
   Stack,
   Text,
   TextInput,
@@ -22,62 +21,13 @@ import {
   type NewDeviceInfo,
 } from "../../api/devices.ts";
 import { ApiProblem } from "../../api/client.ts";
+import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { DeviceStatus } from "./DevicesPage.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
-
-/** A button that asks before it acts. */
-function ConfirmButton({
-  label,
-  question,
-  onConfirm,
-  loading,
-  color,
-}: {
-  label: string;
-  question: string;
-  onConfirm: () => void;
-  loading: boolean;
-  color?: string;
-}) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button variant="default" color={color} onClick={() => setOpen(true)}>
-        {label}
-      </Button>
-      <Modal
-        opened={open}
-        onClose={() => setOpen(false)}
-        title={label}
-        centered
-      >
-        <Stack>
-          <Text>{question}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setOpen(false)}>
-              {t("devices.detail.cancel")}
-            </Button>
-            <Button
-              color={color}
-              loading={loading}
-              onClick={() => {
-                onConfirm();
-                setOpen(false);
-              }}
-            >
-              {label}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-    </>
-  );
-}
 
 function RenameForm({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
@@ -183,7 +133,11 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
         <div>
           <ConfirmButton
             label={t("devices.detail.replaceKey")}
-            question={t("devices.detail.replaceConfirm", { name: device.name })}
+            question={
+              <Text>
+                {t("devices.detail.replaceConfirm", { name: device.name })}
+              </Text>
+            }
             onConfirm={() => replaceKey.mutate()}
             loading={replaceKey.isPending}
           />
@@ -200,9 +154,13 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
           <div>
             <ConfirmButton
               label={t("devices.detail.revoke")}
-              question={t("devices.detail.revokeConfirm", {
-                name: device.name,
-              })}
+              question={
+                <Text>
+                  {t("devices.detail.revokeConfirm", {
+                    name: device.name,
+                  })}
+                </Text>
+              }
               onConfirm={() => revoke.mutate()}
               loading={revoke.isPending}
               color="red"

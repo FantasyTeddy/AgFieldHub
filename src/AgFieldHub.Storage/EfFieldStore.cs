@@ -11,6 +11,9 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public Task<Field?> FindFieldAsync(Guid userId, Guid externalId, CancellationToken cancellationToken) =>
         db.Fields.SingleOrDefaultAsync(field => field.UserId == userId && field.ExternalId == externalId, cancellationToken);
 
+    public Task<Field?> FindFieldByIdAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken) =>
+        db.Fields.SingleOrDefaultAsync(field => field.Id == fieldId && field.UserId == userId, cancellationToken);
+
     public async Task<IReadOnlyList<Field>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Fields
             .AsNoTracking()

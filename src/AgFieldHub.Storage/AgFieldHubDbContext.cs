@@ -96,6 +96,9 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             version.HasOne<Original>().WithMany().HasForeignKey(v => v.OriginalHash).OnDelete(DeleteBehavior.Restrict);
             version.Property(v => v.Kind).HasConversion<string>();
 
+            // UserId and RestoredVersionId have no foreign keys: adding one to an existing SQLite table rebuilds the table
+            // outside the migration's transaction (as for Field.TrashedByDeviceId).
+
             // The derived state is stored as one JSON document (ADR-0015).
             version.Property(v => v.State).HasConversion(
                 state => JsonSerializer.Serialize(state, StateJsonOptions),

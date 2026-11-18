@@ -40,6 +40,12 @@ public sealed class FieldVersion
     /// </summary>
     public bool AddsGuidanceLine { get; init; }
 
+    /// <summary>The user who created the version in the web interface, for example by restoring a version.</summary>
+    public Guid? UserId { get; init; }
+
+    /// <summary>For a restore: the version whose state this version takes (VER-06).</summary>
+    public Guid? RestoredVersionId { get; init; }
+
     public required FieldState State { get; init; }
 }
 
@@ -50,4 +56,7 @@ public enum VersionKind
 
     /// <summary>A change-only upload from a client, for example a new boundary or a deleted guidance line.</summary>
     Change,
+
+    /// <summary>The user restored an earlier version; the state is a copy of that version's state (VER-06).</summary>
+    Restore,
 }

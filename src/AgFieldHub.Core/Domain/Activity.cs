@@ -31,4 +31,7 @@ public enum ActivityKind
 
     /// <summary>An upload conflicted with another device's change (CON-04).</summary>
     Conflict,
+
+    /// <summary>The user restored an earlier version in the web interface (VER-06).</summary>
+    VersionRestored,
 }

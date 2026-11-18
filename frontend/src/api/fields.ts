@@ -1,4 +1,8 @@
-import { queryOptions } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, unwrap } from "./client.ts";
 import type { components } from "./schema.ts";
 
@@ -35,5 +39,20 @@ export function versionQuery(fieldId: string, versionId: string) {
           params: { path: { id: fieldId, versionId } },
         }),
       ),
+  });
+}
+
+/** Restores an earlier version as a new version (VER-06). */
+export function useRestoreVersion(fieldId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (versionId: string) =>
+      unwrap(
+        await api.POST("/app/api/fields/{id}/versions/{versionId}/restore", {
+          params: { path: { id: fieldId, versionId } },
+        }),
+      ),
+    // The field, its versions compared with the current one, and the list all change.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["fields"] }),
   });
 }

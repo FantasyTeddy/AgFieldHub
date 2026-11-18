@@ -143,3 +143,72 @@ test("field and line names are shown as text, never as HTML", async ({
   expect(await page.locator(".leaflet-tooltip img").count()).toBe(0);
   await agOpenGps.dispose();
 });
+
+test("an earlier version is restored, and a device downloads it (VER-06)", async ({
+  loggedIn: page,
+  texts,
+  playwright,
+  baseURL,
+  clientAddress,
+}) => {
+  const agOpenGps = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": clientAddress },
+  });
+  const apiKey = await createDevice(page, "Fendt 724");
+  const id = crypto.randomUUID();
+  await uploadField(agOpenGps, apiKey, id, fieldUpload("North", { side: 100 }));
+  await uploadField(agOpenGps, apiKey, id, fieldUpload("North", { side: 120 }));
+  const download = async () => {
+    const response = await agOpenGps.get(`/api/fields/${id}`, {
+      headers: { Authorization: `ApiKey ${apiKey}` },
+    });
+    const field: unknown = await response.json();
+    // The download format has the boundary as a list of rings of points.
+    const rings =
+      typeof field === "object" && field !== null && "Boundaries" in field
+        ? field.Boundaries
+        : undefined;
+    if (!Array.isArray(rings) || !Array.isArray(rings[0])) {
+      throw new Error("The download has no boundary.");
+    }
+    return Math.max(
+      ...(rings[0] as unknown[]).map((point) =>
+        typeof point === "object" && point !== null && "Longitude" in point
+          ? Number(point.Longitude)
+          : Number.NaN,
+      ),
+    );
+  };
+  const before = await download();
+
+  await page.goto("/fields");
+  await page.getByRole("link", { name: "North", exact: true }).click();
+  await page.getByRole("button", { name: texts.fields.detail.compare }).click();
+  await page.getByRole("button", { name: texts.fields.detail.restore }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(texts.fields.detail.restoreDevices);
+  await dialog
+    .getByRole("button", { name: texts.fields.detail.restore })
+    .click();
+
+  await expect(
+    page.getByText(
+      texts.fields.detail.restored
+        .replace("{{number}}", "1")
+        .replace("{{newNumber}}", "3"),
+    ),
+  ).toBeVisible();
+  // The history shows the restore as a version made in the web interface.
+  // The entry of the new version starts with the restore, followed by what it changed.
+  const restoredEntry = texts.fields.detail.restoredVersion.replace(
+    "{{number}}",
+    "1",
+  );
+  await expect(page.getByText(new RegExp(`^${restoredEntry}, `))).toBeVisible();
+  await expect(page.getByText(texts.fields.detail.webInterface)).toBeVisible();
+
+  // The device's next download has the restored, smaller boundary.
+  expect(await download()).toBeLessThan(before);
+  await agOpenGps.dispose();
+});

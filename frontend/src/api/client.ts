@@ -81,6 +81,8 @@ const problemCodes: Record<ProblemCode, true> = {
   InvalidRequest: true,
   InvalidDeviceName: true,
   TooManyAttempts: true,
+  AlreadyCurrent: true,
+  FieldInTrash: true,
 };
 
 function isProblemCode(value: unknown): value is ProblemCode {

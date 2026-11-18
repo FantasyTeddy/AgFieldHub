@@ -67,6 +67,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<FieldOperations>();
         services.AddScoped<DeviceOperations>();
         services.AddScoped<FieldViews>();
+        services.AddScoped<FieldUserOperations>();
 
         services.AddSingleton<IFormatReader, AgShareUploadReader>();
         services.AddSingleton<IFormatReader, AgShareBoundaryReader>();

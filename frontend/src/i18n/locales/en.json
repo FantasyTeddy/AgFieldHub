@@ -3,7 +3,8 @@
     "name": "AgFieldHub",
     "skipToContent": "Skip to content",
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cancel": "Cancel"
   },
   "nav": {
     "label": "Main navigation",
@@ -57,7 +58,13 @@
       "closeCompare": "End comparison",
       "firstVersion": "Field created",
       "legendCurrentBoundary": "Current boundary",
-      "legendCurrentLines": "Current guidance lines"
+      "legendCurrentLines": "Current guidance lines",
+      "restore": "Restore this version",
+      "restoreExplanation": "The field gets the content of version {{number}} as a new version. The current version stays in the history, so nothing is lost.",
+      "restoreDevices": "Devices receive the restored version only with their next download: in AgOpenGPS, download the field again on each device. A device that changes the field before that may cause a conflict, which you can then resolve here.",
+      "restored": "Version {{number}} restored as version {{newNumber}}. Devices receive it with their next download.",
+      "restoredVersion": "Version {{number}} restored",
+      "webInterface": "Web interface"
     },
     "parts": {
       "Name": "Name",
@@ -123,7 +130,6 @@
       "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
       "revoke": "Revoke key",
       "revokeConfirm": "Revoke the key of {{name}}? AgOpenGPS can no longer synchronise with it.",
-      "cancel": "Cancel",
       "replaceKey": "Replace key",
       "replaceConfirm": "Replace the key of {{name}}? The current key stops working at once.",
       "replacedTitle": "Enter the new key in AgOpenGPS"
@@ -159,7 +165,9 @@
     "network": "The server cannot be reached. Check the connection and try again.",
     "InvalidDeviceName": "The device name must not be empty or longer than 100 characters.",
     "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
-    "TooManyAttempts_other": "Too many failed attempts. Try again in {{count}} seconds."
+    "TooManyAttempts_other": "Too many failed attempts. Try again in {{count}} seconds.",
+    "AlreadyCurrent": "The current version already has this content.",
+    "FieldInTrash": "This field is in the trash. Restore it from the trash first."
   },
   "map": {
     "roleDescription": "Map"

@@ -3,7 +3,8 @@
     "name": "AgFieldHub",
     "skipToContent": "Zum Inhalt springen",
     "loading": "Wird geladen…",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen"
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -57,7 +58,13 @@
       "closeCompare": "Vergleich beenden",
       "firstVersion": "Feld erstellt",
       "legendCurrentBoundary": "Aktuelle Grenze",
-      "legendCurrentLines": "Aktuelle Leitlinien"
+      "legendCurrentLines": "Aktuelle Leitlinien",
+      "restore": "Diese Version wiederherstellen",
+      "restoreExplanation": "Das Feld erhält den Inhalt von Version {{number}} als neue Version. Die aktuelle Version bleibt im Verlauf, es geht also nichts verloren.",
+      "restoreDevices": "Geräte erhalten die wiederhergestellte Version erst mit ihrem nächsten Download: Laden Sie das Feld in AgOpenGPS auf jedem Gerät erneut herunter. Ändert ein Gerät das Feld vorher, kann ein Konflikt entstehen, den Sie dann hier lösen.",
+      "restored": "Version {{number}} als Version {{newNumber}} wiederhergestellt. Geräte erhalten sie mit ihrem nächsten Download.",
+      "restoredVersion": "Version {{number}} wiederhergestellt",
+      "webInterface": "Weboberfläche"
     },
     "parts": {
       "Name": "Name",
@@ -123,7 +130,6 @@
       "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
       "revoke": "Schlüssel sperren",
       "revokeConfirm": "Den Schlüssel von {{name}} sperren? AgOpenGPS kann damit nicht mehr synchronisieren.",
-      "cancel": "Abbrechen",
       "replaceKey": "Schlüssel ersetzen",
       "replaceConfirm": "Den Schlüssel von {{name}} ersetzen? Der bisherige Schlüssel funktioniert dann sofort nicht mehr.",
       "replacedTitle": "Neuen Schlüssel in AgOpenGPS eingeben"
@@ -159,7 +165,9 @@
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
     "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein.",
     "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
-    "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut."
+    "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut.",
+    "AlreadyCurrent": "Die aktuelle Version hat bereits diesen Inhalt.",
+    "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her."
   },
   "map": {
     "roleDescription": "Karte"
