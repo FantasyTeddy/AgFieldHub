@@ -292,11 +292,14 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
     [Requirement("VER-04")]
     public async Task A_resolution_whose_chosen_version_is_missing_is_reported_by_the_rebuild()
     {
-        var scenario = await TwoPartConflictAsync();
+        // The test damages the database on purpose, so it uses a server of its own: the rebuild checks all versions, and
+        // the other tests share this class's server.
+        await using var isolated = new AgFieldHubFactory();
+        var scenario = await new ConflictTests(isolated).TwoPartConflictAsync();
         using var response = await scenario.ResolveAsync(
             Assert.Single(await scenario.ConflictsAsync()), ("Boundary", null, "Other"), ("GuidanceLine", "AB 1", "Upload"));
         var resolved = (await response.Content.ReadFromJsonAsync<ResolvedDto>(WebClient.Json, Cancellation))!;
-        await using var scope = factory.Services.CreateAsyncScope();
+        await using var scope = isolated.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<Storage.AgFieldHubDbContext>();
         var version = await db.Versions.SingleAsync(v => v.Id == resolved.VersionId, Cancellation);
         db.Entry(version).Property(v => v.ResolutionChoices).CurrentValue =
