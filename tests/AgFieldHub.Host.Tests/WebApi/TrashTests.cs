@@ -286,7 +286,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         using (var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/fields/{scenario.ExternalId}/boundary"))
         {
             request.Content = new StringContent(
-                System.Text.Json.JsonDocument.Parse(AgShareUploads.Field("North", side: 150)).RootElement.GetProperty("Boundary").GetRawText(),
+                System.Text.Json.JsonElement.Parse(AgShareUploads.Field("North", side: 150)).GetProperty("Boundary").GetRawText(),
                 System.Text.Encoding.UTF8,
                 "application/json");
             using var patch = await scenario.Device.SendAsync(request, Cancellation);
