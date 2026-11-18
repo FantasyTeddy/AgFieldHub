@@ -94,10 +94,8 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
 
     public async Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken)
     {
-        IReadOnlyList<string> none = [];
         var rows = await db.Receipts.AsNoTracking()
-            .Where(receipt => (receipt.NoticeParts != none && receipt.NoticeHandling == null)
-                || (receipt.AttentionParts != none && receipt.AttentionHandling == null))
+            .Where(receipt => receipt.HasOpenEntries)
             .Join(
                 db.Fields.AsNoTracking().Where(field => field.UserId == userId && field.TrashedAt == null),
                 receipt => receipt.FieldId,
@@ -119,6 +117,7 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
         var rows = await db.Activities.AsNoTracking()
             .Where(activity => activity.UserId == userId)
             .OrderByDescending(activity => activity.Time)
+            .ThenByDescending(activity => activity.Id)
             .Take(limit)
             .Join(db.Fields.AsNoTracking(), activity => activity.FieldId, field => field.Id, (activity, field) => new { activity, field.Name })
             .GroupJoin(
@@ -130,8 +129,20 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
                 row => row.versions.DefaultIfEmpty(),
                 (row, version) => new { row.activity, row.Name, Number = version == null ? (int?)null : version.Number })
             .ToListAsync(cancellationToken);
-        return [.. rows.OrderByDescending(row => row.activity.Time).Select(row => new ActivityEntry(row.activity, row.Name, row.Number))];
+        return [.. rows
+            .OrderByDescending(row => row.activity.Time)
+            .ThenByDescending(row => row.activity.Id)
+            .Select(row => new ActivityEntry(row.activity, row.Name, row.Number))];
     }
+
+    public async Task<IReadOnlyList<FieldStamp>> ListFieldStampsAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Fields.AsNoTracking()
+            .Where(field => field.UserId == userId && field.TrashedAt == null)
+            .Select(field => new FieldStamp(field.Id, field.Name, field.CurrentVersionId))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<DismissedDuplicate>> ListDismissedDuplicatesAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.DismissedDuplicates.AsNoTracking().Where(row => row.UserId == userId).ToListAsync(cancellationToken);
 
     public Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
         db.Conflicts.CountAsync(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null, cancellationToken);

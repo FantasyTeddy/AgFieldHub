@@ -73,10 +73,19 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         await AgShareUploads.FullUploadAsync(second, factory.Clock, gone, AgShareUploads.Field("Gone", side: 150, east: 20_000));
         (await first.DeleteAsync($"/api/fields/{gone}", Cancellation)).Dispose();
 
-        // Another user's field.
+        // A field in the trash with a conflict, which must not count.
+        var trashedConflict = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, trashedConflict, AgShareUploads.Field("Trashed conflict", east: 30_000));
+        (await second.GetAsync($"/api/fields/{trashedConflict}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, trashedConflict, AgShareUploads.Field("Trashed conflict", side: 120, east: 30_000));
+        await AgShareUploads.PatchBoundaryAsync(second, trashedConflict, AgShareUploads.Field("Trashed conflict", side: 150, east: 30_000));
+        (await first.DeleteAsync($"/api/fields/{trashedConflict}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+
+        // Another user with a conflict and a notice of their own.
         var stranger = await factory.AddUserAsync();
-        await AgShareUploads.FullUploadAsync(
-            factory.CreateClient(await factory.AddDeviceAsync(stranger.Id, "Stranger")), factory.Clock, Guid.NewGuid(), AgShareUploads.Field("Foreign"));
+        await ConflictAndNoticeAsync(stranger.Id);
 
         var dashboard = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
 
@@ -89,6 +98,126 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         Assert.Equal(["Second tractor", "Tractor"], dashboard.Devices.Select(device => device.Name));
         Assert.All(dashboard.Devices, device => Assert.NotNull(device.LastSeenAt));
         Assert.DoesNotContain(dashboard.Activity, activity => activity.FieldName == "Foreign");
+    }
+
+    /// <summary>
+    /// A pair marked as not the same field is no longer shown, on the dashboard and in the field list, until one of the two
+    /// changes its boundary (the user's decision).
+    /// </summary>
+    [Fact]
+    [Requirement("VER-07")]
+    public async Task A_pair_marked_as_different_fields_stays_hidden_until_one_changes()
+    {
+        var user = await factory.AddUserAsync();
+        var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var east = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East"));
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East copy", east: 50));
+        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+
+        using var response = await client.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
+
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        Assert.All(await client.GetJsonAsync<FieldListDto[]>("/app/api/fields"), field => Assert.Empty(field.PossibleDuplicates));
+
+        // A new line changes nothing about the pair; a changed boundary brings it back.
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East", lines: ("AB 1", 10)));
+        Assert.Empty((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East", side: 120, lines: ("AB 1", 10)));
+        Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+    }
+
+    [Fact]
+    [Requirement("VER-07")]
+    public async Task Only_the_users_own_fields_can_be_marked_as_different()
+    {
+        var user = await factory.AddUserAsync();
+        var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East"));
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East copy", east: 50));
+        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        using var stranger = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
+
+        using var response = await stranger.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
+
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+    }
+
+    /// <summary>The cached duplicates follow new fields, and handled entries leave the summary.</summary>
+    [Fact]
+    [Requirement("CON-06")]
+    public async Task The_summary_follows_new_fields_and_handled_entries()
+    {
+        var user = await factory.AddUserAsync();
+        await ConflictAndNoticeAsync(user.Id);
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var before = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        Assert.Empty(before.PossibleDuplicates);
+        Assert.Single(before.OpenEntries);
+
+        var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Third tractor"));
+        await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("Overlapping", east: 5_050));
+        var fieldId = before.OpenEntries[0].FieldId;
+        var entries = await client.GetJsonAsync<EntriesDto2>($"/app/api/fields/{fieldId}/entries");
+        (await client.PostAsync(
+            $"/app/api/fields/{fieldId}/entries/{entries.Entries[0].ReceiptId}/Notice/handle",
+            new { action = "Confirmed", currentVersionId = entries.CurrentVersionId })).Dispose();
+
+        var after = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        Assert.Single(after.PossibleDuplicates);
+        Assert.Empty(after.OpenEntries);
+        Assert.Equal(before.FieldCount + 1, after.FieldCount);
+    }
+
+    /// <summary>
+    /// A conflicting upload records its upload and its conflict at the same time; their order is the same on every request,
+    /// and a revoked device is still named.
+    /// </summary>
+    [Fact]
+    public async Task Activity_of_the_same_time_keeps_its_order_and_names_revoked_devices()
+    {
+        var user = await factory.AddUserAsync();
+        await ConflictAndNoticeAsync(user.Id);
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var devices = await client.GetJsonAsync<DeviceDto[]>("/app/api/devices");
+        (await client.PostAsync($"/app/api/devices/{devices.Single(device => device.Name == "Second tractor").Id}/revoke", null)).Dispose();
+
+        var first = (await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Activity;
+        var second = (await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Activity;
+
+        Assert.Equal(first.Select(entry => (entry.Kind, entry.Time)), second.Select(entry => (entry.Kind, entry.Time)));
+        Assert.Contains(first, entry => entry.DeviceName == "Second tractor");
+    }
+
+    /// <summary>
+    /// The field "Conflict" (east of the others) with a conflict, and the field "Notice" with an open notice, from two devices
+    /// of the user.
+    /// </summary>
+    private async Task ConflictAndNoticeAsync(Guid userId)
+    {
+        var first = factory.CreateClient(await factory.AddDeviceAsync(userId, "Tractor"));
+        var second = factory.CreateClient(await factory.AddDeviceAsync(userId, "Second tractor"));
+        var conflict = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, conflict, AgShareUploads.Field("Conflict", east: 40_000));
+        (await second.GetAsync($"/api/fields/{conflict}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, conflict, AgShareUploads.Field("Conflict", side: 120, east: 40_000));
+        await AgShareUploads.PatchBoundaryAsync(second, conflict, AgShareUploads.Field("Conflict", side: 150, east: 40_000));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+
+        var notice = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, notice, AgShareUploads.Field("Notice", east: 5_000));
+        (await second.GetAsync($"/api/fields/{notice}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, notice, AgShareUploads.Field("Notice", side: 120, east: 5_000));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(second, factory.Clock, notice, AgShareUploads.Field("Notice", side: 150, east: 5_000));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
     }
 
     /// <summary>Recent activity, newest first and limited, with devices and the user's own actions.</summary>
@@ -122,9 +251,15 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
     private sealed record ConflictDto(Guid FieldId, string FieldName);
 
-    private sealed record DuplicateDto(string Name, string OtherName);
+    private sealed record DuplicateDto(Guid FieldId, string Name, Guid OtherFieldId, string OtherName);
 
-    private sealed record EntriesDto(string FieldName, int Notices, int AttentionEntries);
+    private sealed record FieldListDto(Guid Id, Guid[] PossibleDuplicates);
+
+    private sealed record EntryDto2(Guid ReceiptId);
+
+    private sealed record EntriesDto2(Guid CurrentVersionId, EntryDto2[] Entries);
+
+    private sealed record EntriesDto(Guid FieldId, string FieldName, int Notices, int AttentionEntries);
 
     private sealed record DashboardDeviceDto(string Name, DateTimeOffset? LastSeenAt);
 

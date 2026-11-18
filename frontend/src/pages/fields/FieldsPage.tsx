@@ -1,5 +1,6 @@
 import {
   Anchor,
+  Button,
   Badge,
   Card,
   Group,
@@ -13,6 +14,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { fieldsQuery, type FieldListItem } from "../../api/fields.ts";
+import { useDismissDuplicate } from "../../api/duplicates.ts";
 import { trashQuery } from "../../api/trash.ts";
 import { FieldMap } from "../../components/FieldMap.tsx";
 import { MapLegend } from "../../components/MapLegend.tsx";
@@ -47,29 +49,41 @@ function FieldCard({
             time: format.relativeTime(field.lastChangedAt),
           })}
         </Text>
-        {field.possibleDuplicates.length > 0 && (
-          <Group gap={4} wrap="nowrap" align="flex-start">
+        {field.possibleDuplicates.map((other) => (
+          <Group key={other} gap={4} wrap="wrap" align="center">
             <IconAlertTriangle
               size={16}
               aria-hidden
               color="var(--mantine-color-orange-7)"
-              style={{ flexShrink: 0, marginTop: 2 }}
+              style={{ flexShrink: 0 }}
             />
             <Text size="sm">
-              {t("fields.duplicate", {
-                names: field.possibleDuplicates
-                  .map((id) => names.get(id) ?? "?")
-                  .join(", "),
-              })}
+              {t("fields.duplicate", { names: names.get(other) ?? "?" })}
             </Text>
+            <NotTheSame id={field.id} otherId={other} />
           </Group>
-        )}
+        ))}
       </Stack>
     </Card>
   );
 }
 
-/** The user's fields as a list or on a map, with markers for conflicts and possible duplicates (UI-04, VER-07). */
+/** Marks two fields as not the same field (VER-07). */
+export function NotTheSame({ id, otherId }: { id: string; otherId: string }) {
+  const { t } = useTranslation();
+  const dismiss = useDismissDuplicate();
+  return (
+    <Button
+      variant="subtle"
+      size="compact-xs"
+      loading={dismiss.isPending}
+      onClick={() => dismiss.mutate({ id, otherId })}
+    >
+      {t("fields.notTheSame")}
+    </Button>
+  );
+}
+
 /** A link to the trash, with the number of fields in it (DEL-01). */
 function TrashLink() {
   const { t } = useTranslation();
@@ -89,6 +103,7 @@ function TrashLink() {
   );
 }
 
+/** The user's fields as a list or on a map, with markers for conflicts and possible duplicates (UI-04, VER-07). */
 export function FieldsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();

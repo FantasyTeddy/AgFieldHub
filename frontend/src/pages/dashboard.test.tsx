@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
 import {
@@ -124,7 +125,7 @@ describe("dashboard", () => {
     ]);
     expect(attention).toHaveTextContent("2 conflicts in South");
     expect(attention).toHaveTextContent(
-      "South: 2 notices, 1 value not applied",
+      "South: 2 notices, 1 upload not applied",
     );
     expect(attention).toHaveTextContent("East and North may be the same field");
     // The dashboard lists the conflicts itself, so there is no banner (the user's choice).
@@ -160,6 +161,63 @@ describe("dashboard", () => {
 
     expect(
       await screen.findByText("Everything is up to date."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the guide while there are no fields, also after the first device was added (UI-08)", async () => {
+    server({ ...emptyDashboard, devices: dashboard.devices });
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Moving from AgShare" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/field dialog → “AgShare Upload”/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fendt 724" })).toBeInTheDocument();
+  });
+
+  it("marks a pair as not the same field (VER-07)", async () => {
+    const requests = server(dashboard);
+    renderAt("/", <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Not the same field" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (r) =>
+            r.method === "POST" &&
+            r.path === `/app/api/fields/${east}/duplicates/${north}/dismiss`,
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("names conflict links by what they do, and does not poll the banner (NFR-09, UI-03)", async () => {
+    const requests = server(dashboard);
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByRole("link", {
+        name: "Resolve the conflict in North",
+      }),
+    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
+    expect(
+      screen.getByRole("link", { name: "Open South, which has 2 conflicts" }),
+    ).toHaveAttribute("href", `/fields/${south}`);
+    expect(requests.some((r) => r.path === "/app/api/conflicts")).toBe(false);
+  });
+
+  it("keeps the AgShare guide reachable later (UI-08)", async () => {
+    server(dashboard);
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByText("Moving from AgShare", { selector: "summary *" }),
     ).toBeInTheDocument();
   });
 });

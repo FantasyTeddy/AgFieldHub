@@ -26,7 +26,12 @@ import {
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { Page } from "../components/Page.tsx";
-import { useFormat } from "../i18n/format.ts";
+import { useFormat, useMinuteTick } from "../i18n/format.ts";
+import { NotTheSame } from "./fields/FieldsPage.tsx";
+import {
+  AgShareGuide,
+  AgShareGuideLater,
+} from "../components/AgShareGuide.tsx";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -84,6 +89,10 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
                 field: (
                   <Anchor
                     component={Link}
+                    aria-label={t("dashboard.attention.conflictLink", {
+                      count: group.length,
+                      field: group[0].fieldName,
+                    })}
                     to={
                       group.length === 1
                         ? `/fields/${group[0].fieldId}/conflicts/${group[0].conflictId}`
@@ -149,7 +158,8 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
                   />
                 ),
               }}
-            />
+            />{" "}
+            <NotTheSame id={pair.fieldId} otherId={pair.otherFieldId} />
           </List.Item>
         ))}
       </List>
@@ -195,8 +205,36 @@ function ActivityItem({ activity }: { activity: Activity }) {
   );
 }
 
-/** For a new account: connect the first device, and move from AgShare (UI-02, UI-08). */
-function Welcome() {
+/** The devices with when each was last seen. */
+function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <List spacing={4} listStyleType="none" p={0}>
+      {devices.map((device) => (
+        <List.Item key={device.id}>
+          <Anchor component={Link} to={`/devices/${device.id}`}>
+            {device.name}
+          </Anchor>
+          <Text component="span" size="sm" c="dimmed">
+            {" · "}
+            {device.lastSeenAt
+              ? t("devices.lastSeen", {
+                  time: format.relativeTime(device.lastSeenAt),
+                })
+              : t("devices.neverSeen")}
+          </Text>
+        </List.Item>
+      ))}
+    </List>
+  );
+}
+
+/**
+ * For an account without fields: connect the devices and move from AgShare (UI-02, UI-08). It stays until the first field
+ * arrives, so that its later steps remain visible after the first device was added.
+ */
+function Welcome({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   return (
     <SimpleGrid cols={{ base: 1, md: 2 }}>
@@ -206,6 +244,9 @@ function Welcome() {
             {t("dashboard.welcome.connectTitle")}
           </Title>
           <Text>{t("dashboard.welcome.connectText")}</Text>
+          {dashboard.devices.length > 0 && (
+            <DeviceList devices={dashboard.devices} />
+          )}
           <Button component={Link} to="/devices/new">
             {t("devices.add")}
           </Button>
@@ -216,16 +257,7 @@ function Welcome() {
           <Title order={2} size="h3">
             {t("dashboard.welcome.agShareTitle")}
           </Title>
-          <Text>{t("dashboard.welcome.agShareIntro")}</Text>
-          <List type="ordered" spacing="xs">
-            <List.Item>{t("dashboard.welcome.agShareStep1")}</List.Item>
-            <List.Item>{t("dashboard.welcome.agShareStep2")}</List.Item>
-            <List.Item>{t("dashboard.welcome.agShareStep3")}</List.Item>
-            <List.Item>{t("dashboard.welcome.agShareStep4")}</List.Item>
-          </List>
-          <Text size="sm" c="dimmed">
-            {t("dashboard.welcome.agShareNote")}
-          </Text>
+          <AgShareGuide />
         </Stack>
       </Card>
     </SimpleGrid>
@@ -234,7 +266,6 @@ function Welcome() {
 
 function Overview({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
-  const format = useFormat();
   return (
     <>
       <NeedsAttention dashboard={dashboard} />
@@ -256,23 +287,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
               </Anchor>
             </Group>
           ) : (
-            <List spacing={4} listStyleType="none" p={0}>
-              {dashboard.devices.map((device) => (
-                <List.Item key={device.id}>
-                  <Anchor component={Link} to={`/devices/${device.id}`}>
-                    {device.name}
-                  </Anchor>
-                  <Text component="span" size="sm" c="dimmed">
-                    {" · "}
-                    {device.lastSeenAt
-                      ? t("devices.lastSeen", {
-                          time: format.relativeTime(device.lastSeenAt),
-                        })
-                      : t("devices.neverSeen")}
-                  </Text>
-                </List.Item>
-              ))}
-            </List>
+            <DeviceList devices={dashboard.devices} />
           )}
         </Section>
       </SimpleGrid>
@@ -290,6 +305,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           </List>
         )}
       </Section>
+      <AgShareGuideLater />
     </>
   );
 }
@@ -298,6 +314,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
 export function DashboardPage() {
   const { t } = useTranslation();
   const query = useQuery(dashboardQuery);
+  useMinuteTick();
   if (query.isPending) {
     return <Loading />;
   }
@@ -305,10 +322,13 @@ export function DashboardPage() {
     return <ErrorAlert error={query.error} />;
   }
   const dashboard = query.data;
-  const isNew = dashboard.fieldCount === 0 && dashboard.devices.length === 0;
   return (
     <Page title={t("dashboard.title")}>
-      {isNew ? <Welcome /> : <Overview dashboard={dashboard} />}
+      {dashboard.fieldCount === 0 ? (
+        <Welcome dashboard={dashboard} />
+      ) : (
+        <Overview dashboard={dashboard} />
+      )}
     </Page>
   );
 }

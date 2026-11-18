@@ -49,12 +49,21 @@ public sealed record ConflictView(
     IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
 
 /// <summary>Views of the user's fields for the web interface. They never change data.</summary>
-public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats)
+public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats, DuplicateCache duplicateCache)
 {
     public async Task<IReadOnlyList<FieldListItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
         var fields = await store.ListFieldsAsync(userId, cancellationToken);
-        var duplicates = FindPossibleDuplicates(fields);
+        var stamps = fields.Select(overview => new FieldStamp(overview.Field.Id, overview.State.Name, overview.Field.CurrentVersionId)).ToList();
+        var pairs = (await duplicateCache.GetAsync(userId, stamps, () => Task.FromResult(fields)))
+            .Without(await store.ListDismissedDuplicatesAsync(userId, cancellationToken));
+        var duplicates = new Dictionary<Guid, List<Guid>>();
+        foreach (var (first, second) in pairs)
+        {
+            (duplicates.TryGetValue(first, out var list) ? list : duplicates[first] = []).Add(second);
+            (duplicates.TryGetValue(second, out var other) ? other : duplicates[second] = []).Add(first);
+        }
+
         return [.. fields.Select(overview => new FieldListItem(
             overview.Field.Id,
             overview.State.Name,
@@ -113,6 +122,22 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             changes,
             await store.CountOpenConflictsAsync(field.Id, cancellationToken),
             restoredFromTrash);
+    }
+
+    /// <summary>
+    /// The number of the user's fields outside the trash and the pairs of possible duplicates the user has not dismissed, with
+    /// their names; cheap while the fields do not change (NFR-03, UI-02).
+    /// </summary>
+    public async Task<(int FieldCount, IReadOnlyList<(FieldStamp First, FieldStamp Second)> Duplicates)> SummarizeAsync(
+        Guid userId, CancellationToken cancellationToken)
+    {
+        var stamps = await store.ListFieldStampsAsync(userId, cancellationToken);
+        var byId = stamps.ToDictionary(stamp => stamp.FieldId);
+        var pairs = (await duplicateCache.GetAsync(userId, stamps, () => store.ListFieldsAsync(userId, cancellationToken)))
+            .Without(await store.ListDismissedDuplicatesAsync(userId, cancellationToken));
+        return (stamps.Count, [.. pairs
+            .Where(pair => byId.ContainsKey(pair.First) && byId.ContainsKey(pair.Second))
+            .Select(pair => (byId[pair.First], byId[pair.Second]))]);
     }
 
     /// <summary>The open notices and attention entries of the user's fields, per field (CON-06, UI-02).</summary>
@@ -279,57 +304,5 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
         }
 
         return await ReceivedStateAsync(entry, cancellationToken);
-    }
-
-    /// <summary>
-    /// Fields with the same name or overlapping boundaries (VER-07). They are only marked, never merged. Names are compared
-    /// without surrounding spaces and regardless of case.
-    /// </summary>
-    private static Dictionary<Guid, List<Guid>> FindPossibleDuplicates(IReadOnlyList<FieldOverview> fields)
-    {
-        var duplicates = new Dictionary<Guid, List<Guid>>();
-        void Mark(Guid first, Guid second)
-        {
-            (duplicates.TryGetValue(first, out var list) ? list : duplicates[first] = []).Add(second);
-            (duplicates.TryGetValue(second, out var other) ? other : duplicates[second] = []).Add(first);
-        }
-
-        var extents = fields.ToDictionary(overview => overview.Field.Id, overview => Extent.Of(overview.State.Boundary));
-        for (var i = 0; i < fields.Count; i++)
-        {
-            for (var j = i + 1; j < fields.Count; j++)
-            {
-                var (a, b) = (fields[i], fields[j]);
-                var sameName = string.Equals(a.State.Name.Trim(), b.State.Name.Trim(), StringComparison.OrdinalIgnoreCase);
-                var overlap = !sameName
-                    && extents[a.Field.Id] is { } extentA
-                    && extents[b.Field.Id] is { } extentB
-                    && extentA.Intersects(extentB)
-                    && FieldGeometry.Overlap(a.State.Boundary!, b.State.Boundary!);
-                if (sameName || overlap)
-                {
-                    Mark(a.Field.Id, b.Field.Id);
-                }
-            }
-        }
-
-        return duplicates;
-    }
-
-    /// <summary>The bounding box of a boundary, to skip the exact overlap test for fields far apart.</summary>
-    private sealed record Extent(double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude)
-    {
-        public static Extent? Of(Boundary? boundary) =>
-            boundary is null || boundary.Outer.Count == 0
-                ? null
-                : new Extent(
-                    boundary.Outer.Min(point => point.Latitude),
-                    boundary.Outer.Max(point => point.Latitude),
-                    boundary.Outer.Min(point => point.Longitude),
-                    boundary.Outer.Max(point => point.Longitude));
-
-        public bool Intersects(Extent other) =>
-            MinLatitude <= other.MaxLatitude && other.MinLatitude <= MaxLatitude
-            && MinLongitude <= other.MaxLongitude && other.MinLongitude <= MaxLongitude;
     }
 }

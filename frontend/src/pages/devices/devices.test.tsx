@@ -33,7 +33,11 @@ describe("devices", () => {
 
     renderAt("/devices", <App />);
 
-    const list = await screen.findByRole("list");
+    const list = await screen.findByRole("list", { name: "Devices" });
+    // The guide for moving from AgShare stays reachable here (UI-08).
+    expect(
+      screen.getByText("Moving from AgShare", { selector: "summary *" }),
+    ).toBeInTheDocument();
     const items = within(list).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Fendt 724");
     expect(items[0]).toHaveTextContent("Never connected");

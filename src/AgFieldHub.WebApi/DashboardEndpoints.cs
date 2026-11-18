@@ -22,19 +22,14 @@ internal static class DashboardEndpoints
             var cancellation = context.RequestAborted;
             var allDevices = await devices.ListAsync(userId, cancellation);
             var deviceNames = allDevices.ToDictionary(device => device.Id, device => device.Name);
-            var fields = await views.ListAsync(userId, cancellation);
-            var names = fields.ToDictionary(field => field.Id, field => field.Name);
-
-            // Each pair of possible duplicates once.
-            var duplicates = fields
-                .SelectMany(field => field.PossibleDuplicates
-                    .Where(other => field.Id.CompareTo(other) < 0 && names.ContainsKey(other))
-                    .Select(other => new DuplicateInfo(field.Id, field.Name, other, names[other])))
+            var (fieldCount, pairs) = await views.SummarizeAsync(userId, cancellation);
+            var duplicates = pairs
+                .Select(pair => new DuplicateInfo(pair.First.FieldId, pair.First.Name, pair.Second.FieldId, pair.Second.Name))
                 .OrderBy(pair => pair.Name, StringComparer.CurrentCulture)
                 .ToArray();
 
             return TypedResults.Ok(new DashboardInfo(
-                fields.Count,
+                fieldCount,
                 [.. (await views.ListOpenConflictsAsync(userId, cancellation))
                     .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
                 duplicates,
@@ -54,6 +49,14 @@ internal static class DashboardEndpoints
                         FieldDetailInfo.DeviceName(entry.Activity.DeviceId, deviceNames),
                         entry.VersionNumber))]));
         }).WithTags("Dashboard");
+
+        // Two fields are not the same field (VER-07): no longer shown as possible duplicates until either changes.
+        api.MapPost("/fields/{id:guid}/duplicates/{otherId:guid}/dismiss", async Task<Results<NoContent, NotFound>> (
+            Guid id, Guid otherId, HttpContext context, FieldUserOperations operations) =>
+            await operations.DismissDuplicateAsync(WebApiUser.GetUserId(context), id, otherId, context.RequestAborted)
+                ? TypedResults.NoContent()
+                : TypedResults.NotFound())
+            .WithTags("Fields");
     }
 }
 

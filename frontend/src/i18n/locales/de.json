@@ -28,9 +28,11 @@
       "conflict_other": "{{count}} Konflikte in <field>{{field}}</field>: Wählen Sie, welche Varianten bleiben sollen",
       "notices_one": "{{count}} Hinweis",
       "notices_other": "{{count}} Hinweise",
-      "attentionEntries_one": "{{count}} Wert nicht übernommen",
-      "attentionEntries_other": "{{count}} Werte nicht übernommen",
-      "duplicate": "<first>{{first}}</first> und <second>{{second}}</second> sind vielleicht dasselbe Feld"
+      "attentionEntries_one": "{{count}} Upload nicht übernommen",
+      "attentionEntries_other": "{{count}} Uploads nicht übernommen",
+      "duplicate": "<first>{{first}}</first> und <second>{{second}}</second> sind vielleicht dasselbe Feld",
+      "conflictLink_one": "Konflikt in {{field}} lösen",
+      "conflictLink_other": "{{field}} öffnen, das {{count}} Konflikte hat"
     },
     "fields": {
       "title": "Felder",
@@ -48,14 +50,14 @@
       "device": {
         "Upload": "{{device}} hat <field>{{field}}</field> hochgeladen (Version {{number}})",
         "Deletion": "{{device}} hat <field>{{field}}</field> in den Papierkorb verschoben",
-        "Restoration": "{{device}} hat <field>{{field}}</field> aus dem Papierkorb wieder hochgeladen (Version {{number}})",
-        "Conflict": "Konflikt in <field>{{field}}</field>: {{device}} und ein anderes Gerät haben dieselben Teile geändert",
+        "Restoration": "{{device}} hat <field>{{field}}</field> hochgeladen und damit aus dem Papierkorb zurückgeholt (Version {{number}})",
+        "Conflict": "Konflikt in <field>{{field}}</field>: Ein Upload von {{device}} widerspricht der aktuellen Version",
         "VersionRestored": "{{device}} hat eine Version von <field>{{field}}</field> wiederhergestellt",
         "ConflictResolved": "{{device}} hat einen Konflikt in <field>{{field}}</field> gelöst",
         "NoticeConfirmed": "{{device}} hat einen Hinweis zu <field>{{field}}</field> bestätigt",
         "VariantRestored": "{{device}} hat eine ersetzte Variante von <field>{{field}}</field> wiederhergestellt",
-        "AttentionApplied": "{{device}} hat einen hochgeladenen Wert in <field>{{field}}</field> übernommen",
-        "AttentionDismissed": "{{device}} hat einen nicht übernommenen Wert von <field>{{field}}</field> verworfen",
+        "AttentionApplied": "{{device}} hat die Werte eines Uploads in <field>{{field}}</field> übernommen",
+        "AttentionDismissed": "{{device}} hat einen nicht übernommenen Upload von <field>{{field}}</field> verworfen",
         "TrashRestored": "{{device}} hat <field>{{field}}</field> aus dem Papierkorb wiederhergestellt"
       },
       "web": {
@@ -63,12 +65,12 @@
         "Deletion": "Sie haben <field>{{field}}</field> in den Papierkorb verschoben",
         "Restoration": "<field>{{field}}</field> kam durch einen Upload aus dem Papierkorb zurück (Version {{number}})",
         "Conflict": "Konflikt in <field>{{field}}</field>",
-        "VersionRestored": "Sie haben eine Version von <field>{{field}}</field> wiederhergestellt (Version {{number}})",
+        "VersionRestored": "Sie haben eine frühere Version von <field>{{field}}</field> wiederhergestellt (als Version {{number}})",
         "ConflictResolved": "Sie haben einen Konflikt in <field>{{field}}</field> gelöst",
         "NoticeConfirmed": "Sie haben einen Hinweis zu <field>{{field}}</field> bestätigt",
         "VariantRestored": "Sie haben eine ersetzte Variante von <field>{{field}}</field> wiederhergestellt",
-        "AttentionApplied": "Sie haben einen hochgeladenen Wert in <field>{{field}}</field> übernommen",
-        "AttentionDismissed": "Sie haben einen nicht übernommenen Wert von <field>{{field}}</field> verworfen",
+        "AttentionApplied": "Sie haben die Werte eines Uploads in <field>{{field}}</field> übernommen",
+        "AttentionDismissed": "Sie haben einen nicht übernommenen Upload von <field>{{field}}</field> verworfen",
         "TrashRestored": "Sie haben <field>{{field}}</field> aus dem Papierkorb wiederhergestellt"
       }
     },
@@ -80,7 +82,7 @@
       "agShareStep1": "Solange der Traktor noch AgShare verwendet, laden Sie die Felder herunter, die er behalten soll und die nur auf AgShare liegen: Feld-Dialog → „AgShare Download“ → Feld öffnen.",
       "agShareStep2": "Fügen Sie den Traktor hier als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein (Datei-Menü → „AgShare API“).",
       "agShareStep3": "Laden Sie seine Felder hoch: Feld-Dialog → „AgShare Upload“ → Felder auswählen → hochladen.",
-      "agShareStep4": "Wiederholen Sie das für jeden Traktor. Ein Feld, das mehrere Traktoren haben, wird hier ein Feld mit einer Version von jedem.",
+      "agShareStep4": "Wiederholen Sie das für jeden Traktor. Ein Feld, das die Traktoren von AgShare erhalten haben, wird hier ein Feld; Felder, die auf jedem Traktor einzeln angelegt wurden, kommen als getrennte Felder an und werden als mögliche Duplikate markiert.",
       "agShareNote": "AgShare selbst wird nicht verändert; löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
     }
   },
@@ -224,7 +226,8 @@
       "linesAddedTitle": "{{device}} hat Leitlinien hinzugefügt",
       "linesAddedText": "{{device}} hat Leitlinien unter einem Namen hinzugefügt, den bereits andere Linien tragen. Die älteren Linien wurden behalten und sind vielleicht veraltet. Um Linien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
       "moveToTrashAgain": "Wieder in den Papierkorb"
-    }
+    },
+    "notTheSame": "Nicht dasselbe Feld"
   },
   "devices": {
     "title": "Geräte",

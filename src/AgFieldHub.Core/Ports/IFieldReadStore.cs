@@ -52,9 +52,18 @@ public interface IFieldReadStore
     /// <summary>The user's most recent activity entries, newest first, with the field's name and the version's number.</summary>
     Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>The user's fields outside the trash, each with its name and current version; cheap, for counts and caches.</summary>
+    Task<IReadOnlyList<FieldStamp>> ListFieldStampsAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>The pairs of fields the user marked as not the same field.</summary>
+    Task<IReadOnlyList<DismissedDuplicate>> ListDismissedDuplicatesAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>The number of open conflicts of a field.</summary>
     Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 }
+
+/// <summary>A field outside the trash, with its name and current version.</summary>
+public sealed record FieldStamp(Guid FieldId, string Name, Guid CurrentVersionId);
 
 /// <summary>The open notices and attention entries of a field (CON-06).</summary>
 public sealed record OpenEntryCount(Guid FieldId, string FieldName, int Notices, int AttentionEntries);

@@ -19,10 +19,14 @@ const named = 3;
  */
 export function ConflictBanner() {
   const { t, i18n } = useTranslation();
-  const query = useQuery(openConflictsQuery);
   // The field list and the dashboard show the conflicts themselves.
   const onList = useMatch({ path: "/fields", end: true }) !== null;
   const onDashboard = useMatch({ path: "/", end: true }) !== null;
+  // Not asked where it is not shown.
+  const query = useQuery({
+    ...openConflictsQuery,
+    enabled: !onList && !onDashboard,
+  });
   // The field page and its resolve pages, for example /fields/123 and /fields/123/conflicts/456.
   const shownField = useMatch({ path: "/fields/:id", end: false })?.params.id;
   const conflicts = (query.data ?? []).filter(

@@ -32,6 +32,8 @@ function useUpdateDevice() {
       queryKey: devicesQuery.queryKey,
       exact: true,
     });
+    // The dashboard lists the devices.
+    void queryClient.invalidateQueries({ queryKey: ["fields", "dashboard"] });
   };
 }
 

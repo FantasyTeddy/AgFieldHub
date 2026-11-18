@@ -2,10 +2,11 @@ import { Anchor, Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { AgShareGuideLater } from "../../components/AgShareGuide.tsx";
 import { Link } from "react-router";
 import { devicesQuery, type DeviceInfo } from "../../api/devices.ts";
 import { Page } from "../../components/Page.tsx";
-import { useFormat } from "../../i18n/format.ts";
+import { useFormat, useMinuteTick } from "../../i18n/format.ts";
 
 /** When the device was last seen, or that it never connected or was revoked (DEV-03). */
 export function DeviceStatus({ device }: { device: DeviceInfo }) {
@@ -37,6 +38,8 @@ export function DevicesPage() {
     ...devicesQuery,
     refetchInterval: 30_000,
   });
+  // A poll with unchanged data does not re-render; this keeps "last seen 2 minutes ago" true.
+  useMinuteTick();
 
   return (
     <Page title={t("devices.title")}>
@@ -55,6 +58,7 @@ export function DevicesPage() {
       ) : (
         <Stack
           component="ul"
+          aria-label={t("devices.title")}
           gap="sm"
           p={0}
           m={0}
@@ -72,6 +76,7 @@ export function DevicesPage() {
           ))}
         </Stack>
       )}
+      <AgShareGuideLater />
     </Page>
   );
 }

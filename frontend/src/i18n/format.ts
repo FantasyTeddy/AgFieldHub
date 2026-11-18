@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { UnitSystem } from "../api/client.ts";
@@ -65,4 +66,16 @@ export function useFormat() {
     relativeTime: (value: string | Date) =>
       formatRelativeTime(new Date(value), language),
   };
+}
+
+/**
+ * Re-renders the component every minute, so that relative times such as "2 minutes ago" stay true while the data does not
+ * change: a poll with unchanged data does not re-render.
+ */
+export function useMinuteTick() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((tick) => tick + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 }

@@ -427,6 +427,7 @@ public sealed class FieldOperations(
             NoticeParts = comparison?.NoticeParts ?? [],
             AttentionParts = comparison?.AttentionParts ?? [],
         };
+        receipt.UpdateOpenEntries();
         store.Add(receipt);
         return receipt;
     }

@@ -209,12 +209,14 @@ describe("conflicts", () => {
       await screen.findByRole("heading", { level: 1, name: "Fields" }),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(requests.some((r) => r.path === "/app/api/conflicts")).toBe(true),
+      expect(requests.some((r) => r.path === "/app/api/fields")).toBe(true),
     );
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(
       screen.queryByRole("region", { name: /Conflict/ }),
     ).not.toBeInTheDocument();
+    // Where the banner is not shown, the conflicts are not even asked for.
+    expect(requests.some((r) => r.path === "/app/api/conflicts")).toBe(false);
   });
 
   it("shows a short notice on the field page that leads to the resolution", async () => {

@@ -34,6 +34,8 @@ public static class OpenEntries
                 receipt.AttentionOutdatedParts = attention;
                 receipt.AttentionHandling = ClosedIfAllOutdated(receipt.AttentionParts, attention, now);
             }
+
+            receipt.UpdateOpenEntries();
         }
     }
 

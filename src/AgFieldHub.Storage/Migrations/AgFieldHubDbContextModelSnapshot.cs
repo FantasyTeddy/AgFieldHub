@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261118182040_ReceiptCurrentVersionAndOutdatedParts";
+    public override string LastMigrationId => "20261118200049_DismissedDuplicatesAndOpenEntryFlag";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,6 +161,44 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FieldId");
 
                 b.ToTable("DeviceBases");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.DismissedDuplicate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("DismissedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("FieldFingerprint")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("FieldId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("OtherFieldId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OtherFingerprint")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("FieldId");
+
+                b.HasIndex("OtherFieldId");
+
+                b.HasIndex("UserId", "FieldId", "OtherFieldId")
+                    .IsUnique();
+
+                b.ToTable("DismissedDuplicates");
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Field", b =>
@@ -328,6 +366,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("FieldId")
                     .HasColumnType("TEXT");
 
+                b.Property<bool>("HasOpenEntries")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Kind")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -361,6 +402,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OriginalHash");
 
                 b.HasIndex("VersionId");
+
+                b.HasIndex("FieldId", "HasOpenEntries");
 
                 b.HasIndex("FieldId", "ReceivedAt");
 
@@ -675,6 +718,27 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("AgFieldHub.Core.Domain.Field", null)
                     .WithMany()
                     .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.DismissedDuplicate", b =>
+            {
+                b.HasOne("AgFieldHub.Core.Domain.Field", null)
+                    .WithMany()
+                    .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.Field", null)
+                    .WithMany()
+                    .HasForeignKey("OtherFieldId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

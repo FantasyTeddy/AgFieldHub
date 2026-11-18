@@ -308,6 +308,8 @@ public sealed class FieldUserOperations(
         {
             receipt.AttentionHandling = handling;
         }
+
+        receipt.UpdateOpenEntries();
     }
 
     private static ActivityKind ActivityOf(EntryAction action) => action switch
@@ -426,6 +428,41 @@ public sealed class FieldUserOperations(
 
         await transaction.CommitAsync(cancellationToken);
         return removed;
+    }
+
+    /// <summary>
+    /// Marks two of the user's fields as not the same field (VER-07). They are no longer shown as possible duplicates until one
+    /// of them changes its name or boundary. Returns false if the user has no such two fields outside the trash.
+    /// </summary>
+    public async Task<bool> DismissDuplicateAsync(Guid userId, Guid fieldId, Guid otherFieldId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var (first, second) = fieldId.CompareTo(otherFieldId) < 0 ? (fieldId, otherFieldId) : (otherFieldId, fieldId);
+        var a = await store.FindFieldByIdAsync(userId, first, cancellationToken);
+        var b = await store.FindFieldByIdAsync(userId, second, cancellationToken);
+        if (first == second || a is null || b is null || a.TrashedAt is not null || b.TrashedAt is not null)
+        {
+            return false;
+        }
+
+        var states = await store.GetVersionsAsync([a.CurrentVersionId, b.CurrentVersionId], cancellationToken);
+        await store.RemoveDismissedDuplicateAsync(first, second, cancellationToken);
+        store.Add(new DismissedDuplicate
+        {
+            Id = Guid.CreateVersion7(now),
+            UserId = userId,
+            FieldId = first,
+            OtherFieldId = second,
+            FieldFingerprint = DuplicateFingerprint.Of(states[a.CurrentVersionId].State),
+            OtherFingerprint = DuplicateFingerprint.Of(states[b.CurrentVersionId].State),
+            DismissedAt = now,
+        });
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     private void Trash(Field field, DateTimeOffset now)

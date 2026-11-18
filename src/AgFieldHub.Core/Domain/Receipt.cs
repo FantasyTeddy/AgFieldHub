@@ -48,6 +48,16 @@ public sealed class Receipt
 
     /// <summary>How the user handled the attention entry, or null while it is open (CON-06).</summary>
     public EntryHandling? AttentionHandling { get; set; }
+
+    /// <summary>
+    /// Whether the notice or the attention entry is still open: stored, so that the open entries are found by an index instead
+    /// of reading every receipt. Kept up to date by <see cref="UpdateOpenEntries"/>.
+    /// </summary>
+    public bool HasOpenEntries { get; private set; }
+
+    /// <summary>Recomputes <see cref="HasOpenEntries"/> after the parts or the handling changed.</summary>
+    public void UpdateOpenEntries() =>
+        HasOpenEntries = (NoticeParts.Count > 0 && NoticeHandling is null) || (AttentionParts.Count > 0 && AttentionHandling is null);
 }
 
 /// <summary>A notice or an attention entry of a receipt (CON-06).</summary>

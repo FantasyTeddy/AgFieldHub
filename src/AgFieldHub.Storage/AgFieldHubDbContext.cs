@@ -34,6 +34,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<Receipt> Receipts => Set<Receipt>();
 
+    public DbSet<DismissedDuplicate> DismissedDuplicates => Set<DismissedDuplicate>();
+
     public DbSet<Session> Sessions => Set<Session>();
 
     private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
@@ -151,6 +153,7 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         {
             receipt.HasKey(r => r.Id);
             receipt.HasIndex(r => new { r.FieldId, r.ReceivedAt });
+            receipt.HasIndex(r => new { r.FieldId, r.HasOpenEntries });
             receipt.HasOne<Field>().WithMany().HasForeignKey(r => r.FieldId);
             receipt.HasOne<Device>().WithMany().HasForeignKey(r => r.DeviceId).OnDelete(DeleteBehavior.Restrict);
             receipt.HasOne<FieldVersion>().WithMany().HasForeignKey(r => r.VersionId).OnDelete(DeleteBehavior.Restrict);
@@ -181,5 +184,14 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         });
 
         builder.Entity<Original>(original => original.HasKey(o => o.Hash));
+
+        builder.Entity<DismissedDuplicate>(dismissed =>
+        {
+            dismissed.HasKey(d => d.Id);
+            dismissed.HasIndex(d => new { d.UserId, d.FieldId, d.OtherFieldId }).IsUnique();
+            dismissed.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(d => d.UserId);
+            dismissed.HasOne<Field>().WithMany().HasForeignKey(d => d.FieldId).OnDelete(DeleteBehavior.Restrict);
+            dismissed.HasOne<Field>().WithMany().HasForeignKey(d => d.OtherFieldId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

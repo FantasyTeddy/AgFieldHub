@@ -28,9 +28,11 @@
       "conflict_other": "{{count}} conflicts in <field>{{field}}</field>: choose which variants to keep",
       "notices_one": "{{count}} notice",
       "notices_other": "{{count}} notices",
-      "attentionEntries_one": "{{count}} value not applied",
-      "attentionEntries_other": "{{count}} values not applied",
-      "duplicate": "<first>{{first}}</first> and <second>{{second}}</second> may be the same field"
+      "attentionEntries_one": "{{count}} upload not applied",
+      "attentionEntries_other": "{{count}} uploads not applied",
+      "duplicate": "<first>{{first}}</first> and <second>{{second}}</second> may be the same field",
+      "conflictLink_one": "Resolve the conflict in {{field}}",
+      "conflictLink_other": "Open {{field}}, which has {{count}} conflicts"
     },
     "fields": {
       "title": "Fields",
@@ -48,14 +50,14 @@
       "device": {
         "Upload": "{{device}} uploaded <field>{{field}}</field> (version {{number}})",
         "Deletion": "{{device}} moved <field>{{field}}</field> to the trash",
-        "Restoration": "{{device}} uploaded <field>{{field}}</field> from the trash again (version {{number}})",
-        "Conflict": "Conflict in <field>{{field}}</field>: {{device}} and another device changed the same parts",
+        "Restoration": "{{device}} uploaded <field>{{field}}</field>, which brought it back from the trash (version {{number}})",
+        "Conflict": "Conflict in <field>{{field}}</field>: an upload of {{device}} conflicts with the current version",
         "VersionRestored": "{{device}} restored a version of <field>{{field}}</field>",
         "ConflictResolved": "{{device}} resolved a conflict in <field>{{field}}</field>",
         "NoticeConfirmed": "{{device}} confirmed a notice for <field>{{field}}</field>",
         "VariantRestored": "{{device}} restored a replaced variant of <field>{{field}}</field>",
-        "AttentionApplied": "{{device}} applied an uploaded value to <field>{{field}}</field>",
-        "AttentionDismissed": "{{device}} dismissed an attention entry for <field>{{field}}</field>",
+        "AttentionApplied": "{{device}} applied the values of an upload to <field>{{field}}</field>",
+        "AttentionDismissed": "{{device}} dismissed an upload of <field>{{field}}</field> that was not applied",
         "TrashRestored": "{{device}} restored <field>{{field}}</field> from the trash"
       },
       "web": {
@@ -63,12 +65,12 @@
         "Deletion": "You moved <field>{{field}}</field> to the trash",
         "Restoration": "<field>{{field}}</field> came back from the trash by an upload (version {{number}})",
         "Conflict": "Conflict in <field>{{field}}</field>",
-        "VersionRestored": "You restored a version of <field>{{field}}</field> (version {{number}})",
+        "VersionRestored": "You restored an earlier version of <field>{{field}}</field> (as version {{number}})",
         "ConflictResolved": "You resolved a conflict in <field>{{field}}</field>",
         "NoticeConfirmed": "You confirmed a notice for <field>{{field}}</field>",
         "VariantRestored": "You restored a replaced variant of <field>{{field}}</field>",
-        "AttentionApplied": "You applied an uploaded value to <field>{{field}}</field>",
-        "AttentionDismissed": "You dismissed an attention entry for <field>{{field}}</field>",
+        "AttentionApplied": "You applied the values of an upload to <field>{{field}}</field>",
+        "AttentionDismissed": "You dismissed an upload of <field>{{field}}</field> that was not applied",
         "TrashRestored": "You restored <field>{{field}}</field> from the trash"
       }
     },
@@ -80,7 +82,7 @@
       "agShareStep1": "While the tractor still uses AgShare, download the fields it should keep that exist only on AgShare: field dialog → “AgShare Download” → open the field.",
       "agShareStep2": "Add the tractor here as a device and enter the server address and key in AgOpenGPS (File menu → “AgShare API”).",
       "agShareStep3": "Upload its fields: field dialog → “AgShare Upload” → select the fields → upload.",
-      "agShareStep4": "Repeat this for each tractor. A field that several tractors have becomes one field here, with a version from each.",
+      "agShareStep4": "Repeat this for each tractor. A field that the tractors got from AgShare becomes one field here; fields created separately on each tractor arrive as separate fields and are marked as possible duplicates.",
       "agShareNote": "AgShare itself is not changed; delete your fields there yourself if you no longer need them."
     }
   },
@@ -224,7 +226,8 @@
       "linesAddedTitle": "{{device}} added guidance lines",
       "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
       "moveToTrashAgain": "Move to the trash again"
-    }
+    },
+    "notTheSame": "Not the same field"
   },
   "devices": {
     "title": "Devices",

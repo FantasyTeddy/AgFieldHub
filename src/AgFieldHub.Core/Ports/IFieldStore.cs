@@ -64,6 +64,11 @@ public interface IFieldStore
 
     void Add(Activity activity);
 
+    void Add(DismissedDuplicate dismissed);
+
+    /// <summary>Removes the dismissal of a pair of fields, if there is one.</summary>
+    Task RemoveDismissedDuplicateAsync(Guid fieldId, Guid otherFieldId, CancellationToken cancellationToken);
+
     /// <summary>
     /// Starts a transaction. Everything read and saved until it is committed belongs to it (ADR-0016). Disposing it without
     /// committing discards all changes saved within it.
