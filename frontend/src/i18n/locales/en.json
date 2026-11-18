@@ -142,10 +142,10 @@
       "step1": "In AgOpenGPS, open the File menu (top left) and choose “AgShare API”.",
       "step2": "Server: enter the server address below, including http:// or https://.",
       "step3": "API key: enter the key below.",
-      "step4": "Press “Save”, switch to “Activated” and press “Test”.",
+      "step4": "Press “Test Connection”. When the test succeeds, switch to “Activated” and press “Save”. “Save” closes the window, so test first.",
       "serverAddress": "Server address",
       "localhost": "This address works only on this computer. On the tractor, use the address under which it reaches this server, for example http://192.168.1.10:5080.",
-      "waiting": "Waiting for the first contact. Press “Test” in AgOpenGPS.",
+      "waiting": "Waiting for the first contact. Press “Test Connection” in AgOpenGPS.",
       "connected": "{{name}} is connected.",
       "done": "Done"
     },
