@@ -1,0 +1,4 @@
+# Generated from the web API (ADR-0017); CI checks that they match the generator exactly.
+# Also listed in the root .prettierignore; Prettier reads only the ignore file of the directory it runs in.
+src/api/openapi.json
+src/api/schema.ts
