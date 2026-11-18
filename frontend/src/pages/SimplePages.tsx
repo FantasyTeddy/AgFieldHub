@@ -3,11 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Page } from "../components/Page.tsx";
 
-export function DashboardPage() {
-  const { t } = useTranslation();
-  return <Page title={t("dashboard.title")} />;
-}
-
 export function NotFoundPage() {
   const { t } = useTranslation();
   return (

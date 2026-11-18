@@ -2,7 +2,12 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
-import { fakeServer, renderAt, testAccount } from "../test/render.tsx";
+import {
+  emptyDashboard,
+  fakeServer,
+  renderAt,
+  testAccount,
+} from "../test/render.tsx";
 
 async function submitLogin() {
   await userEvent.type(
@@ -45,6 +50,9 @@ describe("login", () => {
       }
       if (request.path === "/app/api/fields") {
         return { body: [] };
+      }
+      if (request.path === "/app/api/dashboard") {
+        return { body: emptyDashboard };
       }
       return { body: { account } };
     });

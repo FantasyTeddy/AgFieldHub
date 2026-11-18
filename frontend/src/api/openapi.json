@@ -607,6 +607,25 @@
         }
       }
     },
+    "/app/api/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/fields/{id}/conflicts": {
       "get": {
         "tags": [
@@ -1098,6 +1117,70 @@
           }
         }
       },
+      "ActivityInfo": {
+        "required": [
+          "time",
+          "kind",
+          "fieldId",
+          "fieldName",
+          "deviceId",
+          "deviceName",
+          "versionNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActivityKind"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldName": {
+            "type": "string"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versionNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "An activity entry: what happened to which field, by which device (`DeviceId` null: the user in the web interface),\nand the version it created, if any."
+      },
+      "ActivityKind": {
+        "enum": [
+          "Upload",
+          "Deletion",
+          "Restoration",
+          "Conflict",
+          "VersionRestored",
+          "ConflictResolved",
+          "NoticeConfirmed",
+          "VariantRestored",
+          "AttentionApplied",
+          "AttentionDismissed",
+          "TrashRestored"
+        ]
+      },
       "ApiError": {
         "required": [
           "code"
@@ -1276,6 +1359,79 @@
         },
         "description": "A variant of a conflict: the version and its content."
       },
+      "DashboardDeviceInfo": {
+        "required": [
+          "id",
+          "name",
+          "lastSeenAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "A device that is not revoked, with when it was last seen (null if never)."
+      },
+      "DashboardInfo": {
+        "required": [
+          "fieldCount",
+          "conflicts",
+          "possibleDuplicates",
+          "openEntries",
+          "devices",
+          "activity"
+        ],
+        "type": "object",
+        "properties": {
+          "fieldCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenConflictInfo"
+            }
+          },
+          "possibleDuplicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateInfo"
+            }
+          },
+          "openEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenEntriesInfo"
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardDeviceInfo"
+            }
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityInfo"
+            }
+          }
+        },
+        "description": "The dashboard (UI-02). A new account has no devices and no fields; the web interface then shows the device set-up and the\nguide for moving from AgShare."
+      },
       "DeviceInfo": {
         "required": [
           "id",
@@ -1331,6 +1487,32 @@
           "Changed"
         ],
         "description": "How a part differs between two states of a field."
+      },
+      "DuplicateInfo": {
+        "required": [
+          "fieldId",
+          "name",
+          "otherFieldId",
+          "otherName"
+        ],
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "otherFieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "otherName": {
+            "type": "string"
+          }
+        },
+        "description": "Two fields that may be the same (VER-07)."
       },
       "EmptiedTrashInfo": {
         "required": [
@@ -1821,6 +2003,33 @@
         },
         "description": "An open conflict, for the banner on every page (UI-03)."
       },
+      "OpenEntriesInfo": {
+        "required": [
+          "fieldId",
+          "fieldName",
+          "notices",
+          "attentionEntries"
+        ],
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldName": {
+            "type": "string"
+          },
+          "notices": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attentionEntries": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many notices and attention entries of a field are open (CON-06)."
+      },
       "PartDifferenceInfo": {
         "required": [
           "part",
@@ -2266,6 +2475,9 @@
     },
     {
       "name": "Conflicts"
+    },
+    {
+      "name": "Dashboard"
     },
     {
       "name": "Devices"

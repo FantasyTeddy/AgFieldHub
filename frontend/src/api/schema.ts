@@ -4,1607 +4,1736 @@
  */
 
 export interface paths {
-    "/app/api/session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SessionInfo"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["LoginRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SessionInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Too Many Requests */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
-        };
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/app/api/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/account/preferences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SessionInfo"];
+          };
         };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PreferencesRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AccountInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/app/api/devices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["LoginRequest"];
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DeviceInfo"][];
-                    };
-                };
-            };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SessionInfo"];
+          };
         };
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DeviceNameRequest"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["NewDeviceInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Too Many Requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
     };
-    "/app/api/devices/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DeviceInfo"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/app/api/devices/{id}/name": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DeviceNameRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DeviceInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/account/preferences": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/devices/{id}/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["PreferencesRequest"];
         };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DeviceInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["AccountInfo"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/devices/{id}/key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["NewDeviceInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DeviceInfo"][];
+          };
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FieldListItemInfo"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/app/api/fields/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["DeviceNameRequest"];
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FieldDetailInfo"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+      };
+      responses: {
+        /** @description Created */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["NewDeviceInfo"];
+          };
         };
-        put?: never;
-        post?: never;
-        delete: {
-            parameters: {
-                query?: {
-                    trashedAt?: string;
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/app/api/fields/{id}/versions/{versionId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    versionId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["VersionDetailInfo"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/devices/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields/{id}/versions/{versionId}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    versionId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RestoredInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DeviceInfo"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/conflicts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["OpenConflictInfo"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/devices/{id}/name": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields/{id}/conflicts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FieldConflictInfo"][];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["DeviceNameRequest"];
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DeviceInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    conflictId: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ResolveRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ResolvedInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/devices/{id}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields/{id}/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FieldEntriesInfo"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DeviceInfo"];
+          };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    receiptId: string;
-                    kind: components["schemas"]["EntryKind"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FieldStateInfo"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/devices/{id}/key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    receiptId: string;
-                    kind: components["schemas"]["EntryKind"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["HandleEntryRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ResolvedInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["NewDeviceInfo"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/fields/{id}/entries/confirm-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ConfirmAllRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ConfirmedAllInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["FieldListItemInfo"][];
+          };
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["TrashItemInfo"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+      };
     };
-    "/app/api/fields/{id}/trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/app/api/fields/{id}/restore-from-trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
         };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["FieldDetailInfo"];
+          };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
     };
-    "/app/api/trash/empty": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    put?: never;
+    post?: never;
+    delete: {
+      parameters: {
+        query?: {
+          trashedAt?: string;
         };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EmptyTrashRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EmptiedTrashInfo"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ApiError"];
-                    };
-                };
-            };
+        header?: never;
+        path: {
+          id: string;
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
     };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/versions/{versionId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          versionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["VersionDetailInfo"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/versions/{versionId}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          versionId: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["RestoredInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["OpenConflictInfo"][];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["DashboardInfo"];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/conflicts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["FieldConflictInfo"][];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          conflictId: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ResolveRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ResolvedInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/entries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["FieldEntriesInfo"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          receiptId: string;
+          kind: components["schemas"]["EntryKind"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["FieldStateInfo"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+          receiptId: string;
+          kind: components["schemas"]["EntryKind"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["HandleEntryRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ResolvedInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/entries/confirm-all": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ConfirmAllRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ConfirmedAllInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["TrashItemInfo"][];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/fields/{id}/restore-from-trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/app/api/trash/empty": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["EmptyTrashRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["EmptiedTrashInfo"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ApiError"];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        AccountInfo: {
-            /** Format: uuid */
-            id: string;
-            email: string;
-            language: null | string;
-            unitSystem: components["schemas"]["UnitSystem"];
-            colorScheme: components["schemas"]["ColorScheme"];
-        };
-        /** @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts. */
-        ApiError: {
-            code: components["schemas"]["ProblemCode"];
-            /** Format: int32 */
-            retryAfterSeconds?: null | number;
-        };
-        BoundaryInfo: {
-            outer: components["schemas"]["PointInfo"][];
-            holes: components["schemas"]["PointInfo"][][];
-        };
-        /**
-         * @description The colour scheme of the web interface. Automatic follows the device's setting.
-         * @enum {unknown}
-         */
-        ColorScheme: "Auto" | "Light" | "Dark";
-        /** @description The entries "Confirm all" confirms or dismisses: the ones the user saw. */
-        ConfirmAllRequest: {
-            entries: null | components["schemas"]["EntryReference"][];
-        };
-        /** @description How many entries were handled; entries handled meanwhile are left out. */
-        ConfirmedAllInfo: {
-            /** Format: int32 */
-            handled: number;
-        };
-        /**
-         * @description Which value of a conflicting part a resolution keeps.
-         * @enum {unknown}
-         */
-        ConflictChoice: "Upload" | "Other" | "Current";
-        /** @description The choice for one conflicting part. */
-        ConflictPartChoice: {
-            part: components["schemas"]["PartKind"];
-            lineName: null | string;
-            choice: components["schemas"]["ConflictChoice"];
-        };
-        /** @description A conflicting part, and the variant whose value is in use now: `Current` if a later version changed the part again. */
-        ConflictPartInfo: {
-            part: components["schemas"]["PartKind"];
-            lineName: null | string;
-            inUse: components["schemas"]["ConflictChoice"];
-        };
-        /** @description A variant of a conflict: the version and its content. */
-        ConflictVariantInfo: {
-            /** Format: uuid */
-            versionId: string;
-            /** Format: int32 */
-            number: number;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            deviceId: null | string;
-            deviceName: null | string;
-            state: components["schemas"]["FieldStateInfo"];
-        };
-        DeviceInfo: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            lastSeenAt: null | string;
-            /** Format: date-time */
-            revokedAt: null | string;
-        };
-        DeviceNameRequest: {
-            name: string;
-        };
-        /**
-         * @description How a part differs between two states of a field.
-         * @enum {unknown}
-         */
-        DifferenceKind: "Added" | "Removed" | "Changed";
-        /** @description How many fields were removed; fields restored meanwhile are left out. */
-        EmptiedTrashInfo: {
-            /** Format: int32 */
-            removed: number;
-        };
-        /** @description The trash entries the user saw; only these are removed. */
-        EmptyTrashRequest: {
-            fields: null | components["schemas"]["SeenTrashItem"][];
-        };
-        /**
-         * @description What the user did with a notice or an attention entry.
-         * @enum {unknown}
-         */
-        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed" | "Outdated" | "MovedToTrash";
-        /**
-         * @description An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;
-         *     `OtherVersionNumber`, for a notice, the version whose value it replaced.
-         */
-        EntryInfo: {
-            /** Format: uuid */
-            receiptId: string;
-            kind: components["schemas"]["EntryKind"];
-            /** Format: date-time */
-            receivedAt: string;
-            /** Format: uuid */
-            deviceId: string;
-            deviceName: null | string;
-            parts: components["schemas"]["EntryPartInfo"][];
-            /** Format: int32 */
-            versionNumber: number;
-            /** Format: uuid */
-            otherVersionId: null | string;
-            /** Format: int32 */
-            otherVersionNumber: null | number;
-            canRestoreVariant: boolean;
-            canApply: boolean;
-            linesAdded: boolean;
-            canMoveToTrash: boolean;
-        };
-        /**
-         * @description A notice or an attention entry of a receipt (CON-06).
-         * @enum {unknown}
-         */
-        EntryKind: "Notice" | "Attention";
-        /**
-         * @description A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied.
-         *     `Change` is what the upload did to the part: for a notice compared with the replaced variant, for an attention entry
-         *     compared with the value that stayed.
-         */
-        EntryPartInfo: {
-            part: components["schemas"]["PartKind"];
-            lineName: null | string;
-            outdated: boolean;
-            change: null | components["schemas"]["DifferenceKind"];
-        };
-        /** @description An entry the user saw. */
-        EntryReference: {
-            /** Format: uuid */
-            receiptId: string;
-            kind: components["schemas"]["EntryKind"];
-        };
-        /**
-         * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
-         *     current before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back.
-         */
-        FieldConflictInfo: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            currentVersionId: string;
-            upload: components["schemas"]["ConflictVariantInfo"];
-            other: components["schemas"]["ConflictVariantInfo"];
-            parts: components["schemas"]["ConflictPartInfo"][];
-        };
-        FieldDetailInfo: {
-            /** Format: uuid */
-            id: string;
-            state: components["schemas"]["FieldStateInfo"];
-            /** Format: double */
-            area: number;
-            /** Format: uuid */
-            currentVersionId: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            trashedAt: null | string;
-            /** Format: uuid */
-            trashedByDeviceId: null | string;
-            trashedByDeviceName: null | string;
-            /** Format: int32 */
-            openConflicts: number;
-            history: components["schemas"]["UploadGroupInfo"][];
-        };
-        /** @description The open notices and attention entries of a field, newest first, and the current version they refer to. */
-        FieldEntriesInfo: {
-            /** Format: uuid */
-            currentVersionId: string;
-            entries: components["schemas"]["EntryInfo"][];
-        };
-        FieldListItemInfo: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            boundary: null | components["schemas"]["BoundaryInfo"];
-            /** Format: double */
-            area: number;
-            /** Format: date-time */
-            lastChangedAt: string;
-            /** Format: int32 */
-            openConflicts: number;
-            possibleDuplicates: string[];
-        };
-        /** @description The content of a field after a version. */
-        FieldStateInfo: {
-            name: string;
-            origin: components["schemas"]["PointInfo"];
-            boundary: null | components["schemas"]["BoundaryInfo"];
-            guidanceLines: components["schemas"]["GuidanceLineInfo"][];
-        };
-        GuidanceLineInfo: {
-            name: string;
-            type: components["schemas"]["GuidanceLineType"];
-            points: components["schemas"]["PointInfo"][];
-        };
-        /** @enum {unknown} */
-        GuidanceLineType: "AB" | "Curve";
-        /**
-         * @description The action for an entry: `Confirmed` or `VariantRestored` for a notice, `Dismissed` or `Applied` for an
-         *     attention entry, and the current version the user saw.
-         */
-        HandleEntryRequest: {
-            action: components["schemas"]["EntryAction"];
-            /** Format: uuid */
-            currentVersionId: string;
-        };
-        LoginRequest: {
-            email: string;
-            password: string;
-        };
-        /** @description A device with its API key, which is shown only in this response (DEV-05). */
-        NewDeviceInfo: {
-            device: components["schemas"]["DeviceInfo"];
-            apiKey: string;
-        };
-        /** @description An open conflict, for the banner on every page (UI-03). */
-        OpenConflictInfo: {
-            /** Format: uuid */
-            conflictId: string;
-            /** Format: uuid */
-            fieldId: string;
-            fieldName: string;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        /** @description A part that differs between two versions. `LineName` is set for guidance lines. */
-        PartDifferenceInfo: {
-            part: components["schemas"]["PartKind"];
-            lineName: null | string;
-            change: components["schemas"]["DifferenceKind"];
-        };
-        /**
-         * @description A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02).
-         * @enum {unknown}
-         */
-        PartKind: "Name" | "Origin" | "Boundary" | "GuidanceLine" | "Field";
-        /** @description A position in WGS84 degrees. */
-        PointInfo: {
-            /** Format: double */
-            lat: number;
-            /** Format: double */
-            lon: number;
-        };
-        /** @description The display preferences. A null language keeps it unchosen, so that the browser's language is used. */
-        PreferencesRequest: {
-            language: null | string;
-            unitSystem: components["schemas"]["UnitSystem"];
-            colorScheme: components["schemas"]["ColorScheme"];
-        };
-        /**
-         * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
-         * @enum {unknown}
-         */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
-        /** @description The version a resolution created, or none if the chosen values were already current. */
-        ResolvedInfo: {
-            /** Format: uuid */
-            versionId: null | string;
-            /** Format: int32 */
-            number: null | number;
-        };
-        /**
-         * @description A resolution: a choice for each conflicting part, and the current version the user saw. If the field changed since, the
-         *     resolution is refused.
-         */
-        ResolveRequest: {
-            /** Format: uuid */
-            currentVersionId: string;
-            choices: null | components["schemas"]["ConflictPartChoice"][];
-        };
-        /** @description The version that a restore created. */
-        RestoredInfo: {
-            /** Format: uuid */
-            versionId: string;
-            /** Format: int32 */
-            number: number;
-        };
-        /** @description A trash entry the user saw: the field and when it was deleted. */
-        SeenTrashItem: {
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            trashedAt: string;
-        };
-        /** @description The logged-in user, or null if nobody is logged in. */
-        SessionInfo: {
-            account: null | components["schemas"]["AccountInfo"];
-        };
-        /**
-         * @description Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is
-         *     null also if the device was removed. All fields are null if the deletion is not known.
-         */
-        TrashDeletionInfo: {
-            /** Format: date-time */
-            deletedAt: null | string;
-            /** Format: uuid */
-            deviceId: null | string;
-            deviceName: null | string;
-        };
-        /** @description A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null. */
-        TrashItemInfo: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            boundary: null | components["schemas"]["BoundaryInfo"];
-            /** Format: double */
-            area: number;
-            /** Format: date-time */
-            trashedAt: string;
-            /** Format: uuid */
-            trashedByDeviceId: null | string;
-            trashedByDeviceName: null | string;
-        };
-        /**
-         * @description The unit system in which the web interface shows lengths and areas (UI-09, LANG-03).
-         * @enum {unknown}
-         */
-        UnitSystem: "Metric" | "Imperial";
-        /** @description Consecutive versions from the same device, shown as one upload (UI-05). Newest first. */
-        UploadGroupInfo: {
-            /** Format: uuid */
-            deviceId: null | string;
-            deviceName: null | string;
-            versions: components["schemas"]["VersionInfo"][];
-        };
-        /** @description A version with its content and how the current version differs from it. */
-        VersionDetailInfo: {
-            /** Format: uuid */
-            id: string;
-            /** Format: int32 */
-            number: number;
-            /** Format: date-time */
-            createdAt: string;
-            deviceName: null | string;
-            isCurrent: boolean;
-            state: components["schemas"]["FieldStateInfo"];
-            differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
-        };
-        /**
-         * @description A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
-         *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02).
-         */
-        VersionInfo: {
-            /** Format: uuid */
-            id: string;
-            /** Format: int32 */
-            number: number;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            deviceId: null | string;
-            deviceName: null | string;
-            kind: components["schemas"]["VersionKind"];
-            /** Format: int32 */
-            restoredVersionNumber: null | number;
-            changes: components["schemas"]["PartDifferenceInfo"][];
-            restoredFromTrash: null | components["schemas"]["TrashDeletionInfo"];
-        };
-        /** @enum {unknown} */
-        VersionKind: "Upload" | "Change" | "Restore" | "Resolution" | "VariantRestored" | "AttentionApplied";
+  schemas: {
+    AccountInfo: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      language: null | string;
+      unitSystem: components["schemas"]["UnitSystem"];
+      colorScheme: components["schemas"]["ColorScheme"];
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    /**
+     * @description An activity entry: what happened to which field, by which device (`DeviceId` null: the user in the web interface),
+     *     and the version it created, if any.
+     */
+    ActivityInfo: {
+      /** Format: date-time */
+      time: string;
+      kind: components["schemas"]["ActivityKind"];
+      /** Format: uuid */
+      fieldId: string;
+      fieldName: string;
+      /** Format: uuid */
+      deviceId: null | string;
+      deviceName: null | string;
+      /** Format: int32 */
+      versionNumber: null | number;
+    };
+    /** @enum {unknown} */
+    ActivityKind:
+      | "Upload"
+      | "Deletion"
+      | "Restoration"
+      | "Conflict"
+      | "VersionRestored"
+      | "ConflictResolved"
+      | "NoticeConfirmed"
+      | "VariantRestored"
+      | "AttentionApplied"
+      | "AttentionDismissed"
+      | "TrashRestored";
+    /** @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts. */
+    ApiError: {
+      code: components["schemas"]["ProblemCode"];
+      /** Format: int32 */
+      retryAfterSeconds?: null | number;
+    };
+    BoundaryInfo: {
+      outer: components["schemas"]["PointInfo"][];
+      holes: components["schemas"]["PointInfo"][][];
+    };
+    /**
+     * @description The colour scheme of the web interface. Automatic follows the device's setting.
+     * @enum {unknown}
+     */
+    ColorScheme: "Auto" | "Light" | "Dark";
+    /** @description The entries "Confirm all" confirms or dismisses: the ones the user saw. */
+    ConfirmAllRequest: {
+      entries: null | components["schemas"]["EntryReference"][];
+    };
+    /** @description How many entries were handled; entries handled meanwhile are left out. */
+    ConfirmedAllInfo: {
+      /** Format: int32 */
+      handled: number;
+    };
+    /**
+     * @description Which value of a conflicting part a resolution keeps.
+     * @enum {unknown}
+     */
+    ConflictChoice: "Upload" | "Other" | "Current";
+    /** @description The choice for one conflicting part. */
+    ConflictPartChoice: {
+      part: components["schemas"]["PartKind"];
+      lineName: null | string;
+      choice: components["schemas"]["ConflictChoice"];
+    };
+    /** @description A conflicting part, and the variant whose value is in use now: `Current` if a later version changed the part again. */
+    ConflictPartInfo: {
+      part: components["schemas"]["PartKind"];
+      lineName: null | string;
+      inUse: components["schemas"]["ConflictChoice"];
+    };
+    /** @description A variant of a conflict: the version and its content. */
+    ConflictVariantInfo: {
+      /** Format: uuid */
+      versionId: string;
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: uuid */
+      deviceId: null | string;
+      deviceName: null | string;
+      state: components["schemas"]["FieldStateInfo"];
+    };
+    /** @description A device that is not revoked, with when it was last seen (null if never). */
+    DashboardDeviceInfo: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      lastSeenAt: null | string;
+    };
+    /**
+     * @description The dashboard (UI-02). A new account has no devices and no fields; the web interface then shows the device set-up and the
+     *     guide for moving from AgShare.
+     */
+    DashboardInfo: {
+      /** Format: int32 */
+      fieldCount: number;
+      conflicts: components["schemas"]["OpenConflictInfo"][];
+      possibleDuplicates: components["schemas"]["DuplicateInfo"][];
+      openEntries: components["schemas"]["OpenEntriesInfo"][];
+      devices: components["schemas"]["DashboardDeviceInfo"][];
+      activity: components["schemas"]["ActivityInfo"][];
+    };
+    DeviceInfo: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastSeenAt: null | string;
+      /** Format: date-time */
+      revokedAt: null | string;
+    };
+    DeviceNameRequest: {
+      name: string;
+    };
+    /**
+     * @description How a part differs between two states of a field.
+     * @enum {unknown}
+     */
+    DifferenceKind: "Added" | "Removed" | "Changed";
+    /** @description Two fields that may be the same (VER-07). */
+    DuplicateInfo: {
+      /** Format: uuid */
+      fieldId: string;
+      name: string;
+      /** Format: uuid */
+      otherFieldId: string;
+      otherName: string;
+    };
+    /** @description How many fields were removed; fields restored meanwhile are left out. */
+    EmptiedTrashInfo: {
+      /** Format: int32 */
+      removed: number;
+    };
+    /** @description The trash entries the user saw; only these are removed. */
+    EmptyTrashRequest: {
+      fields: null | components["schemas"]["SeenTrashItem"][];
+    };
+    /**
+     * @description What the user did with a notice or an attention entry.
+     * @enum {unknown}
+     */
+    EntryAction:
+      | "Confirmed"
+      | "VariantRestored"
+      | "Applied"
+      | "Dismissed"
+      | "Outdated"
+      | "MovedToTrash";
+    /**
+     * @description An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;
+     *     `OtherVersionNumber`, for a notice, the version whose value it replaced.
+     */
+    EntryInfo: {
+      /** Format: uuid */
+      receiptId: string;
+      kind: components["schemas"]["EntryKind"];
+      /** Format: date-time */
+      receivedAt: string;
+      /** Format: uuid */
+      deviceId: string;
+      deviceName: null | string;
+      parts: components["schemas"]["EntryPartInfo"][];
+      /** Format: int32 */
+      versionNumber: number;
+      /** Format: uuid */
+      otherVersionId: null | string;
+      /** Format: int32 */
+      otherVersionNumber: null | number;
+      canRestoreVariant: boolean;
+      canApply: boolean;
+      linesAdded: boolean;
+      canMoveToTrash: boolean;
+    };
+    /**
+     * @description A notice or an attention entry of a receipt (CON-06).
+     * @enum {unknown}
+     */
+    EntryKind: "Notice" | "Attention";
+    /**
+     * @description A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied.
+     *     `Change` is what the upload did to the part: for a notice compared with the replaced variant, for an attention entry
+     *     compared with the value that stayed.
+     */
+    EntryPartInfo: {
+      part: components["schemas"]["PartKind"];
+      lineName: null | string;
+      outdated: boolean;
+      change: null | components["schemas"]["DifferenceKind"];
+    };
+    /** @description An entry the user saw. */
+    EntryReference: {
+      /** Format: uuid */
+      receiptId: string;
+      kind: components["schemas"]["EntryKind"];
+    };
+    /**
+     * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
+     *     current before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back.
+     */
+    FieldConflictInfo: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: uuid */
+      currentVersionId: string;
+      upload: components["schemas"]["ConflictVariantInfo"];
+      other: components["schemas"]["ConflictVariantInfo"];
+      parts: components["schemas"]["ConflictPartInfo"][];
+    };
+    FieldDetailInfo: {
+      /** Format: uuid */
+      id: string;
+      state: components["schemas"]["FieldStateInfo"];
+      /** Format: double */
+      area: number;
+      /** Format: uuid */
+      currentVersionId: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      trashedAt: null | string;
+      /** Format: uuid */
+      trashedByDeviceId: null | string;
+      trashedByDeviceName: null | string;
+      /** Format: int32 */
+      openConflicts: number;
+      history: components["schemas"]["UploadGroupInfo"][];
+    };
+    /** @description The open notices and attention entries of a field, newest first, and the current version they refer to. */
+    FieldEntriesInfo: {
+      /** Format: uuid */
+      currentVersionId: string;
+      entries: components["schemas"]["EntryInfo"][];
+    };
+    FieldListItemInfo: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      boundary: null | components["schemas"]["BoundaryInfo"];
+      /** Format: double */
+      area: number;
+      /** Format: date-time */
+      lastChangedAt: string;
+      /** Format: int32 */
+      openConflicts: number;
+      possibleDuplicates: string[];
+    };
+    /** @description The content of a field after a version. */
+    FieldStateInfo: {
+      name: string;
+      origin: components["schemas"]["PointInfo"];
+      boundary: null | components["schemas"]["BoundaryInfo"];
+      guidanceLines: components["schemas"]["GuidanceLineInfo"][];
+    };
+    GuidanceLineInfo: {
+      name: string;
+      type: components["schemas"]["GuidanceLineType"];
+      points: components["schemas"]["PointInfo"][];
+    };
+    /** @enum {unknown} */
+    GuidanceLineType: "AB" | "Curve";
+    /**
+     * @description The action for an entry: `Confirmed` or `VariantRestored` for a notice, `Dismissed` or `Applied` for an
+     *     attention entry, and the current version the user saw.
+     */
+    HandleEntryRequest: {
+      action: components["schemas"]["EntryAction"];
+      /** Format: uuid */
+      currentVersionId: string;
+    };
+    LoginRequest: {
+      email: string;
+      password: string;
+    };
+    /** @description A device with its API key, which is shown only in this response (DEV-05). */
+    NewDeviceInfo: {
+      device: components["schemas"]["DeviceInfo"];
+      apiKey: string;
+    };
+    /** @description An open conflict, for the banner on every page (UI-03). */
+    OpenConflictInfo: {
+      /** Format: uuid */
+      conflictId: string;
+      /** Format: uuid */
+      fieldId: string;
+      fieldName: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    /** @description How many notices and attention entries of a field are open (CON-06). */
+    OpenEntriesInfo: {
+      /** Format: uuid */
+      fieldId: string;
+      fieldName: string;
+      /** Format: int32 */
+      notices: number;
+      /** Format: int32 */
+      attentionEntries: number;
+    };
+    /** @description A part that differs between two versions. `LineName` is set for guidance lines. */
+    PartDifferenceInfo: {
+      part: components["schemas"]["PartKind"];
+      lineName: null | string;
+      change: components["schemas"]["DifferenceKind"];
+    };
+    /**
+     * @description A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02).
+     * @enum {unknown}
+     */
+    PartKind: "Name" | "Origin" | "Boundary" | "GuidanceLine" | "Field";
+    /** @description A position in WGS84 degrees. */
+    PointInfo: {
+      /** Format: double */
+      lat: number;
+      /** Format: double */
+      lon: number;
+    };
+    /** @description The display preferences. A null language keeps it unchosen, so that the browser's language is used. */
+    PreferencesRequest: {
+      language: null | string;
+      unitSystem: components["schemas"]["UnitSystem"];
+      colorScheme: components["schemas"]["ColorScheme"];
+    };
+    /**
+     * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
+     * @enum {unknown}
+     */
+    ProblemCode:
+      | "Antiforgery"
+      | "InvalidLogin"
+      | "InvalidRequest"
+      | "InvalidDeviceName"
+      | "AlreadyCurrent"
+      | "FieldChanged"
+      | "AlreadyResolved"
+      | "AlreadyHandled"
+      | "NotInTrash"
+      | "TrashChanged"
+      | "FieldInTrash"
+      | "TooManyAttempts";
+    /** @description The version a resolution created, or none if the chosen values were already current. */
+    ResolvedInfo: {
+      /** Format: uuid */
+      versionId: null | string;
+      /** Format: int32 */
+      number: null | number;
+    };
+    /**
+     * @description A resolution: a choice for each conflicting part, and the current version the user saw. If the field changed since, the
+     *     resolution is refused.
+     */
+    ResolveRequest: {
+      /** Format: uuid */
+      currentVersionId: string;
+      choices: null | components["schemas"]["ConflictPartChoice"][];
+    };
+    /** @description The version that a restore created. */
+    RestoredInfo: {
+      /** Format: uuid */
+      versionId: string;
+      /** Format: int32 */
+      number: number;
+    };
+    /** @description A trash entry the user saw: the field and when it was deleted. */
+    SeenTrashItem: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      trashedAt: string;
+    };
+    /** @description The logged-in user, or null if nobody is logged in. */
+    SessionInfo: {
+      account: null | components["schemas"]["AccountInfo"];
+    };
+    /**
+     * @description Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is
+     *     null also if the device was removed. All fields are null if the deletion is not known.
+     */
+    TrashDeletionInfo: {
+      /** Format: date-time */
+      deletedAt: null | string;
+      /** Format: uuid */
+      deviceId: null | string;
+      deviceName: null | string;
+    };
+    /** @description A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null. */
+    TrashItemInfo: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      boundary: null | components["schemas"]["BoundaryInfo"];
+      /** Format: double */
+      area: number;
+      /** Format: date-time */
+      trashedAt: string;
+      /** Format: uuid */
+      trashedByDeviceId: null | string;
+      trashedByDeviceName: null | string;
+    };
+    /**
+     * @description The unit system in which the web interface shows lengths and areas (UI-09, LANG-03).
+     * @enum {unknown}
+     */
+    UnitSystem: "Metric" | "Imperial";
+    /** @description Consecutive versions from the same device, shown as one upload (UI-05). Newest first. */
+    UploadGroupInfo: {
+      /** Format: uuid */
+      deviceId: null | string;
+      deviceName: null | string;
+      versions: components["schemas"]["VersionInfo"][];
+    };
+    /** @description A version with its content and how the current version differs from it. */
+    VersionDetailInfo: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      createdAt: string;
+      deviceName: null | string;
+      isCurrent: boolean;
+      state: components["schemas"]["FieldStateInfo"];
+      differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
+    };
+    /**
+     * @description A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
+     *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02).
+     */
+    VersionInfo: {
+      /** Format: uuid */
+      id: string;
+      /** Format: int32 */
+      number: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: uuid */
+      deviceId: null | string;
+      deviceName: null | string;
+      kind: components["schemas"]["VersionKind"];
+      /** Format: int32 */
+      restoredVersionNumber: null | number;
+      changes: components["schemas"]["PartDifferenceInfo"][];
+      restoredFromTrash: null | components["schemas"]["TrashDeletionInfo"];
+    };
+    /** @enum {unknown} */
+    VersionKind:
+      | "Upload"
+      | "Change"
+      | "Restore"
+      | "Resolution"
+      | "VariantRestored"
+      | "AttentionApplied";
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

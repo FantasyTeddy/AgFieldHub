@@ -20,7 +20,69 @@
     "submit": "Log in"
   },
   "dashboard": {
-    "title": "Dashboard"
+    "title": "Dashboard",
+    "attention": {
+      "title": "Needs your attention",
+      "none": "Everything is up to date.",
+      "conflict_one": "Conflict in <field>{{field}}</field>: choose which variant to keep",
+      "conflict_other": "{{count}} conflicts in <field>{{field}}</field>: choose which variants to keep",
+      "notices_one": "{{count}} notice",
+      "notices_other": "{{count}} notices",
+      "attentionEntries_one": "{{count}} value not applied",
+      "attentionEntries_other": "{{count}} values not applied",
+      "duplicate": "<first>{{first}}</first> and <second>{{second}}</second> may be the same field"
+    },
+    "fields": {
+      "title": "Fields",
+      "count_one": "{{count}} field",
+      "count_other": "{{count}} fields",
+      "show": "Show fields"
+    },
+    "devices": {
+      "title": "Devices",
+      "none": "No devices connected."
+    },
+    "activity": {
+      "title": "Recent activity",
+      "none": "Nothing has happened yet.",
+      "device": {
+        "Upload": "{{device}} uploaded <field>{{field}}</field> (version {{number}})",
+        "Deletion": "{{device}} moved <field>{{field}}</field> to the trash",
+        "Restoration": "{{device}} uploaded <field>{{field}}</field> from the trash again (version {{number}})",
+        "Conflict": "Conflict in <field>{{field}}</field>: {{device}} and another device changed the same parts",
+        "VersionRestored": "{{device}} restored a version of <field>{{field}}</field>",
+        "ConflictResolved": "{{device}} resolved a conflict in <field>{{field}}</field>",
+        "NoticeConfirmed": "{{device}} confirmed a notice for <field>{{field}}</field>",
+        "VariantRestored": "{{device}} restored a replaced variant of <field>{{field}}</field>",
+        "AttentionApplied": "{{device}} applied an uploaded value to <field>{{field}}</field>",
+        "AttentionDismissed": "{{device}} dismissed an attention entry for <field>{{field}}</field>",
+        "TrashRestored": "{{device}} restored <field>{{field}}</field> from the trash"
+      },
+      "web": {
+        "Upload": "<field>{{field}}</field> was uploaded (version {{number}})",
+        "Deletion": "You moved <field>{{field}}</field> to the trash",
+        "Restoration": "<field>{{field}}</field> came back from the trash by an upload (version {{number}})",
+        "Conflict": "Conflict in <field>{{field}}</field>",
+        "VersionRestored": "You restored a version of <field>{{field}}</field> (version {{number}})",
+        "ConflictResolved": "You resolved a conflict in <field>{{field}}</field>",
+        "NoticeConfirmed": "You confirmed a notice for <field>{{field}}</field>",
+        "VariantRestored": "You restored a replaced variant of <field>{{field}}</field>",
+        "AttentionApplied": "You applied an uploaded value to <field>{{field}}</field>",
+        "AttentionDismissed": "You dismissed an attention entry for <field>{{field}}</field>",
+        "TrashRestored": "You restored <field>{{field}}</field> from the trash"
+      }
+    },
+    "welcome": {
+      "connectTitle": "Connect your first tractor",
+      "connectText": "Each AgOpenGPS installation, for example the tablet in a tractor, is added here as a device with its own key. Its fields then appear here when it uploads them.",
+      "agShareTitle": "Moving from AgShare",
+      "agShareIntro": "AgOpenGPS can use AgFieldHub instead of AgShare. Your fields come along from the tractors:",
+      "agShareStep1": "While the tractor still uses AgShare, download the fields it should keep that exist only on AgShare: field dialog → “AgShare Download” → open the field.",
+      "agShareStep2": "Add the tractor here as a device and enter the server address and key in AgOpenGPS (File menu → “AgShare API”).",
+      "agShareStep3": "Upload its fields: field dialog → “AgShare Upload” → select the fields → upload.",
+      "agShareStep4": "Repeat this for each tractor. A field that several tractors have becomes one field here, with a version from each.",
+      "agShareNote": "AgShare itself is not changed; delete your fields there yourself if you no longer need them."
+    }
   },
   "fields": {
     "title": "Fields",

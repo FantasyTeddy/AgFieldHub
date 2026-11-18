@@ -43,9 +43,24 @@ public interface IFieldReadStore
     Task<IReadOnlyList<Activity>> GetActivitiesAsync(
         Guid fieldId, IReadOnlyCollection<ActivityKind> kinds, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// For each of the user's fields outside the trash with open notices or attention entries: the field's name and how many
+    /// of each are open (CON-06, UI-02).
+    /// </summary>
+    Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>The user's most recent activity entries, newest first, with the field's name and the version's number.</summary>
+    Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken);
+
     /// <summary>The number of open conflicts of a field.</summary>
     Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 }
+
+/// <summary>The open notices and attention entries of a field (CON-06).</summary>
+public sealed record OpenEntryCount(Guid FieldId, string FieldName, int Notices, int AttentionEntries);
+
+/// <summary>An activity entry with the name of its field and the number of its version, if it has one.</summary>
+public sealed record ActivityEntry(Activity Activity, string FieldName, int? VersionNumber);
 
 /// <summary>A field with its current state, as shown in lists and on maps.</summary>
 public sealed record FieldOverview(Field Field, FieldState State, DateTimeOffset LastChangedAt, int OpenConflicts);

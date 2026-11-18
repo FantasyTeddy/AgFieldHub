@@ -57,6 +57,16 @@ export function fakeServer(
   return requests;
 }
 
+/** The dashboard of an account without fields and devices, for tests that land on the dashboard. */
+export const emptyDashboard = {
+  fieldCount: 0,
+  conflicts: [],
+  possibleDuplicates: [],
+  openEntries: [],
+  devices: [],
+  activity: [],
+};
+
 export const testAccount = {
   id: "0195a1b2-0000-7000-8000-000000000001",
   email: "farmer@example.com",

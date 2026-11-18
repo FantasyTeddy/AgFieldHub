@@ -115,6 +115,14 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             restoredFromTrash);
     }
 
+    /// <summary>The open notices and attention entries of the user's fields, per field (CON-06, UI-02).</summary>
+    public Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken) =>
+        store.CountOpenEntriesAsync(userId, cancellationToken);
+
+    /// <summary>The user's most recent activity, newest first (UI-02).</summary>
+    public Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
+        store.ListRecentActivityAsync(userId, limit, cancellationToken);
+
     /// <summary>The user's fields in the trash, most recently deleted first (DEL-01).</summary>
     public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid userId, CancellationToken cancellationToken) =>
         [.. (await store.ListTrashAsync(userId, cancellationToken))

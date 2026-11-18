@@ -15,12 +15,14 @@ const named = 3;
 /**
  * While a conflict is open, a banner names the fields in conflict, each linking to its conflict (UI-03). The pages of a field
  * show its conflicts themselves, so there the banner names only other fields; the field list marks the fields in conflict,
- * so there it is not shown.
+ * and the dashboard lists them, so there it is not shown.
  */
 export function ConflictBanner() {
   const { t, i18n } = useTranslation();
   const query = useQuery(openConflictsQuery);
+  // The field list and the dashboard show the conflicts themselves.
   const onList = useMatch({ path: "/fields", end: true }) !== null;
+  const onDashboard = useMatch({ path: "/", end: true }) !== null;
   // The field page and its resolve pages, for example /fields/123 and /fields/123/conflicts/456.
   const shownField = useMatch({ path: "/fields/:id", end: false })?.params.id;
   const conflicts = (query.data ?? []).filter(
@@ -35,7 +37,7 @@ export function ConflictBanner() {
     ]);
   }
   const fields = [...byField.values()];
-  if (onList || fields.length === 0) {
+  if (onList || onDashboard || fields.length === 0) {
     return null;
   }
 

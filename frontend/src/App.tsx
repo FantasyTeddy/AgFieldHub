@@ -10,7 +10,8 @@ import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicePage } from "./pages/devices/DevicePage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
-import { DashboardPage, NotFoundPage } from "./pages/SimplePages.tsx";
+import { DashboardPage } from "./pages/DashboardPage.tsx";
+import { NotFoundPage } from "./pages/SimplePages.tsx";
 
 // The field pages bring the map library, so they are loaded only when they are opened.
 const FieldsPage = lazy(() =>

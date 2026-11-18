@@ -20,7 +20,69 @@
     "submit": "Anmelden"
   },
   "dashboard": {
-    "title": "Übersicht"
+    "title": "Übersicht",
+    "attention": {
+      "title": "Bitte prüfen",
+      "none": "Alles ist auf dem neuesten Stand.",
+      "conflict_one": "Konflikt in <field>{{field}}</field>: Wählen Sie, welche Variante bleiben soll",
+      "conflict_other": "{{count}} Konflikte in <field>{{field}}</field>: Wählen Sie, welche Varianten bleiben sollen",
+      "notices_one": "{{count}} Hinweis",
+      "notices_other": "{{count}} Hinweise",
+      "attentionEntries_one": "{{count}} Wert nicht übernommen",
+      "attentionEntries_other": "{{count}} Werte nicht übernommen",
+      "duplicate": "<first>{{first}}</first> und <second>{{second}}</second> sind vielleicht dasselbe Feld"
+    },
+    "fields": {
+      "title": "Felder",
+      "count_one": "{{count}} Feld",
+      "count_other": "{{count}} Felder",
+      "show": "Felder anzeigen"
+    },
+    "devices": {
+      "title": "Geräte",
+      "none": "Keine Geräte verbunden."
+    },
+    "activity": {
+      "title": "Letzte Aktivitäten",
+      "none": "Noch ist nichts geschehen.",
+      "device": {
+        "Upload": "{{device}} hat <field>{{field}}</field> hochgeladen (Version {{number}})",
+        "Deletion": "{{device}} hat <field>{{field}}</field> in den Papierkorb verschoben",
+        "Restoration": "{{device}} hat <field>{{field}}</field> aus dem Papierkorb wieder hochgeladen (Version {{number}})",
+        "Conflict": "Konflikt in <field>{{field}}</field>: {{device}} und ein anderes Gerät haben dieselben Teile geändert",
+        "VersionRestored": "{{device}} hat eine Version von <field>{{field}}</field> wiederhergestellt",
+        "ConflictResolved": "{{device}} hat einen Konflikt in <field>{{field}}</field> gelöst",
+        "NoticeConfirmed": "{{device}} hat einen Hinweis zu <field>{{field}}</field> bestätigt",
+        "VariantRestored": "{{device}} hat eine ersetzte Variante von <field>{{field}}</field> wiederhergestellt",
+        "AttentionApplied": "{{device}} hat einen hochgeladenen Wert in <field>{{field}}</field> übernommen",
+        "AttentionDismissed": "{{device}} hat einen nicht übernommenen Wert von <field>{{field}}</field> verworfen",
+        "TrashRestored": "{{device}} hat <field>{{field}}</field> aus dem Papierkorb wiederhergestellt"
+      },
+      "web": {
+        "Upload": "<field>{{field}}</field> wurde hochgeladen (Version {{number}})",
+        "Deletion": "Sie haben <field>{{field}}</field> in den Papierkorb verschoben",
+        "Restoration": "<field>{{field}}</field> kam durch einen Upload aus dem Papierkorb zurück (Version {{number}})",
+        "Conflict": "Konflikt in <field>{{field}}</field>",
+        "VersionRestored": "Sie haben eine Version von <field>{{field}}</field> wiederhergestellt (Version {{number}})",
+        "ConflictResolved": "Sie haben einen Konflikt in <field>{{field}}</field> gelöst",
+        "NoticeConfirmed": "Sie haben einen Hinweis zu <field>{{field}}</field> bestätigt",
+        "VariantRestored": "Sie haben eine ersetzte Variante von <field>{{field}}</field> wiederhergestellt",
+        "AttentionApplied": "Sie haben einen hochgeladenen Wert in <field>{{field}}</field> übernommen",
+        "AttentionDismissed": "Sie haben einen nicht übernommenen Wert von <field>{{field}}</field> verworfen",
+        "TrashRestored": "Sie haben <field>{{field}}</field> aus dem Papierkorb wiederhergestellt"
+      }
+    },
+    "welcome": {
+      "connectTitle": "Den ersten Traktor verbinden",
+      "connectText": "Jede AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor, wird hier als Gerät mit eigenem Schlüssel hinzugefügt. Seine Felder erscheinen hier, sobald es sie hochlädt.",
+      "agShareTitle": "Umstieg von AgShare",
+      "agShareIntro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder kommen von den Traktoren mit:",
+      "agShareStep1": "Solange der Traktor noch AgShare verwendet, laden Sie die Felder herunter, die er behalten soll und die nur auf AgShare liegen: Feld-Dialog → „AgShare Download“ → Feld öffnen.",
+      "agShareStep2": "Fügen Sie den Traktor hier als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein (Datei-Menü → „AgShare API“).",
+      "agShareStep3": "Laden Sie seine Felder hoch: Feld-Dialog → „AgShare Upload“ → Felder auswählen → hochladen.",
+      "agShareStep4": "Wiederholen Sie das für jeden Traktor. Ein Feld, das mehrere Traktoren haben, wird hier ein Feld mit einer Version von jedem.",
+      "agShareNote": "AgShare selbst wird nicht verändert; löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
+    }
   },
   "fields": {
     "title": "Felder",

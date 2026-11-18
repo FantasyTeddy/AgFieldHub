@@ -92,6 +92,47 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
             .ToListAsync(cancellationToken))
             .OrderBy(activity => activity.Time)];
 
+    public async Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> none = [];
+        var rows = await db.Receipts.AsNoTracking()
+            .Where(receipt => (receipt.NoticeParts != none && receipt.NoticeHandling == null)
+                || (receipt.AttentionParts != none && receipt.AttentionHandling == null))
+            .Join(
+                db.Fields.AsNoTracking().Where(field => field.UserId == userId && field.TrashedAt == null),
+                receipt => receipt.FieldId,
+                field => field.Id,
+                (receipt, field) => new { receipt, field.Name })
+            .ToListAsync(cancellationToken);
+        return [.. rows
+            .GroupBy(row => (row.receipt.FieldId, row.Name))
+            .Select(group => new OpenEntryCount(
+                group.Key.FieldId,
+                group.Key.Name,
+                group.Count(row => row.receipt.NoticeParts.Count > 0 && row.receipt.NoticeHandling is null),
+                group.Count(row => row.receipt.AttentionParts.Count > 0 && row.receipt.AttentionHandling is null)))
+            .OrderBy(count => count.FieldName, StringComparer.CurrentCulture)];
+    }
+
+    public async Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await db.Activities.AsNoTracking()
+            .Where(activity => activity.UserId == userId)
+            .OrderByDescending(activity => activity.Time)
+            .Take(limit)
+            .Join(db.Fields.AsNoTracking(), activity => activity.FieldId, field => field.Id, (activity, field) => new { activity, field.Name })
+            .GroupJoin(
+                db.Versions.AsNoTracking(),
+                row => row.activity.VersionId,
+                version => version.Id,
+                (row, versions) => new { row.activity, row.Name, versions })
+            .SelectMany(
+                row => row.versions.DefaultIfEmpty(),
+                (row, version) => new { row.activity, row.Name, Number = version == null ? (int?)null : version.Number })
+            .ToListAsync(cancellationToken);
+        return [.. rows.OrderByDescending(row => row.activity.Time).Select(row => new ActivityEntry(row.activity, row.Name, row.Number))];
+    }
+
     public Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
         db.Conflicts.CountAsync(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null, cancellationToken);
 }
