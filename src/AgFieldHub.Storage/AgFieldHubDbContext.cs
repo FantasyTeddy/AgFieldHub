@@ -161,6 +161,9 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
                 json => json == null ? null : JsonSerializer.Deserialize<RecordedChange>(json, StateJsonOptions));
             receipt.Property(r => r.NoticeParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
             receipt.Property(r => r.AttentionParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+            receipt.Property(r => r.NoticeOutdatedParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+            receipt.Property(r => r.AttentionOutdatedParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+            receipt.HasOne<FieldVersion>().WithMany().HasForeignKey(r => r.CurrentVersionId).OnDelete(DeleteBehavior.Restrict);
             receipt.Property(r => r.NoticeHandling).HasConversion(Json<EntryHandling?>());
             receipt.Property(r => r.AttentionHandling).HasConversion(Json<EntryHandling?>());
         });

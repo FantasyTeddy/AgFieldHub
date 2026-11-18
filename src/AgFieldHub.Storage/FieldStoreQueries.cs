@@ -1,16 +1,20 @@
 using AgFieldHub.Core.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace AgFieldHub.Storage;
 
 /// <summary>Queries shared by the stores.</summary>
 internal static class FieldStoreQueries
 {
-    /// <summary>The last version of a field created at or before the given time.</summary>
-    public static Task<FieldVersion?> VersionAt(
-        AgFieldHubDbContext db, Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken) =>
-        db.Versions.AsNoTracking()
-            .Where(version => version.FieldId == fieldId && version.CreatedAt <= time)
-            .OrderByDescending(version => version.Number)
-            .FirstOrDefaultAsync(cancellationToken);
+    /// <summary>
+    /// The receipts of a field with a notice or an attention entry that is still open. The parts are stored as JSON; the empty
+    /// list is compared through the same conversion. Handled and closed entries have a handling.
+    /// </summary>
+    public static IQueryable<Receipt> WithOpenEntries(IQueryable<Receipt> receipts, Guid fieldId)
+    {
+        IReadOnlyList<string> none = [];
+        return receipts
+            .Where(receipt => receipt.FieldId == fieldId)
+            .Where(receipt => (receipt.NoticeParts != none && receipt.NoticeHandling == null)
+                || (receipt.AttentionParts != none && receipt.AttentionHandling == null));
+    }
 }

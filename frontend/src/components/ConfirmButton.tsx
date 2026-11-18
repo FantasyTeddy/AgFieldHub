@@ -20,6 +20,7 @@ export function ConfirmButton({
   onConfirm,
   disabled = false,
   size,
+  describedBy,
   color,
   variant = "default",
 }: {
@@ -42,6 +43,8 @@ export function ConfirmButton({
   disabled?: boolean;
   /** The size of the button on the page, for example "xs" next to other small buttons. */
   size?: "xs" | "sm";
+  /** The id of the text the button belongs to, for screen readers, when several such buttons are on a page. */
+  describedBy?: string;
   color?: string;
   variant?: "default" | "filled";
 }) {
@@ -85,6 +88,7 @@ export function ConfirmButton({
         color={color}
         disabled={disabled}
         size={size}
+        aria-describedby={describedBy}
         onClick={() => setOpen(true)}
       >
         {label}

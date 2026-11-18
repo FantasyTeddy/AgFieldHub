@@ -131,7 +131,7 @@
       "noticeText": "{{device}} hat eine Änderung hochgeladen, die die Änderung eines anderen Geräts ersetzt hat, die es vielleicht kannte. Sein Upload (Version {{number}}) ist in Verwendung; die ersetzte Variante ist Version {{other}}.",
       "trashText": "{{device}} hat dieses Feld hochgeladen, während es im Papierkorb war, und es damit wiederhergestellt.",
       "attentionTitle": "Nicht übernommen: Upload von {{device}}",
-      "attentionText": "{{device}} hat einen Wert hochgeladen, der nicht übernommen wurde: Es hat ihn vielleicht absichtlich zurückgeändert oder den aktuellen Wert nicht gekannt. Der aktuelle Wert bleibt.",
+      "attentionText": "{{device}} hat Werte hochgeladen, die vom Feld abweichen, aber nicht übernommen wurden: Es hat sie vielleicht absichtlich zurückgeändert oder die aktuellen Werte nicht gekannt. Die aktuellen Werte bleiben.",
       "outdated": "Seither erneut geändert: {{parts}}. Nur die übrigen Teile werden wiederhergestellt oder übernommen.",
       "confirm": "Bestätigen",
       "restore": "Ersetzte Variante wiederherstellen",
@@ -141,9 +141,9 @@
       "closeMap": "Schließen",
       "confirmAll": "Alle bestätigen",
       "restoreTitle": "Ersetzte Variante wiederherstellen?",
-      "restoreSummary": "Eine neue Version übernimmt diese Teile aus Version {{other}}: {{parts}}. Es wird nichts gelöscht.",
+      "restoreSummary": "Eine neue Version macht diese Änderungen des Uploads rückgängig und übernimmt wieder die Werte von Version {{other}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
       "applyTitle": "Hochgeladenen Wert übernehmen?",
-      "applySummary": "Eine neue Version übernimmt diese Teile aus dem Upload von {{device}}: {{parts}}. Es wird nichts gelöscht.",
+      "applySummary": "Eine neue Version übernimmt diese Änderungen aus dem Upload von {{device}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
       "confirmAllTitle_one": "{{count}} Eintrag bestätigen?",
       "confirmAllTitle_other": "Alle {{count}} Einträge bestätigen?",
       "confirmAllSummary": "Hinweise werden bestätigt und nicht übernommene Werte verworfen. Das Feld ändert sich nicht.",
@@ -156,7 +156,9 @@
       "confirmedAll_other": "{{count}} Einträge erledigt.",
       "legendReplaced": "Version {{number}} (ersetzt)",
       "legendUpload": "Upload von {{device}} (nicht übernommen)",
-      "concerns": "Betrifft: {{parts}}"
+      "concerns": "Im Upload: {{parts}}",
+      "linesAddedTitle": "{{device}} hat Leitlinien hinzugefügt",
+      "linesAddedText": "{{device}} hat Leitlinien unter einem Namen hinzugefügt, den bereits andere Linien tragen. Die älteren Linien wurden behalten und sind vielleicht veraltet. Um Linien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her."
     }
   },
   "devices": {

@@ -1152,7 +1152,8 @@
           "Confirmed",
           "VariantRestored",
           "Applied",
-          "Dismissed"
+          "Dismissed",
+          "Outdated"
         ],
         "description": "What the user did with a notice or an attention entry."
       },
@@ -1168,7 +1169,8 @@
           "otherVersionId",
           "otherVersionNumber",
           "canRestoreVariant",
-          "canApply"
+          "canApply",
+          "linesAdded"
         ],
         "type": "object",
         "properties": {
@@ -1222,6 +1224,9 @@
           },
           "canApply": {
             "type": "boolean"
+          },
+          "linesAdded": {
+            "type": "boolean"
           }
         },
         "description": "An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;\n`OtherVersionNumber`, for a notice, the version whose value it replaced."
@@ -1237,7 +1242,8 @@
         "required": [
           "part",
           "lineName",
-          "outdated"
+          "outdated",
+          "change"
         ],
         "type": "object",
         "properties": {
@@ -1252,9 +1258,19 @@
           },
           "outdated": {
             "type": "boolean"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DifferenceKind"
+              }
+            ]
           }
         },
-        "description": "A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied."
+        "description": "A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied.\n`Change` is what the upload did to the part: for a notice compared with the replaced variant, for an attention entry\ncompared with the value that stayed."
       },
       "EntryReference": {
         "required": [

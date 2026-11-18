@@ -131,7 +131,7 @@
       "noticeText": "{{device}} uploaded a change that replaced another device's change, which it may have known. Its upload (version {{number}}) is in use; the replaced variant is version {{other}}.",
       "trashText": "{{device}} uploaded this field while it was in the trash, which restored it.",
       "attentionTitle": "Not applied: upload from {{device}}",
-      "attentionText": "{{device}} uploaded a value that was not applied: it may have changed it back on purpose, or not known the current value. The current value stays.",
+      "attentionText": "{{device}} uploaded values that differ from the field, but they were not applied: it may have changed them back on purpose, or not known the current values. The current values stay.",
       "outdated": "Changed again since: {{parts}}. Only the other parts are restored or applied.",
       "confirm": "Confirm",
       "restore": "Restore the replaced variant",
@@ -141,9 +141,9 @@
       "closeMap": "Close",
       "confirmAll": "Confirm all",
       "restoreTitle": "Restore the replaced variant?",
-      "restoreSummary": "A new version takes these parts from version {{other}}: {{parts}}. Nothing is deleted.",
+      "restoreSummary": "A new version undoes these changes of the upload and takes the values of version {{other}} again: {{parts}}. Earlier versions stay in the history.",
       "applyTitle": "Apply the uploaded value?",
-      "applySummary": "A new version takes these parts from the upload of {{device}}: {{parts}}. Nothing is deleted.",
+      "applySummary": "A new version applies these changes from the upload of {{device}}: {{parts}}. Earlier versions stay in the history.",
       "confirmAllTitle_one": "Confirm {{count}} entry?",
       "confirmAllTitle_other": "Confirm all {{count}} entries?",
       "confirmAllSummary": "Notices are confirmed and attention entries dismissed. The field does not change.",
@@ -156,7 +156,9 @@
       "confirmedAll_other": "{{count}} entries handled.",
       "legendReplaced": "Version {{number}} (replaced)",
       "legendUpload": "Upload from {{device}} (not applied)",
-      "concerns": "Concerns: {{parts}}"
+      "concerns": "In the upload: {{parts}}",
+      "linesAddedTitle": "{{device}} added guidance lines",
+      "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history."
     }
   },
   "devices": {

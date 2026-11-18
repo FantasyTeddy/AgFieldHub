@@ -160,9 +160,12 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Restoring a field from the trash by an upload (DEL-02) records a notice.
   - Notices and attention entries are recorded once per upload, with the parts concerned.
   - The web interface shows a short summary of open notices and attention entries on the dashboard, and the details on the field page. A notice can be confirmed, or the other variant restored. An attention entry can be applied, which creates a new version, or dismissed.
+  - Each notice and attention entry is handled as a whole, with all its parts. "Confirm all" confirms all open notices and dismisses all open attention entries of a field, after a confirmation.
+  - A part that a later version changes again is no longer restored or applied. An entry whose parts were all changed again closes by itself and stays closed.
+  - A notice that guidance lines were added under a name other lines already have can only be confirmed; nothing was replaced, and the older lines are kept.
   - Acceptance:
     - an automated test per kind;
-    - after applying an attention entry, the current version has the upload's value, and the history contains all versions.
+    - after applying an attention entry, the current version has the upload's value of each part not changed again since, and the history contains all versions.
 
 ### 4.4 Deletion and trash (DEL)
 

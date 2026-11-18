@@ -163,26 +163,59 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             return null;
         }
 
-        var current = (await store.FindVersionAsync(field.Id, field.CurrentVersionId, cancellationToken))!;
         var entries = new List<FieldEntry>();
         foreach (var receipt in await store.GetReceiptsWithOpenEntriesAsync(field.Id, cancellationToken))
         {
-            var reference = await ReferenceAsync(receipt, cancellationToken);
-            if (reference is null)
+            if (receipt.CurrentVersionId is not { } referenceId
+                || await store.FindVersionAsync(field.Id, referenceId, cancellationToken) is not { } reference)
             {
                 continue;
             }
 
             foreach (var kind in (EntryKind[])[EntryKind.Notice, EntryKind.Attention])
             {
-                if (FieldEntry.Describe(receipt, kind, reference, current.State) is { IsOpen: true } entry)
+                if (FieldEntry.Describe(receipt, kind, reference) is { IsOpen: true } entry)
                 {
-                    entries.Add(entry);
+                    entries.Add(await WithChangesAsync(entry, cancellationToken));
                 }
             }
         }
 
         return (field.CurrentVersionId, [.. entries.OrderByDescending(entry => entry.Receipt.ReceivedAt)]);
+    }
+
+    /// <summary>
+    /// The entry with what the upload did to each part: for a notice compared with the replaced variant, for an attention
+    /// entry compared with the value that stayed.
+    /// </summary>
+    private async Task<FieldEntry> WithChangesAsync(FieldEntry entry, CancellationToken cancellationToken)
+    {
+        var (from, to) = entry.Kind == EntryKind.Notice
+            ? (entry.OtherVersionId is { } other ? (await store.FindVersionAsync(entry.Receipt.FieldId, other, cancellationToken))?.State : null,
+                entry.Reference.State)
+            : (entry.Reference.State, await ReceivedStateAsync(entry, cancellationToken));
+        if (from is null || to is null)
+        {
+            return entry;
+        }
+
+        var differences = FieldDifferences.Compare(from, to).ToDictionary(difference => difference.Part, difference => difference.Kind);
+        return entry with
+        {
+            Parts = [.. entry.Parts.Select(part => part with { Change = differences.TryGetValue(part.Part, out var kind) ? kind : null })],
+        };
+    }
+
+    /// <summary>The state the device uploaded with an attention entry, read from the receipt's original.</summary>
+    private async Task<FieldState?> ReceivedStateAsync(FieldEntry entry, CancellationToken cancellationToken)
+    {
+        if (entry.Receipt.OriginalHash is not { } hash || await store.FindOriginalFormatAsync(hash, cancellationToken) is not { } format)
+        {
+            return null;
+        }
+
+        var original = await files.ReadAsync(hash, cancellationToken);
+        return formats.GetReader(format).Read(original, entry.Reference.State).State;
     }
 
     /// <summary>
@@ -204,20 +237,8 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             return entry.OtherVersionId is { } other ? (await store.FindVersionAsync(fieldId, other, cancellationToken))?.State : null;
         }
 
-        if (entry.Receipt.OriginalHash is not { } hash || await store.FindOriginalFormatAsync(hash, cancellationToken) is not { } format)
-        {
-            return null;
-        }
-
-        var original = await files.ReadAsync(hash, cancellationToken);
-        return formats.GetReader(format).Read(original, entry.Reference.State).State;
+        return await ReceivedStateAsync(entry, cancellationToken);
     }
-
-    /// <summary>The version an upload left current: the one it created, or the one that was current then.</summary>
-    private async Task<FieldVersion?> ReferenceAsync(Receipt receipt, CancellationToken cancellationToken) =>
-        receipt.VersionId is { } id
-            ? await store.FindVersionAsync(receipt.FieldId, id, cancellationToken)
-            : await store.FindVersionAtAsync(receipt.FieldId, receipt.ReceivedAt, cancellationToken);
 
     /// <summary>
     /// Fields with the same name or overlapping boundaries (VER-07). They are only marked, never merged. Names are compared

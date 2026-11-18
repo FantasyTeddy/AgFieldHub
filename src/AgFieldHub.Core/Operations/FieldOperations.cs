@@ -102,6 +102,7 @@ public sealed class FieldOperations(
             DeviceId = device.Id,
             ReceivedAt = now,
             Kind = ReceiptKind.FieldDeletion,
+            CurrentVersionId = field.CurrentVersionId,
         });
         AddActivity(field, ActivityKind.Deletion, now, device.Id, versionId: null);
 
@@ -278,6 +279,7 @@ public sealed class FieldOperations(
         if (comparison.HasChanges || restoring)
         {
             version = AddVersion(field, current, comparison.State, comparison.TakenParts, received, original, device, connector, now);
+            await OpenEntries.MarkChangedAsync(store, field.Id, current.State, version.State, now, cancellationToken);
             if (restoring)
             {
                 field.TrashedAt = null;
@@ -421,6 +423,7 @@ public sealed class FieldOperations(
             OriginalHash = original,
             Change = received.Change,
             VersionId = version?.Id,
+            CurrentVersionId = version?.Id ?? field.CurrentVersionId,
             NoticeParts = comparison?.NoticeParts ?? [],
             AttentionParts = comparison?.AttentionParts ?? [],
         };

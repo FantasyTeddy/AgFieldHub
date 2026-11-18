@@ -27,7 +27,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var entry = Assert.Single(entries.Entries);
         Assert.Equal("Notice", entry.Kind);
         Assert.Equal("Second tractor", entry.DeviceName);
-        Assert.Equal([new EntryPartDto("Boundary", null, false)], entry.Parts);
+        Assert.Equal([new EntryPartDto("Boundary", null, false, "Changed")], entry.Parts);
         Assert.Equal(3, entry.VersionNumber);
         Assert.Equal(2, entry.OtherVersionNumber);
         Assert.True(entry.CanRestoreVariant);
@@ -84,7 +84,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
 
         Assert.Equal("Attention", entry.Kind);
-        Assert.Equal([new EntryPartDto("Boundary", null, false)], entry.Parts);
+        Assert.Equal([new EntryPartDto("Boundary", null, false, "Changed")], entry.Parts);
         Assert.Equal(2, entry.VersionNumber);
         Assert.Null(entry.OtherVersionNumber);
         Assert.True(entry.CanApply);
@@ -154,7 +154,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         factory.Clock.Advance(TimeSpan.FromHours(1));
         var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
         Assert.Equal(
-            [new EntryPartDto("Boundary", null, true), new EntryPartDto("GuidanceLine", "AB 1", false)],
+            [new EntryPartDto("Boundary", null, true, "Changed"), new EntryPartDto("GuidanceLine", "AB 1", false, "Changed")],
             entry.Parts.OrderBy(part => part.Part, StringComparer.Ordinal));
 
         (await scenario.HandleAsync(entry, "VariantRestored")).Dispose();
@@ -247,6 +247,128 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         Assert.Equal(0, (await again.Content.ReadFromJsonAsync<ConfirmedAllDto>(WebClient.Json, Cancellation))!.Handled);
     }
 
+    /// <summary>
+    /// The development version sends a changed boundary without a read. Its preview of the field showed it the first device's
+    /// boundary, so it may have known it: a notice, not a conflict. The variant is restored without an original.
+    /// </summary>
+    [Fact]
+    public async Task A_change_only_request_gets_a_notice_whose_variant_is_restored()
+    {
+        var scenario = await TwoDevicesAsync();
+        await AgShareUploads.PreviewAsync(scenario.Second, scenario.ExternalId);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        await AgShareUploads.PatchBoundaryAsync(scenario.Second, scenario.ExternalId, Field(side: 150));
+        var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
+        Assert.Equal([new EntryPartDto("Boundary", null, false, "Changed")], entry.Parts);
+        Assert.True(entry.CanRestoreVariant);
+
+        (await scenario.HandleAsync(entry, "VariantRestored")).Dispose();
+
+        Assert.Equal(1.2, East((await scenario.DetailAsync()).State) / HundredMetres, 3);
+    }
+
+    /// <summary>
+    /// The development version deletes a line that the first device moved; its preview showed it the move: a notice. Restoring
+    /// the variant brings the line back.
+    /// </summary>
+    [Fact]
+    public async Task A_deleted_line_comes_back_when_its_variant_is_restored()
+    {
+        var scenario = await TwoDevicesAsync();
+        await AgShareUploads.PreviewAsync(scenario.Second, scenario.ExternalId);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        await AgShareUploads.DeleteLineAsync(scenario.Second, scenario.ExternalId, "AB 1");
+        var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
+        Assert.Equal([new EntryPartDto("GuidanceLine", "AB 1", false, "Removed")], entry.Parts);
+
+        (await scenario.HandleAsync(entry, "VariantRestored")).Dispose();
+
+        Assert.Equal(20, North(Assert.Single((await scenario.DetailAsync()).State.GuidanceLines)), 1);
+    }
+
+    /// <summary>
+    /// The name "AB" has two lines. The development version sends its two lines of that name in a row (ADR-0033): both are
+    /// added, each with a notice. Nothing was replaced, so the row shows as one notice that can only be confirmed (the user's
+    /// decision).
+    /// </summary>
+    [Fact]
+    [Requirement("CON-02")]
+    public async Task Lines_added_under_a_shared_name_show_as_one_notice_that_can_only_be_confirmed()
+    {
+        var user = await factory.AddUserAsync();
+        var first = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        var second = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Second tractor"));
+        var externalId = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, externalId, AgShareUploads.Field("North", lines: [("AB", 10), ("AB", 20)]));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.PreviewAsync(second, externalId);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        await AgShareUploads.PutLineAsync(second, externalId, AgShareUploads.Field("North", lines: ("AB", 60)));
+        await AgShareUploads.PutLineAsync(second, externalId, AgShareUploads.Field("North", lines: ("AB", 70)));
+
+        var client = await factory.CreateLoggedInClientAsync(user);
+        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
+        var scenario = new Scenario(client, first, second, externalId, fieldId);
+        Assert.Equal(4, (await scenario.DetailAsync()).State.GuidanceLines.Length);
+        var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
+        Assert.True(entry.LinesAdded);
+        Assert.False(entry.CanRestoreVariant);
+        using var restore = await scenario.HandleAsync(entry, "VariantRestored");
+        Assert.Equal(HttpStatusCode.BadRequest, restore.StatusCode);
+        using var confirm = await scenario.HandleAsync(entry, "Confirmed");
+        Assert.Equal(HttpStatusCode.OK, confirm.StatusCode);
+    }
+
+    /// <summary>
+    /// A new device that never read the field uploads it without the line: the line stays, with an attention entry (ADR-0032).
+    /// Applying it removes the line.
+    /// </summary>
+    [Fact]
+    public async Task Applying_an_entry_whose_upload_lacks_a_part_removes_the_part()
+    {
+        var scenario = await TwoDevicesAsync();
+        var third = factory.CreateClient(await factory.AddDeviceAsync(scenario.UserId, "New tractor"));
+        (await third.GetAsync("/api/fields", Cancellation)).Dispose();
+        await AgShareUploads.UploadAsync(third, scenario.ExternalId, AgShareUploads.Field("North", 120));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
+        Assert.Equal([new EntryPartDto("GuidanceLine", "AB 1", false, "Removed")], entry.Parts);
+
+        (await scenario.HandleAsync(entry, "Applied")).Dispose();
+
+        Assert.Empty((await scenario.DetailAsync()).State.GuidanceLines);
+    }
+
+    /// <summary>Restoring an earlier version in the web interface changes the notice's part, so the notice closes.</summary>
+    [Fact]
+    public async Task A_restore_in_the_web_interface_closes_the_entries_of_the_parts_it_changes()
+    {
+        var scenario = await NoticeAsync();
+        var version2 = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).Single(version => version.Number == 2);
+
+        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{version2.Id}/restore", null)).Dispose();
+
+        Assert.Empty((await scenario.EntriesAsync()).Entries);
+    }
+
+    /// <summary>A closed entry stays closed, even if its value comes back later, for example by a restore.</summary>
+    [Fact]
+    public async Task A_closed_entry_stays_closed_when_its_value_comes_back()
+    {
+        var scenario = await NoticeAsync();
+        await AgShareUploads.FullUploadAsync(scenario.Second, factory.Clock, scenario.ExternalId, Field(side: 170, line: 20));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        Assert.Empty((await scenario.EntriesAsync()).Entries);
+
+        var versions = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).ToList();
+        var noticeVersion = versions.Single(version => version.Number == 3);
+        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{noticeVersion.Id}/restore", null)).Dispose();
+
+        Assert.Equal(1.5, East((await scenario.DetailAsync()).State) / HundredMetres, 3);
+        Assert.Empty((await scenario.EntriesAsync()).Entries);
+    }
+
     [Fact]
     public async Task Other_users_neither_see_nor_handle_entries()
     {
@@ -324,7 +446,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
         var client = await factory.CreateLoggedInClientAsync(user);
         var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
-        return new Scenario(client, first, second, externalId, fieldId);
+        return new Scenario(client, first, second, externalId, fieldId) { UserId = user.Id };
     }
 
     /// <summary>
@@ -366,6 +488,8 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
     private sealed record Scenario(WebClient Client, HttpClient First, HttpClient Second, Guid ExternalId, Guid FieldId)
     {
+        public Guid UserId { get; init; }
+
         public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{FieldId}");
 
         public Task<EntriesDto> EntriesAsync() => Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{FieldId}/entries");
@@ -389,7 +513,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
     private sealed record StateDto(BoundaryDto? Boundary, LineDto[] GuidanceLines);
 
-    private sealed record EntryPartDto(string Part, string? LineName, bool Outdated);
+    private sealed record EntryPartDto(string Part, string? LineName, bool Outdated, string? Change = null);
 
     private sealed record EntryDto(
         Guid ReceiptId,
@@ -399,7 +523,8 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         int VersionNumber,
         int? OtherVersionNumber,
         bool CanRestoreVariant,
-        bool CanApply);
+        bool CanApply,
+        bool LinesAdded = false);
 
     private sealed record EntriesDto(Guid CurrentVersionId, EntryDto[] Entries);
 
@@ -407,7 +532,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
     private sealed record ConfirmedAllDto(int Handled);
 
-    private sealed record VersionDto(int Number, string Kind);
+    private sealed record VersionDto(Guid Id, int Number, string Kind);
 
     private sealed record UploadGroupDto(VersionDto[] Versions);
 

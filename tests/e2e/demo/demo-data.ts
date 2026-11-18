@@ -178,6 +178,17 @@ class Device {
     await this.send("PATCH", `/api/fields/${id}/boundary`, field.Boundary);
   }
 
+  /** The download dialog shows the field as a preview, without opening it: the field list and a read. */
+  async preview(id: string) {
+    await this.send("GET", "/api/fields");
+    await this.send("GET", `/api/fields/${id}`);
+  }
+
+  /** A new or changed guidance line as the development version sends it: the first line of the given field. */
+  async putLine(id: string, field: AgShareField) {
+    await this.send("PUT", `/api/fields/${id}/ablines`, field.AbLines[0]);
+  }
+
   /** Deleting the field in the field dialog of the development version. */
   async delete(id: string) {
     await this.send("DELETE", `/api/fields/${id}`);
@@ -475,6 +486,48 @@ await demo(
     await fendt.fullUpload(
       id,
       agShareField("Demo 11 · Several entries", { east, side: 120 }),
+    );
+  },
+);
+
+await demo(
+  "Demo 12 · Lines added",
+  "the development version added two lines under a name that already has two lines",
+  async (id, east) => {
+    await fendt.fullUpload(
+      id,
+      agShareField("Demo 12 · Lines added", {
+        east,
+        lines: [
+          ["AB", 10],
+          ["AB", 20],
+        ],
+      }),
+    );
+    await deere.preview(id);
+    await deere.putLine(
+      id,
+      agShareField("Demo 12 · Lines added", { east, lines: [["AB", 60]] }),
+    );
+    await deere.putLine(
+      id,
+      agShareField("Demo 12 · Lines added", { east, lines: [["AB", 70]] }),
+    );
+  },
+);
+
+await demo(
+  "Demo 13 · Line missing in an upload",
+  "a new device that never read the field uploaded it without its line; the line stays",
+  async (id, east) => {
+    await fendt.fullUpload(
+      id,
+      agShareField("Demo 13 · Line missing in an upload", { east }),
+    );
+    const newcomer = await web.addDevice("Claas Arion");
+    await newcomer.uploadWithLostRead(
+      id,
+      agShareField("Demo 13 · Line missing in an upload", { east, lines: [] }),
     );
   },
 );

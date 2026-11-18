@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261118175420_NoticeAndAttentionHandling";
+    public override string LastMigrationId => "20261118182040_ReceiptCurrentVersionAndOutdatedParts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -308,11 +308,18 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("AttentionHandling")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("AttentionOutdatedParts")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("AttentionParts")
                     .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Change")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("CurrentVersionId")
                     .HasColumnType("TEXT");
 
                 b.Property<Guid>("DeviceId")
@@ -326,6 +333,10 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("NoticeHandling")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NoticeOutdatedParts")
+                    .IsRequired()
                     .HasColumnType("TEXT");
 
                 b.Property<string>("NoticeParts")
@@ -342,6 +353,8 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");
+
+                b.HasIndex("CurrentVersionId");
 
                 b.HasIndex("DeviceId");
 
@@ -696,6 +709,11 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Receipt", b =>
             {
+                b.HasOne("AgFieldHub.Core.Domain.FieldVersion", null)
+                    .WithMany()
+                    .HasForeignKey("CurrentVersionId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("AgFieldHub.Core.Domain.Device", null)
                     .WithMany()
                     .HasForeignKey("DeviceId")

@@ -68,21 +68,10 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
         .OrderBy(conflict => conflict.CreatedAt)
         .ToList();
 
-    public async Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken)
-    {
-        // The parts are stored as JSON; the empty list is compared through the same conversion. Handled entries have a
-        // handling.
-        IReadOnlyList<string> none = [];
-        var receipts = await db.Receipts.AsNoTracking()
-            .Where(receipt => receipt.FieldId == fieldId)
-            .Where(receipt => (receipt.NoticeParts != none && receipt.NoticeHandling == null)
-                || (receipt.AttentionParts != none && receipt.AttentionHandling == null))
+    public async Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken) =>
+        await FieldStoreQueries.WithOpenEntries(db.Receipts.AsNoTracking(), fieldId)
+            .OrderBy(receipt => receipt.ReceivedAt)
             .ToListAsync(cancellationToken);
-        return [.. receipts.OrderBy(receipt => receipt.ReceivedAt)];
-    }
-
-    public Task<FieldVersion?> FindVersionAtAsync(Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken) =>
-        FieldStoreQueries.VersionAt(db, fieldId, time, cancellationToken);
 
     public Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.AsNoTracking().Where(original => original.Hash == hash).Select(original => original.Format).SingleOrDefaultAsync(cancellationToken);

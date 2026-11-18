@@ -78,6 +78,24 @@ public static class AgShareUploads
     public static Task PutLineAsync(HttpClient device, Guid externalId, string json) =>
         SendPartAsync(device, HttpMethod.Put, $"/api/fields/{externalId}/ablines", JsonElement.Parse(json).GetProperty("AbLines")[0]);
 
+    /// <summary>
+    /// A deleted guidance line as the AgOpenGPS development version sends it right after the deletion, without reading the
+    /// field first (protocol document, section 12).
+    /// </summary>
+    public static async Task DeleteLineAsync(HttpClient device, Guid externalId, string name)
+    {
+        using var response = await device.DeleteAsync(
+            $"/api/fields/{externalId}/ablines?name={Uri.EscapeDataString(name)}", TestContext.Current.CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, response.StatusCode.ToString());
+    }
+
+    /// <summary>The download dialog shows the field as a preview: the field list and a read, without opening the field.</summary>
+    public static async Task PreviewAsync(HttpClient device, Guid externalId)
+    {
+        (await device.GetAsync("/api/fields", TestContext.Current.CancellationToken)).Dispose();
+        (await device.GetAsync($"/api/fields/{externalId}", TestContext.Current.CancellationToken)).Dispose();
+    }
+
     private static async Task SendPartAsync(HttpClient device, HttpMethod method, string path, JsonElement part)
     {
         using var request = new HttpRequestMessage(method, path)

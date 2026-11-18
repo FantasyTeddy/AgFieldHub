@@ -25,11 +25,23 @@ public sealed class Receipt
     /// <summary>The version the request created, if any.</summary>
     public Guid? VersionId { get; init; }
 
+    /// <summary>
+    /// The version that was current after the request: the one it created, or the one that stayed current. Notices and
+    /// attention entries refer to it.
+    /// </summary>
+    public Guid? CurrentVersionId { get; init; }
+
     /// <summary>Parts whose change replaced another device's change that the device may have known.</summary>
     public IReadOnlyList<string> NoticeParts { get; init; } = [];
 
     /// <summary>Parts whose received value was not applied, because the device may have changed them back.</summary>
     public IReadOnlyList<string> AttentionParts { get; init; } = [];
+
+    /// <summary>Parts of the notice that a later version changed again; they are no longer restored.</summary>
+    public IReadOnlyList<string> NoticeOutdatedParts { get; set; } = [];
+
+    /// <summary>Parts of the attention entry that a later version changed again; they are no longer applied.</summary>
+    public IReadOnlyList<string> AttentionOutdatedParts { get; set; } = [];
 
     /// <summary>How the user handled the notice, or null while it is open (CON-06).</summary>
     public EntryHandling? NoticeHandling { get; set; }
@@ -59,14 +71,17 @@ public enum EntryAction
 
     /// <summary>The attention entry was dismissed; nothing changed.</summary>
     Dismissed,
+
+    /// <summary>Later versions changed all parts of the entry again, so it closed by itself (the user's decision).</summary>
+    Outdated,
 }
 
 /// <summary>
-/// The handling of a notice or an attention entry: the action, when and by whom, the parts it covered (those not changed again
-/// since), and the version it created, if any.
+/// The handling of a notice or an attention entry: the action, when and by whom (none if it closed by itself), the parts it
+/// covered (those not changed again since), and the version it created, if any.
 /// </summary>
 public sealed record EntryHandling(
-    EntryAction Action, DateTimeOffset At, Guid UserId, IReadOnlyList<string> Parts, Guid? VersionId);
+    EntryAction Action, DateTimeOffset At, Guid? UserId, IReadOnlyList<string> Parts, Guid? VersionId);
 
 public enum ReceiptKind
 {

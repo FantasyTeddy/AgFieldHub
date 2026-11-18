@@ -77,8 +77,12 @@ internal static class EntryEndpoints
 /// <summary>The open notices and attention entries of a field, newest first, and the current version they refer to.</summary>
 public sealed record FieldEntriesInfo(Guid CurrentVersionId, EntryInfo[] Entries);
 
-/// <summary>A part of an entry. <c>Outdated</c> if a later version changed it again; such parts are not restored or applied.</summary>
-public sealed record EntryPartInfo(PartKind Part, string? LineName, bool Outdated);
+/// <summary>
+/// A part of an entry. <c>Outdated</c> if a later version changed it again; such parts are not restored or applied.
+/// <c>Change</c> is what the upload did to the part: for a notice compared with the replaced variant, for an attention entry
+/// compared with the value that stayed.
+/// </summary>
+public sealed record EntryPartInfo(PartKind Part, string? LineName, bool Outdated, DifferenceKind? Change);
 
 /// <summary>
 /// An open notice or attention entry (CON-06). <c>VersionNumber</c> is the version the upload left current;
@@ -95,7 +99,8 @@ public sealed record EntryInfo(
     Guid? OtherVersionId,
     int? OtherVersionNumber,
     bool CanRestoreVariant,
-    bool CanApply)
+    bool CanApply,
+    bool LinesAdded)
 {
     public static EntryInfo From(FieldEntry entry, IReadOnlyDictionary<Guid, string> deviceNames) => new(
         entry.Receipt.Id,
@@ -107,18 +112,19 @@ public sealed record EntryInfo(
         {
             if (part.Part == FieldParts.Field)
             {
-                return new EntryPartInfo(PartKind.Field, null, part.Outdated);
+                return new EntryPartInfo(PartKind.Field, null, part.Outdated, null);
             }
 
             var info = PartDifferenceInfo.From(new PartDifference(part.Part, DifferenceKind.Changed));
-            return new EntryPartInfo(info.Part, info.LineName, part.Outdated);
+            return new EntryPartInfo(info.Part, info.LineName, part.Outdated, part.Change);
         })],
         entry.Reference.Number,
         entry.OtherVersionId,
         // The replaced variant is the predecessor of the version the upload created.
         entry.OtherVersionId is null ? null : entry.Reference.Number - 1,
         entry.CanRestoreVariant,
-        entry.CanApply);
+        entry.CanApply,
+        entry.LinesAdded);
 }
 
 /// <summary>

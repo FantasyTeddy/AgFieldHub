@@ -92,6 +92,7 @@ public sealed class FieldUserOperations(
             State = state,
         };
         store.Add(version);
+        await OpenEntries.MarkChangedAsync(store, field.Id, current.State, state, now, cancellationToken);
         field.CurrentVersionId = version.Id;
         field.Name = state.Name;
         field.Origin = state.Origin;
@@ -129,7 +130,7 @@ public sealed class FieldUserOperations(
         }
 
         var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
-        var entry = await DescribeAsync(receipt, kind, current, cancellationToken);
+        var entry = await DescribeAsync(receipt, kind, cancellationToken);
         if (entry is not { IsOpen: true })
         {
             return new EntryResult(EntryOutcome.AlreadyHandled);
@@ -173,6 +174,7 @@ public sealed class FieldUserOperations(
             if (version is not null)
             {
                 store.Add(version);
+                await OpenEntries.MarkChangedAsync(store, field.Id, current.State, version.State, now, cancellationToken);
                 field.CurrentVersionId = version.Id;
                 field.Name = version.State.Name;
                 field.Origin = version.State.Origin;
@@ -211,7 +213,7 @@ public sealed class FieldUserOperations(
         foreach (var (receiptId, kind) in entries.Distinct())
         {
             if (!receipts.TryGetValue(receiptId, out var receipt)
-                || await DescribeAsync(receipt, kind, current, cancellationToken) is not { IsOpen: true } entry)
+                || await DescribeAsync(receipt, kind, cancellationToken) is not { IsOpen: true } entry)
             {
                 continue;
             }
@@ -227,13 +229,8 @@ public sealed class FieldUserOperations(
         return handled;
     }
 
-    private async Task<FieldEntry?> DescribeAsync(Receipt receipt, EntryKind kind, FieldVersion current, CancellationToken cancellationToken)
-    {
-        var reference = receipt.VersionId is { } id
-            ? await store.GetVersionAsync(id, cancellationToken)
-            : await store.FindVersionAtAsync(receipt.FieldId, receipt.ReceivedAt, cancellationToken);
-        return reference is null ? null : FieldEntry.Describe(receipt, kind, reference, current.State);
-    }
+    private async Task<FieldEntry?> DescribeAsync(Receipt receipt, EntryKind kind, CancellationToken cancellationToken) =>
+        receipt.CurrentVersionId is { } id ? FieldEntry.Describe(receipt, kind, await store.GetVersionAsync(id, cancellationToken)) : null;
 
     /// <summary>A version that takes the notice's open parts from the variant the upload replaced, or null if nothing changes.</summary>
     private async Task<FieldVersion?> RestoreVariantAsync(
@@ -374,6 +371,7 @@ public sealed class FieldUserOperations(
             State = restored.State,
         };
         store.Add(version);
+        await OpenEntries.MarkChangedAsync(store, field.Id, current.State, restored.State, now, cancellationToken);
         field.CurrentVersionId = version.Id;
         field.Name = version.State.Name;
         field.Origin = version.State.Origin;

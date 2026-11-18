@@ -42,12 +42,15 @@ const notice = {
   receivedAt: "2026-11-17T10:00:00+00:00",
   deviceId: "d2",
   deviceName: "Second tractor",
-  parts: [{ part: "Boundary", lineName: null, outdated: false }],
+  parts: [
+    { part: "Boundary", lineName: null, outdated: false, change: "Changed" },
+  ],
   versionNumber: 3,
   otherVersionId: "v2",
   otherVersionNumber: 2,
   canRestoreVariant: true,
   canApply: false,
+  linesAdded: false,
 };
 
 const attention = {
@@ -57,14 +60,20 @@ const attention = {
   deviceId: "d1",
   deviceName: "Fendt 724",
   parts: [
-    { part: "Boundary", lineName: null, outdated: true },
-    { part: "GuidanceLine", lineName: "AB 1", outdated: false },
+    { part: "Boundary", lineName: null, outdated: true, change: "Changed" },
+    {
+      part: "GuidanceLine",
+      lineName: "AB 1",
+      outdated: false,
+      change: "Removed",
+    },
   ],
   versionNumber: 3,
   otherVersionId: null,
   otherVersionNumber: null,
   canRestoreVariant: false,
   canApply: true,
+  linesAdded: false,
 };
 
 /** A server with a field and the given entries. Actions are answered by the given function. */
@@ -106,9 +115,12 @@ describe("notices and attention entries", () => {
     const [first, second] = within(section).getAllByRole("listitem");
     expect(first).toHaveTextContent("Not applied: upload from Fendt 724");
     expect(first).toHaveTextContent(
-      "Fendt 724 uploaded a value that was not applied",
+      "Fendt 724 uploaded values that differ from the field, but they were not applied",
     );
-    expect(first).toHaveTextContent("Concerns: Guidance line “AB 1”");
+    // What the upload did to the part.
+    expect(first).toHaveTextContent(
+      "In the upload: Guidance line “AB 1” removed",
+    );
     expect(first).toHaveTextContent(
       "Changed again since: Boundary. Only the other parts are restored or applied.",
     );
@@ -175,7 +187,7 @@ describe("notices and attention entries", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "A new version takes these parts from version 2: Boundary. Nothing is deleted.",
+      "A new version undoes these changes of the upload and takes the values of version 2 again: Boundary changed. Earlier versions stay in the history.",
     );
     expect(dialog).toHaveTextContent(
       "Download the field again on every device",
@@ -204,7 +216,7 @@ describe("notices and attention entries", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "A new version takes these parts from the upload of Fendt 724: Guidance line “AB 1”.",
+      "A new version applies these changes from the upload of Fendt 724: Guidance line “AB 1” removed.",
     );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Apply the uploaded value" }),
@@ -270,6 +282,75 @@ describe("notices and attention entries", () => {
     expect(
       screen.queryByRole("button", { name: "Restore the replaced variant" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("explains added lines of a shared name, which can only be confirmed (ADR-0033)", async () => {
+    serverWithEntries([
+      {
+        ...notice,
+        parts: [
+          {
+            part: "GuidanceLine",
+            lineName: "AB",
+            outdated: false,
+            change: "Changed",
+          },
+        ],
+        canRestoreVariant: false,
+        linesAdded: true,
+      },
+    ]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    const section = await screen.findByRole("region", {
+      name: "Needs your attention",
+    });
+    const card = within(section).getByRole("listitem");
+    expect(card).toHaveTextContent("Second tractor added guidance lines");
+    expect(card).toHaveTextContent(
+      "The older lines were kept and may be obsolete.",
+    );
+    expect(within(card).getAllByRole("button")).toHaveLength(1);
+    // The title is the button's description.
+    expect(
+      within(card).getByRole("button", { name: "Confirm" }),
+    ).toHaveAccessibleDescription("Second tractor added guidance lines");
+  });
+
+  it("tells screen readers which entry each button belongs to (NFR-09)", async () => {
+    serverWithEntries([attention, notice]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByRole("button", { name: "Confirm" }),
+    ).toHaveAccessibleDescription("Second tractor replaced another change");
+    expect(
+      screen.getByRole("button", { name: "Apply the uploaded value" }),
+    ).toHaveAccessibleDescription("Not applied: upload from Fendt 724");
+  });
+
+  it("does not mention parts changed again when nothing can be restored", async () => {
+    serverWithEntries([
+      {
+        ...notice,
+        parts: [
+          { part: "Field", lineName: null, outdated: false, change: null },
+          {
+            part: "Boundary",
+            lineName: null,
+            outdated: true,
+            change: "Changed",
+          },
+        ],
+        canRestoreVariant: false,
+      },
+    ]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByText(/uploaded this field while it was in the trash/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Changed again since/)).not.toBeInTheDocument();
   });
 
   it("shows the replaced variant on a map in a dialog", async () => {

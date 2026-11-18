@@ -3,8 +3,12 @@ using AgFieldHub.Core.Domain;
 
 namespace AgFieldHub.Core.Operations;
 
-/// <summary>A part of a notice or an attention entry; <c>Outdated</c> if a later version changed it again.</summary>
-public sealed record EntryPart(string Part, bool Outdated);
+/// <summary>
+/// A part of a notice or an attention entry; <c>Outdated</c> if a later version changed it again. <c>Change</c> says what the
+/// upload did to the part: for a notice, compared with the variant it replaced; for an attention entry, compared with the value
+/// that stayed. Null if unknown.
+/// </summary>
+public sealed record EntryPart(string Part, bool Outdated, DifferenceKind? Change = null);
 
 /// <summary>
 /// An open notice or attention entry (CON-06), as the user sees it.
@@ -25,11 +29,17 @@ public sealed record FieldEntry(Receipt Receipt, EntryKind Kind, FieldVersion Re
     public bool IsOpen => OpenParts.Count > 0;
 
     /// <summary>
-    /// For a notice: whether the replaced variant can be restored. A field restored from the trash by an upload has no
-    /// variant to restore; it can only be confirmed.
+    /// A notice that guidance lines were added under a name that has other lines (ADR-0032, ADR-0033): nothing was replaced;
+    /// the older lines were kept. It can only be confirmed (the user's decision).
+    /// </summary>
+    public bool LinesAdded => Kind == EntryKind.Notice && Reference.AddsGuidanceLine;
+
+    /// <summary>
+    /// For a notice: whether the replaced variant can be restored. A field restored from the trash by an upload, and added
+    /// lines, have no variant to restore; they can only be confirmed.
     /// </summary>
     public bool CanRestoreVariant =>
-        Kind == EntryKind.Notice && OtherVersionId is not null && RestorableParts.Count > 0;
+        Kind == EntryKind.Notice && !LinesAdded && OtherVersionId is not null && RestorableParts.Count > 0;
 
     /// <summary>For an attention entry: whether the upload's value can be applied, which needs its original.</summary>
     public bool CanApply => Kind == EntryKind.Attention && Receipt.OriginalHash is not null;
@@ -38,24 +48,23 @@ public sealed record FieldEntry(Receipt Receipt, EntryKind Kind, FieldVersion Re
     public IReadOnlyList<string> RestorableParts => [.. OpenParts.Where(part => part != FieldParts.Field)];
 
     /// <summary>
-    /// Describes an entry of a receipt against the current state of the field, or returns null if the receipt has no such
-    /// entry or it was handled.
+    /// Describes an entry of a receipt, or returns null if the receipt has no such entry or it is closed.
     /// </summary>
-    public static FieldEntry? Describe(Receipt receipt, EntryKind kind, FieldVersion reference, FieldState current)
+    /// <param name="receipt">The receipt.</param>
+    /// <param name="kind">Its notice or its attention entry.</param>
+    /// <param name="reference">The version that was current after the request (<see cref="Receipt.CurrentVersionId"/>).</param>
+    public static FieldEntry? Describe(Receipt receipt, EntryKind kind, FieldVersion reference)
     {
-        var (parts, handling) = kind == EntryKind.Notice
-            ? (receipt.NoticeParts, receipt.NoticeHandling)
-            : (receipt.AttentionParts, receipt.AttentionHandling);
+        var (parts, outdated, handling) = kind == EntryKind.Notice
+            ? (receipt.NoticeParts, receipt.NoticeOutdatedParts, receipt.NoticeHandling)
+            : (receipt.AttentionParts, receipt.AttentionOutdatedParts, receipt.AttentionHandling);
         if (parts.Count == 0 || handling is not null)
         {
             return null;
         }
 
-        // The upload left the reference's value current. If the current value differs, a later version changed the part
-        // again. That the field was restored from the trash cannot be changed again; it stays open until confirmed.
-        var described = parts
-            .Select(part => new EntryPart(part, part != FieldParts.Field && !SameValue(part, current, reference.State)))
-            .ToList();
+        // Parts that later versions changed again are marked when those versions are written (OpenEntries).
+        var described = parts.Select(part => new EntryPart(part, outdated.Contains(part))).ToList();
         var other = kind == EntryKind.Notice && receipt.VersionId == reference.Id ? reference.PredecessorId : null;
         return new FieldEntry(receipt, kind, reference, other, described);
     }

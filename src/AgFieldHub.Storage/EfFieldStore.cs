@@ -18,8 +18,8 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         Guid fieldId, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken) =>
         await db.Receipts.Where(receipt => receipt.FieldId == fieldId && receiptIds.Contains(receipt.Id)).ToListAsync(cancellationToken);
 
-    public Task<FieldVersion?> FindVersionAtAsync(Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken) =>
-        FieldStoreQueries.VersionAt(db, fieldId, time, cancellationToken);
+    public async Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken) =>
+        await FieldStoreQueries.WithOpenEntries(db.Receipts, fieldId).ToListAsync(cancellationToken);
 
     public Task<Conflict?> FindConflictAsync(Guid fieldId, Guid conflictId, CancellationToken cancellationToken) =>
         db.Conflicts.SingleOrDefaultAsync(conflict => conflict.Id == conflictId && conflict.FieldId == fieldId, cancellationToken);

@@ -150,7 +150,7 @@ A change-only request sets the parts it changes, with the same notice and confli
 
 A version created by an upload records which parts it takes from the upload. All other parts are taken from its predecessor, including parts that the upload left unchanged within the tolerance. Rebuilding the state follows this record instead of repeating the comparison.
 
-Every accepted write request leaves a receipt, also when it changes nothing (requirement VER-08). Restoring a field from the trash by an upload records a notice. Notices and attention entries are recorded on the receipt, once per upload, with the parts concerned. Applying an attention entry later creates a new version that takes these parts from the receipt's received state.
+Every accepted write request leaves a receipt, also when it changes nothing (requirement VER-08). Restoring a field from the trash by an upload records a notice. Notices and attention entries are recorded on the receipt, once per upload, with the parts concerned. Applying an attention entry later creates a new version that takes these parts from the receipt's received state. The receipt also records the version that was current after the request, which its notice and attention entry refer to. When a new version changes a part of an open entry, the part is marked on the receipt, and an entry whose parts are all marked is closed; restoring or applying takes only the unmarked parts.
 
 If a part conflicts, the uploaded value becomes current (requirement CON-04), and a conflict record is opened with:
 

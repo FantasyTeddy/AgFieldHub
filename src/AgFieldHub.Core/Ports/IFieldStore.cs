@@ -30,11 +30,8 @@ public interface IFieldStore
     Task<IReadOnlyList<Receipt>> GetReceiptsAsync(
         Guid fieldId, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// The last version of a field created at or before the given time: the current version at that time, for receipts that
-    /// created no version.
-    /// </summary>
-    Task<FieldVersion?> FindVersionAtAsync(Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken);
+    /// <summary>The receipts of a field with a notice or an attention entry that is still open, tracked for changes.</summary>
+    Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken);
 
     /// <summary>
     /// All versions, ordered by field and number, each with the format of its original if it has one.

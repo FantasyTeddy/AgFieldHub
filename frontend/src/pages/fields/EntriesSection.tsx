@@ -28,6 +28,7 @@ import { FieldMap } from "../../components/FieldMap.tsx";
 import { MapLegend } from "../../components/MapLegend.tsx";
 import { mapColors } from "../../components/mapColors.ts";
 import { useFormat } from "../../i18n/format.ts";
+import { useDescribeDifference } from "./describe.ts";
 import { useListFormat, usePartName } from "./parts.ts";
 
 /** The device of an entry: its name, or a placeholder if it was removed. */
@@ -41,9 +42,11 @@ function useTitle(): (entry: Entry) => string {
   const { t } = useTranslation();
   const device = useDevice();
   return (entry) =>
-    entry.kind === "Notice"
-      ? t("fields.entries.noticeTitle", { device: device(entry) })
-      : t("fields.entries.attentionTitle", { device: device(entry) });
+    entry.linesAdded
+      ? t("fields.entries.linesAddedTitle", { device: device(entry) })
+      : entry.kind === "Notice"
+        ? t("fields.entries.noticeTitle", { device: device(entry) })
+        : t("fields.entries.attentionTitle", { device: device(entry) });
 }
 
 /** The current field with the entry's other state dashed, in a dialog, so that the page stays short. */
@@ -133,8 +136,10 @@ function EntryCard({
   const device = useDevice();
   const title = useTitle();
   const partName = usePartName();
+  const describe = useDescribeDifference();
   const list = useListFormat();
   const handle = useHandleEntry(field.id);
+  const titleId = `entry-${entry.receiptId}-${entry.kind}`;
   const [map, setMap] = useState(false);
 
   const open = entry.parts.filter(
@@ -142,7 +147,16 @@ function EntryCard({
   );
   const outdated = entry.parts.filter((part) => part.outdated);
   const restoredFromTrash = entry.parts.some((part) => part.part === "Field");
-  const parts = list(open.map(partName));
+  // What the upload did to each part, for example "Guidance line “AB 1” removed".
+  const parts = list(
+    open.map((part) =>
+      // Added lines are described by the text itself; "changed" would contradict it.
+      part.change && !entry.linesAdded
+        ? describe({ ...part, change: part.change })
+        : partName(part),
+    ),
+  );
+  const actionable = entry.canRestoreVariant || entry.canApply;
   const notice = entry.kind === "Notice";
 
   const act = (action: EntryAction) =>
@@ -167,6 +181,7 @@ function EntryCard({
     <Button
       variant="default"
       size="xs"
+      aria-describedby={titleId}
       loading={handle.isPending && handle.variables.action === action}
       onClick={() => {
         act(action).catch(() => undefined);
@@ -192,7 +207,9 @@ function EntryCard({
             />
           )}
           <div>
-            <Text fw={600}>{title(entry)}</Text>
+            <Text fw={600} id={titleId}>
+              {title(entry)}
+            </Text>
             <Text size="sm" c="dimmed">
               {format.dateTime(entry.receivedAt)}
             </Text>
@@ -206,20 +223,24 @@ function EntryCard({
         {open.length > 0 && (
           <>
             <Text size="sm">
-              {notice
-                ? t("fields.entries.noticeText", {
-                    device: device(entry),
-                    number: entry.versionNumber,
-                    other: entry.otherVersionNumber,
-                  })
-                : t("fields.entries.attentionText", { device: device(entry) })}
+              {entry.linesAdded
+                ? t("fields.entries.linesAddedText", { device: device(entry) })
+                : notice
+                  ? t("fields.entries.noticeText", {
+                      device: device(entry),
+                      number: entry.versionNumber,
+                      other: entry.otherVersionNumber,
+                    })
+                  : t("fields.entries.attentionText", {
+                      device: device(entry),
+                    })}
             </Text>
             <Text size="sm" fw={600}>
               {t("fields.entries.concerns", { parts })}
             </Text>
           </>
         )}
-        {outdated.length > 0 && (
+        {outdated.length > 0 && actionable && (
           <Text size="sm" c="dimmed">
             {t("fields.entries.outdated", {
               parts: list(outdated.map(partName)),
@@ -231,9 +252,10 @@ function EntryCard({
           {notice
             ? simple("Confirmed", t("fields.entries.confirm"))
             : simple("Dismissed", t("fields.entries.dismiss"))}
-          {(entry.canRestoreVariant || entry.canApply) && !field.trashedAt && (
+          {actionable && !field.trashedAt && (
             <ConfirmButton
               size="xs"
+              describedBy={titleId}
               label={
                 notice ? t("fields.entries.restore") : t("fields.entries.apply")
               }
@@ -261,8 +283,13 @@ function EntryCard({
               onConfirm={() => act(notice ? "VariantRestored" : "Applied")}
             />
           )}
-          {(entry.canRestoreVariant || entry.canApply) && (
-            <Button variant="subtle" size="xs" onClick={() => setMap(true)}>
+          {actionable && (
+            <Button
+              variant="subtle"
+              size="xs"
+              aria-describedby={titleId}
+              onClick={() => setMap(true)}
+            >
               {t("fields.entries.showMap")}
             </Button>
           )}

@@ -1081,7 +1081,7 @@ export interface components {
          * @description What the user did with a notice or an attention entry.
          * @enum {unknown}
          */
-        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed";
+        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed" | "Outdated";
         /**
          * @description An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;
          *     `OtherVersionNumber`, for a notice, the version whose value it replaced.
@@ -1104,17 +1104,23 @@ export interface components {
             otherVersionNumber: null | number;
             canRestoreVariant: boolean;
             canApply: boolean;
+            linesAdded: boolean;
         };
         /**
          * @description A notice or an attention entry of a receipt (CON-06).
          * @enum {unknown}
          */
         EntryKind: "Notice" | "Attention";
-        /** @description A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied. */
+        /**
+         * @description A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied.
+         *     `Change` is what the upload did to the part: for a notice compared with the replaced variant, for an attention entry
+         *     compared with the value that stayed.
+         */
         EntryPartInfo: {
             part: components["schemas"]["PartKind"];
             lineName: null | string;
             outdated: boolean;
+            change: null | components["schemas"]["DifferenceKind"];
         };
         /** @description An entry the user saw. */
         EntryReference: {
