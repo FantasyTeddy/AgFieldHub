@@ -24,14 +24,32 @@ export function useListFormat(): (items: string[]) => string {
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
 }
 
-/** Who moved a field to the trash: a device, the web interface, or a device that was removed. */
-export function useDeletedBy(): (item: {
-  trashedByDeviceId?: string | null;
-  trashedByDeviceName?: string | null;
-}) => string {
+/**
+ * Says who deleted a field: with a device's name, or with its own sentence for the web interface, as "by Web interface"
+ * reads badly (and is wrong in German).
+ */
+export function useDeletion(): (
+  deletion: {
+    deviceId?: string | null;
+    deviceName?: string | null;
+  },
+  keys: { device: DeletionKey; web: DeletionKey },
+  values: { time: string },
+) => string {
   const { t } = useTranslation();
-  return (item) =>
-    item.trashedByDeviceId === null || item.trashedByDeviceId === undefined
-      ? t("fields.detail.webInterface")
-      : (item.trashedByDeviceName ?? t("fields.detail.unknownDevice"));
+  return (deletion, keys, values) =>
+    deletion.deviceId === null || deletion.deviceId === undefined
+      ? t(keys.web, values)
+      : t(keys.device, {
+          ...values,
+          source: deletion.deviceName ?? t("fields.detail.unknownDevice"),
+        });
 }
+
+type DeletionKey =
+  | "trash.deleted"
+  | "trash.deletedWeb"
+  | "trash.inTrash"
+  | "trash.inTrashWeb"
+  | "fields.detail.restoredFromTrash"
+  | "fields.detail.restoredFromTrashWeb";

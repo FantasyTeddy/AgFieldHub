@@ -72,7 +72,8 @@
       "variantRestored": "Ersetzte Variante wiederhergestellt",
       "attentionApplied": "Hochgeladener Wert übernommen",
       "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
-      "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt"
+      "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt",
+      "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)"
     },
     "parts": {
       "Name": "Name",
@@ -254,7 +255,8 @@
     "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut.",
     "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand.",
     "AlreadyHandled": "Dieser Eintrag wurde bereits erledigt, oder seine Teile wurden seither erneut geändert. Die Seite zeigt jetzt den neuesten Stand.",
-    "NotInTrash": "Dieses Feld ist nicht (mehr) im Papierkorb. Die Seite zeigt jetzt den neuesten Stand."
+    "NotInTrash": "Dieses Feld ist nicht (mehr) im Papierkorb. Die Seite zeigt jetzt den neuesten Stand.",
+    "TrashChanged": "Dieses Feld wurde wiederhergestellt und erneut gelöscht, seit Sie die Seite geöffnet haben, vielleicht mit neuen Änderungen. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie ihn vor dem Löschen."
   },
   "map": {
     "roleDescription": "Karte"
@@ -290,7 +292,7 @@
     "emptyTrash": "Papierkorb leeren",
     "emptyTitle_one": "{{count}} Feld endgültig löschen?",
     "emptyTitle_other": "Alle {{count}} Felder endgültig löschen?",
-    "emptySummary": "Alle Felder im Papierkorb werden mit ihren Versionen und ihrem Verlauf entfernt.",
+    "emptySummary": "Die hier aufgeführten Felder werden mit ihren Versionen und ihrem Verlauf entfernt.",
     "emptied_one": "{{count}} Feld endgültig gelöscht.",
     "emptied_other": "{{count}} Felder endgültig gelöscht.",
     "inTrash": "Seit {{time}} im Papierkorb, gelöscht von {{source}}",
@@ -302,6 +304,8 @@
     "moveSummary": "Geräte sehen das Feld nicht mehr in ihrer Liste. Sie können es jederzeit aus dem Papierkorb wiederherstellen.",
     "moveHighlight": "Ein Gerät, das das Feld noch hat, kann es zurückholen",
     "moveHighlightText": "Lädt ein Gerät das Feld wieder hoch, kommt es mit einem Hinweis aus dem Papierkorb zurück.",
-    "moved": "„{{name}}“ in den Papierkorb verschoben."
+    "moved": "„{{name}}“ in den Papierkorb verschoben.",
+    "deletedWeb": "Gelöscht am {{time}} in der Weboberfläche",
+    "inTrashWeb": "Seit {{time}} im Papierkorb, in der Weboberfläche gelöscht"
   }
 }

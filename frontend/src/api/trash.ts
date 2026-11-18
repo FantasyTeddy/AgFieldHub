@@ -51,14 +51,18 @@ export function useRestoreFromTrash(fieldId: string) {
   });
 }
 
-/** Removes a field in the trash permanently (DEL-03). */
+/**
+ * Removes a field in the trash permanently (DEL-03), if it is still the trash entry the user saw, given by when it was
+ * deleted.
+ */
 export function useDeletePermanently(fieldId: string) {
   const queryClient = useQueryClient();
+  const refresh = useRefresh();
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (trashedAt: string) =>
       ensureOk(
         await api.DELETE("/app/api/fields/{id}", {
-          params: { path: { id: fieldId } },
+          params: { path: { id: fieldId }, query: { trashedAt } },
         }),
       ),
     // The field is gone: its queries are removed instead of fetched again.
@@ -66,6 +70,8 @@ export function useDeletePermanently(fieldId: string) {
       queryClient.removeQueries({ queryKey: ["fields", fieldId] });
       return queryClient.invalidateQueries({ queryKey: ["trash"] });
     },
+    // Refused because the field was restored meanwhile, or is gone: the pages show the latest state.
+    onError: refresh,
   });
 }
 
@@ -76,7 +82,12 @@ export function useEmptyTrash() {
     mutationFn: async (items: TrashItem[]) =>
       unwrap(
         await api.POST("/app/api/trash/empty", {
-          body: { fieldIds: items.map((item) => item.id) },
+          body: {
+            fields: items.map((item) => ({
+              id: item.id,
+              trashedAt: item.trashedAt,
+            })),
+          },
         }),
       ),
     onSettled: refresh,

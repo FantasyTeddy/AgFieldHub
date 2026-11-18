@@ -39,22 +39,28 @@ internal static class TrashEndpoints
             Result(await operations.RestoreFromTrashAsync(WebApiUser.GetUserId(context), id, context.RequestAborted)))
             .ProducesProblems(StatusCodes.Status409Conflict);
 
-        // Only fields in the trash are removed permanently, so that removing always takes two steps (DEL-03).
+        // Only fields in the trash are removed permanently, so that removing always takes two steps, and only the trash entry
+        // the user saw, given by when it was deleted (DEL-03).
         trash.MapDelete("/fields/{id:guid}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
-            Guid id, HttpContext context, FieldUserOperations operations) =>
-            Result(await operations.DeletePermanentlyAsync(WebApiUser.GetUserId(context), id, context.RequestAborted)))
-            .ProducesProblems(StatusCodes.Status409Conflict);
+            Guid id, DateTimeOffset? trashedAt, HttpContext context, FieldUserOperations operations) =>
+            // Optional in the binding, so that a request without it reaches the antiforgery check first.
+            trashedAt is { } seen
+                ? Result(await operations.DeletePermanentlyAsync(WebApiUser.GetUserId(context), id, seen, context.RequestAborted))
+                : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest))
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
 
         trash.MapPost("/trash/empty", async Task<Results<Ok<EmptiedTrashInfo>, JsonHttpResult<ApiError>>> (
             EmptyTrashRequest request, HttpContext context, FieldUserOperations operations) =>
         {
-            if (request.FieldIds is not { Length: > 0 } fieldIds)
+            if (request.Fields is not { Length: > 0 } fields || fields.Select(field => field.Id).Distinct().Count() != fields.Length)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
-            return TypedResults.Ok(new EmptiedTrashInfo(
-                await operations.EmptyTrashAsync(WebApiUser.GetUserId(context), fieldIds, context.RequestAborted)));
+            return TypedResults.Ok(new EmptiedTrashInfo(await operations.EmptyTrashAsync(
+                WebApiUser.GetUserId(context),
+                fields.ToDictionary(field => field.Id, field => field.TrashedAt),
+                context.RequestAborted)));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
     }
@@ -64,6 +70,7 @@ internal static class TrashEndpoints
         TrashOutcome.Done => TypedResults.NoContent(),
         TrashOutcome.AlreadyInTrash => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FieldInTrash),
         TrashOutcome.NotInTrash => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.NotInTrash),
+        TrashOutcome.TrashChanged => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.TrashChanged),
         _ => TypedResults.NotFound(),
     };
 }
@@ -74,8 +81,11 @@ internal static class TrashEndpoints
 public sealed record TrashItemInfo(
     Guid Id, string Name, BoundaryInfo? Boundary, double Area, DateTimeOffset TrashedAt, Guid? TrashedByDeviceId, string? TrashedByDeviceName);
 
-/// <summary>The fields in the trash the user saw; only these are removed.</summary>
-public sealed record EmptyTrashRequest(Guid[]? FieldIds);
+/// <summary>A trash entry the user saw: the field and when it was deleted.</summary>
+public sealed record SeenTrashItem(Guid Id, DateTimeOffset TrashedAt);
+
+/// <summary>The trash entries the user saw; only these are removed.</summary>
+public sealed record EmptyTrashRequest(SeenTrashItem[]? Fields);
 
 /// <summary>How many fields were removed; fields restored meanwhile are left out.</summary>
 public sealed record EmptiedTrashInfo(int Removed);

@@ -162,6 +162,10 @@ function EntryCard({
 
   const act = (action: EntryAction) =>
     handle.mutateAsync({ entry, action, currentVersionId }).then((result) => {
+      if (action === "MovedToTrash") {
+        // The move-to-trash button shows its own message.
+        return;
+      }
       const number = result.number;
       notifications.show({
         color: "green",

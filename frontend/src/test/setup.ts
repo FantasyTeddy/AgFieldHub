@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { notifications } from "@mantine/notifications";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeAll, vi } from "vitest";
 import { initI18n } from "../i18n/i18n.ts";
@@ -31,6 +32,9 @@ beforeAll(async () => {
 
 afterEach(() => {
   cleanup();
+  // Notifications live in a global store; without this, one test's messages show up in the next.
+  notifications.clean();
+  notifications.cleanQueue();
   vi.unstubAllGlobals();
   document.cookie
     .split("; ")

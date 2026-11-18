@@ -36,6 +36,9 @@ public enum ProblemCode
     /// <summary>The field is not in the trash; only fields in the trash can be restored from it or removed permanently.</summary>
     NotInTrash,
 
+    /// <summary>The field was restored and deleted again since the page was loaded; it may hold work the user has not seen.</summary>
+    TrashChanged,
+
     /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
     FieldInTrash,
 

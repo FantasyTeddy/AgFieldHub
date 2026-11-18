@@ -16,14 +16,14 @@ import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
-import { useDeletedBy } from "./parts.ts";
+import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
 
 /** A field in the trash: restore it, or remove it permanently after a confirmation (DEL-01, DEL-03). */
 function TrashCard({ item }: { item: TrashItem }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const deletedBy = useDeletedBy();
+  const deletion = useDeletion();
   const restore = useRestoreFromTrash(item.id);
   const remove = useDeletePermanently(item.id);
   const titleId = `trash-${item.id}`;
@@ -40,10 +40,14 @@ function TrashCard({ item }: { item: TrashItem }) {
             {item.name}
           </Anchor>
           <Text size="sm" c="dimmed">
-            {t("trash.deleted", {
-              time: format.dateTime(item.trashedAt),
-              source: deletedBy(item),
-            })}
+            {deletion(
+              {
+                deviceId: item.trashedByDeviceId,
+                deviceName: item.trashedByDeviceName,
+              },
+              { device: "trash.deleted", web: "trash.deletedWeb" },
+              { time: format.dateTime(item.trashedAt) },
+            )}
           </Text>
         </div>
         <ErrorAlert error={restore.error ?? remove.error} />
@@ -70,7 +74,7 @@ function TrashCard({ item }: { item: TrashItem }) {
           <RemoveButton
             name={item.name}
             describedBy={titleId}
-            onConfirm={() => remove.mutateAsync()}
+            onConfirm={() => remove.mutateAsync(item.trashedAt)}
           />
         </Group>
       </Stack>

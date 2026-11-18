@@ -72,7 +72,8 @@
       "variantRestored": "Replaced variant restored",
       "attentionApplied": "Uploaded value applied",
       "restoredFromTrash": "Restored from the trash (deleted by {{source}} on {{time}})",
-      "restoredFromTrashUnknown": "Restored from the trash"
+      "restoredFromTrashUnknown": "Restored from the trash",
+      "restoredFromTrashWeb": "Restored from the trash (deleted in the web interface on {{time}})"
     },
     "parts": {
       "Name": "Name",
@@ -254,7 +255,8 @@
     "FieldChanged": "The field changed while you were deciding. The page now shows the latest state; check your choices and try again.",
     "AlreadyResolved": "This conflict was already resolved, for example in another tab. The page now shows the latest state.",
     "AlreadyHandled": "This entry was already handled, or its parts were changed again since. The page now shows the latest state.",
-    "NotInTrash": "This field is not in the trash (any more). The page now shows the latest state."
+    "NotInTrash": "This field is not in the trash (any more). The page now shows the latest state.",
+    "TrashChanged": "This field was restored and deleted again since you opened the page, perhaps with new changes. The page now shows the latest state; check it before deleting."
   },
   "map": {
     "roleDescription": "Map"
@@ -290,7 +292,7 @@
     "emptyTrash": "Empty trash",
     "emptyTitle_one": "Delete {{count}} field permanently?",
     "emptyTitle_other": "Delete all {{count}} fields permanently?",
-    "emptySummary": "All fields in the trash are removed with their versions and their history.",
+    "emptySummary": "The fields listed here are removed with their versions and their history.",
     "emptied_one": "{{count}} field deleted permanently.",
     "emptied_other": "{{count}} fields deleted permanently.",
     "inTrash": "In the trash since {{time}}, deleted by {{source}}",
@@ -302,6 +304,8 @@
     "moveSummary": "Devices no longer see the field in their list. You can restore it from the trash at any time.",
     "moveHighlight": "A device that still has the field can bring it back",
     "moveHighlightText": "If a device uploads the field again, it comes back out of the trash, with a notice.",
-    "moved": "“{{name}}” moved to the trash."
+    "moved": "“{{name}}” moved to the trash.",
+    "deletedWeb": "Deleted on {{time}} in the web interface",
+    "inTrashWeb": "In the trash since {{time}}, deleted in the web interface"
   }
 }

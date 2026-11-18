@@ -42,7 +42,13 @@ export function entryStateQuery(fieldId: string, entry: Entry) {
 /** Refreshes the field after an action, and also when the action was refused because the page was out of date. */
 function useRefresh() {
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["fields"] });
+  // Entries can move a field to the trash, so the trash and the conflict banner are refreshed too.
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["fields"] }),
+      queryClient.invalidateQueries({ queryKey: ["trash"] }),
+      queryClient.invalidateQueries({ queryKey: ["conflicts"] }),
+    ]);
   return {
     onSuccess: refresh,
     onError: (error: Error) =>

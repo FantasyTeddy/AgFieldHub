@@ -75,7 +75,12 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
         var versions = await store.GetVersionsAsync(field.Id, cancellationToken);
         var byId = versions.ToDictionary(version => version.Id);
-        var current = byId[field.CurrentVersionId];
+        // Reads take no lock: if the field is removed permanently between the reads, it is not found.
+        if (!byId.TryGetValue(field.CurrentVersionId, out var current))
+        {
+            return null;
+        }
+
         var changes = versions.ToDictionary(
             version => version.Id,
             version => version.PredecessorId is { } predecessor

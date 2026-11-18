@@ -519,7 +519,9 @@ export interface paths {
         post?: never;
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    trashedAt?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -534,6 +536,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
                 };
                 /** @description Not Found */
                 404: {
@@ -1302,9 +1313,9 @@ export interface components {
             /** Format: int32 */
             removed: number;
         };
-        /** @description The fields in the trash the user saw; only these are removed. */
+        /** @description The trash entries the user saw; only these are removed. */
         EmptyTrashRequest: {
-            fieldIds: null | string[];
+            fields: null | components["schemas"]["SeenTrashItem"][];
         };
         /**
          * @description What the user did with a notice or an attention entry.
@@ -1481,7 +1492,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "NotInTrash" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description The version a resolution created, or none if the chosen values were already current. */
         ResolvedInfo: {
             /** Format: uuid */
@@ -1504,6 +1515,13 @@ export interface components {
             versionId: string;
             /** Format: int32 */
             number: number;
+        };
+        /** @description A trash entry the user saw: the field and when it was deleted. */
+        SeenTrashItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            trashedAt: string;
         };
         /** @description The logged-in user, or null if nobody is logged in. */
         SessionInfo: {

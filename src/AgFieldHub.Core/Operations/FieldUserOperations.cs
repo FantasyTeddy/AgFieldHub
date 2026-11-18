@@ -139,7 +139,7 @@ public sealed class FieldUserOperations(
         var allowed = (kind, action) switch
         {
             (EntryKind.Notice, EntryAction.Confirmed) => true,
-            (EntryKind.Notice, EntryAction.MovedToTrash) => entry.CanMoveToTrash && field.TrashedAt is null,
+            (EntryKind.Notice, EntryAction.MovedToTrash) => entry.CanMoveToTrash,
             (EntryKind.Notice, EntryAction.VariantRestored) => entry.CanRestoreVariant,
             (EntryKind.Attention, EntryAction.Dismissed) => true,
             (EntryKind.Attention, EntryAction.Applied) => entry.CanApply,
@@ -152,7 +152,8 @@ public sealed class FieldUserOperations(
 
         FieldVersion? version = null;
         IReadOnlyList<string> parts = entry.OpenParts;
-        if (action is EntryAction.VariantRestored or EntryAction.Applied)
+        // Actions that change the field rest on what the user saw: refused if it changed since, or is in the trash.
+        if (action is EntryAction.VariantRestored or EntryAction.Applied or EntryAction.MovedToTrash)
         {
             if (field.TrashedAt is not null)
             {
@@ -163,6 +164,10 @@ public sealed class FieldUserOperations(
             {
                 return new EntryResult(EntryOutcome.FieldChanged);
             }
+        }
+
+        if (action is EntryAction.VariantRestored or EntryAction.Applied)
+        {
 
             version = action == EntryAction.VariantRestored
                 ? await RestoreVariantAsync(entry, current, userId, now, cancellationToken)
@@ -368,9 +373,11 @@ public sealed class FieldUserOperations(
 
     /// <summary>
     /// Removes a field in the trash permanently, with everything that belongs to it (DEL-03). Only fields in the trash can be
-    /// removed, so that removing always takes two steps.
+    /// removed, so that removing always takes two steps, and only if it is still the trash entry the user saw: a field that an
+    /// upload restored and a device deleted again meanwhile may hold work the user has not seen.
     /// </summary>
-    public async Task<TrashOutcome> DeletePermanentlyAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    public async Task<TrashOutcome> DeletePermanentlyAsync(
+        Guid userId, Guid fieldId, DateTimeOffset seenTrashedAt, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
@@ -386,16 +393,23 @@ public sealed class FieldUserOperations(
             return TrashOutcome.NotInTrash;
         }
 
+        if (field.TrashedAt != seenTrashedAt)
+        {
+            return TrashOutcome.TrashChanged;
+        }
+
         await store.DeleteFieldPermanentlyAsync(field.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TrashOutcome.Done;
     }
 
     /// <summary>
-    /// Empties the trash: removes the given fields permanently, if they are still in the trash (DEL-03). Only the fields the
-    /// user saw are removed, so that a field a device deleted meanwhile is not removed unseen. Returns how many were removed.
+    /// Empties the trash: removes the given fields permanently, if they are still the trash entries the user saw (DEL-03).
+    /// A field a device deleted meanwhile, or one restored and deleted again, is not removed unseen. Returns how many were
+    /// removed.
     /// </summary>
-    public async Task<int> EmptyTrashAsync(Guid userId, IReadOnlyCollection<Guid> fieldIds, CancellationToken cancellationToken)
+    public async Task<int> EmptyTrashAsync(
+        Guid userId, IReadOnlyDictionary<Guid, DateTimeOffset> seen, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
@@ -403,7 +417,7 @@ public sealed class FieldUserOperations(
         var removed = 0;
         foreach (var field in await store.ListTrashedFieldsAsync(userId, cancellationToken))
         {
-            if (fieldIds.Contains(field.Id))
+            if (seen.TryGetValue(field.Id, out var trashedAt) && field.TrashedAt == trashedAt)
             {
                 await store.DeleteFieldPermanentlyAsync(field.Id, cancellationToken);
                 removed++;
@@ -597,4 +611,7 @@ public enum TrashOutcome
     AlreadyInTrash,
 
     NotInTrash,
+
+    /// <summary>The field left the trash and came back since the user saw it, so it may hold work the user has not seen.</summary>
+    TrashChanged,
 }

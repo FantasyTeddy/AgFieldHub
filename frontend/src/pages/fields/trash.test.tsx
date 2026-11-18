@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
@@ -125,7 +125,7 @@ describe("trash", () => {
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).toHaveTextContent("North");
     expect(items[0]).toHaveTextContent("by Fendt 724");
-    expect(items[1]).toHaveTextContent("by Web interface");
+    expect(items[1]).toHaveTextContent("in the web interface");
 
     await userEvent.click(
       within(items[0]).getByRole("button", { name: "Restore" }),
@@ -183,8 +183,12 @@ describe("trash", () => {
     expect(
       await screen.findByText("2 fields deleted permanently."),
     ).toBeInTheDocument();
+    // The trash entries the user saw: each field with when it was deleted.
     expect(requests.find((r) => r.method === "POST")?.body).toEqual({
-      fieldIds: [north, south],
+      fields: [
+        { id: north, trashedAt: trash[0].trashedAt },
+        { id: south, trashedAt: trash[1].trashedAt },
+      ],
     });
   });
 
@@ -279,6 +283,8 @@ describe("trash", () => {
     expect(
       await screen.findByText("“North” moved to the trash."),
     ).toBeInTheDocument();
+    // One message only, the button's own.
+    expect(screen.queryByText(/Nothing to change/)).not.toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
     expect(post?.path).toBe(
       `/app/api/fields/${north}/entries/r1/Notice/handle`,
@@ -287,5 +293,34 @@ describe("trash", () => {
       action: "MovedToTrash",
       currentVersionId: "v3",
     });
+  });
+
+  it("shows the latest state when a deletion is refused because the field came back meanwhile", async () => {
+    const requests = server({}, (request) =>
+      request.method === "DELETE"
+        ? { status: 409, body: { code: "TrashChanged" } }
+        : { status: 204 },
+    );
+    renderAt("/fields/trash", <App />);
+
+    const items = await screen.findAllByRole("listitem");
+    await userEvent.click(
+      within(items[0]).getByRole("button", { name: "Delete permanently" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete permanently",
+      }),
+    );
+
+    expect(
+      await screen.findByText(/This field was restored and deleted again/),
+    ).toBeInTheDocument();
+    const refused = requests.findIndex((r) => r.method === "DELETE");
+    await waitFor(() =>
+      expect(
+        requests.slice(refused).some((r) => r.path === "/app/api/trash"),
+      ).toBe(true),
+    );
   });
 });

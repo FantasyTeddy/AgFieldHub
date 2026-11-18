@@ -42,7 +42,7 @@ import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference } from "./describe.ts";
-import { useDeletedBy } from "./parts.ts";
+import { useDeletion } from "./parts.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import { EntriesSection } from "./EntriesSection.tsx";
 
@@ -68,7 +68,7 @@ function VersionItem({
   onCompare: (opener: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
-  const deletedBy = useDeletedBy();
+  const deletion = useDeletion();
   const format = useFormat();
   const describe = useDescribeDifference();
   return (
@@ -99,17 +99,18 @@ function VersionItem({
               ...(version.restoredFromTrash
                 ? [
                     version.restoredFromTrash.deletedAt
-                      ? t("fields.detail.restoredFromTrash", {
-                          source: deletedBy({
-                            trashedByDeviceId:
-                              version.restoredFromTrash.deviceId,
-                            trashedByDeviceName:
-                              version.restoredFromTrash.deviceName,
-                          }),
-                          time: format.dateTime(
-                            version.restoredFromTrash.deletedAt,
-                          ),
-                        })
+                      ? deletion(
+                          version.restoredFromTrash,
+                          {
+                            device: "fields.detail.restoredFromTrash",
+                            web: "fields.detail.restoredFromTrashWeb",
+                          },
+                          {
+                            time: format.dateTime(
+                              version.restoredFromTrash.deletedAt,
+                            ),
+                          },
+                        )
                       : t("fields.detail.restoredFromTrashUnknown"),
                   ]
                 : []),
@@ -275,7 +276,7 @@ function Conflicts({ field }: { field: FieldDetail }) {
 function InTrash({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const deletedBy = useDeletedBy();
+  const deletion = useDeletion();
   const navigate = useNavigate();
   const restore = useRestoreFromTrash(field.id);
   const remove = useDeletePermanently(field.id);
@@ -285,10 +286,14 @@ function InTrash({ field }: { field: FieldDetail }) {
       icon={<IconTrash aria-hidden />}
       // The title is in the text colour: Mantine's yellow title has too little contrast on its light background (NFR-09).
       styles={{ title: { color: "var(--mantine-color-text)" } }}
-      title={t("trash.inTrash", {
-        time: format.dateTime(field.trashedAt ?? ""),
-        source: deletedBy(field),
-      })}
+      title={deletion(
+        {
+          deviceId: field.trashedByDeviceId,
+          deviceName: field.trashedByDeviceName,
+        },
+        { device: "trash.inTrash", web: "trash.inTrashWeb" },
+        { time: format.dateTime(field.trashedAt ?? "") },
+      )}
     >
       <Stack gap="xs" align="flex-start">
         <Text size="sm">{t("trash.inTrashText")}</Text>
@@ -314,7 +319,9 @@ function InTrash({ field }: { field: FieldDetail }) {
           <RemoveButton
             name={field.state.name}
             onConfirm={() =>
-              remove.mutateAsync().then(() => navigate("/fields/trash"))
+              remove
+                .mutateAsync(field.trashedAt ?? "")
+                .then(() => navigate("/fields/trash"))
             }
           />
         </Group>

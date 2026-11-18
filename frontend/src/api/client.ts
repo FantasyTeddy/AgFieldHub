@@ -87,6 +87,7 @@ const problemCodes: Record<ProblemCode, true> = {
   AlreadyResolved: true,
   AlreadyHandled: true,
   NotInTrash: true,
+  TrashChanged: true,
 };
 
 function isProblemCode(value: unknown): value is ProblemCode {
