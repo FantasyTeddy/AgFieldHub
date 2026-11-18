@@ -36,7 +36,7 @@ AgFieldHub must not silently lose data ([ADR-0005](0005-original-data-is-source-
 - A part changed only by the uploading device takes the uploaded value. A part changed only by another device keeps the current value. A part changed by both, differently, is a conflict. Deleting a part that another device changed is also a conflict.
 - Geometry is compared with a tolerance, so that round-trip differences do not count as changes.
 - Conflicting uploads are accepted, not rejected. The field is marked as being in conflict. Until the user resolves it, the latest upload is the current version, and the other variant stays available.
-- The user resolves a conflict per part in the web interface. Resolving creates a new version.
+- The user resolves a conflict per part in the web interface. Resolving creates a new version. (Amended 2026-11-18: if every chosen value is already the current one, the conflict is closed without a new version.)
 
 ### Deletion and renaming
 

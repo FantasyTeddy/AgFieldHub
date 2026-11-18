@@ -152,7 +152,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: after a conflict, both variants can be viewed in the web interface, and a download returns the latest upload.
 - **CON-05: Conflict resolution** (agreed; ADR-0008)
   - The user resolves a conflict per conflicting part, by choosing one variant for each.
-  - Resolving creates a new version and removes the conflict marker.
+  - Resolving creates a new version and removes the conflict marker. If every chosen value is already the current one, no version is created; the conflict is closed, and the activity log records the resolution.
   - Acceptance: a resolved field contains the chosen variant of each part, and the history contains both conflicting versions.
 - **CON-06: Notices and attention entries** (agreed; ADR-0031)
   - A notice records that an upload replaced another device's change that the uploading device may have known. The upload is current; the other variant remains in the history.

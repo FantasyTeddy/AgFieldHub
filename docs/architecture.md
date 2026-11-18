@@ -159,7 +159,7 @@ If a part conflicts, the uploaded value becomes current (requirement CON-04), an
 ### 3.5 Restore and resolution
 
 - A restore creates a version whose state is a copy of the restored version's state, and records which version was restored.
-- A resolution creates a version from the current version, with each conflicting part set to the value the user chose: the value of one of the two variants, or the current value if a later version changed the part again. Other parts keep their current values, so changes made after the conflict are kept. The version records these choices. It closes the conflict.
+- A resolution creates a version from the current version, with each conflicting part set to the value the user chose: the value of one of the two variants, or the current value if a later version changed the part again. Other parts keep their current values, so changes made after the conflict are kept. The version records these choices. It closes the conflict. If every chosen value is already the current one, no version is created: the conflict is closed with the current version as its resolution.
 
 Both are recorded in the activity log.
 
