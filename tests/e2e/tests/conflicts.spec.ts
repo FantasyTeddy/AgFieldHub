@@ -29,15 +29,13 @@ test("a conflict is shown on every page and resolved per part, and devices downl
   await second.patchBoundary(id, fieldUpload("North", { side: 150 }));
   const conflicting = await first.eastEdge(id);
 
-  // The banner on every page links to the field (UI-03).
+  // The banner on every other page names the field and links to its conflict (UI-03).
   await page.goto("/devices");
   const banner = page.getByRole("region", {
-    name: texts.conflictBanner.one.replace("{{name}}", "North"),
+    name: `${texts.conflictBanner.title_one} North`,
   });
   await expect(banner).toBeVisible();
-  await banner
-    .getByRole("link", { name: texts.conflictBanner.resolve })
-    .click();
+  await banner.getByRole("link", { name: "North", exact: true }).click();
   await expect(
     page.getByRole("heading", {
       level: 1,

@@ -261,12 +261,12 @@
     "logout": "Log out"
   },
   "conflictBanner": {
-    "one": "The field “{{name}}” has a conflict",
-    "several_one": "{{count}} field has conflicts",
-    "several_other": "{{count}} fields have conflicts",
-    "text": "Two devices changed the same parts independently. Choose which variant to keep.",
-    "open": "Open the field",
-    "list": "Show fields",
-    "resolve": "Resolve the conflict"
+    "title_one": "Conflict in",
+    "title_other": "Conflicts in",
+    "otherTitle_one": "Conflict in another field:",
+    "otherTitle_other": "Conflicts in other fields:",
+    "more_one": "{{count}} more field",
+    "more_other": "{{count}} more fields",
+    "text": "Two devices changed the same parts independently. Open a field to choose which variant to keep."
   }
 }

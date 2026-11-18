@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -115,7 +115,27 @@ function serverWithConflict(
 }
 
 describe("conflicts", () => {
-  it("shows a banner on every page that links to the field in conflict (UI-03)", async () => {
+  it("names the field in conflict and links to its resolution (UI-03)", async () => {
+    fakeServer(() => ({ body: { account: testAccount } }), {
+      conflicts: [
+        { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
+      ],
+    });
+
+    renderAt("/settings", <App />);
+
+    const banner = await screen.findByRole("region", {
+      name: "Conflict in North",
+    });
+    expect(within(banner).getByRole("link", { name: "North" })).toHaveAttribute(
+      "href",
+      `/fields/${fieldId}/conflicts/c1`,
+    );
+    // Shown on every page, so not announced as an alert on each page load.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("links a field with several conflicts to the field (UI-03)", async () => {
     fakeServer(() => ({ body: { account: testAccount } }), {
       conflicts: [
         { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
@@ -125,18 +145,20 @@ describe("conflicts", () => {
 
     renderAt("/settings", <App />);
 
-    const banner = await screen.findByRole("region", {
-      name: /conflict/,
-    });
-    expect(banner).toHaveTextContent("The field “North” has a conflict");
-    expect(
-      within(banner).getByRole("link", { name: "Open the field" }),
-    ).toHaveAttribute("href", `/fields/${fieldId}`);
-    // Shown on every page, so not announced as an alert on each page load.
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const banner = await screen.findByRole("region", { name: /Conflict/ });
+    expect(within(banner).getByRole("link", { name: "North" })).toHaveAttribute(
+      "href",
+      `/fields/${fieldId}`,
+    );
   });
 
-  it("links to the field list when several fields have conflicts (UI-03)", async () => {
+  it("names up to three fields and counts the others, which lead to the field list (UI-03)", async () => {
+    const field = (index: number, name: string) => ({
+      conflictId: `c${index}`,
+      fieldId: `0195a1b2-0000-7000-8000-00000000000${index}`,
+      fieldName: name,
+      createdAt: "",
+    });
     fakeServer(
       (request) =>
         request.path === "/app/api/devices"
@@ -144,13 +166,11 @@ describe("conflicts", () => {
           : { body: { account: testAccount } },
       {
         conflicts: [
-          { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
-          {
-            conflictId: "c2",
-            fieldId: otherFieldId,
-            fieldName: "South",
-            createdAt: "",
-          },
+          field(1, "North"),
+          field(2, "South"),
+          field(3, "East"),
+          field(4, "West"),
+          field(5, "Hill"),
         ],
       },
     );
@@ -158,27 +178,43 @@ describe("conflicts", () => {
     renderAt("/devices", <App />);
 
     const banner = await screen.findByRole("region", {
-      name: /conflict/,
+      name: "Conflicts in North, South, East, and 2 more fields",
     });
-    expect(banner).toHaveTextContent("2 fields have conflicts");
     expect(
-      within(banner).getByRole("link", { name: "Show fields" }),
+      within(banner)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["North", "South", "East", "2 more fields"]);
+    expect(
+      within(banner).getByRole("link", { name: "2 more fields" }),
     ).toHaveAttribute("href", "/fields");
   });
 
-  it("links a single conflict straight to its resolution (UI-03)", async () => {
-    fakeServer(() => ({ body: { account: testAccount } }), {
-      conflicts: [
-        { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
-      ],
-    });
+  it("is not shown on the field list, which marks the fields in conflict (UI-03)", async () => {
+    const requests = fakeServer(
+      (request) =>
+        request.path === "/app/api/fields"
+          ? { body: [] }
+          : { body: { account: testAccount } },
+      {
+        conflicts: [
+          { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
+        ],
+      },
+    );
 
-    renderAt("/settings", <App />);
+    renderAt("/fields", <App />);
 
-    const banner = await screen.findByRole("region", { name: /conflict/ });
     expect(
-      within(banner).getByRole("link", { name: "Resolve the conflict" }),
-    ).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
+      await screen.findByRole("heading", { level: 1, name: "Fields" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(requests.some((r) => r.path === "/app/api/conflicts")).toBe(true),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      screen.queryByRole("region", { name: /Conflict/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows a short notice on the field page that leads to the resolution", async () => {
@@ -198,7 +234,7 @@ describe("conflicts", () => {
     ).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
     // The page shows the conflict itself, so the banner leaves this field out (UI-03).
     expect(
-      screen.queryByRole("region", { name: /conflict/ }),
+      screen.queryByRole("region", { name: /Conflict/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -231,11 +267,16 @@ describe("conflicts", () => {
 
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
-    const banner = await screen.findByRole("region", { name: /conflict/ });
-    expect(banner).toHaveTextContent("The field “South” has a conflict");
+    const banner = await screen.findByRole("region", {
+      name: "Conflict in another field: South",
+    });
+    expect(within(banner).getByRole("link", { name: "South" })).toHaveAttribute(
+      "href",
+      `/fields/${otherFieldId}/conflicts/c2`,
+    );
     expect(
-      within(banner).getByRole("link", { name: "Resolve the conflict" }),
-    ).toHaveAttribute("href", `/fields/${otherFieldId}/conflicts/c2`);
+      within(banner).queryByRole("link", { name: "North" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no banner without conflicts", async () => {
@@ -247,7 +288,7 @@ describe("conflicts", () => {
       await screen.findByRole("heading", { level: 1, name: "Settings" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("region", { name: /conflict/ }),
+      screen.queryByRole("region", { name: /Conflict/ }),
     ).not.toBeInTheDocument();
   });
 

@@ -261,12 +261,12 @@
     "logout": "Abmelden"
   },
   "conflictBanner": {
-    "one": "Das Feld „{{name}}“ hat einen Konflikt",
-    "several_one": "{{count}} Feld hat Konflikte",
-    "several_other": "{{count}} Felder haben Konflikte",
-    "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Wählen Sie, welche Variante bleiben soll.",
-    "open": "Feld öffnen",
-    "list": "Felder anzeigen",
-    "resolve": "Konflikt lösen"
+    "title_one": "Konflikt in",
+    "title_other": "Konflikte in",
+    "otherTitle_one": "Konflikt in einem anderen Feld:",
+    "otherTitle_other": "Konflikte in anderen Feldern:",
+    "more_one": "{{count}} weiteren Feld",
+    "more_other": "{{count}} weiteren Feldern",
+    "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Öffnen Sie ein Feld, um zu wählen, welche Variante bleiben soll."
   }
 }
