@@ -190,12 +190,46 @@ describe("conflicts", () => {
     ).toBeInTheDocument();
     // The choices are on their own page, so that the field page stays clear.
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    // The banner and the notice both lead to the resolution.
-    const links = screen.getAllByRole("link", { name: "Resolve the conflict" });
-    expect(links).toHaveLength(2);
-    for (const link of links) {
-      expect(link).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
-    }
+    expect(
+      screen.getByRole("link", { name: "Resolve the conflict" }),
+    ).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
+    // The page shows the conflict itself, so the banner leaves this field out (UI-03).
+    expect(
+      screen.queryByRole("region", { name: /conflict/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mentions only other fields in the banner on a field's own pages (UI-03)", async () => {
+    fakeServer(
+      (request) => {
+        if (request.path === `/app/api/fields/${fieldId}/conflicts`) {
+          return { body: [twoParts] };
+        }
+        if (request.path === `/app/api/fields/${fieldId}`) {
+          return { body: detail };
+        }
+        return { body: { account: testAccount } };
+      },
+      {
+        conflicts: [
+          { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
+          {
+            conflictId: "c2",
+            fieldId: otherFieldId,
+            fieldName: "South",
+            createdAt: "",
+          },
+        ],
+      },
+    );
+
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+
+    const banner = await screen.findByRole("region", { name: /conflict/ });
+    expect(banner).toHaveTextContent("The field “South” has a conflict");
+    expect(
+      within(banner).getByRole("link", { name: "Resolve the conflict" }),
+    ).toHaveAttribute("href", `/fields/${otherFieldId}/conflicts/c2`);
   });
 
   it("shows no banner without conflicts", async () => {

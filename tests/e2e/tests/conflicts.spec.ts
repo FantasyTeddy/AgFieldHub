@@ -83,10 +83,17 @@ test("a conflict is shown on every page and resolved per part, and devices downl
   await expect(
     page.getByRole("heading", { level: 1, name: "North" }),
   ).toBeVisible();
-  await expect(banner).toHaveCount(0);
+
   await expect(
     page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)),
   ).toBeVisible();
+
+  // The field's own page leaves it out of the banner anyway, so the banner is checked on another page.
+  await page.goto("/devices");
+  await expect(
+    page.getByRole("heading", { level: 1, name: texts.devices.title }),
+  ).toBeVisible();
+  await expect(banner).toHaveCount(0);
 
   // The devices' next download has the chosen, smaller boundary.
   expect(await second.eastEdge(id)).toBeLessThan(conflicting);
