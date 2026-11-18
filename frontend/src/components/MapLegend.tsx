@@ -5,6 +5,7 @@ export interface LegendItem {
   color: string;
   label: string;
   dashed?: boolean;
+  dotted?: boolean;
 }
 
 /** Explains the colours of a map in words, so that the map is not the only way to tell them apart. */
@@ -18,7 +19,7 @@ export function MapLegend({ items }: { items: LegendItem[] }) {
             style={{
               display: "inline-block",
               width: 20,
-              borderTop: `3px ${item.dashed ? "dashed" : "solid"} ${item.color}`,
+              borderTop: `3px ${item.dotted ? "dotted" : item.dashed ? "dashed" : "solid"} ${item.color}`,
             }}
           />
           <Text size="sm">{item.label}</Text>

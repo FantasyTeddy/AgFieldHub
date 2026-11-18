@@ -5,4 +5,5 @@ export const mapColors = {
   conflict: "#c92a2a",
   duplicate: "#e8590c",
   compare: "#1864ab",
+  later: "#d6336c",
 };

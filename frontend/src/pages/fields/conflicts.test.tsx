@@ -163,6 +163,41 @@ describe("conflicts", () => {
     ).toHaveAttribute("href", "/fields");
   });
 
+  it("links a single conflict straight to its resolution (UI-03)", async () => {
+    fakeServer(() => ({ body: { account: testAccount } }), {
+      conflicts: [
+        { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
+      ],
+    });
+
+    renderAt("/settings", <App />);
+
+    const banner = await screen.findByRole("region", { name: /conflict/ });
+    expect(
+      within(banner).getByRole("link", { name: "Resolve the conflict" }),
+    ).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
+  });
+
+  it("shows a short notice on the field page that leads to the resolution", async () => {
+    serverWithConflict(twoParts, () => ({ body: {} }));
+
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByText(
+        "In conflict: Boundary and Guidance line “AB 1”.",
+      ),
+    ).toBeInTheDocument();
+    // The choices are on their own page, so that the field page stays clear.
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    // The banner and the notice both lead to the resolution.
+    const links = screen.getAllByRole("link", { name: "Resolve the conflict" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
+    }
+  });
+
   it("shows no banner without conflicts", async () => {
     fakeServer(() => ({ body: { account: testAccount } }));
 
@@ -180,7 +215,7 @@ describe("conflicts", () => {
     const requests = serverWithConflict(twoParts, () => ({
       body: { versionId: "v4", number: 4 },
     }));
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     // Both variants and what a conflict means are shown.
     expect(
@@ -229,6 +264,10 @@ describe("conflicts", () => {
         "Conflict resolved. Version 4 is now the current version.",
       ),
     ).toBeInTheDocument();
+    // Back on the field page.
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "North" }),
+    ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.body).toEqual({
       currentVersionId: "v3",
       choices: [
@@ -243,7 +282,7 @@ describe("conflicts", () => {
       conflict([{ part: "Boundary", lineName: null, inUse: "Current" }]),
       () => ({ body: { versionId: null, number: null } }),
     );
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     const current = await screen.findByRole("radio", {
       name: /The current value \(changed again later\)/,
@@ -287,7 +326,7 @@ describe("conflicts", () => {
         return { status: 409, body: { code: "FieldChanged" } };
       },
     );
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
       await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
@@ -338,7 +377,7 @@ describe("conflicts", () => {
         ),
       () => ({ body: { versionId: "v6", number: 6 } }),
     );
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
     await userEvent.click(
       await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
     );
@@ -394,7 +433,7 @@ describe("conflicts", () => {
       },
       () => ({ body: {} }),
     );
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     const name = await screen.findByRole("radiogroup", { name: "Name" });
     expect(
@@ -415,7 +454,7 @@ describe("conflicts", () => {
       ...detail,
       trashedAt: "2026-11-17T11:00:00+00:00",
     });
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     expect(
       await screen.findByText(
@@ -432,7 +471,7 @@ describe("conflicts", () => {
       conflict([{ part: "Boundary", lineName: null, inUse: "Upload" }]),
       () => ({ status: 409, body: { code: "AlreadyResolved" } }),
     );
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
       await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),

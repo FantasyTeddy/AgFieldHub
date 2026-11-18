@@ -35,9 +35,14 @@ test("a conflict is shown on every page and resolved per part, and devices downl
     name: texts.conflictBanner.one.replace("{{name}}", "North"),
   });
   await expect(banner).toBeVisible();
-  await banner.getByRole("link", { name: texts.conflictBanner.open }).click();
+  await banner
+    .getByRole("link", { name: texts.conflictBanner.resolve })
+    .click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "North" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: texts.fields.conflicts.pageTitle,
+    }),
   ).toBeVisible();
 
   // Both variants are on the map: the upload, and the other variant dashed (CON-04).
@@ -73,6 +78,10 @@ test("a conflict is shown on every page and resolved per part, and devices downl
 
   await expect(
     page.getByText(texts.fields.conflicts.resolved.replace("{{number}}", "4")),
+  ).toBeVisible();
+  // Back on the field page, which no longer shows the conflict.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "North" }),
   ).toBeVisible();
   await expect(banner).toHaveCount(0);
   await expect(

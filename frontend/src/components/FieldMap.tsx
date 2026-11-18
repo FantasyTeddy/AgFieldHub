@@ -25,6 +25,8 @@ export interface FieldMapProps {
   state?: FieldState;
   /** A second state drawn dashed on top, for comparison. */
   compare?: FieldState;
+  /** A third state drawn dotted, for example the current value of a conflict's part that was changed again later. */
+  later?: FieldState;
   height?: number;
 }
 
@@ -58,9 +60,9 @@ function stateLayers(
   state: FieldState,
   boundaryColor: string,
   lineColor: string,
-  dashed: boolean,
+  dashArray?: string,
 ) {
-  const dashArray = dashed ? "6 6" : undefined;
+  const dashed = dashArray !== undefined;
   const layers: L.Layer[] = [];
   if (state.boundary) {
     layers.push(
@@ -94,6 +96,7 @@ export function FieldMap({
   onSelect,
   state,
   compare,
+  later,
   height = 320,
 }: FieldMapProps) {
   const { t } = useTranslation();
@@ -149,13 +152,18 @@ export function FieldMap({
       group.addLayer(layer);
     }
     if (state) {
-      stateLayers(state, colors.field, colors.line, false).forEach((layer) =>
+      stateLayers(state, colors.field, colors.line).forEach((layer) =>
         group.addLayer(layer),
       );
     }
     if (compare) {
-      stateLayers(compare, colors.compare, colors.compare, true).forEach(
+      stateLayers(compare, colors.compare, colors.compare, "6 6").forEach(
         (layer) => group.addLayer(layer),
+      );
+    }
+    if (later) {
+      stateLayers(later, colors.later, colors.later, "2 6").forEach((layer) =>
+        group.addLayer(layer),
       );
     }
     const bounds = group.getBounds();
@@ -164,7 +172,7 @@ export function FieldMap({
     } else {
       current.setView([47, 8], 6);
     }
-  }, [fields, state, compare]);
+  }, [fields, state, compare, later]);
 
   const mapHeight = phone ? Math.min(height, 260) : height;
   useEffect(() => {

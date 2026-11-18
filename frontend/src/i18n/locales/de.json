@@ -111,10 +111,15 @@
       "resolveDetails": "Beide Varianten bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
       "resolved": "Konflikt gelöst. Version {{number}} ist jetzt die aktuelle Version.",
       "closed": "Konflikt gelöst. Die verwendeten Werte bleiben.",
-      "currentOnMap": "Wie auf der Karte des Felds unten",
+      "currentOnMap": "Gepunktet auf der Karte",
       "outdated": "Das Feld wurde geändert, während Sie entschieden haben; Ihre Auswahl wurde deshalb zurückgesetzt. Wählen Sie mit dem neuesten Stand erneut.",
       "inTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es aus dem Papierkorb wieder her, um den Konflikt zu lösen.",
-      "nameValue": "„{{name}}“"
+      "nameValue": "„{{name}}“",
+      "pageTitle": "Konflikt lösen",
+      "parts": "Im Konflikt: {{parts}}.",
+      "open": "Konflikt lösen",
+      "notOpen": "Dieser Konflikt ist gelöst.",
+      "legendLater": "Aktueller Wert (später erneut geändert)"
     }
   },
   "devices": {
@@ -221,6 +226,7 @@
     "several_other": "{{count}} Felder haben Konflikte",
     "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Wählen Sie, welche Variante bleiben soll.",
     "open": "Feld öffnen",
-    "list": "Felder anzeigen"
+    "list": "Felder anzeigen",
+    "resolve": "Konflikt lösen"
   }
 }

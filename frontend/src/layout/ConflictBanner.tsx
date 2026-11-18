@@ -40,7 +40,15 @@ export function ConflictBanner() {
         title={title}
       >
         {t("conflictBanner.text")}{" "}
-        {fields.length === 1 ? (
+        {conflicts.length === 1 ? (
+          <Anchor
+            component={Link}
+            to={`/fields/${first.fieldId}/conflicts/${first.conflictId}`}
+            {...linkStyle}
+          >
+            {t("conflictBanner.resolve")}
+          </Anchor>
+        ) : fields.length === 1 ? (
           <Anchor
             component={Link}
             to={`/fields/${first.fieldId}`}

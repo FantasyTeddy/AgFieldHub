@@ -35,7 +35,7 @@ import { mapColors } from "../../components/mapColors.ts";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
-import { ConflictSection } from "./ConflictSection.tsx";
+import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference } from "./describe.ts";
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -235,7 +235,7 @@ function Conflicts({ field }: { field: FieldDetail }) {
     return <ErrorAlert error={query.error} />;
   }
   return query.data.map((conflict) => (
-    <ConflictSection key={conflict.id} field={field} conflict={conflict} />
+    <ConflictNotice key={conflict.id} fieldId={field.id} conflict={conflict} />
   ));
 }
 

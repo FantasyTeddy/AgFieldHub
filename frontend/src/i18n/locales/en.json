@@ -111,10 +111,15 @@
       "resolveDetails": "Both variants stay in the history. All other parts keep their current values.",
       "resolved": "Conflict resolved. Version {{number}} is now the current version.",
       "closed": "Conflict resolved. The values in use stay.",
-      "currentOnMap": "As on the map of the field below",
+      "currentOnMap": "Dotted on the map",
       "outdated": "The field changed while you were deciding, so your choices were cleared. Choose again with the latest state.",
       "inTrash": "This field is in the trash. Restore it from the trash to resolve the conflict.",
-      "nameValue": "“{{name}}”"
+      "nameValue": "“{{name}}”",
+      "pageTitle": "Resolve a conflict",
+      "parts": "In conflict: {{parts}}.",
+      "open": "Resolve the conflict",
+      "notOpen": "This conflict is resolved.",
+      "legendLater": "Current value (changed again later)"
     }
   },
   "devices": {
@@ -221,6 +226,7 @@
     "several_other": "{{count}} fields have conflicts",
     "text": "Two devices changed the same parts independently. Choose which variant to keep.",
     "open": "Open the field",
-    "list": "Show fields"
+    "list": "Show fields",
+    "resolve": "Resolve the conflict"
   }
 }
