@@ -28,6 +28,12 @@ function EmailForm() {
   const change = useChangeEmail();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  /** The message about the last change goes away once the user enters something new. */
+  function clearSaved() {
+    if (change.isSuccess) {
+      change.reset();
+    }
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     change.mutate(
@@ -48,20 +54,35 @@ function EmailForm() {
             {t("settings.email.current", { email: account.email })}
           </Text>
           <ErrorAlert error={change.error} />
+          {/* Tells password managers which saved login this form belongs to. */}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={account.email}
+            readOnly
+            hidden
+          />
           <TextInput
             label={t("settings.email.new")}
             type="email"
             autoComplete="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.currentTarget.value)}
+            onChange={(event) => {
+              setEmail(event.currentTarget.value);
+              clearSaved();
+            }}
           />
           <PasswordInput
             label={t("settings.currentPassword")}
             autoComplete="current-password"
             required
             value={password}
-            onChange={(event) => setPassword(event.currentTarget.value)}
+            onChange={(event) => {
+              setPassword(event.currentTarget.value);
+              clearSaved();
+            }}
           />
           <div>
             <Button type="submit" loading={change.isPending}>
@@ -80,9 +101,16 @@ function EmailForm() {
 /** The password; changing it logs out all other sessions (UI-09, ADR-0018). */
 function PasswordForm() {
   const { t } = useTranslation();
+  const account = useRequiredAccount();
   const change = useChangePassword();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
+  /** The message about the last change goes away once the user enters something new. */
+  function clearSaved() {
+    if (change.isSuccess) {
+      change.reset();
+    }
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     change.mutate(
@@ -101,21 +129,35 @@ function PasswordForm() {
         <Stack>
           <Text size="sm">{t("settings.password.help")}</Text>
           <ErrorAlert error={change.error} />
+          {/* Tells password managers which saved login this form belongs to. */}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={account.email}
+            readOnly
+            hidden
+          />
           <PasswordInput
             label={t("settings.currentPassword")}
             autoComplete="current-password"
             required
             value={current}
-            onChange={(event) => setCurrent(event.currentTarget.value)}
+            onChange={(event) => {
+              setCurrent(event.currentTarget.value);
+              clearSaved();
+            }}
           />
           <PasswordInput
             label={t("settings.password.new")}
             description={t("settings.password.rules")}
             autoComplete="new-password"
             required
-            minLength={12}
             value={next}
-            onChange={(event) => setNext(event.currentTarget.value)}
+            onChange={(event) => {
+              setNext(event.currentTarget.value);
+              clearSaved();
+            }}
           />
           <div>
             <Button type="submit" loading={change.isPending}>

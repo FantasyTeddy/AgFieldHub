@@ -306,11 +306,11 @@
     },
     "password": {
       "title": "Password",
-      "help": "Changing the password logs you out on all other devices and browsers.",
+      "help": "Changing the password logs you out in all other browsers. Your devices keep working, because they use their own keys.",
       "new": "New password",
       "rules": "At least 12 characters. A sentence of several words is easy to remember.",
       "save": "Change password",
-      "saved": "Password changed. You were logged out everywhere else."
+      "saved": "Password changed. You were logged out in all other browsers."
     }
   },
   "languages": {

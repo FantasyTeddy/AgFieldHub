@@ -53,7 +53,7 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.Equal(user.Email, (await client.OpenAsync()).Account!.Email);
     }
 
-    /// <summary>A password change ends all other sessions; this one continues, with a new session (ADR-0018).</summary>
+    /// <summary>A password change ends all other sessions; this browser continues, with a new session (ADR-0018).</summary>
     [Fact]
     public async Task The_password_changes_and_ends_the_other_sessions()
     {
@@ -95,23 +95,116 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
-    /// <summary>The settings cannot be used to guess the password faster than the login (NFR-10).</summary>
-    [Fact]
-    [Requirement("NFR-10")]
-    public async Task Repeated_wrong_passwords_are_slowed_down_like_logins()
+    /// <summary>
+    /// This browser continues with a new session id, so that a copy of its old session cookie no longer works (ADR-0018). It
+    /// also holds when the session is due for renewal in the same request.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_copy_of_the_old_session_cookie_ends_with_the_password_change(bool renewalDue)
     {
         var user = await factory.AddUserAsync();
         using var client = await factory.CreateLoggedInClientAsync(user);
-        var codes = new List<string>();
-        for (var attempt = 0; attempt < 5; attempt++)
+        using var copy = factory.CreateWebClient();
+        copy.Cookies.Add(client.Cookies.GetCookies(new Uri("http://localhost/")));
+        Assert.NotNull((await copy.OpenAsync()).Account);
+        if (renewalDue)
         {
-            using var response = await client.PutAsync(
-                "/app/api/account/password", new { currentPassword = $"wrong password {attempt}", newPassword = NewPassword });
-            codes.Add((await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
+            factory.Clock.Advance(TimeSpan.FromMinutes(6));
         }
 
-        Assert.Equal("TooManyAttempts", codes[^1]);
-        Assert.Contains("WrongPassword", codes);
+        using var response = await client.PutAsync(
+            "/app/api/account/password", new { currentPassword = AgFieldHubFactory.Password, newPassword = NewPassword });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Null((await copy.OpenAsync()).Account);
+        Assert.NotNull((await client.OpenAsync()).Account);
+    }
+
+    /// <summary>
+    /// Wrong passwords in the settings and wrong logins count together, so the settings cannot be used to guess the
+    /// password faster than the login (NFR-10).
+    /// </summary>
+    [Theory]
+    [Requirement("NFR-10")]
+    [InlineData(EmailPath)]
+    [InlineData(PasswordPath)]
+    public async Task Wrong_passwords_in_the_settings_are_slowed_down_together_with_wrong_logins(string path)
+    {
+        var user = await factory.AddUserAsync();
+        using var client = await factory.CreateLoggedInClientAsync(user);
+
+        // Three failures cost nothing; the fourth starts a waiting time.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            using var anonymous = factory.CreateWebClient();
+            using var login = await anonymous.LoginAsync(user.Email, $"wrong password {attempt}");
+            Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        }
+
+        Assert.Equal("WrongPassword", (await ChangeAsync(client, path, "wrong password 3")).Code);
+        Assert.Equal("TooManyAttempts", (await ChangeAsync(client, path, "wrong password 4")).Code);
+    }
+
+    /// <summary>Wrong passwords in the settings lock the account like wrong logins (ADR-0018, NFR-10).</summary>
+    [Theory]
+    [Requirement("NFR-10")]
+    [InlineData(EmailPath)]
+    [InlineData(PasswordPath)]
+    public async Task Wrong_passwords_in_the_settings_lock_the_account(string path)
+    {
+        await using var ownFactory = new AgFieldHubFactory();
+        var user = await ownFactory.AddUserAsync();
+        using var client = await ownFactory.CreateLoggedInClientAsync(user);
+
+        // Identity locks an account after 10 wrong passwords (ADR-0018).
+        for (var failure = 0; failure < 10; failure++)
+        {
+            var password = $"wrong password {failure}";
+            Assert.Equal("WrongPassword", await RetryAfterAsync(ownFactory, () => ChangeAsync(client, path, password)));
+        }
+
+        // Now even the right password is refused, in the settings as at login.
+        Assert.Equal("WrongPassword", await RetryAfterAsync(ownFactory, () => ChangeAsync(client, path, AgFieldHubFactory.Password)));
+        using var anonymous = ownFactory.CreateWebClient();
+        Assert.Equal("InvalidLogin", await RetryAfterAsync(ownFactory, async () =>
+        {
+            using var login = await anonymous.LoginAsync(user.Email, AgFieldHubFactory.Password);
+            return login.IsSuccessStatusCode ? new ApiErrorDto("LoggedIn") : await ErrorAsync(login);
+        }));
+        Assert.Equal(user.Email, (await client.OpenAsync()).Account!.Email);
+    }
+
+    private const string EmailPath = "/app/api/account/email";
+    private const string PasswordPath = "/app/api/account/password";
+
+    /// <summary>Tries a change with the given current password and returns the error, or "Changed".</summary>
+    private static async Task<ApiErrorDto> ChangeAsync(WebClient client, string path, string currentPassword)
+    {
+        object body = path == EmailPath
+            ? new { email = $"{Guid.NewGuid():N}@example.com", currentPassword }
+            : new { currentPassword, newPassword = NewPassword };
+        using var response = await client.PutAsync(path, body);
+        return response.IsSuccessStatusCode ? new ApiErrorDto("Changed") : await ErrorAsync(response);
+    }
+
+    private static async Task<ApiErrorDto> ErrorAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!;
+
+    /// <summary>Runs an attempt, waiting out the login throttle on the test clock, and returns its result's code.</summary>
+    private static async Task<string> RetryAfterAsync(AgFieldHubFactory factory, Func<Task<ApiErrorDto>> attempt)
+    {
+        while (true)
+        {
+            var error = await attempt();
+            if (error.Code != "TooManyAttempts")
+            {
+                return error.Code;
+            }
+
+            factory.Clock.Advance(TimeSpan.FromSeconds(error.RetryAfterSeconds!.Value));
+        }
     }
 
     private sealed record AccountDto(string Email);

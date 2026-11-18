@@ -72,11 +72,18 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
             return new AccountChange(AccountChangeResult.Changed, user.ToAccount());
         }
 
-        var codes = result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);
-        return new AccountChange(
-            codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName))
-                ? AccountChangeResult.EmailTaken
-                : AccountChangeResult.InvalidEmail);
+        var codes = Codes(result);
+        if (codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName)))
+        {
+            return new AccountChange(AccountChangeResult.EmailTaken);
+        }
+
+        if (codes.Contains(nameof(IdentityErrorDescriber.InvalidEmail)) || codes.Contains(nameof(IdentityErrorDescriber.InvalidUserName)))
+        {
+            return new AccountChange(AccountChangeResult.InvalidEmail);
+        }
+
+        throw Unexpected(result);
     }
 
     public async Task<AccountChange> ChangePasswordAsync(
@@ -88,17 +95,44 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
             return new AccountChange(failure);
         }
 
-        var result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
-        if (result.Succeeded)
+        // The current password was checked above. UserManager.ChangePasswordAsync would check it again, which costs a
+        // second slow hash (NFR-03), so the new password is validated and hashed here.
+        foreach (var validator in users.PasswordValidators)
         {
-            return new AccountChange(AccountChangeResult.Changed, user.ToAccount());
+            var validation = await validator.ValidateAsync(users, user, newPassword);
+            if (validation.Succeeded)
+            {
+                continue;
+            }
+
+            var codes = Codes(validation);
+            if (codes.Contains(CommonPasswordValidator.ErrorCode))
+            {
+                return new AccountChange(AccountChangeResult.PasswordTooCommon);
+            }
+
+            if (codes.Contains(nameof(IdentityErrorDescriber.PasswordTooShort)))
+            {
+                return new AccountChange(AccountChangeResult.PasswordTooShort);
+            }
+
+            throw Unexpected(validation);
         }
 
-        var codes = result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);
-        return new AccountChange(codes.Contains(CommonPasswordValidator.ErrorCode)
-            ? AccountChangeResult.PasswordTooCommon
-            : AccountChangeResult.PasswordTooShort);
+        user.PasswordHash = users.PasswordHasher.HashPassword(user, newPassword);
+        var result = await users.UpdateSecurityStampAsync(user);
+        return result.Succeeded ? new AccountChange(AccountChangeResult.Changed, user.ToAccount()) : throw Unexpected(result);
     }
+
+    private static HashSet<string> Codes(IdentityResult result) =>
+        result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// An error that the user cannot fix by changing the input, for example a concurrent change of the account. It is not
+    /// shown as a wrong input; the request fails instead.
+    /// </summary>
+    private static InvalidOperationException Unexpected(IdentityResult result) =>
+        new($"The account could not be changed: {string.Join(", ", Codes(result))}");
 
     /// <summary>
     /// Checks the current password as a login does: a locked account is refused, and a wrong password counts towards the

@@ -306,11 +306,11 @@
     },
     "password": {
       "title": "Passwort",
-      "help": "Wenn Sie das Passwort ändern, werden Sie auf allen anderen Geräten und Browsern abgemeldet.",
+      "help": "Wenn Sie das Passwort ändern, werden Sie in allen anderen Browsern abgemeldet. Ihre Geräte arbeiten weiter, denn sie verwenden eigene Schlüssel.",
       "new": "Neues Passwort",
       "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
       "save": "Passwort ändern",
-      "saved": "Passwort geändert. Sie wurden überall sonst abgemeldet."
+      "saved": "Passwort geändert. Sie wurden in allen anderen Browsern abgemeldet."
     }
   },
   "languages": {

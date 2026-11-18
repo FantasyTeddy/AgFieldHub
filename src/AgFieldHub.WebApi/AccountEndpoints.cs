@@ -56,7 +56,7 @@ internal static class AccountEndpoints
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
-        // The password (UI-09). All other sessions of the account end; this one continues (ADR-0018).
+        // The password (UI-09). All sessions of the account end; this browser continues with a new session (ADR-0018).
         account.MapPut("/password", async Task<Results<NoContent, JsonHttpResult<ApiError>, NotFound>> (
             PasswordChangeRequest request, HttpContext context, IAccountStore accounts, ISessionStore sessions, LoginThrottle throttle) =>
         {
@@ -73,8 +73,9 @@ internal static class AccountEndpoints
                 case { Problem: { } problem }:
                     return problem;
                 case { Change.Result: AccountChangeResult.Changed }:
-                    // The current session continues.
-                    await sessions.RemoveAllOfUserAsync(userId, await WebApiUser.GetSessionIdAsync(context), context.RequestAborted);
+                    // The password is changed now, so the sessions end even if the client has gone away meanwhile.
+                    await sessions.RemoveAllOfUserAsync(userId, except: null, CancellationToken.None);
+                    await SessionCookie.ReplaceAsync(context, WebApiUser.Create(userId));
                     return TypedResults.NoContent();
                 case { Change.Result: AccountChangeResult.WrongPassword }:
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword);

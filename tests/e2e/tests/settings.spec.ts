@@ -83,6 +83,7 @@ test.describe("account settings", () => {
 
   test("a wrong current password changes nothing (UI-09)", async ({
     loggedIn: page,
+    user,
     texts,
   }) => {
     await page.goto("/settings");
@@ -104,5 +105,12 @@ test.describe("account settings", () => {
     await expect(form.getByRole("alert")).toHaveText(
       texts.errors.WrongPassword,
     );
+
+    // The old password still logs in.
+    await page.context().clearCookies();
+    await logIn(page, user, texts);
+    await expect(
+      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
   });
 });

@@ -134,16 +134,18 @@ describe("settings", () => {
       screen.getByRole("button", { name: "Change password" }),
     );
 
-    expect(
-      await screen.findByText(
-        "Password changed. You were logged out everywhere else.",
-      ),
-    ).toBeInTheDocument();
+    const saved =
+      "Password changed. You were logged out in all other browsers.";
+    expect(await screen.findByText(saved)).toBeInTheDocument();
     expect(current).toHaveValue("");
     expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
       currentPassword: "the current password",
       newPassword: "a new and long password",
     });
+
+    // The message is about the last change; it goes once the user enters something new.
+    await userEvent.type(current, "x");
+    expect(screen.queryByText(saved)).not.toBeInTheDocument();
   });
 
   it("explains why a password was refused, without logging out", async () => {
