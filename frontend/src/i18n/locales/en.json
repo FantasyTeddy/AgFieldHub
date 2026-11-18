@@ -295,7 +295,23 @@
     "colorScheme": "Appearance",
     "colorAuto": "Automatic (like this device)",
     "colorLight": "Light",
-    "colorDark": "Dark"
+    "colorDark": "Dark",
+    "currentPassword": "Current password",
+    "email": {
+      "title": "Email address",
+      "current": "You log in with {{email}}.",
+      "new": "New email address",
+      "save": "Change email address",
+      "saved": "Email address changed. Log in with the new address from now on."
+    },
+    "password": {
+      "title": "Password",
+      "help": "Changing the password logs you out on all other devices and browsers.",
+      "new": "New password",
+      "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+      "save": "Change password",
+      "saved": "Password changed. You were logged out everywhere else."
+    }
   },
   "languages": {
     "en": "English",
@@ -321,7 +337,12 @@
     "AlreadyResolved": "This conflict was already resolved, for example in another tab. The page now shows the latest state.",
     "AlreadyHandled": "This entry was already handled, or its parts were changed again since. The page now shows the latest state.",
     "NotInTrash": "This field is not in the trash (any more). The page now shows the latest state.",
-    "TrashChanged": "This field was restored and deleted again since you opened the page, perhaps with new changes. The page now shows the latest state; check it before deleting."
+    "TrashChanged": "This field was restored and deleted again since you opened the page, perhaps with new changes. The page now shows the latest state; check it before deleting.",
+    "WrongPassword": "The current password is wrong. After several wrong attempts, wait a few minutes before trying again.",
+    "InvalidEmail": "Enter a valid email address.",
+    "EmailTaken": "Another account already uses this email address.",
+    "PasswordTooShort": "The new password needs at least 12 characters.",
+    "PasswordTooCommon": "This password is too common. Choose another one, for example a sentence of several words."
   },
   "map": {
     "roleDescription": "Map"

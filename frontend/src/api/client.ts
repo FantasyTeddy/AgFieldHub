@@ -88,6 +88,11 @@ const problemCodes: Record<ProblemCode, true> = {
   AlreadyHandled: true,
   NotInTrash: true,
   TrashChanged: true,
+  WrongPassword: true,
+  InvalidEmail: true,
+  EmailTaken: true,
+  PasswordTooShort: true,
+  PasswordTooCommon: true,
 };
 
 function isProblemCode(value: unknown): value is ProblemCode {

@@ -1,10 +1,135 @@
-import { Fieldset, Radio, Select, Stack, Text } from "@mantine/core";
+import {
+  Button,
+  Fieldset,
+  PasswordInput,
+  Radio,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColorScheme, UnitSystem } from "../api/client.ts";
-import { useRequiredAccount, useSetPreferences } from "../api/session.ts";
+import {
+  useChangeEmail,
+  useChangePassword,
+  useRequiredAccount,
+  useSetPreferences,
+} from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Page } from "../components/Page.tsx";
 import { languages } from "../i18n/i18n.ts";
+
+/** The email address, which is also the login, confirmed with the current password (UI-09). */
+function EmailForm() {
+  const { t } = useTranslation();
+  const account = useRequiredAccount();
+  const change = useChangeEmail();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    change.mutate(
+      { email, currentPassword: password },
+      {
+        onSuccess: () => {
+          setEmail("");
+          setPassword("");
+        },
+      },
+    );
+  }
+  return (
+    <Fieldset legend={t("settings.email.title")} maw={480}>
+      <form onSubmit={submit}>
+        <Stack>
+          <Text size="sm">
+            {t("settings.email.current", { email: account.email })}
+          </Text>
+          <ErrorAlert error={change.error} />
+          <TextInput
+            label={t("settings.email.new")}
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+          />
+          <PasswordInput
+            label={t("settings.currentPassword")}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+          />
+          <div>
+            <Button type="submit" loading={change.isPending}>
+              {t("settings.email.save")}
+            </Button>
+          </div>
+          <Text size="sm" c="dimmed" aria-live="polite">
+            {change.isSuccess ? t("settings.email.saved") : ""}
+          </Text>
+        </Stack>
+      </form>
+    </Fieldset>
+  );
+}
+
+/** The password; changing it logs out all other sessions (UI-09, ADR-0018). */
+function PasswordForm() {
+  const { t } = useTranslation();
+  const change = useChangePassword();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    change.mutate(
+      { currentPassword: current, newPassword: next },
+      {
+        onSuccess: () => {
+          setCurrent("");
+          setNext("");
+        },
+      },
+    );
+  }
+  return (
+    <Fieldset legend={t("settings.password.title")} maw={480}>
+      <form onSubmit={submit}>
+        <Stack>
+          <Text size="sm">{t("settings.password.help")}</Text>
+          <ErrorAlert error={change.error} />
+          <PasswordInput
+            label={t("settings.currentPassword")}
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={(event) => setCurrent(event.currentTarget.value)}
+          />
+          <PasswordInput
+            label={t("settings.password.new")}
+            description={t("settings.password.rules")}
+            autoComplete="new-password"
+            required
+            minLength={12}
+            value={next}
+            onChange={(event) => setNext(event.currentTarget.value)}
+          />
+          <div>
+            <Button type="submit" loading={change.isPending}>
+              {t("settings.password.save")}
+            </Button>
+          </div>
+          <Text size="sm" c="dimmed" aria-live="polite">
+            {change.isSuccess ? t("settings.password.saved") : ""}
+          </Text>
+        </Stack>
+      </form>
+    </Fieldset>
+  );
+}
 
 /** Account settings (UI-09). */
 export function SettingsPage() {
@@ -81,6 +206,8 @@ export function SettingsPage() {
           </Text>
         </Stack>
       </Fieldset>
+      <EmailForm />
+      <PasswordForm />
     </Page>
   );
 }

@@ -295,7 +295,23 @@
     "colorScheme": "Darstellung",
     "colorAuto": "Automatisch (wie dieses Gerät)",
     "colorLight": "Hell",
-    "colorDark": "Dunkel"
+    "colorDark": "Dunkel",
+    "currentPassword": "Aktuelles Passwort",
+    "email": {
+      "title": "E-Mail-Adresse",
+      "current": "Sie melden sich mit {{email}} an.",
+      "new": "Neue E-Mail-Adresse",
+      "save": "E-Mail-Adresse ändern",
+      "saved": "E-Mail-Adresse geändert. Melden Sie sich ab jetzt mit der neuen Adresse an."
+    },
+    "password": {
+      "title": "Passwort",
+      "help": "Wenn Sie das Passwort ändern, werden Sie auf allen anderen Geräten und Browsern abgemeldet.",
+      "new": "Neues Passwort",
+      "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+      "save": "Passwort ändern",
+      "saved": "Passwort geändert. Sie wurden überall sonst abgemeldet."
+    }
   },
   "languages": {
     "en": "English",
@@ -321,7 +337,12 @@
     "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand.",
     "AlreadyHandled": "Dieser Eintrag wurde bereits erledigt, oder seine Teile wurden seither erneut geändert. Die Seite zeigt jetzt den neuesten Stand.",
     "NotInTrash": "Dieses Feld ist nicht (mehr) im Papierkorb. Die Seite zeigt jetzt den neuesten Stand.",
-    "TrashChanged": "Dieses Feld wurde wiederhergestellt und erneut gelöscht, seit Sie die Seite geöffnet haben, vielleicht mit neuen Änderungen. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie ihn vor dem Löschen."
+    "TrashChanged": "Dieses Feld wurde wiederhergestellt und erneut gelöscht, seit Sie die Seite geöffnet haben, vielleicht mit neuen Änderungen. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie ihn vor dem Löschen.",
+    "WrongPassword": "Das aktuelle Passwort ist falsch. Warten Sie nach mehreren Fehlversuchen einige Minuten, bevor Sie es erneut versuchen.",
+    "InvalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "EmailTaken": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits.",
+    "PasswordTooShort": "Das neue Passwort braucht mindestens 12 Zeichen.",
+    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel einen Satz aus mehreren Wörtern."
   },
   "map": {
     "roleDescription": "Karte"

@@ -83,4 +83,94 @@ describe("settings", () => {
       screen.getByRole("heading", { level: 1, name: "Settings" }),
     ).toBeInTheDocument();
   });
+
+  it("changes the email address after the current password, and shows the new one (UI-09)", async () => {
+    const requests = fakeServer((request) =>
+      request.method === "PUT" && request.path === "/app/api/account/email"
+        ? { body: { ...testAccount, email: "new@example.com" } }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/settings", <App />);
+
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: /New email address/ }),
+      "new@example.com",
+    );
+    await userEvent.type(
+      screen.getAllByLabelText(/Current password/)[0],
+      "the current password",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change email address" }),
+    );
+
+    expect(
+      await screen.findByText(/Email address changed\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You log in with new@example.com."),
+    ).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+      email: "new@example.com",
+      currentPassword: "the current password",
+    });
+  });
+
+  it("changes the password and says that other sessions ended (UI-09, ADR-0018)", async () => {
+    const requests = fakeServer((request) =>
+      request.method === "PUT"
+        ? { status: 204 }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/settings", <App />);
+
+    const current = (await screen.findAllByLabelText(/Current password/))[1];
+    await userEvent.type(current, "the current password");
+    await userEvent.type(
+      screen.getByLabelText(/^New password/),
+      "a new and long password",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change password" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Password changed. You were logged out everywhere else.",
+      ),
+    ).toBeInTheDocument();
+    expect(current).toHaveValue("");
+    expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
+      currentPassword: "the current password",
+      newPassword: "a new and long password",
+    });
+  });
+
+  it("explains why a password was refused, without logging out", async () => {
+    fakeServer((request) =>
+      request.method === "PUT"
+        ? { status: 400, body: { code: "PasswordTooCommon" } }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/settings", <App />);
+
+    await userEvent.type(
+      (await screen.findAllByLabelText(/Current password/))[1],
+      "the current password",
+    );
+    await userEvent.type(
+      screen.getByLabelText(/^New password/),
+      "passwordpassword",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change password" }),
+    );
+
+    expect(
+      await screen.findByText(/This password is too common/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeInTheDocument();
+  });
 });

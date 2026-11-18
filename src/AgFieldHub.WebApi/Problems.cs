@@ -33,6 +33,21 @@ public enum ProblemCode
     /// <summary>The notice or attention entry was handled before, or all its parts were changed again since.</summary>
     AlreadyHandled,
 
+    /// <summary>The current password is wrong (or the account is locked after too many wrong passwords).</summary>
+    WrongPassword,
+
+    /// <summary>The email address is not valid.</summary>
+    InvalidEmail,
+
+    /// <summary>Another account has this email address.</summary>
+    EmailTaken,
+
+    /// <summary>The new password has fewer than 12 characters (ADR-0018).</summary>
+    PasswordTooShort,
+
+    /// <summary>The new password is on the list of commonly used passwords (ADR-0018).</summary>
+    PasswordTooCommon,
+
     /// <summary>The field is not in the trash; only fields in the trash can be restored from it or removed permanently.</summary>
     NotInTrash,
 

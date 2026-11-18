@@ -12,6 +12,42 @@ public interface IAccountStore
 
     /// <summary>Sets the display preferences of the web interface. Returns null if the account does not exist.</summary>
     Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the email address, which is also the login, after checking the current password (UI-09). A wrong password
+    /// counts towards the account's lockout, as at login.
+    /// </summary>
+    Task<AccountChange> ChangeEmailAsync(Guid id, string currentPassword, string newEmail, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the password after checking the current one (UI-09). The new password must meet the password rules
+    /// (ADR-0018). A wrong password counts towards the account's lockout, as at login.
+    /// </summary>
+    Task<AccountChange> ChangePasswordAsync(Guid id, string currentPassword, string newPassword, CancellationToken cancellationToken);
+}
+
+/// <summary>The result of changing the email address or the password. <c>Account</c> is set when it changed.</summary>
+public sealed record AccountChange(AccountChangeResult Result, Account? Account = null);
+
+public enum AccountChangeResult
+{
+    Changed,
+
+    /// <summary>The current password is wrong, or the account is locked after too many wrong passwords.</summary>
+    WrongPassword,
+
+    InvalidEmail,
+
+    /// <summary>Another account has this email address.</summary>
+    EmailTaken,
+
+    /// <summary>The new password has fewer than 12 characters.</summary>
+    PasswordTooShort,
+
+    /// <summary>The new password is on the list of commonly used passwords.</summary>
+    PasswordTooCommon,
+
+    NotFound,
 }
 
 /// <summary>The display preferences of a user (UI-09).</summary>

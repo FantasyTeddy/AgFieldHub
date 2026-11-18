@@ -106,3 +106,25 @@ export function useSetPreferences() {
       queryClient.setQueryData(sessionQuery.queryKey, { account }),
   });
 }
+
+/** Changes the email address, which is also the login (UI-09). */
+export function useChangeEmail() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (change: { email: string; currentPassword: string }) =>
+      unwrap(await api.PUT("/app/api/account/email", { body: change })),
+    onSuccess: (account) =>
+      queryClient.setQueryData(sessionQuery.queryKey, { account }),
+  });
+}
+
+/** Changes the password; the server ends all other sessions of the account (ADR-0018). */
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: async (change: {
+      currentPassword: string;
+      newPassword: string;
+    }) =>
+      ensureOk(await api.PUT("/app/api/account/password", { body: change })),
+  });
+}
