@@ -52,6 +52,18 @@ public static class AgShareUploads
         });
     }
 
+    /// <summary>
+    /// A complete upload as AgOpenGPS sends it: the field list, a read of the field for its public flag, then the upload
+    /// (protocol document, section 11). The read counts as one of the device's possible bases (ADR-0032).
+    /// </summary>
+    public static async Task FullUploadAsync(HttpClient device, TestClock clock, Guid externalId, string json)
+    {
+        (await device.GetAsync("/api/fields", TestContext.Current.CancellationToken)).Dispose();
+        (await device.GetAsync($"/api/fields/{externalId}", TestContext.Current.CancellationToken)).Dispose();
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await UploadAsync(device, externalId, json);
+    }
+
     /// <summary>Uploads a complete field as a device does, and checks that it was accepted.</summary>
     public static async Task UploadAsync(HttpClient device, Guid externalId, string json)
     {

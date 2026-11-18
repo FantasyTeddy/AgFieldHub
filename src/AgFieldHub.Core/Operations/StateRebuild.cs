@@ -32,10 +32,15 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
             var original = version.OriginalHash is { } hash ? await files.ReadAsync(hash, cancellationToken) : null;
             var reader = format is null ? null : formats.GetReader(format);
             var restored = version.RestoredVersionId is { } restoredId ? states.GetValueOrDefault(restoredId) : null;
-            var rebuilt = VersionStates.Rebuild(version, original, reader, predecessor, restored);
             checkedVersions++;
 
-            if (!FieldStateComparison.AreIdentical(rebuilt, version.State))
+            // A restore whose restored version is missing cannot be rebuilt; it is reported, and the check goes on.
+            if (version.Kind == VersionKind.Restore && restored is null)
+            {
+                differences.Add(version.Id);
+            }
+            else if (!FieldStateComparison.AreIdentical(
+                VersionStates.Rebuild(version, original, reader, predecessor, restored), version.State))
             {
                 differences.Add(version.Id);
             }

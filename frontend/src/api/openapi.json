@@ -1127,7 +1127,7 @@
             }
           }
         },
-        "description": "A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\r\nrestore."
+        "description": "A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore."
       },
       "VersionKind": {
         "enum": [

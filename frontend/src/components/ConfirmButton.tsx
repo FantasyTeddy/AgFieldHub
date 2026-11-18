@@ -1,6 +1,6 @@
 import { Button, Group, Modal, Stack } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** A button that explains what will happen and asks before it acts. */
@@ -22,6 +22,17 @@ export function ConfirmButton({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  // After confirming, the dialog stays open until the action has finished, so that it cannot be confirmed twice and its
+  // progress is visible.
+  const confirming = useRef(false);
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (confirming.current && wasLoading.current && !loading) {
+      confirming.current = false;
+      setOpen(false);
+    }
+    wasLoading.current = loading;
+  }, [loading]);
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
   });
@@ -36,8 +47,8 @@ export function ConfirmButton({
       loading={loading}
       fullWidth={phone}
       onClick={() => {
+        confirming.current = true;
         onConfirm();
-        setOpen(false);
       }}
     >
       {label}

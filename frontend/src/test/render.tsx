@@ -22,7 +22,9 @@ export interface ReceivedRequest {
  * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
  */
 export function fakeServer(
-  handler: (request: ReceivedRequest) => FakeResponse | undefined,
+  handler: (
+    request: ReceivedRequest,
+  ) => FakeResponse | undefined | Promise<FakeResponse | undefined>,
 ) {
   const requests: ReceivedRequest[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
@@ -34,7 +36,8 @@ export function fakeServer(
       headers: input.headers,
     };
     requests.push(request);
-    const response = handler(request) ?? { status: 404 };
+    // A handler may answer later, for example to test what a page shows while it waits.
+    const response = (await handler(request)) ?? { status: 404 };
     const status = response.status ?? 200;
     return new Response(
       response.body === undefined ? null : JSON.stringify(response.body),

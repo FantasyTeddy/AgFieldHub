@@ -96,6 +96,18 @@ internal static class AgFieldHubApplication
                 document.Info.Version = "1";
                 return Task.CompletedTask;
             });
+
+            // Descriptions come from documentation comments, whose line breaks depend on how the source was checked out.
+            // They are written with a line feed everywhere, so that the committed description is the same on every platform.
+            options.AddSchemaTransformer((schema, _, _) =>
+            {
+                if (schema.Description is { } text)
+                {
+                    schema.Description = text.ReplaceLineEndings("\n");
+                }
+
+                return Task.CompletedTask;
+            });
         });
 
         return builder;

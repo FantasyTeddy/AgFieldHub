@@ -74,6 +74,26 @@ public sealed class LoginThrottleTests
         Assert.Equal(HttpStatusCode.TooManyRequests, await LoginAsync(client, user.Email, AgFieldHubFactory.Password));
     }
 
+    [Fact]
+    public async Task Parallel_guesses_for_many_accounts_from_one_address_stay_within_its_budget()
+    {
+        await using var factory = new AgFieldHubFactory();
+        using var client = factory.CreateWebClient();
+        await client.OpenAsync();
+
+        var statuses = await Task.WhenAll(Enumerable.Range(0, 3 * LoginThrottle.AddressFreeFailures)
+            .Select(i => LoginAsync(client, $"user{i}@example.com", WrongPassword)));
+
+        // Only the free failures of the address, plus the few attempts running at the same time, are checked.
+        Assert.InRange(
+            statuses.Count(status => status == HttpStatusCode.Unauthorized),
+            1,
+            LoginThrottle.AddressFreeFailures + LoginThrottle.ParallelAttemptsPerAddress);
+        Assert.All(
+            statuses.Where(status => status != HttpStatusCode.Unauthorized),
+            status => Assert.Equal(HttpStatusCode.TooManyRequests, status));
+    }
+
     private static async Task<HttpStatusCode> LoginAsync(WebClient client, string email, string password)
     {
         using var response = await client.PostAsync("/app/api/session", new { email, password });

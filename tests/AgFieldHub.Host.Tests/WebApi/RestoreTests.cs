@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using AgFieldHub.Core.Comparison;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
@@ -42,33 +44,81 @@ public sealed class RestoreTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         Assert.Equal(8 + hundredMetres, east, 7);
     }
 
+    /// <summary>
+    /// The device still holds version 2 and uploads it again, for example when the field is closed. Its read before the
+    /// upload shows it the restore, so the device may have changed the boundary back: the restore stays, with an attention
+    /// entry (CON-02, ADR-0032).
+    /// </summary>
     [Fact]
-    public async Task A_device_that_uploads_its_older_state_unchanged_keeps_the_restore()
+    [Requirement("CON-06")]
+    public async Task A_device_that_uploads_its_older_state_unchanged_keeps_the_restore_with_an_attention_entry()
     {
         var scenario = await TwoVersionsAsync();
         await scenario.Client.PostAsync(scenario.RestorePath(1), null);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
 
-        // The device still holds version 2 and uploads it again, for example when the field is closed.
-        await AgShareUploads.UploadAsync(scenario.Device, scenario.ExternalId, AgShareUploads.Field("North", side: 120));
+        await AgShareUploads.FullUploadAsync(
+            scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 120));
 
         var detail = await scenario.DetailAsync();
         Assert.Equal(3, detail.History[0].Versions[0].Number);
         Assert.Equal(0, detail.OpenConflicts);
+        var receipt = await LastReceiptAsync(scenario);
+        Assert.Null(receipt.VersionId);
+        Assert.Equal([FieldParts.Boundary], receipt.AttentionParts);
+        Assert.Empty(receipt.NoticeParts);
     }
 
+    /// <summary>
+    /// Meanwhile, the device changed the boundary once more. Its read before the upload showed it the restore, so its change
+    /// becomes current with a notice, as for a change of any other party (ADR-0032). The restored version stays in the
+    /// history.
+    /// </summary>
     [Fact]
-    [Requirement("CON-04")]
-    public async Task A_device_that_changed_what_the_restore_changed_gets_a_conflict()
+    [Requirement("CON-06")]
+    public async Task A_device_that_changed_what_the_restore_changed_replaces_it_with_a_notice()
     {
         var scenario = await TwoVersionsAsync();
         await scenario.Client.PostAsync(scenario.RestorePath(1), null);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
 
-        // Meanwhile, the device changed the boundary once more without knowing the restore.
-        await AgShareUploads.UploadAsync(scenario.Device, scenario.ExternalId, AgShareUploads.Field("North", side: 150));
+        await AgShareUploads.FullUploadAsync(
+            scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 150));
 
         var detail = await scenario.DetailAsync();
-        Assert.Equal(4, detail.History[0].Versions[0].Number);
-        Assert.Equal(1, detail.OpenConflicts);
+        Assert.Equal([4, 3, 2, 1], detail.History.SelectMany(group => group.Versions).Select(version => version.Number));
+        Assert.Equal(0, detail.OpenConflicts);
+        var receipt = await LastReceiptAsync(scenario);
+        Assert.Equal([FieldParts.Boundary], receipt.NoticeParts);
+        Assert.Empty(receipt.AttentionParts);
+    }
+
+    [Fact]
+    [Requirement("VER-04")]
+    public async Task A_restore_of_a_restore_is_rebuilt_too()
+    {
+        var scenario = await TwoVersionsAsync();
+        await scenario.Client.PostAsync(scenario.RestorePath(1), null);
+        var versions = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).ToList();
+        var restore = versions.Single(version => version.Number == 3).Id;
+        await scenario.Client.PostAsync(scenario.RestorePath(2), null);
+        using (var again = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{restore}/restore", null))
+        {
+            Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        }
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var report = await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation);
+
+        Assert.Empty(report.Differences);
+    }
+
+    private async Task<Core.Domain.Receipt> LastReceiptAsync(Scenario scenario)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Storage.AgFieldHubDbContext>();
+        var receipts = await db.Receipts.Where(receipt => receipt.FieldId == scenario.FieldId).ToListAsync(Cancellation);
+        return receipts.OrderBy(receipt => receipt.ReceivedAt).Last();
     }
 
     [Fact]

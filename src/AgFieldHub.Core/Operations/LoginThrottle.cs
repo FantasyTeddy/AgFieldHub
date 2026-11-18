@@ -19,22 +19,69 @@ public sealed class LoginThrottle(TimeProvider time)
 {
     public const int AddressFreeFailures = 50;
 
+    /// <summary>How many login attempts of one address are checked at the same time.</summary>
+    public const int ParallelAttemptsPerAddress = 4;
+
     private readonly FailureThrottle _accounts = new(time);
     private readonly FailureThrottle _addresses = new(time, AddressFreeFailures);
+
+    /// <summary>The attempts of each address that are being checked now.</summary>
+    private readonly Dictionary<string, int> _running = [];
+    private readonly Lock _lock = new();
 
     /// <summary>
     /// Starts a login attempt. Returns null if the password may be checked; the attempt must then be ended with
     /// <see cref="EndAttempt"/>. Otherwise returns how long the address must wait.
     /// </summary>
-    public TimeSpan? BeginAttempt(IPAddress? address, string email) =>
-        _addresses.WaitingTime(AddressSource(address)) ?? _accounts.BeginAttempt(AccountSource(address, email));
+    /// <remarks>
+    /// Only a few attempts of an address are checked at the same time, so that sending many in parallel does not get more
+    /// passwords checked before the failures are counted.
+    /// </remarks>
+    public TimeSpan? BeginAttempt(IPAddress? address, string email)
+    {
+        var source = AddressSource(address);
+        lock (_lock)
+        {
+            if (_addresses.WaitingTime(source) is { } wait)
+            {
+                return wait;
+            }
+
+            var running = _running.GetValueOrDefault(source);
+            if (running >= ParallelAttemptsPerAddress)
+            {
+                return FailureThrottle.BusyDelay;
+            }
+
+            if (_accounts.BeginAttempt(AccountSource(address, email)) is { } accountWait)
+            {
+                return accountWait;
+            }
+
+            _running[source] = running + 1;
+            return null;
+        }
+    }
 
     public void EndAttempt(IPAddress? address, string email, bool failed)
     {
-        _accounts.EndAttempt(AccountSource(address, email), failed);
-        if (failed)
+        var source = AddressSource(address);
+        lock (_lock)
         {
-            _addresses.RecordFailure(AddressSource(address));
+            _accounts.EndAttempt(AccountSource(address, email), failed);
+            if (failed)
+            {
+                _addresses.RecordFailure(source);
+            }
+
+            if (_running.TryGetValue(source, out var running) && running > 1)
+            {
+                _running[source] = running - 1;
+            }
+            else
+            {
+                _running.Remove(source);
+            }
         }
     }
 

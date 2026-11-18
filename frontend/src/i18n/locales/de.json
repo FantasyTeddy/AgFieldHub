@@ -61,10 +61,11 @@
       "legendCurrentLines": "Aktuelle Leitlinien",
       "restore": "Diese Version wiederherstellen",
       "restoreExplanation": "Das Feld erhält den Inhalt von Version {{number}} als neue Version. Die aktuelle Version bleibt im Verlauf, es geht also nichts verloren.",
-      "restoreDevices": "Geräte erhalten die wiederhergestellte Version erst mit ihrem nächsten Download: Laden Sie das Feld in AgOpenGPS auf jedem Gerät erneut herunter. Ändert ein Gerät das Feld vorher, kann ein Konflikt entstehen, den Sie dann hier lösen.",
+      "restoreDevices": "Geräte erhalten die wiederhergestellte Version erst mit ihrem nächsten Download: Laden Sie das Feld in AgOpenGPS auf jedem Gerät erneut herunter. Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen Änderungen ersetzen; Sie sehen dann einen Hinweis, und die wiederhergestellte Version bleibt im Verlauf.",
       "restored": "Version {{number}} als Version {{newNumber}} wiederhergestellt. Geräte erhalten sie mit ihrem nächsten Download.",
       "restoredVersion": "Version {{number}} wiederhergestellt",
-      "webInterface": "Weboberfläche"
+      "webInterface": "Weboberfläche",
+      "restoreConflicts": "Offene Konflikte dieses Felds bleiben offen; sie werden separat gelöst."
     },
     "parts": {
       "Name": "Name",

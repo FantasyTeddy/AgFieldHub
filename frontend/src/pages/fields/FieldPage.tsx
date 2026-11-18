@@ -189,6 +189,9 @@ function Comparison({
                     })}
                   </Text>
                   <Text>{t("fields.detail.restoreDevices")}</Text>
+                  {field.openConflicts > 0 && (
+                    <Text>{t("fields.detail.restoreConflicts")}</Text>
+                  )}
                 </>
               }
               onConfirm={() =>

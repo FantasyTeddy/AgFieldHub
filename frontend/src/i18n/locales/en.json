@@ -61,10 +61,11 @@
       "legendCurrentLines": "Current guidance lines",
       "restore": "Restore this version",
       "restoreExplanation": "The field gets the content of version {{number}} as a new version. The current version stays in the history, so nothing is lost.",
-      "restoreDevices": "Devices receive the restored version only with their next download: in AgOpenGPS, download the field again on each device. A device that changes the field before that may cause a conflict, which you can then resolve here.",
+      "restoreDevices": "Devices receive the restored version only with their next download: in AgOpenGPS, download the field again on each device. A device that uploads the field before that may replace restored parts with its own changes; you then see a notice, and the restored version stays in the history.",
       "restored": "Version {{number}} restored as version {{newNumber}}. Devices receive it with their next download.",
       "restoredVersion": "Version {{number}} restored",
-      "webInterface": "Web interface"
+      "webInterface": "Web interface",
+      "restoreConflicts": "Open conflicts of this field stay open; they are resolved separately."
     },
     "parts": {
       "Name": "Name",

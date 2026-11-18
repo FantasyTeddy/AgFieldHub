@@ -294,4 +294,59 @@ describe("fields", () => {
       }),
     ).not.toBeInTheDocument();
   });
+  it("keeps the restore dialog open and busy until the server has answered, so it cannot be confirmed twice", async () => {
+    let answer: (response: { body: unknown }) => void = () => {};
+    const requests = fakeServer((request) => {
+      if (request.method === "POST" && request.path.endsWith("/restore")) {
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
+      }
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return { body: detail };
+      }
+      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+        return {
+          body: {
+            id: "v1",
+            number: 1,
+            createdAt: "2026-11-17T08:00:00+00:00",
+            deviceName: null,
+            isCurrent: false,
+            state: { ...state, guidanceLines: [] },
+            differencesToCurrent: [
+              { part: "GuidanceLine", lineName: "AB 1", change: "Added" },
+            ],
+          },
+        };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt(`/fields/${north.id}`, <App />);
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Compare with the current version",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Restore this version" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Restore this version",
+    });
+
+    await userEvent.click(confirm);
+    await userEvent.click(confirm);
+
+    // While the server works, the dialog stays open and its action is busy.
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await waitFor(() => expect(confirm).toBeDisabled());
+    answer({ body: { versionId: "v3", number: 3 } });
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(requests.filter((r) => r.path.endsWith("/restore"))).toHaveLength(1);
+  });
 });
