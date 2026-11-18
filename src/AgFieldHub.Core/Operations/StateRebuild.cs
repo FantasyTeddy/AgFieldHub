@@ -37,7 +37,7 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
             // A restore whose restored version is missing cannot be rebuilt; it is reported, and the check goes on.
             // A version whose referenced versions are missing cannot be rebuilt; it is reported, and the check goes on.
             if ((version.Kind == VersionKind.Restore && restored is null)
-                || (version.Kind == VersionKind.Resolution
+                || (version.Kind is VersionKind.Resolution or VersionKind.VariantRestored
                     && version.ResolutionChoices?.Any(choice => !states.ContainsKey(choice.VersionId)) != false))
             {
                 differences.Add(version.Id);

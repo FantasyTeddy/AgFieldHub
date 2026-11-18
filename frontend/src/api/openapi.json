@@ -662,6 +662,222 @@
           }
         }
       }
+    },
+    "/app/api/fields/{id}/entries": {
+      "get": {
+        "tags": [
+          "Notices and attention entries"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldEntriesInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
+      "get": {
+        "tags": [
+          "Notices and attention entries"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "receiptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/EntryKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldStateInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
+      "post": {
+        "tags": [
+          "Notices and attention entries"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "receiptId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/EntryKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandleEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/entries/confirm-all": {
+      "post": {
+        "tags": [
+          "Notices and attention entries"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmAllRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedAllInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -747,6 +963,37 @@
           "Dark"
         ],
         "description": "The colour scheme of the web interface. Automatic follows the device's setting."
+      },
+      "ConfirmAllRequest": {
+        "required": [
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EntryReference"
+            }
+          }
+        },
+        "description": "The entries \"Confirm all\" confirms or dismisses: the ones the user saw."
+      },
+      "ConfirmedAllInfo": {
+        "required": [
+          "handled"
+        ],
+        "type": "object",
+        "properties": {
+          "handled": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many entries were handled; entries handled meanwhile are left out."
       },
       "ConflictChoice": {
         "enum": [
@@ -900,6 +1147,132 @@
         ],
         "description": "How a part differs between two states of a field."
       },
+      "EntryAction": {
+        "enum": [
+          "Confirmed",
+          "VariantRestored",
+          "Applied",
+          "Dismissed"
+        ],
+        "description": "What the user did with a notice or an attention entry."
+      },
+      "EntryInfo": {
+        "required": [
+          "receiptId",
+          "kind",
+          "receivedAt",
+          "deviceId",
+          "deviceName",
+          "parts",
+          "versionNumber",
+          "otherVersionId",
+          "otherVersionNumber",
+          "canRestoreVariant",
+          "canApply"
+        ],
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryPartInfo"
+            }
+          },
+          "versionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "otherVersionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "otherVersionNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "canRestoreVariant": {
+            "type": "boolean"
+          },
+          "canApply": {
+            "type": "boolean"
+          }
+        },
+        "description": "An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;\n`OtherVersionNumber`, for a notice, the version whose value it replaced."
+      },
+      "EntryKind": {
+        "enum": [
+          "Notice",
+          "Attention"
+        ],
+        "description": "A notice or an attention entry of a receipt (CON-06)."
+      },
+      "EntryPartInfo": {
+        "required": [
+          "part",
+          "lineName",
+          "outdated"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartKind"
+          },
+          "lineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outdated": {
+            "type": "boolean"
+          }
+        },
+        "description": "A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied."
+      },
+      "EntryReference": {
+        "required": [
+          "receiptId",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          }
+        },
+        "description": "An entry the user saw."
+      },
       "FieldConflictInfo": {
         "required": [
           "id",
@@ -988,6 +1361,26 @@
             }
           }
         }
+      },
+      "FieldEntriesInfo": {
+        "required": [
+          "currentVersionId",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "currentVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryInfo"
+            }
+          }
+        },
+        "description": "The open notices and attention entries of a field, newest first, and the current version they refer to."
       },
       "FieldListItemInfo": {
         "required": [
@@ -1101,6 +1494,23 @@
           "Curve"
         ]
       },
+      "HandleEntryRequest": {
+        "required": [
+          "action",
+          "currentVersionId"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/EntryAction"
+          },
+          "currentVersionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "The action for an entry: `Confirmed` or `VariantRestored` for a notice, `Dismissed` or `Applied` for an\nattention entry, and the current version the user saw."
+      },
       "LoginRequest": {
         "required": [
           "email",
@@ -1187,7 +1597,8 @@
           "Name",
           "Origin",
           "Boundary",
-          "GuidanceLine"
+          "GuidanceLine",
+          "Field"
         ],
         "description": "A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02)."
       },
@@ -1241,6 +1652,7 @@
           "AlreadyCurrent",
           "FieldChanged",
           "AlreadyResolved",
+          "AlreadyHandled",
           "FieldInTrash",
           "TooManyAttempts"
         ],
@@ -1474,7 +1886,9 @@
           "Upload",
           "Change",
           "Restore",
-          "Resolution"
+          "Resolution",
+          "VariantRestored",
+          "AttentionApplied"
         ]
       }
     }
@@ -1491,6 +1905,9 @@
     },
     {
       "name": "Fields"
+    },
+    {
+      "name": "Notices and attention entries"
     },
     {
       "name": "Session"

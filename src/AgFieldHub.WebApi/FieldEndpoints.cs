@@ -108,6 +108,9 @@ public enum PartKind
     Origin,
     Boundary,
     GuidanceLine,
+
+    /// <summary>The field as a whole, for a notice that an upload restored it from the trash (DEL-02).</summary>
+    Field,
 }
 
 /// <summary>A part that differs between two versions. <c>LineName</c> is set for guidance lines.</summary>

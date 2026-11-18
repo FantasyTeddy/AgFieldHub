@@ -19,6 +19,7 @@ export function ConfirmButton({
   details,
   onConfirm,
   disabled = false,
+  size,
   color,
   variant = "default",
 }: {
@@ -39,6 +40,8 @@ export function ConfirmButton({
   onConfirm: () => Promise<unknown>;
   /** The button cannot be used yet, for example until all choices are made. */
   disabled?: boolean;
+  /** The size of the button on the page, for example "xs" next to other small buttons. */
+  size?: "xs" | "sm";
   color?: string;
   variant?: "default" | "filled";
 }) {
@@ -81,6 +84,7 @@ export function ConfirmButton({
         variant={variant}
         color={color}
         disabled={disabled}
+        size={size}
         onClick={() => setOpen(true)}
       >
         {label}

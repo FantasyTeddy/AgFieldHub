@@ -45,7 +45,7 @@ public sealed record ConflictView(
     IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
 
 /// <summary>Views of the user's fields for the web interface. They never change data.</summary>
-public sealed class FieldViews(IFieldReadStore store)
+public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats)
 {
     public async Task<IReadOnlyList<FieldListItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -148,9 +148,76 @@ public sealed class FieldViews(IFieldReadStore store)
     }
 
     /// <summary>Whether two states have the same value of a part, including both lacking it.</summary>
-    private static bool Equal(string part, FieldState first, FieldState second) =>
-        PartCombination.Has(first, part) == PartCombination.Has(second, part)
-        && (!PartCombination.Has(first, part) || PartCombination.AreEqual(part, first, second));
+    private static bool Equal(string part, FieldState first, FieldState second) => FieldEntry.SameValue(part, first, second);
+
+    /// <summary>
+    /// The open notices and attention entries of a field, newest first, with the current version they were evaluated against;
+    /// or null if the user has no such field (CON-06).
+    /// </summary>
+    public async Task<(Guid CurrentVersionId, IReadOnlyList<FieldEntry> Entries)?> GetEntriesAsync(
+        Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    {
+        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return null;
+        }
+
+        var current = (await store.FindVersionAsync(field.Id, field.CurrentVersionId, cancellationToken))!;
+        var entries = new List<FieldEntry>();
+        foreach (var receipt in await store.GetReceiptsWithOpenEntriesAsync(field.Id, cancellationToken))
+        {
+            var reference = await ReferenceAsync(receipt, cancellationToken);
+            if (reference is null)
+            {
+                continue;
+            }
+
+            foreach (var kind in (EntryKind[])[EntryKind.Notice, EntryKind.Attention])
+            {
+                if (FieldEntry.Describe(receipt, kind, reference, current.State) is { IsOpen: true } entry)
+                {
+                    entries.Add(entry);
+                }
+            }
+        }
+
+        return (field.CurrentVersionId, [.. entries.OrderByDescending(entry => entry.Receipt.ReceivedAt)]);
+    }
+
+    /// <summary>
+    /// The state an entry offers instead of the current one, to show on a map: for a notice the replaced variant, for an
+    /// attention entry the state the device uploaded. Null if the user has no such field or entry, or there is none.
+    /// </summary>
+    public async Task<FieldState?> GetEntryStateAsync(
+        Guid userId, Guid fieldId, Guid receiptId, EntryKind kind, CancellationToken cancellationToken)
+    {
+        var entries = await GetEntriesAsync(userId, fieldId, cancellationToken);
+        var entry = entries?.Entries.SingleOrDefault(entry => entry.Receipt.Id == receiptId && entry.Kind == kind);
+        if (entry is null)
+        {
+            return null;
+        }
+
+        if (entry.Kind == EntryKind.Notice)
+        {
+            return entry.OtherVersionId is { } other ? (await store.FindVersionAsync(fieldId, other, cancellationToken))?.State : null;
+        }
+
+        if (entry.Receipt.OriginalHash is not { } hash || await store.FindOriginalFormatAsync(hash, cancellationToken) is not { } format)
+        {
+            return null;
+        }
+
+        var original = await files.ReadAsync(hash, cancellationToken);
+        return formats.GetReader(format).Read(original, entry.Reference.State).State;
+    }
+
+    /// <summary>The version an upload left current: the one it created, or the one that was current then.</summary>
+    private async Task<FieldVersion?> ReferenceAsync(Receipt receipt, CancellationToken cancellationToken) =>
+        receipt.VersionId is { } id
+            ? await store.FindVersionAsync(receipt.FieldId, id, cancellationToken)
+            : await store.FindVersionAtAsync(receipt.FieldId, receipt.ReceivedAt, cancellationToken);
 
     /// <summary>
     /// Fields with the same name or overlapping boundaries (VER-07). They are only marked, never merged. Names are compared

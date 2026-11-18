@@ -93,6 +93,9 @@ function serverWithConflict(
           ],
         };
       }
+      if (request.path === `/app/api/fields/${fieldId}/entries`) {
+        return { body: { currentVersionId: "v3", entries: [] } };
+      }
       if (request.path === `/app/api/fields/${fieldId}`) {
         return { body: field };
       }
@@ -204,6 +207,9 @@ describe("conflicts", () => {
       (request) => {
         if (request.path === `/app/api/fields/${fieldId}/conflicts`) {
           return { body: [twoParts] };
+        }
+        if (request.path === `/app/api/fields/${fieldId}/entries`) {
+          return { body: { currentVersionId: "v3", entries: [] } };
         }
         if (request.path === `/app/api/fields/${fieldId}`) {
           return { body: detail };

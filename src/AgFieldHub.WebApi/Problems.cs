@@ -30,6 +30,9 @@ public enum ProblemCode
     /// <summary>The conflict was resolved before, for example in another browser tab.</summary>
     AlreadyResolved,
 
+    /// <summary>The notice or attention entry was handled before, or all its parts were changed again since.</summary>
+    AlreadyHandled,
+
     /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
     FieldInTrash,
 

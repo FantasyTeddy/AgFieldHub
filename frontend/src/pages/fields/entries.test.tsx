@@ -1,0 +1,322 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { App } from "../../App.tsx";
+import {
+  fakeServer,
+  renderAt,
+  testAccount,
+  type ReceivedRequest,
+} from "../../test/render.tsx";
+
+// Leaflet needs a real layout; the end-to-end tests cover the map.
+vi.mock("../../components/FieldMap.tsx", () => ({
+  FieldMap: ({ label }: { label: string }) => (
+    <section aria-label={label}>map</section>
+  ),
+}));
+
+const fieldId = "0195a1b2-0000-7000-8000-0000000000f1";
+
+const state = {
+  name: "North",
+  origin: { lat: 47, lon: 8 },
+  boundary: null,
+  guidanceLines: [],
+};
+
+const detail = {
+  id: fieldId,
+  state,
+  area: 0,
+  currentVersionId: "v3",
+  createdAt: "2026-11-17T08:00:00+00:00",
+  trashedAt: null,
+  openConflicts: 0,
+  history: [],
+};
+
+const notice = {
+  receiptId: "r1",
+  kind: "Notice",
+  receivedAt: "2026-11-17T10:00:00+00:00",
+  deviceId: "d2",
+  deviceName: "Second tractor",
+  parts: [{ part: "Boundary", lineName: null, outdated: false }],
+  versionNumber: 3,
+  otherVersionId: "v2",
+  otherVersionNumber: 2,
+  canRestoreVariant: true,
+  canApply: false,
+};
+
+const attention = {
+  receiptId: "r2",
+  kind: "Attention",
+  receivedAt: "2026-11-17T11:00:00+00:00",
+  deviceId: "d1",
+  deviceName: "Fendt 724",
+  parts: [
+    { part: "Boundary", lineName: null, outdated: true },
+    { part: "GuidanceLine", lineName: "AB 1", outdated: false },
+  ],
+  versionNumber: 3,
+  otherVersionId: null,
+  otherVersionNumber: null,
+  canRestoreVariant: false,
+  canApply: true,
+};
+
+/** A server with a field and the given entries. Actions are answered by the given function. */
+function serverWithEntries(
+  entries: unknown[],
+  answer: (request: ReceivedRequest) => {
+    status?: number;
+    body: unknown;
+  } = () => ({
+    body: { versionId: "v4", number: 4 },
+  }),
+) {
+  return fakeServer((request) => {
+    if (request.method === "POST") {
+      return answer(request);
+    }
+    if (request.path === `/app/api/fields/${fieldId}/entries`) {
+      return { body: { currentVersionId: "v3", entries } };
+    }
+    if (request.path.endsWith("/state")) {
+      return { body: state };
+    }
+    if (request.path === `/app/api/fields/${fieldId}`) {
+      return { body: detail };
+    }
+    return { body: { account: testAccount } };
+  });
+}
+
+describe("notices and attention entries", () => {
+  it("explains each entry and its parts, including parts changed again since (CON-06, UI-08)", async () => {
+    serverWithEntries([attention, notice]);
+
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    const section = await screen.findByRole("region", {
+      name: "Needs your attention",
+    });
+    const [first, second] = within(section).getAllByRole("listitem");
+    expect(first).toHaveTextContent("Not applied: upload from Fendt 724");
+    expect(first).toHaveTextContent(
+      "Fendt 724 uploaded a value that was not applied",
+    );
+    expect(first).toHaveTextContent("Concerns: Guidance line “AB 1”");
+    expect(first).toHaveTextContent(
+      "Changed again since: Boundary. Only the other parts are restored or applied.",
+    );
+    expect(second).toHaveTextContent("Second tractor replaced another change");
+    expect(second).toHaveTextContent(
+      "Its upload (version 3) is in use; the replaced variant is version 2.",
+    );
+    expect(
+      within(first).getByRole("button", { name: "Apply the uploaded value" }),
+    ).toBeInTheDocument();
+    expect(
+      within(second).getByRole("button", {
+        name: "Restore the replaced variant",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows nothing when there are no entries", async () => {
+    const requests = serverWithEntries([]);
+
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "North" }),
+    ).toBeInTheDocument();
+    // Only once the entries have been loaded and rendered does their absence mean anything.
+    await waitFor(() =>
+      expect(
+        requests.some((r) => r.path === `/app/api/fields/${fieldId}/entries`),
+      ).toBe(true),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(
+      screen.queryByRole("region", { name: "Needs your attention" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("confirms a notice without a dialog, as it changes nothing", async () => {
+    const requests = serverWithEntries([notice], () => ({
+      body: { versionId: null, number: null },
+    }));
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Confirm" }),
+    );
+
+    expect(await screen.findByText("Notice confirmed.")).toBeInTheDocument();
+    const post = requests.find((r) => r.method === "POST");
+    expect(post?.path).toBe(
+      `/app/api/fields/${fieldId}/entries/r1/Notice/handle`,
+    );
+    expect(post?.body).toEqual({ action: "Confirmed", currentVersionId: "v3" });
+  });
+
+  it("restores the replaced variant after a confirmation", async () => {
+    const requests = serverWithEntries([notice]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Restore the replaced variant",
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "A new version takes these parts from version 2: Boundary. Nothing is deleted.",
+    );
+    expect(dialog).toHaveTextContent(
+      "Download the field again on every device",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Restore the replaced variant",
+      }),
+    );
+
+    expect(
+      await screen.findByText("Replaced variant restored as version 4."),
+    ).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "POST")?.body).toEqual({
+      action: "VariantRestored",
+      currentVersionId: "v3",
+    });
+  });
+
+  it("applies an attention entry after a confirmation", async () => {
+    const requests = serverWithEntries([attention]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Apply the uploaded value" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent(
+      "A new version takes these parts from the upload of Fendt 724: Guidance line “AB 1”.",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Apply the uploaded value" }),
+    );
+
+    expect(
+      await screen.findByText("Uploaded value applied as version 4."),
+    ).toBeInTheDocument();
+    expect(requests.find((r) => r.method === "POST")?.body).toEqual({
+      action: "Applied",
+      currentVersionId: "v3",
+    });
+  });
+
+  it("confirms all entries the user saw", async () => {
+    const requests = serverWithEntries([attention, notice], () => ({
+      body: { handled: 2 },
+    }));
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Confirm all" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Confirm all 2 entries?",
+    });
+    expect(dialog).toHaveTextContent(
+      "Notices are confirmed and attention entries dismissed. The field does not change.",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Confirm all" }),
+    );
+
+    expect(await screen.findByText("2 entries handled.")).toBeInTheDocument();
+    const post = requests.find((r) => r.method === "POST");
+    expect(post?.path).toBe(`/app/api/fields/${fieldId}/entries/confirm-all`);
+    expect(post?.body).toEqual({
+      entries: [
+        { receiptId: "r2", kind: "Attention" },
+        { receiptId: "r1", kind: "Notice" },
+      ],
+    });
+  });
+
+  it("only confirms a field restored from the trash by an upload (DEL-02)", async () => {
+    serverWithEntries([
+      {
+        ...notice,
+        parts: [{ part: "Field", lineName: null, outdated: false }],
+        otherVersionId: null,
+        otherVersionNumber: null,
+        canRestoreVariant: false,
+      },
+    ]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByText(
+        "Second tractor uploaded this field while it was in the trash, which restored it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Restore the replaced variant" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the replaced variant on a map in a dialog", async () => {
+    const requests = serverWithEntries([notice]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Show on map" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Second tractor replaced another change",
+    });
+    expect(
+      await within(dialog).findByRole("region", {
+        name: "Second tractor replaced another change",
+      }),
+    ).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Version 2 (replaced)");
+    expect(
+      requests.some(
+        (r) => r.path === `/app/api/fields/${fieldId}/entries/r1/Notice/state`,
+      ),
+    ).toBe(true);
+  });
+
+  it("refreshes and says so when the entry was handled elsewhere", async () => {
+    const requests = serverWithEntries([notice], () => ({
+      status: 409,
+      body: { code: "AlreadyHandled" },
+    }));
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Confirm" }),
+    );
+
+    expect(
+      await screen.findByText(/This entry was already handled/),
+    ).toBeInTheDocument();
+    const post = requests.findIndex((r) => r.method === "POST");
+    await waitFor(() =>
+      expect(
+        requests
+          .slice(post)
+          .some((r) => r.path === `/app/api/fields/${fieldId}/entries`),
+      ).toBe(true),
+    );
+  });
+});

@@ -38,6 +38,7 @@ import { Loading } from "../../components/Loading.tsx";
 import { mapColors } from "../../components/mapColors.ts";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
+import { useListFormat, usePartName } from "./parts.ts";
 
 /** Who created a variant: a device, the web interface, or a device that was removed. */
 function useSource(): (variant: ConflictVariant) => string {
@@ -46,17 +47,6 @@ function useSource(): (variant: ConflictVariant) => string {
     variant.deviceId === null
       ? t("fields.detail.webInterface")
       : (variant.deviceName ?? t("fields.detail.unknownDevice"));
-}
-
-/** The name of a part, for example "Guidance line “AB 1”". */
-function usePartName(): (part: ConflictPart) => string {
-  const { t } = useTranslation();
-  return (part) =>
-    part.part !== "GuidanceLine"
-      ? t(`fields.parts.${part.part}`)
-      : part.lineName
-        ? t("fields.parts.GuidanceLine", { name: part.lineName })
-        : t("fields.parts.GuidanceLineUnnamed");
 }
 
 /** The value of a part that the map does not show: the name, or the reference point. */
@@ -324,12 +314,10 @@ export function ConflictNotice({
   fieldId: string;
   conflict: FieldConflict;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const format = useFormat();
   const partName = usePartName();
-  const parts = new Intl.ListFormat(i18n.language, {
-    type: "conjunction",
-  }).format(conflict.parts.map(partName));
+  const parts = useListFormat()(conflict.parts.map(partName));
   return (
     <Alert
       // Shown as long as the conflict is open, so not announced as an alert.

@@ -89,6 +89,8 @@ All internal identifiers are time-ordered UUIDs (version 7).
 | Import | Import in the web interface | Format reader reads the original |
 | Restore | User restores a version | Copy of the referenced version's state |
 | Resolution | User resolves a conflict | Each part taken from the chosen variant |
+| Variant restored | User restores the variant an upload with a notice replaced (CON-06) | The entry's parts taken from the replaced version, like a resolution |
+| Attention entry applied | User applies an attention entry (CON-06) | Format reader reads the receipt's original; only the entry's parts are taken from it, like an upload's combination record |
 
 ### 2.3 Derived state
 

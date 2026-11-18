@@ -37,6 +37,7 @@ import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference } from "./describe.ts";
+import { EntriesSection } from "./EntriesSection.tsx";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -86,6 +87,12 @@ function VersionItem({
                 : []),
               ...(version.kind === "Resolution"
                 ? [t("fields.detail.resolution")]
+                : []),
+              ...(version.kind === "VariantRestored"
+                ? [t("fields.detail.variantRestored")]
+                : []),
+              ...(version.kind === "AttentionApplied"
+                ? [t("fields.detail.attentionApplied")]
                 : []),
               ...(version.changes.length === 0
                 ? [t("fields.detail.noChanges")]
@@ -262,6 +269,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
         <Alert color="yellow">{t("fields.detail.inTrash")}</Alert>
       )}
       {field.openConflicts > 0 && <Conflicts field={field} />}
+      <EntriesSection field={field} />
       <SimpleGrid cols={{ base: 2, sm: 3 }} maw={640}>
         <Fact
           label={t("fields.detail.area")}

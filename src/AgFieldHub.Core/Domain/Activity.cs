@@ -37,4 +37,16 @@ public enum ActivityKind
 
     /// <summary>The user resolved a conflict in the web interface (CON-05).</summary>
     ConflictResolved,
+
+    /// <summary>The user confirmed a notice (CON-06).</summary>
+    NoticeConfirmed,
+
+    /// <summary>The user restored the variant an upload with a notice replaced (CON-06).</summary>
+    VariantRestored,
+
+    /// <summary>The user applied an attention entry (CON-06).</summary>
+    AttentionApplied,
+
+    /// <summary>The user dismissed an attention entry (CON-06).</summary>
+    AttentionDismissed,
 }

@@ -8,7 +8,8 @@ namespace AgFieldHub.Core.Operations;
 /// What a user does with fields in the web interface, such as restoring a version (architecture, section 3.5). Every
 /// operation runs in one transaction under the same lock as the uploads of devices, so the two never interleave (ADR-0016).
 /// </summary>
-public sealed class FieldUserOperations(IFieldStore store, WriteLock writeLock, TimeProvider time)
+public sealed class FieldUserOperations(
+    IFieldStore store, WriteLock writeLock, TimeProvider time, IOriginalFileStore files, FormatRegistry formats)
 {
     /// <summary>
     /// Resolves a conflict: for each conflicting part, the chosen value becomes current. The resolution is applied to the
@@ -101,6 +102,211 @@ public sealed class FieldUserOperations(IFieldStore store, WriteLock writeLock, 
         await transaction.CommitAsync(cancellationToken);
         return new ResolveResult(ResolveOutcome.Resolved, version);
     }
+
+    /// <summary>
+    /// Handles a notice or an attention entry (CON-06). Confirming a notice or dismissing an attention entry changes nothing.
+    /// Restoring a notice's replaced variant, or applying an attention entry, creates a version that takes the entry's parts
+    /// not changed again since; it is refused if the current version is not the one the user saw.
+    /// </summary>
+    public async Task<EntryResult> HandleEntryAsync(
+        Guid userId,
+        Guid fieldId,
+        Guid receiptId,
+        EntryKind kind,
+        EntryAction action,
+        Guid expectedCurrentVersionId,
+        CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var receipt = field is null ? null : (await store.GetReceiptsAsync(field.Id, [receiptId], cancellationToken)).SingleOrDefault();
+        if (field is null || receipt is null || (kind == EntryKind.Notice ? receipt.NoticeParts : receipt.AttentionParts).Count == 0)
+        {
+            return new EntryResult(EntryOutcome.NotFound);
+        }
+
+        var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
+        var entry = await DescribeAsync(receipt, kind, current, cancellationToken);
+        if (entry is not { IsOpen: true })
+        {
+            return new EntryResult(EntryOutcome.AlreadyHandled);
+        }
+
+        var allowed = (kind, action) switch
+        {
+            (EntryKind.Notice, EntryAction.Confirmed) => true,
+            (EntryKind.Notice, EntryAction.VariantRestored) => entry.CanRestoreVariant,
+            (EntryKind.Attention, EntryAction.Dismissed) => true,
+            (EntryKind.Attention, EntryAction.Applied) => entry.CanApply,
+            _ => false,
+        };
+        if (!allowed)
+        {
+            return new EntryResult(EntryOutcome.InvalidAction);
+        }
+
+        FieldVersion? version = null;
+        IReadOnlyList<string> parts = entry.OpenParts;
+        if (action is EntryAction.VariantRestored or EntryAction.Applied)
+        {
+            if (field.TrashedAt is not null)
+            {
+                return new EntryResult(EntryOutcome.FieldInTrash);
+            }
+
+            if (field.CurrentVersionId != expectedCurrentVersionId)
+            {
+                return new EntryResult(EntryOutcome.FieldChanged);
+            }
+
+            version = action == EntryAction.VariantRestored
+                ? await RestoreVariantAsync(entry, current, userId, now, cancellationToken)
+                : await ApplyAsync(entry, current, userId, now, cancellationToken);
+            if (action == EntryAction.VariantRestored)
+            {
+                parts = entry.RestorableParts;
+            }
+
+            if (version is not null)
+            {
+                store.Add(version);
+                field.CurrentVersionId = version.Id;
+                field.Name = version.State.Name;
+                field.Origin = version.State.Origin;
+            }
+        }
+
+        Handle(receipt, kind, new EntryHandling(action, now, userId, parts, version?.Id));
+        AddActivity(field, ActivityOf(action), now, version?.Id ?? current.Id);
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new EntryResult(EntryOutcome.Handled, version);
+    }
+
+    /// <summary>
+    /// Confirms the given notices and dismisses the given attention entries of a field, all at once ("Confirm all"). Only the
+    /// entries the user saw are handled; entries that are handled or moot by now are left out. Returns the number handled, or
+    /// null if the user has no such field.
+    /// </summary>
+    public async Task<int?> ConfirmAllAsync(
+        Guid userId, Guid fieldId, IReadOnlyCollection<(Guid ReceiptId, EntryKind Kind)> entries, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return null;
+        }
+
+        var current = await store.GetVersionAsync(field.CurrentVersionId, cancellationToken);
+        var receipts = (await store.GetReceiptsAsync(field.Id, [.. entries.Select(entry => entry.ReceiptId).Distinct()], cancellationToken))
+            .ToDictionary(receipt => receipt.Id);
+        var handled = 0;
+        foreach (var (receiptId, kind) in entries.Distinct())
+        {
+            if (!receipts.TryGetValue(receiptId, out var receipt)
+                || await DescribeAsync(receipt, kind, current, cancellationToken) is not { IsOpen: true } entry)
+            {
+                continue;
+            }
+
+            var action = kind == EntryKind.Notice ? EntryAction.Confirmed : EntryAction.Dismissed;
+            Handle(receipt, kind, new EntryHandling(action, now, userId, entry.OpenParts, null));
+            AddActivity(field, ActivityOf(action), now, current.Id);
+            handled++;
+        }
+
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return handled;
+    }
+
+    private async Task<FieldEntry?> DescribeAsync(Receipt receipt, EntryKind kind, FieldVersion current, CancellationToken cancellationToken)
+    {
+        var reference = receipt.VersionId is { } id
+            ? await store.GetVersionAsync(id, cancellationToken)
+            : await store.FindVersionAtAsync(receipt.FieldId, receipt.ReceivedAt, cancellationToken);
+        return reference is null ? null : FieldEntry.Describe(receipt, kind, reference, current.State);
+    }
+
+    /// <summary>A version that takes the notice's open parts from the variant the upload replaced, or null if nothing changes.</summary>
+    private async Task<FieldVersion?> RestoreVariantAsync(
+        FieldEntry entry, FieldVersion current, Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var other = await store.GetVersionAsync(entry.OtherVersionId!.Value, cancellationToken);
+        var choices = entry.RestorableParts.Select(part => new ResolutionChoice(part, other.Id)).ToList();
+        var state = VersionStates.Resolve(current.State, choices, _ => other.State);
+        return FieldDifferences.Compare(current.State, state).Count == 0
+            ? null
+            : NewVersion(current, userId, now, VersionKind.VariantRestored, state, choices: choices);
+    }
+
+    /// <summary>
+    /// A version that takes the attention entry's open parts from the uploaded original, like an upload's combination record,
+    /// or null if nothing changes.
+    /// </summary>
+    private async Task<FieldVersion?> ApplyAsync(
+        FieldEntry entry, FieldVersion current, Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var hash = entry.Receipt.OriginalHash!;
+        var format = await store.FindOriginalFormatAsync(hash, cancellationToken)
+            ?? throw new InvalidOperationException($"The original {hash} of receipt {entry.Receipt.Id} is missing.");
+        var received = formats.GetReader(format).Read(await files.ReadAsync(hash, cancellationToken), current.State).State;
+        var state = VersionStates.Compose(received, current.State, entry.OpenParts);
+        return FieldDifferences.Compare(current.State, state).Count == 0
+            ? null
+            : NewVersion(current, userId, now, VersionKind.AttentionApplied, state, originalHash: hash, takenParts: entry.OpenParts);
+    }
+
+    private static FieldVersion NewVersion(
+        FieldVersion current,
+        Guid userId,
+        DateTimeOffset now,
+        VersionKind kind,
+        FieldState state,
+        IReadOnlyList<ResolutionChoice>? choices = null,
+        string? originalHash = null,
+        IReadOnlyList<string>? takenParts = null) => new()
+        {
+            ResolutionChoices = choices,
+            OriginalHash = originalHash,
+            TakenParts = takenParts,
+            Id = Guid.CreateVersion7(now),
+            FieldId = current.FieldId,
+            Number = current.Number + 1,
+            PredecessorId = current.Id,
+            CreatedAt = now,
+            UserId = userId,
+            Connector = WebConnector,
+            Kind = kind,
+            State = state,
+        };
+
+    private static void Handle(Receipt receipt, EntryKind kind, EntryHandling handling)
+    {
+        if (kind == EntryKind.Notice)
+        {
+            receipt.NoticeHandling = handling;
+        }
+        else
+        {
+            receipt.AttentionHandling = handling;
+        }
+    }
+
+    private static ActivityKind ActivityOf(EntryAction action) => action switch
+    {
+        EntryAction.Confirmed => ActivityKind.NoticeConfirmed,
+        EntryAction.VariantRestored => ActivityKind.VariantRestored,
+        EntryAction.Applied => ActivityKind.AttentionApplied,
+        _ => ActivityKind.AttentionDismissed,
+    };
 
     private void AddActivity(Field field, ActivityKind kind, DateTimeOffset at, Guid versionId) =>
         store.Add(new Activity
@@ -234,3 +440,27 @@ public enum RestoreOutcome
 
 /// <summary>The outcome of a restore, with the new version if one was created.</summary>
 public sealed record RestoreResult(RestoreOutcome Outcome, FieldVersion? Version = null);
+
+/// <summary>The outcome of handling a notice or an attention entry.</summary>
+public enum EntryOutcome
+{
+    /// <summary>The entry was handled, with a new version if the action created one.</summary>
+    Handled,
+
+    /// <summary>The user has no such field, or the field no such entry.</summary>
+    NotFound,
+
+    /// <summary>The entry was handled before, or all its parts were changed again since, so it is closed.</summary>
+    AlreadyHandled,
+
+    /// <summary>The action does not fit the entry, for example applying a notice.</summary>
+    InvalidAction,
+
+    /// <summary>The field changed since the user saw it; the action may rest on outdated values.</summary>
+    FieldChanged,
+
+    FieldInTrash,
+}
+
+/// <summary>The outcome of handling an entry, with the new version if one was created.</summary>
+public sealed record EntryResult(EntryOutcome Outcome, FieldVersion? Version = null);

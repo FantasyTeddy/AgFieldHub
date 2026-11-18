@@ -167,6 +167,9 @@ describe("fields", () => {
 
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
     const requests = fakeServer((request) => {
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v2", entries: [] } };
+      }
       if (request.path === `/app/api/fields/${north.id}`) {
         return { body: detail };
       }
@@ -233,6 +236,9 @@ describe("fields", () => {
     const requests = fakeServer((request) => {
       if (request.method === "POST" && request.path.endsWith("/restore")) {
         return { body: { versionId: "v3", number: 3 } };
+      }
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v2", entries: [] } };
       }
       if (request.path === `/app/api/fields/${north.id}`) {
         return { body: detail };
@@ -301,6 +307,9 @@ describe("fields", () => {
         return new Promise((resolve) => {
           answer = resolve;
         });
+      }
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v2", entries: [] } };
       }
       if (request.path === `/app/api/fields/${north.id}`) {
         return { body: detail };

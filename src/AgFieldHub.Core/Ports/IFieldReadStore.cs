@@ -27,6 +27,18 @@ public interface IFieldReadStore
     /// <summary>The open conflicts of a field, oldest first.</summary>
     Task<IReadOnlyList<Conflict>> GetOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The receipts of a field with a notice or an attention entry that is not handled yet, oldest first. Entries that are
+    /// moot because their parts were changed again are not filtered out here.
+    /// </summary>
+    Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken);
+
+    /// <summary>The last version of a field created at or before the given time.</summary>
+    Task<FieldVersion?> FindVersionAtAsync(Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken);
+
+    /// <summary>The format of an original, or null if there is no such original.</summary>
+    Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken);
+
     /// <summary>The number of open conflicts of a field.</summary>
     Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 }

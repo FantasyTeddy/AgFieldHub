@@ -69,14 +69,17 @@
       "restoreAction": "Feld auf jedem Gerät erneut herunterladen",
       "restoreActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen.",
       "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf.",
-      "resolution": "Konflikt gelöst"
+      "resolution": "Konflikt gelöst",
+      "variantRestored": "Ersetzte Variante wiederhergestellt",
+      "attentionApplied": "Hochgeladener Wert übernommen"
     },
     "parts": {
       "Name": "Name",
       "Origin": "Bezugspunkt",
       "Boundary": "Grenze",
       "GuidanceLine": "Leitlinie „{{name}}“",
-      "GuidanceLineUnnamed": "Leitlinie ohne Namen"
+      "GuidanceLineUnnamed": "Leitlinie ohne Namen",
+      "Field": "Feld"
     },
     "changes": {
       "Added": "hinzugefügt",
@@ -120,6 +123,40 @@
       "open": "Konflikt lösen",
       "notOpen": "Dieser Konflikt ist gelöst.",
       "legendLater": "Aktueller Wert (später erneut geändert)"
+    },
+    "entries": {
+      "title": "Bitte prüfen",
+      "intro": "AgFieldHub hat diese Uploads automatisch verarbeitet, aber Sie möchten sie vielleicht prüfen. Jeder Upload bleibt im Verlauf erhalten.",
+      "noticeTitle": "{{device}} hat eine andere Änderung ersetzt",
+      "noticeText": "{{device}} hat eine Änderung hochgeladen, die die Änderung eines anderen Geräts ersetzt hat, die es vielleicht kannte. Sein Upload (Version {{number}}) ist in Verwendung; die ersetzte Variante ist Version {{other}}.",
+      "trashText": "{{device}} hat dieses Feld hochgeladen, während es im Papierkorb war, und es damit wiederhergestellt.",
+      "attentionTitle": "Nicht übernommen: Upload von {{device}}",
+      "attentionText": "{{device}} hat einen Wert hochgeladen, der nicht übernommen wurde: Es hat ihn vielleicht absichtlich zurückgeändert oder den aktuellen Wert nicht gekannt. Der aktuelle Wert bleibt.",
+      "outdated": "Seither erneut geändert: {{parts}}. Nur die übrigen Teile werden wiederhergestellt oder übernommen.",
+      "confirm": "Bestätigen",
+      "restore": "Ersetzte Variante wiederherstellen",
+      "dismiss": "Verwerfen",
+      "apply": "Hochgeladenen Wert übernehmen",
+      "showMap": "Auf der Karte zeigen",
+      "closeMap": "Schließen",
+      "confirmAll": "Alle bestätigen",
+      "restoreTitle": "Ersetzte Variante wiederherstellen?",
+      "restoreSummary": "Eine neue Version übernimmt diese Teile aus Version {{other}}: {{parts}}. Es wird nichts gelöscht.",
+      "applyTitle": "Hochgeladenen Wert übernehmen?",
+      "applySummary": "Eine neue Version übernimmt diese Teile aus dem Upload von {{device}}: {{parts}}. Es wird nichts gelöscht.",
+      "confirmAllTitle_one": "{{count}} Eintrag bestätigen?",
+      "confirmAllTitle_other": "Alle {{count}} Einträge bestätigen?",
+      "confirmAllSummary": "Hinweise werden bestätigt und nicht übernommene Werte verworfen. Das Feld ändert sich nicht.",
+      "confirmed": "Hinweis bestätigt.",
+      "dismissed": "Eintrag verworfen.",
+      "restored": "Ersetzte Variante als Version {{number}} wiederhergestellt.",
+      "applied": "Hochgeladener Wert als Version {{number}} übernommen.",
+      "unchanged": "Nichts zu ändern; der Eintrag ist geschlossen.",
+      "confirmedAll_one": "{{count}} Eintrag erledigt.",
+      "confirmedAll_other": "{{count}} Einträge erledigt.",
+      "legendReplaced": "Version {{number}} (ersetzt)",
+      "legendUpload": "Upload von {{device}} (nicht übernommen)",
+      "concerns": "Betrifft: {{parts}}"
     }
   },
   "devices": {
@@ -211,7 +248,8 @@
     "AlreadyCurrent": "Die aktuelle Version hat bereits diesen Inhalt.",
     "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her.",
     "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut.",
-    "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand."
+    "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand.",
+    "AlreadyHandled": "Dieser Eintrag wurde bereits erledigt, oder seine Teile wurden seither erneut geändert. Die Seite zeigt jetzt den neuesten Stand."
   },
   "map": {
     "roleDescription": "Karte"

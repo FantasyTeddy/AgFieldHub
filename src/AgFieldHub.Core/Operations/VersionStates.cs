@@ -41,7 +41,7 @@ public static class VersionStates
         FieldState? restored = null,
         Func<Guid, FieldState>? stateOf = null)
     {
-        if (version.Kind == VersionKind.Resolution)
+        if (version.Kind is VersionKind.Resolution or VersionKind.VariantRestored)
         {
             if (predecessor is null || version.ResolutionChoices is null || stateOf is null)
             {

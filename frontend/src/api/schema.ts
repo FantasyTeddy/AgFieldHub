@@ -777,6 +777,221 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/fields/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldEntriesInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    receiptId: string;
+                    kind: components["schemas"]["EntryKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FieldStateInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    receiptId: string;
+                    kind: components["schemas"]["EntryKind"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HandleEntryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResolvedInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/entries/confirm-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmAllRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConfirmedAllInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -804,6 +1019,15 @@ export interface components {
          * @enum {unknown}
          */
         ColorScheme: "Auto" | "Light" | "Dark";
+        /** @description The entries "Confirm all" confirms or dismisses: the ones the user saw. */
+        ConfirmAllRequest: {
+            entries: null | components["schemas"]["EntryReference"][];
+        };
+        /** @description How many entries were handled; entries handled meanwhile are left out. */
+        ConfirmedAllInfo: {
+            /** Format: int32 */
+            handled: number;
+        };
         /**
          * @description Which value of a conflicting part a resolution keeps.
          * @enum {unknown}
@@ -854,6 +1078,51 @@ export interface components {
          */
         DifferenceKind: "Added" | "Removed" | "Changed";
         /**
+         * @description What the user did with a notice or an attention entry.
+         * @enum {unknown}
+         */
+        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed";
+        /**
+         * @description An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;
+         *     `OtherVersionNumber`, for a notice, the version whose value it replaced.
+         */
+        EntryInfo: {
+            /** Format: uuid */
+            receiptId: string;
+            kind: components["schemas"]["EntryKind"];
+            /** Format: date-time */
+            receivedAt: string;
+            /** Format: uuid */
+            deviceId: string;
+            deviceName: null | string;
+            parts: components["schemas"]["EntryPartInfo"][];
+            /** Format: int32 */
+            versionNumber: number;
+            /** Format: uuid */
+            otherVersionId: null | string;
+            /** Format: int32 */
+            otherVersionNumber: null | number;
+            canRestoreVariant: boolean;
+            canApply: boolean;
+        };
+        /**
+         * @description A notice or an attention entry of a receipt (CON-06).
+         * @enum {unknown}
+         */
+        EntryKind: "Notice" | "Attention";
+        /** @description A part of an entry. `Outdated` if a later version changed it again; such parts are not restored or applied. */
+        EntryPartInfo: {
+            part: components["schemas"]["PartKind"];
+            lineName: null | string;
+            outdated: boolean;
+        };
+        /** @description An entry the user saw. */
+        EntryReference: {
+            /** Format: uuid */
+            receiptId: string;
+            kind: components["schemas"]["EntryKind"];
+        };
+        /**
          * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
          *     current before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back.
          */
@@ -884,6 +1153,12 @@ export interface components {
             openConflicts: number;
             history: components["schemas"]["UploadGroupInfo"][];
         };
+        /** @description The open notices and attention entries of a field, newest first, and the current version they refer to. */
+        FieldEntriesInfo: {
+            /** Format: uuid */
+            currentVersionId: string;
+            entries: components["schemas"]["EntryInfo"][];
+        };
         FieldListItemInfo: {
             /** Format: uuid */
             id: string;
@@ -911,6 +1186,15 @@ export interface components {
         };
         /** @enum {unknown} */
         GuidanceLineType: "AB" | "Curve";
+        /**
+         * @description The action for an entry: `Confirmed` or `VariantRestored` for a notice, `Dismissed` or `Applied` for an
+         *     attention entry, and the current version the user saw.
+         */
+        HandleEntryRequest: {
+            action: components["schemas"]["EntryAction"];
+            /** Format: uuid */
+            currentVersionId: string;
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -940,7 +1224,7 @@ export interface components {
          * @description A part of a field: the name, the origin, the boundary, or the guidance lines of a name (CON-02).
          * @enum {unknown}
          */
-        PartKind: "Name" | "Origin" | "Boundary" | "GuidanceLine";
+        PartKind: "Name" | "Origin" | "Boundary" | "GuidanceLine" | "Field";
         /** @description A position in WGS84 degrees. */
         PointInfo: {
             /** Format: double */
@@ -958,7 +1242,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "FieldInTrash" | "TooManyAttempts";
         /** @description The version a resolution created, or none if the chosen values were already current. */
         ResolvedInfo: {
             /** Format: uuid */
@@ -1031,7 +1315,7 @@ export interface components {
             changes: components["schemas"]["PartDifferenceInfo"][];
         };
         /** @enum {unknown} */
-        VersionKind: "Upload" | "Change" | "Restore" | "Resolution";
+        VersionKind: "Upload" | "Change" | "Restore" | "Resolution" | "VariantRestored" | "AttentionApplied";
     };
     responses: never;
     parameters: never;

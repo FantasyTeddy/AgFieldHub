@@ -23,6 +23,19 @@ public interface IFieldStore
 
     Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken);
 
+    /// <summary>The format of an original, or null if there is no such original.</summary>
+    Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken);
+
+    /// <summary>Receipts of a field with the given ids, tracked for changes; ids of other fields' receipts are left out.</summary>
+    Task<IReadOnlyList<Receipt>> GetReceiptsAsync(
+        Guid fieldId, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The last version of a field created at or before the given time: the current version at that time, for receipts that
+    /// created no version.
+    /// </summary>
+    Task<FieldVersion?> FindVersionAtAsync(Guid fieldId, DateTimeOffset time, CancellationToken cancellationToken);
+
     /// <summary>
     /// All versions, ordered by field and number, each with the format of its original if it has one.
     /// </summary>

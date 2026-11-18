@@ -114,9 +114,19 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
         }
     }
 
+    /// <summary>
+    /// A path for the endpoint, with a valid value for each parameter, so that the request reaches the antiforgery check:
+    /// a new id for ids, and a known value for other parameters. A new kind of parameter fails the test until it is added here.
+    /// </summary>
     private static string Path(RouteEndpoint endpoint) =>
-        "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part =>
-            part is Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal ? literal.Content : Guid.NewGuid().ToString()))));
+        "/" + string.Join("/", endpoint.RoutePattern.PathSegments.Select(segment => string.Concat(segment.Parts.Select(part => part switch
+        {
+            Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal => literal.Content,
+            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart { Name: "kind" } => "Notice",
+            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter
+                when parameter.ParameterPolicies.Any(policy => policy.Content == "guid") => Guid.NewGuid().ToString(),
+            var other => throw new InvalidOperationException($"No sample value for {other} in {endpoint.RoutePattern.RawText}."),
+        }))));
 
     private static async Task<int> SessionCountAsync(AgFieldHubFactory factory, Guid userId)
     {

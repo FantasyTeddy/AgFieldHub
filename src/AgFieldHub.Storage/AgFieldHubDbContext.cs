@@ -161,6 +161,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
                 json => json == null ? null : JsonSerializer.Deserialize<RecordedChange>(json, StateJsonOptions));
             receipt.Property(r => r.NoticeParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
             receipt.Property(r => r.AttentionParts).HasConversion(Json<IReadOnlyList<string>>(), ListComparer!);
+            receipt.Property(r => r.NoticeHandling).HasConversion(Json<EntryHandling?>());
+            receipt.Property(r => r.AttentionHandling).HasConversion(Json<EntryHandling?>());
         });
 
         builder.Entity<Activity>(activity =>

@@ -30,7 +30,43 @@ public sealed class Receipt
 
     /// <summary>Parts whose received value was not applied, because the device may have changed them back.</summary>
     public IReadOnlyList<string> AttentionParts { get; init; } = [];
+
+    /// <summary>How the user handled the notice, or null while it is open (CON-06).</summary>
+    public EntryHandling? NoticeHandling { get; set; }
+
+    /// <summary>How the user handled the attention entry, or null while it is open (CON-06).</summary>
+    public EntryHandling? AttentionHandling { get; set; }
 }
+
+/// <summary>A notice or an attention entry of a receipt (CON-06).</summary>
+public enum EntryKind
+{
+    Notice,
+    Attention,
+}
+
+/// <summary>What the user did with a notice or an attention entry.</summary>
+public enum EntryAction
+{
+    /// <summary>The notice was confirmed; nothing changed.</summary>
+    Confirmed,
+
+    /// <summary>The variant the upload replaced was restored as a new version.</summary>
+    VariantRestored,
+
+    /// <summary>The upload's value was applied as a new version.</summary>
+    Applied,
+
+    /// <summary>The attention entry was dismissed; nothing changed.</summary>
+    Dismissed,
+}
+
+/// <summary>
+/// The handling of a notice or an attention entry: the action, when and by whom, the parts it covered (those not changed again
+/// since), and the version it created, if any.
+/// </summary>
+public sealed record EntryHandling(
+    EntryAction Action, DateTimeOffset At, Guid UserId, IReadOnlyList<string> Parts, Guid? VersionId);
 
 public enum ReceiptKind
 {

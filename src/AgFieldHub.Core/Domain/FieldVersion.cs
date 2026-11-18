@@ -50,8 +50,8 @@ public sealed class FieldVersion
     public Guid? ResolvedConflictId { get; init; }
 
     /// <summary>
-    /// For a resolution: for each conflicting part, in order, the version whose value of the part the resolution takes. All
-    /// other parts are taken from the predecessor (architecture, section 3.5).
+    /// For a resolution or a restored variant: for each part, in order, the version whose value of the part the version takes.
+    /// All other parts are taken from the predecessor (architecture, sections 3.4 and 3.5).
     /// </summary>
     public IReadOnlyList<ResolutionChoice>? ResolutionChoices { get; init; }
 
@@ -71,6 +71,18 @@ public enum VersionKind
 
     /// <summary>The user resolved a conflict; each conflicting part is taken from the chosen version (CON-05).</summary>
     Resolution,
+
+    /// <summary>
+    /// The user restored the variant that an upload with a notice replaced: the parts are taken from that variant's version,
+    /// recorded like the choices of a resolution (CON-06).
+    /// </summary>
+    VariantRestored,
+
+    /// <summary>
+    /// The user applied an attention entry: the parts are taken from the receipt's original, recorded like an upload's
+    /// combination record (CON-06).
+    /// </summary>
+    AttentionApplied,
 }
 
 /// <summary>A part of a field and the version whose value of the part a resolution takes.</summary>
