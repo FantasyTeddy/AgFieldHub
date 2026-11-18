@@ -904,6 +904,7 @@
         "required": [
           "id",
           "createdAt",
+          "currentVersionId",
           "upload",
           "other",
           "parts"
@@ -918,6 +919,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "currentVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "upload": {
             "$ref": "#/components/schemas/ConflictVariantInfo"
           },
@@ -931,7 +936,7 @@
             }
           }
         },
-        "description": "An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was\ncurrent before."
+        "description": "An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was\ncurrent before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back."
       },
       "FieldDetailInfo": {
         "required": [
@@ -1235,6 +1240,7 @@
           "InvalidDeviceName",
           "AlreadyCurrent",
           "FieldChanged",
+          "AlreadyResolved",
           "FieldInTrash",
           "TooManyAttempts"
         ],

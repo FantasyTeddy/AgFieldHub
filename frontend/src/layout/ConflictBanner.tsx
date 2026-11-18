@@ -21,30 +21,39 @@ export function ConflictBanner() {
   if (first === undefined) {
     return null;
   }
+  const title =
+    fields.length === 1
+      ? t("conflictBanner.one", { name: first.fieldName })
+      : t("conflictBanner.several", { count: fields.length });
   return (
-    <Alert
-      color="red"
-      variant="light"
-      icon={<IconAlertTriangle aria-hidden />}
-      mb="md"
-      // The title is in the text colour: Mantine's red title has too little contrast on its light background (NFR-09).
-      styles={{ title: { color: "var(--mantine-color-text)" } }}
-      title={
-        fields.length === 1
-          ? t("conflictBanner.one", { name: first.fieldName })
-          : t("conflictBanner.several", { count: fields.length })
-      }
-    >
-      {t("conflictBanner.text")}{" "}
-      {fields.length === 1 ? (
-        <Anchor component={Link} to={`/fields/${first.fieldId}`} {...linkStyle}>
-          {t("conflictBanner.open")}
-        </Anchor>
-      ) : (
-        <Anchor component={Link} to="/fields" {...linkStyle}>
-          {t("conflictBanner.list")}
-        </Anchor>
-      )}
-    </Alert>
+    // A landmark, not an alert: it is shown on every page while the conflict is open, and an alert would be announced on
+    // each page load.
+    <section aria-label={title}>
+      <Alert
+        role="none"
+        color="red"
+        variant="light"
+        icon={<IconAlertTriangle aria-hidden />}
+        mb="md"
+        // The title is in the text colour: Mantine's red title has too little contrast on its light background (NFR-09).
+        styles={{ title: { color: "var(--mantine-color-text)" } }}
+        title={title}
+      >
+        {t("conflictBanner.text")}{" "}
+        {fields.length === 1 ? (
+          <Anchor
+            component={Link}
+            to={`/fields/${first.fieldId}`}
+            {...linkStyle}
+          >
+            {t("conflictBanner.open")}
+          </Anchor>
+        ) : (
+          <Anchor component={Link} to="/fields" {...linkStyle}>
+            {t("conflictBanner.list")}
+          </Anchor>
+        )}
+      </Alert>
+    </section>
   );
 }

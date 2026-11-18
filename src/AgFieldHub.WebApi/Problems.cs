@@ -27,6 +27,9 @@ public enum ProblemCode
     /// <summary>The field changed since the page was loaded; the choice may rest on outdated values.</summary>
     FieldChanged,
 
+    /// <summary>The conflict was resolved before, for example in another browser tab.</summary>
+    AlreadyResolved,
+
     /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
     FieldInTrash,
 

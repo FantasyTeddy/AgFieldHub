@@ -71,9 +71,12 @@ export function useResolveConflict(fieldId: string) {
         }),
       ),
     onSuccess: refresh,
-    // When the field changed meanwhile, the page shows the new state, so that the user can check the choices again.
+    // When the field changed or the conflict was resolved meanwhile, the page shows the new state.
     onError: (error) => {
-      if (error instanceof ApiProblem && error.code === "FieldChanged") {
+      if (
+        error instanceof ApiProblem &&
+        (error.code === "FieldChanged" || error.code === "AlreadyResolved")
+      ) {
         return refresh();
       }
       return undefined;

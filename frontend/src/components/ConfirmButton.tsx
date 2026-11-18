@@ -1,7 +1,7 @@
 import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -18,7 +18,6 @@ export function ConfirmButton({
   highlight,
   details,
   onConfirm,
-  loading,
   disabled = false,
   color,
   variant = "default",
@@ -33,8 +32,11 @@ export function ConfirmButton({
   highlight?: { title: string; text?: string; warning?: boolean };
   /** Further details, in smaller text. */
   details?: ReactNode;
-  onConfirm: () => void;
-  loading: boolean;
+  /**
+   * The action. The dialog stays open and busy until its promise settles, so that it cannot be confirmed twice and its
+   * progress is visible. A failure is shown by the page, not by the dialog.
+   */
+  onConfirm: () => Promise<unknown>;
   /** The button cannot be used yet, for example until all choices are made. */
   disabled?: boolean;
   color?: string;
@@ -42,17 +44,24 @@ export function ConfirmButton({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  // After confirming, the dialog stays open until the action has finished, so that it cannot be confirmed twice and its
-  // progress is visible.
-  const confirming = useRef(false);
-  const wasLoading = useRef(false);
-  useEffect(() => {
-    if (confirming.current && wasLoading.current && !loading) {
-      confirming.current = false;
-      setOpen(false);
+  // Closing follows the action's promise, not its loading flag: a fast answer can start and end the action before a
+  // render shows it as loading. The ref also stops a second click before the next render.
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const confirm = () => {
+    if (running.current) {
+      return;
     }
-    wasLoading.current = loading;
-  }, [loading]);
+    running.current = true;
+    setBusy(true);
+    void onConfirm()
+      .catch(() => undefined)
+      .finally(() => {
+        running.current = false;
+        setBusy(false);
+        setOpen(false);
+      });
+  };
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
   });
@@ -61,16 +70,8 @@ export function ConfirmButton({
       {t("app.cancel")}
     </Button>
   );
-  const confirm = (
-    <Button
-      color={color}
-      loading={loading}
-      fullWidth={phone}
-      onClick={() => {
-        confirming.current = true;
-        onConfirm();
-      }}
-    >
+  const confirmButton = (
+    <Button color={color} loading={busy} fullWidth={phone} onClick={confirm}>
       {label}
     </Button>
   );
@@ -122,13 +123,13 @@ export function ConfirmButton({
           {phone ? (
             // On phones, full-width buttons with the action first, so that long labels do not wrap oddly.
             <Stack gap="xs">
-              {confirm}
+              {confirmButton}
               {cancel}
             </Stack>
           ) : (
             <Group justify="flex-end">
               {cancel}
-              {confirm}
+              {confirmButton}
             </Group>
           )}
         </Stack>

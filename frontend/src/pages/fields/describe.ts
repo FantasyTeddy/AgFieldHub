@@ -9,9 +9,11 @@ export function useDescribeDifference(): (
   return (difference) =>
     t("fields.change", {
       part:
-        difference.part === "GuidanceLine"
-          ? t("fields.parts.GuidanceLine", { name: difference.lineName ?? "" })
-          : t(`fields.parts.${difference.part}`),
+        difference.part !== "GuidanceLine"
+          ? t(`fields.parts.${difference.part}`)
+          : difference.lineName
+            ? t("fields.parts.GuidanceLine", { name: difference.lineName })
+            : t("fields.parts.GuidanceLineUnnamed"),
       change: t(`fields.changes.${difference.change}`),
     });
 }

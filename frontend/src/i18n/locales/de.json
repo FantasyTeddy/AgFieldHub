@@ -75,7 +75,8 @@
       "Name": "Name",
       "Origin": "Bezugspunkt",
       "Boundary": "Grenze",
-      "GuidanceLine": "Leitlinie „{{name}}“"
+      "GuidanceLine": "Leitlinie „{{name}}“",
+      "GuidanceLineUnnamed": "Leitlinie ohne Namen"
     },
     "changes": {
       "Added": "hinzugefügt",
@@ -109,7 +110,11 @@
       "resolveActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen. Lädt ein Gerät vorher seine unveränderte Kopie hoch, bleibt Ihre Auswahl bestehen.",
       "resolveDetails": "Beide Varianten bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
       "resolved": "Konflikt gelöst. Version {{number}} ist jetzt die aktuelle Version.",
-      "closed": "Konflikt gelöst. Die verwendeten Werte bleiben."
+      "closed": "Konflikt gelöst. Die verwendeten Werte bleiben.",
+      "currentOnMap": "Wie auf der Karte des Felds unten",
+      "outdated": "Das Feld wurde geändert, während Sie entschieden haben; Ihre Auswahl wurde deshalb zurückgesetzt. Wählen Sie mit dem neuesten Stand erneut.",
+      "inTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es aus dem Papierkorb wieder her, um den Konflikt zu lösen.",
+      "nameValue": "„{{name}}“"
     }
   },
   "devices": {
@@ -200,7 +205,8 @@
     "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut.",
     "AlreadyCurrent": "Die aktuelle Version hat bereits diesen Inhalt.",
     "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her.",
-    "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut."
+    "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut.",
+    "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand."
   },
   "map": {
     "roleDescription": "Karte"

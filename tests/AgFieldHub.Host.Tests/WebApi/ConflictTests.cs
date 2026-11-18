@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
@@ -189,8 +190,130 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
 
         using var again = await scenario.ResolveAsync(conflict, current, ("Boundary", null, "Upload"));
 
-        Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal("AlreadyResolved", (await again.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
         Assert.Equal(current, (await scenario.DetailAsync()).CurrentVersionId);
+    }
+
+    /// <summary>
+    /// After the resolution, the second device still holds its rejected boundary and uploads the field as AgOpenGPS 6.8.6 does:
+    /// the list, a read, then the upload. Its read shows it the resolution, so its unchanged value does not replace the choice;
+    /// an attention entry records it (ADR-0032).
+    /// </summary>
+    [Fact]
+    [Requirement("CON-06")]
+    public async Task A_device_that_uploads_its_rejected_variant_unchanged_keeps_the_choice_with_an_attention_entry()
+    {
+        var scenario = await BoundaryConflictAsync();
+        (await scenario.ResolveAsync(Assert.Single(await scenario.ConflictsAsync()), ("Boundary", null, "Other"))).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+
+        await AgShareUploads.FullUploadAsync(scenario.Second, factory.Clock, scenario.ExternalId, Field(side: 150, line: 20));
+
+        var detail = await scenario.DetailAsync();
+        Assert.Equal(1.2, East(detail.State) / HundredMetres, 3);
+        Assert.Equal(0, detail.OpenConflicts);
+        var receipt = await LastReceiptAsync(scenario);
+        Assert.Null(receipt.VersionId);
+        Assert.Equal(["boundary"], receipt.AttentionParts);
+    }
+
+    /// <summary>A guidance line can have an empty name (the AgShare format allows it); its conflict is resolved like any other.</summary>
+    [Fact]
+    public async Task A_conflict_of_a_line_without_a_name_is_resolved()
+    {
+        var scenario = await TwoPartConflictAsync(lineName: "");
+        var conflict = Assert.Single(await scenario.ConflictsAsync());
+        Assert.Contains(new ConflictPartDto("GuidanceLine", "", "Upload"), conflict.Parts);
+
+        using var response = await scenario.ResolveAsync(conflict, ("Boundary", null, "Upload"), ("GuidanceLine", "", "Other"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(20, North((await scenario.DetailAsync()).State.GuidanceLines.Single()), 1);
+    }
+
+    /// <summary>Both devices renamed the field, and the second device's read before its upload was lost.</summary>
+    [Fact]
+    public async Task A_name_conflict_takes_the_chosen_name()
+    {
+        var scenario = await TwoDevicesAsync(secondName: "North A");
+        (await scenario.Second.GetAsync("/api/fields", Cancellation)).Dispose();
+        await AgShareUploads.UploadAsync(scenario.Second, scenario.ExternalId, Field(side: 120, line: 20, name: "North B"));
+        var conflict = Assert.Single(await scenario.ConflictsAsync());
+        Assert.Equal([new ConflictPartDto("Name", null, "Upload")], conflict.Parts);
+
+        (await scenario.ResolveAsync(conflict, ("Name", null, "Other"))).Dispose();
+
+        Assert.Equal("North A", (await scenario.DetailAsync()).State.Name);
+        Assert.Equal("North A", Assert.Single(await scenario.Client.GetJsonAsync<FieldNameDto[]>("/app/api/fields")).Name);
+    }
+
+    /// <summary>
+    /// The first device, too, sends a boundary without knowing the second device's: a second conflict on the same part. The
+    /// conflicts are resolved one after the other, each against the then current version.
+    /// </summary>
+    [Fact]
+    public async Task Two_conflicts_on_the_same_part_are_resolved_one_after_the_other()
+    {
+        var scenario = await BoundaryConflictAsync();
+        await AgShareUploads.PatchBoundaryAsync(scenario.First, scenario.ExternalId, Field(side: 170));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        var conflicts = await scenario.ConflictsAsync();
+        Assert.Equal(2, conflicts.Length);
+        Assert.Equal(2, (await scenario.Client.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts")).Length);
+
+        (await scenario.ResolveAsync(conflicts[0], ("Boundary", null, "Other"))).Dispose();
+        var second = Assert.Single(await scenario.ConflictsAsync());
+        Assert.Equal("Current", Assert.Single(second.Parts).InUse);
+        (await scenario.ResolveAsync(second, ("Boundary", null, "Upload"))).Dispose();
+
+        Assert.Empty(await scenario.ConflictsAsync());
+        Assert.Equal(1.7, East((await scenario.DetailAsync()).State) / HundredMetres, 3);
+    }
+
+    [Fact]
+    [Requirement("VER-04")]
+    public async Task A_resolution_that_keeps_a_later_value_is_rebuilt_too()
+    {
+        var scenario = await TwoPartConflictAsync();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(scenario.First, factory.Clock, scenario.ExternalId, Field(side: 170, line: 30));
+        var conflict = Assert.Single(await scenario.ConflictsAsync());
+
+        using var response = await scenario.ResolveAsync(conflict, ("Boundary", null, "Current"), ("GuidanceLine", "AB 1", "Other"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull((await response.Content.ReadFromJsonAsync<ResolvedDto>(WebClient.Json, Cancellation))!.VersionId);
+        await using var scope = factory.Services.CreateAsyncScope();
+        Assert.Empty((await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation)).Differences);
+    }
+
+    [Fact]
+    [Requirement("VER-04")]
+    public async Task A_resolution_whose_chosen_version_is_missing_is_reported_by_the_rebuild()
+    {
+        var scenario = await TwoPartConflictAsync();
+        using var response = await scenario.ResolveAsync(
+            Assert.Single(await scenario.ConflictsAsync()), ("Boundary", null, "Other"), ("GuidanceLine", "AB 1", "Upload"));
+        var resolved = (await response.Content.ReadFromJsonAsync<ResolvedDto>(WebClient.Json, Cancellation))!;
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Storage.AgFieldHubDbContext>();
+        var version = await db.Versions.SingleAsync(v => v.Id == resolved.VersionId, Cancellation);
+        db.Entry(version).Property(v => v.ResolutionChoices).CurrentValue =
+            [.. version.ResolutionChoices!.Select(choice => choice with { VersionId = Guid.NewGuid() })];
+        await db.SaveChangesAsync(Cancellation);
+
+        var report = await scope.ServiceProvider.GetRequiredService<StateRebuild>().CheckAsync(Cancellation);
+
+        Assert.Contains(version.Id, report.Differences);
+    }
+
+    private async Task<Core.Domain.Receipt> LastReceiptAsync(Scenario scenario)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Storage.AgFieldHubDbContext>();
+        var receipts = await db.Receipts.Where(receipt => receipt.FieldId == scenario.FieldId).ToListAsync(Cancellation);
+        return receipts.OrderBy(receipt => receipt.ReceivedAt).Last();
     }
 
     [Fact]
@@ -247,13 +370,13 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
     /// The field "North" with a 100 m boundary and the line "AB 1" 10 m north, from the first device; the second device
     /// downloads it. Then the first device widens the boundary to 120 m and moves the line to 20 m.
     /// </summary>
-    private async Task<Scenario> TwoDevicesAsync()
+    private async Task<Scenario> TwoDevicesAsync(string lineName = "AB 1", string secondName = "North")
     {
         var user = await factory.AddUserAsync();
         var first = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
         var second = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Second tractor"));
         var externalId = Guid.NewGuid();
-        await AgShareUploads.FullUploadAsync(first, factory.Clock, externalId, Field(side: 100, line: 10));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, externalId, Field(side: 100, line: 10, lineName: lineName));
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
         // The second device opens the field from the download dialog: the list, a preview and the download.
@@ -263,7 +386,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         (await second.GetAsync($"/api/fields/{externalId}", Cancellation)).Dispose();
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
-        await AgShareUploads.FullUploadAsync(first, factory.Clock, externalId, Field(side: 120, line: 20));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, externalId, Field(side: 120, line: 20, lineName: lineName, name: secondName));
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
         var client = await factory.CreateLoggedInClientAsync(user);
@@ -287,16 +410,17 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
     /// The second device, still on version 1, uploads a 150 m boundary and the line at 30 m as AgOpenGPS 6.8.6 does when its
     /// read before the upload is lost: version 3, in conflict with version 2 in both parts.
     /// </summary>
-    private async Task<Scenario> TwoPartConflictAsync()
+    private async Task<Scenario> TwoPartConflictAsync(string lineName = "AB 1")
     {
-        var scenario = await TwoDevicesAsync();
+        var scenario = await TwoDevicesAsync(lineName);
         (await scenario.Second.GetAsync("/api/fields", Cancellation)).Dispose();
-        await AgShareUploads.UploadAsync(scenario.Second, scenario.ExternalId, Field(side: 150, line: 30));
+        await AgShareUploads.UploadAsync(scenario.Second, scenario.ExternalId, Field(side: 150, line: 30, lineName: lineName));
         factory.Clock.Advance(TimeSpan.FromHours(1));
         return scenario;
     }
 
-    private static string Field(double side, double line = 10) => AgShareUploads.Field("North", side, lines: ("AB 1", line));
+    private static string Field(double side, double line = 10, string lineName = "AB 1", string name = "North") =>
+        AgShareUploads.Field(name, side, lines: (lineName, line));
 
     private static object Request(Guid currentVersionId, params (string Part, string? LineName, string Choice)[] choices) => new
     {
@@ -326,6 +450,8 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
 
     private sealed record FieldIdDto(Guid Id);
 
+    private sealed record FieldNameDto(string Name);
+
     private sealed record OpenConflictDto(Guid ConflictId, Guid FieldId, string FieldName);
 
     private sealed record PointDto(double Lat, double Lon);
@@ -334,7 +460,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
 
     private sealed record LineDto(string Name, PointDto[] Points);
 
-    private sealed record StateDto(BoundaryDto? Boundary, LineDto[] GuidanceLines);
+    private sealed record StateDto(string Name, BoundaryDto? Boundary, LineDto[] GuidanceLines);
 
     private sealed record VariantDto(Guid VersionId, int Number, string? DeviceName, StateDto State);
 

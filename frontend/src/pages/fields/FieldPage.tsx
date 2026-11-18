@@ -185,7 +185,6 @@ function Comparison({
             <ConfirmButton
               label={t("fields.detail.restore")}
               variant="filled"
-              loading={restore.isPending}
               title={t("fields.detail.restoreTitle", {
                 number: version.number,
               })}
@@ -204,17 +203,15 @@ function Comparison({
                 </>
               }
               onConfirm={() =>
-                restore.mutate(version.id, {
-                  onSuccess: (restored) => {
-                    notifications.show({
-                      color: "green",
-                      message: t("fields.detail.restored", {
-                        number: version.number,
-                        newNumber: restored.number,
-                      }),
-                    });
-                    onClose();
-                  },
+                restore.mutateAsync(version.id).then((restored) => {
+                  notifications.show({
+                    color: "green",
+                    message: t("fields.detail.restored", {
+                      number: version.number,
+                      newNumber: restored.number,
+                    }),
+                  });
+                  onClose();
                 })
               }
             />

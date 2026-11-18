@@ -29,9 +29,14 @@ public sealed class FieldUserOperations(IFieldStore store, WriteLock writeLock, 
 
         var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
         var conflict = field is null ? null : await store.FindConflictAsync(field.Id, conflictId, cancellationToken);
-        if (field is null || conflict is null || conflict.ResolutionVersionId is not null)
+        if (field is null || conflict is null)
         {
             return new ResolveResult(ResolveOutcome.NotFound);
+        }
+
+        if (conflict.ResolutionVersionId is not null)
+        {
+            return new ResolveResult(ResolveOutcome.AlreadyResolved);
         }
 
         if (field.TrashedAt is not null)
@@ -195,8 +200,11 @@ public enum ResolveOutcome
     /// <summary>The chosen values are the current ones; the conflict is closed without a new version.</summary>
     ClosedWithoutChange,
 
-    /// <summary>The user has no such field, the field no such conflict, or the conflict is already resolved.</summary>
+    /// <summary>The user has no such field, or the field no such conflict.</summary>
     NotFound,
+
+    /// <summary>The conflict was resolved before, for example in another browser tab.</summary>
+    AlreadyResolved,
 
     /// <summary>The field changed since the user chose; the choices may rest on outdated values.</summary>
     FieldChanged,

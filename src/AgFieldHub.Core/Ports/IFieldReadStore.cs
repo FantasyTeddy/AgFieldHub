@@ -14,6 +14,10 @@ public interface IFieldReadStore
     /// <summary>All versions of a field, oldest first.</summary>
     Task<IReadOnlyList<FieldVersion>> GetVersionsAsync(Guid fieldId, CancellationToken cancellationToken);
 
+    /// <summary>The versions of a field with the given ids; ids of other fields' versions are left out.</summary>
+    Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(
+        Guid fieldId, IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken);
+
     /// <summary>A version of a field, or null if the field has no such version.</summary>
     Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken);
 

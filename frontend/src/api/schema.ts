@@ -855,13 +855,15 @@ export interface components {
         DifferenceKind: "Added" | "Removed" | "Changed";
         /**
          * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
-         *     current before.
+         *     current before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back.
          */
         FieldConflictInfo: {
             /** Format: uuid */
             id: string;
             /** Format: date-time */
             createdAt: string;
+            /** Format: uuid */
+            currentVersionId: string;
             upload: components["schemas"]["ConflictVariantInfo"];
             other: components["schemas"]["ConflictVariantInfo"];
             parts: components["schemas"]["ConflictPartInfo"][];
@@ -956,7 +958,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "FieldInTrash" | "TooManyAttempts";
         /** @description The version a resolution created, or none if the chosen values were already current. */
         ResolvedInfo: {
             /** Format: uuid */

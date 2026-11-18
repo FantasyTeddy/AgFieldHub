@@ -140,8 +140,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
               text: t("devices.detail.replaceWarningText"),
               warning: true,
             }}
-            onConfirm={() => replaceKey.mutate()}
-            loading={replaceKey.isPending}
+            onConfirm={() => replaceKey.mutateAsync()}
           />
         </div>
       </Stack>
@@ -165,8 +164,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
                 warning: true,
               }}
               details={t("devices.detail.revokeDetails")}
-              onConfirm={() => revoke.mutate()}
-              loading={revoke.isPending}
+              onConfirm={() => revoke.mutateAsync()}
               // The darker red keeps white text readable (NFR-09).
               color="red.9"
             />

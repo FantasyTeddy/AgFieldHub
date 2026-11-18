@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
@@ -32,17 +33,19 @@ const detail = {
   area: 0,
   currentVersionId: "v3",
   createdAt: "2026-11-17T08:00:00+00:00",
-  trashedAt: null,
+  trashedAt: null as string | null,
   openConflicts: 1,
   history: [],
 };
 
 function conflict(
   parts: { part: string; lineName: string | null; inUse: string }[],
+  currentVersionId = "v3",
 ) {
   return {
     id: "c1",
     createdAt: "2026-11-17T10:00:00+00:00",
+    currentVersionId,
     upload: {
       versionId: "v3",
       number: 3,
@@ -70,8 +73,11 @@ const twoParts = conflict([
 
 /** A server with one field in conflict. The resolve request is answered by the given function. */
 function serverWithConflict(
-  fieldConflict: ReturnType<typeof conflict>,
+  /** The conflict, or a function that gives the conflict as the server has it at each request. */
+  fieldConflict:
+    ReturnType<typeof conflict> | (() => ReturnType<typeof conflict>),
   resolve: (request: ReceivedRequest) => { status?: number; body: unknown },
+  field: typeof detail = detail,
 ) {
   return fakeServer(
     (request) => {
@@ -79,10 +85,16 @@ function serverWithConflict(
         return resolve(request);
       }
       if (request.path === `/app/api/fields/${fieldId}/conflicts`) {
-        return { body: [fieldConflict] };
+        return {
+          body: [
+            typeof fieldConflict === "function"
+              ? fieldConflict()
+              : fieldConflict,
+          ],
+        };
       }
       if (request.path === `/app/api/fields/${fieldId}`) {
-        return { body: detail };
+        return { body: field };
       }
       return { body: { account: testAccount } };
     },
@@ -110,11 +122,15 @@ describe("conflicts", () => {
 
     renderAt("/settings", <App />);
 
-    const banner = await screen.findByRole("alert");
+    const banner = await screen.findByRole("region", {
+      name: /conflict/,
+    });
     expect(banner).toHaveTextContent("The field “North” has a conflict");
     expect(
       within(banner).getByRole("link", { name: "Open the field" }),
     ).toHaveAttribute("href", `/fields/${fieldId}`);
+    // Shown on every page, so not announced as an alert on each page load.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("links to the field list when several fields have conflicts (UI-03)", async () => {
@@ -138,7 +154,9 @@ describe("conflicts", () => {
 
     renderAt("/devices", <App />);
 
-    const banner = await screen.findByRole("alert");
+    const banner = await screen.findByRole("region", {
+      name: /conflict/,
+    });
     expect(banner).toHaveTextContent("2 fields have conflicts");
     expect(
       within(banner).getByRole("link", { name: "Show fields" }),
@@ -153,7 +171,9 @@ describe("conflicts", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Settings" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: /conflict/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("resolves a conflict with a choice for each part, none preselected (CON-04, CON-05, UI-08)", async () => {
@@ -251,10 +271,21 @@ describe("conflicts", () => {
     });
   });
 
-  it("shows the latest state when the field changed while the user was deciding", async () => {
+  it("clears the choices and shows the latest state when the field changed while the user was deciding", async () => {
+    // After the refused resolution, the server has a later version that changed the boundary again.
+    let changed = false;
     const requests = serverWithConflict(
-      conflict([{ part: "Boundary", lineName: null, inUse: "Upload" }]),
-      () => ({ status: 409, body: { code: "FieldChanged" } }),
+      () =>
+        changed
+          ? conflict(
+              [{ part: "Boundary", lineName: null, inUse: "Current" }],
+              "v5",
+            )
+          : conflict([{ part: "Boundary", lineName: null, inUse: "Upload" }]),
+      () => {
+        changed = true;
+        return { status: 409, body: { code: "FieldChanged" } };
+      },
     );
     renderAt(`/fields/${fieldId}`, <App />);
 
@@ -275,14 +306,148 @@ describe("conflicts", () => {
         /The field changed while you were deciding\. The page now shows the latest state/,
       ),
     ).toBeInTheDocument();
-    // The field and its conflicts were loaded again.
-    const post = requests.findIndex((r) => r.method === "POST");
     await waitFor(() =>
-      expect(
-        requests
-          .slice(post)
-          .some((r) => r.path === `/app/api/fields/${fieldId}/conflicts`),
-      ).toBe(true),
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    // The latest state offers the later value, and the old choice is gone: it was made against values no longer current.
+    expect(
+      await screen.findByRole("radio", { name: /The current value/ }),
+    ).toBeInTheDocument();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    expect(
+      screen.getByRole("button", { name: "Resolve conflict" }),
+    ).toBeDisabled();
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+  });
+
+  it("clears the choices when a refresh shows that the field changed, and sends the version the choices were made for", async () => {
+    let version = "v3";
+    const requests = serverWithConflict(
+      () =>
+        conflict(
+          [
+            {
+              part: "Boundary",
+              lineName: null,
+              inUse: version === "v3" ? "Upload" : "Current",
+            },
+          ],
+          version,
+        ),
+      () => ({ body: { versionId: "v6", number: 6 } }),
+    );
+    renderAt(`/fields/${fieldId}`, <App />);
+    await userEvent.click(
+      await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
+    );
+
+    // Another device uploads meanwhile; the page refreshes when the window gets the focus again.
+    version = "v5";
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    expect(
+      await screen.findByText(/your choices were cleared/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: /Version 2 from Fendt 724/ }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Resolve conflict" }),
+    ).toBeDisabled();
+
+    await userEvent.click(
+      screen.getByRole("radio", { name: /Version 2 from Fendt 724/ }),
+    );
+    expect(
+      screen.queryByText(/your choices were cleared/),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Resolve conflict" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Resolve conflict",
+      }),
+    );
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === "POST")?.body).toEqual({
+        currentVersionId: "v5",
+        choices: [{ part: "Boundary", lineName: null, choice: "Other" }],
+      }),
+    );
+    focusManager.setFocused(undefined);
+  });
+
+  it("shows the names to choose from in a name conflict, and names a line without a name", async () => {
+    const named = conflict([
+      { part: "Name", lineName: null, inUse: "Upload" },
+      { part: "GuidanceLine", lineName: "", inUse: "Upload" },
+    ]);
+    serverWithConflict(
+      {
+        ...named,
+        upload: { ...named.upload, state: { ...state, name: "North B" } },
+        other: { ...named.other, state: { ...state, name: "North A" } },
+      },
+      () => ({ body: {} }),
+    );
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    const name = await screen.findByRole("radiogroup", { name: "Name" });
+    expect(
+      within(name).getByRole("radio", {
+        name: /Version 3 from Second tractor/,
+      }),
+    ).toHaveAccessibleDescription("“North B”");
+    expect(
+      within(name).getByRole("radio", { name: /Version 2 from Fendt 724/ }),
+    ).toHaveAccessibleDescription("“North A”");
+    expect(
+      screen.getByRole("radiogroup", { name: "Guidance line without name" }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains that a field in the trash is restored before its conflict is resolved", async () => {
+    serverWithConflict(twoParts, () => ({ body: {} }), {
+      ...detail,
+      trashedAt: "2026-11-17T11:00:00+00:00",
+    });
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    expect(
+      await screen.findByText(
+        "This field is in the trash. Restore it from the trash to resolve the conflict.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resolve conflict" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says so when the conflict was already resolved elsewhere", async () => {
+    serverWithConflict(
+      conflict([{ part: "Boundary", lineName: null, inUse: "Upload" }]),
+      () => ({ status: 409, body: { code: "AlreadyResolved" } }),
+    );
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Resolve conflict" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Resolve conflict",
+      }),
+    );
+
+    expect(
+      await screen.findByText(/This conflict was already resolved/),
+    ).toBeInTheDocument();
   });
 });

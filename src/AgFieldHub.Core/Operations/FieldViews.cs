@@ -39,6 +39,7 @@ public sealed record OpenConflict(Guid ConflictId, Guid FieldId, string FieldNam
 /// </summary>
 public sealed record ConflictView(
     Conflict Conflict,
+    Guid CurrentVersionId,
     FieldVersion Upload,
     FieldVersion Other,
     IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
@@ -124,7 +125,11 @@ public sealed class FieldViews(IFieldReadStore store)
             return [];
         }
 
-        var versions = (await store.GetVersionsAsync(field.Id, cancellationToken)).ToDictionary(version => version.Id);
+        // Only the versions the conflicts refer to, and the current one: a field can have many versions.
+        var versions = await store.GetVersionsAsync(
+            field.Id,
+            [.. conflicts.SelectMany(conflict => new[] { conflict.VersionId, conflict.OtherVersionId }).Append(field.CurrentVersionId).Distinct()],
+            cancellationToken);
         var current = versions[field.CurrentVersionId].State;
         return [.. conflicts.Select(conflict =>
         {
@@ -132,6 +137,7 @@ public sealed class FieldViews(IFieldReadStore store)
             var other = versions[conflict.OtherVersionId];
             return new ConflictView(
                 conflict,
+                field.CurrentVersionId,
                 upload,
                 other,
                 [.. conflict.Parts.Select(part => (part,

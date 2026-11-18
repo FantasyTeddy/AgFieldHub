@@ -31,10 +31,10 @@ test("a conflict is shown on every page and resolved per part, and devices downl
 
   // The banner on every page links to the field (UI-03).
   await page.goto("/devices");
-  const banner = page.getByRole("alert");
-  await expect(banner).toContainText(
-    texts.conflictBanner.one.replace("{{name}}", "North"),
-  );
+  const banner = page.getByRole("region", {
+    name: texts.conflictBanner.one.replace("{{name}}", "North"),
+  });
+  await expect(banner).toBeVisible();
   await banner.getByRole("link", { name: texts.conflictBanner.open }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "North" }),
@@ -74,7 +74,7 @@ test("a conflict is shown on every page and resolved per part, and devices downl
   await expect(
     page.getByText(texts.fields.conflicts.resolved.replace("{{number}}", "4")),
   ).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
   await expect(
     page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)),
   ).toBeVisible();

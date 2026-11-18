@@ -38,6 +38,12 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
             .OrderBy(version => version.Number)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(
+        Guid fieldId, IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken) =>
+        await db.Versions.AsNoTracking()
+            .Where(version => version.FieldId == fieldId && versionIds.Contains(version.Id))
+            .ToDictionaryAsync(version => version.Id, cancellationToken);
+
     public Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken) =>
         db.Versions.AsNoTracking().SingleOrDefaultAsync(version => version.Id == versionId && version.FieldId == fieldId, cancellationToken);
 

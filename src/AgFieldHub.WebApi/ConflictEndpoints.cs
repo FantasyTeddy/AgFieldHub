@@ -56,6 +56,7 @@ internal static class ConflictEndpoints
                 ResolveOutcome.Resolved => TypedResults.Ok(new ResolvedInfo(result.Version!.Id, result.Version.Number)),
                 ResolveOutcome.ClosedWithoutChange => TypedResults.Ok(new ResolvedInfo(null, null)),
                 ResolveOutcome.FieldChanged => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FieldChanged),
+                ResolveOutcome.AlreadyResolved => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.AlreadyResolved),
                 ResolveOutcome.FieldInTrash => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FieldInTrash),
                 ResolveOutcome.InvalidChoices => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest),
                 _ => TypedResults.NotFound(),
@@ -73,7 +74,8 @@ internal static class Parts
         PartKind.Name => FieldParts.Name,
         PartKind.Origin => FieldParts.Origin,
         PartKind.Boundary => FieldParts.Boundary,
-        PartKind.GuidanceLine when !string.IsNullOrEmpty(lineName) => FieldParts.GuidanceLine(lineName),
+        // A line can have an empty name; such a line is a part like any other.
+        PartKind.GuidanceLine when lineName is not null => FieldParts.GuidanceLine(lineName),
         _ => null,
     };
 }
@@ -93,14 +95,20 @@ public sealed record ConflictPartInfo(PartKind Part, string? LineName, ConflictC
 
 /// <summary>
 /// An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
-/// current before.
+/// current before. <c>CurrentVersionId</c> is the current version that <c>InUse</c> refers to; a resolution sends it back.
 /// </summary>
 public sealed record FieldConflictInfo(
-    Guid Id, DateTimeOffset CreatedAt, ConflictVariantInfo Upload, ConflictVariantInfo Other, ConflictPartInfo[] Parts)
+    Guid Id,
+    DateTimeOffset CreatedAt,
+    Guid CurrentVersionId,
+    ConflictVariantInfo Upload,
+    ConflictVariantInfo Other,
+    ConflictPartInfo[] Parts)
 {
     public static FieldConflictInfo From(ConflictView view, IReadOnlyDictionary<Guid, string> deviceNames) => new(
         view.Conflict.Id,
         view.Conflict.CreatedAt,
+        view.CurrentVersionId,
         Variant(view.Upload, deviceNames),
         Variant(view.Other, deviceNames),
         [.. view.Parts.Select(part =>
