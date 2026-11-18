@@ -113,7 +113,7 @@ describe("devices", () => {
       await screen.findByRole("button", { name: "Replace key" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("The current key stops working at once.");
+    expect(dialog).toHaveTextContent("The current key stops working at once");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Replace key" }),
     );

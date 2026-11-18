@@ -60,12 +60,15 @@
       "legendCurrentBoundary": "Aktuelle Grenze",
       "legendCurrentLines": "Aktuelle Leitlinien",
       "restore": "Diese Version wiederherstellen",
-      "restoreExplanation": "Das Feld erhält den Inhalt von Version {{number}} als neue Version. Die aktuelle Version bleibt im Verlauf, es geht also nichts verloren.",
-      "restoreDevices": "Geräte erhalten die wiederhergestellte Version erst mit ihrem nächsten Download: Laden Sie das Feld in AgOpenGPS auf jedem Gerät erneut herunter. Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen Änderungen ersetzen; Sie sehen dann einen Hinweis, und die wiederhergestellte Version bleibt im Verlauf.",
       "restored": "Version {{number}} als Version {{newNumber}} wiederhergestellt. Geräte erhalten sie mit ihrem nächsten Download.",
       "restoredVersion": "Version {{number}} wiederhergestellt",
       "webInterface": "Weboberfläche",
-      "restoreConflicts": "Offene Konflikte dieses Felds bleiben offen; sie werden separat gelöst."
+      "restoreConflicts": "Offene Konflikte bleiben offen.",
+      "restoreTitle": "Version {{number}} wiederherstellen?",
+      "restoreSummary": "Version {{number}} wird wieder die aktuelle Version. Es wird nichts gelöscht.",
+      "restoreAction": "Feld auf jedem Gerät erneut herunterladen",
+      "restoreActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen.",
+      "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf."
     },
     "parts": {
       "Name": "Name",
@@ -130,10 +133,16 @@
       "revokeTitle": "Schlüssel sperren",
       "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
       "revoke": "Schlüssel sperren",
-      "revokeConfirm": "Den Schlüssel von {{name}} sperren? AgOpenGPS kann damit nicht mehr synchronisieren.",
       "replaceKey": "Schlüssel ersetzen",
-      "replaceConfirm": "Den Schlüssel von {{name}} ersetzen? Der bisherige Schlüssel funktioniert dann sofort nicht mehr.",
-      "replacedTitle": "Neuen Schlüssel in AgOpenGPS eingeben"
+      "replacedTitle": "Neuen Schlüssel in AgOpenGPS eingeben",
+      "replaceTitle": "Schlüssel von {{name}} ersetzen?",
+      "replaceSummary": "{{name}} erhält einen neuen Schlüssel, der einmal angezeigt wird.",
+      "replaceWarning": "Der bisherige Schlüssel funktioniert sofort nicht mehr",
+      "replaceWarningText": "Geben Sie den neuen Schlüssel auf diesem Gerät in AgOpenGPS ein.",
+      "revokeQuestion": "Schlüssel von {{name}} sperren?",
+      "revokeSummary": "Der Schlüssel wird ab sofort abgewiesen. Das Gerät behält seinen Verlauf.",
+      "revokeWarning": "AgOpenGPS kann mit diesem Schlüssel nicht mehr synchronisieren",
+      "revokeDetails": "Ein neuer Schlüssel macht das Gerät wieder nutzbar."
     }
   },
   "settings": {

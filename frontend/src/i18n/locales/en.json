@@ -60,12 +60,15 @@
       "legendCurrentBoundary": "Current boundary",
       "legendCurrentLines": "Current guidance lines",
       "restore": "Restore this version",
-      "restoreExplanation": "The field gets the content of version {{number}} as a new version. The current version stays in the history, so nothing is lost.",
-      "restoreDevices": "Devices receive the restored version only with their next download: in AgOpenGPS, download the field again on each device. A device that uploads the field before that may replace restored parts with its own changes; you then see a notice, and the restored version stays in the history.",
       "restored": "Version {{number}} restored as version {{newNumber}}. Devices receive it with their next download.",
       "restoredVersion": "Version {{number}} restored",
       "webInterface": "Web interface",
-      "restoreConflicts": "Open conflicts of this field stay open; they are resolved separately."
+      "restoreConflicts": "Open conflicts stay open.",
+      "restoreTitle": "Restore version {{number}}?",
+      "restoreSummary": "Version {{number}} becomes the current version again. Nothing is deleted.",
+      "restoreAction": "Download the field again on every device",
+      "restoreActionText": "Devices keep their own copy until they download the field again.",
+      "restoreDetails": "If a device uploads the field before that, it can replace restored parts with its own; you then see a notice. The restored version stays in the history."
     },
     "parts": {
       "Name": "Name",
@@ -130,10 +133,16 @@
       "revokeTitle": "Revoke key",
       "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
       "revoke": "Revoke key",
-      "revokeConfirm": "Revoke the key of {{name}}? AgOpenGPS can no longer synchronise with it.",
       "replaceKey": "Replace key",
-      "replaceConfirm": "Replace the key of {{name}}? The current key stops working at once.",
-      "replacedTitle": "Enter the new key in AgOpenGPS"
+      "replacedTitle": "Enter the new key in AgOpenGPS",
+      "replaceTitle": "Replace the key of {{name}}?",
+      "replaceSummary": "{{name}} gets a new key, which is shown once.",
+      "replaceWarning": "The current key stops working at once",
+      "replaceWarningText": "Enter the new key in AgOpenGPS on this device.",
+      "revokeQuestion": "Revoke the key of {{name}}?",
+      "revokeSummary": "The key is rejected from now on. The device keeps its history.",
+      "revokeWarning": "AgOpenGPS can no longer synchronise with this key",
+      "revokeDetails": "A new key makes the device usable again."
     }
   },
   "settings": {

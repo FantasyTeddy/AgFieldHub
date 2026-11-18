@@ -181,17 +181,21 @@ function Comparison({
               label={t("fields.detail.restore")}
               variant="filled"
               loading={restore.isPending}
-              question={
+              title={t("fields.detail.restoreTitle", {
+                number: version.number,
+              })}
+              summary={t("fields.detail.restoreSummary", {
+                number: version.number,
+              })}
+              highlight={{
+                title: t("fields.detail.restoreAction"),
+                text: t("fields.detail.restoreActionText"),
+              }}
+              details={
                 <>
-                  <Text>
-                    {t("fields.detail.restoreExplanation", {
-                      number: version.number,
-                    })}
-                  </Text>
-                  <Text>{t("fields.detail.restoreDevices")}</Text>
-                  {field.openConflicts > 0 && (
-                    <Text>{t("fields.detail.restoreConflicts")}</Text>
-                  )}
+                  {t("fields.detail.restoreDetails")}
+                  {field.openConflicts > 0 &&
+                    ` ${t("fields.detail.restoreConflicts")}`}
                 </>
               }
               onConfirm={() =>

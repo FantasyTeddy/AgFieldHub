@@ -187,7 +187,7 @@ test("an earlier version is restored, and a device downloads it (VER-06)", async
   await page.getByRole("button", { name: texts.fields.detail.compare }).click();
   await page.getByRole("button", { name: texts.fields.detail.restore }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(texts.fields.detail.restoreDevices);
+  await expect(dialog).toContainText(texts.fields.detail.restoreAction);
   await dialog
     .getByRole("button", { name: texts.fields.detail.restore })
     .click();

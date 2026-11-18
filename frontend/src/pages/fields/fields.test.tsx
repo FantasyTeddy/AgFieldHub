@@ -266,10 +266,10 @@ describe("fields", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "The current version stays in the history",
+      "Version 1 becomes the current version again. Nothing is deleted.",
     );
     expect(dialog).toHaveTextContent(
-      "Devices receive the restored version only with their next download",
+      "Download the field again on every device",
     );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Restore this version" }),

@@ -1,20 +1,37 @@
-import { Button, Group, Modal, Stack } from "@mantine/core";
+import { Alert, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
+import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-/** A button that explains what will happen and asks before it acts. */
+/**
+ * A button that asks before it acts. The dialog has a fixed structure, so that what matters stands out:
+ * - the title asks the question ("Restore version 1?"),
+ * - one sentence says what happens,
+ * - one highlighted point says what the user must do or must know,
+ * - details follow in smaller text.
+ */
 export function ConfirmButton({
   label,
-  question,
+  title,
+  summary,
+  highlight,
+  details,
   onConfirm,
   loading,
   color,
   variant = "default",
 }: {
+  /** The text of the button and of the dialog's action. */
   label: string;
-  /** What will happen, shown in the dialog. */
-  question: ReactNode;
+  /** The question in the dialog's title. */
+  title: string;
+  /** What happens, in one sentence. */
+  summary: string;
+  /** What the user must do or must know; a warning is shown in red. */
+  highlight?: { title: string; text?: string; warning?: boolean };
+  /** Further details, in smaller text. */
+  details?: ReactNode;
   onConfirm: () => void;
   loading: boolean;
   color?: string;
@@ -62,11 +79,38 @@ export function ConfirmButton({
       <Modal
         opened={open}
         onClose={() => setOpen(false)}
-        title={label}
+        title={title}
         centered
+        styles={{
+          title: { fontWeight: 700, fontSize: "var(--mantine-font-size-lg)" },
+        }}
       >
         <Stack>
-          {question}
+          <Text>{summary}</Text>
+          {highlight && (
+            <Alert
+              color={highlight.warning ? "red" : "yellow"}
+              variant="light"
+              icon={
+                highlight.warning ? (
+                  <IconAlertTriangle aria-hidden />
+                ) : (
+                  <IconInfoCircle aria-hidden />
+                )
+              }
+              title={highlight.title}
+              // The title is in the text colour: Mantine's yellow and red titles have too little contrast on their light
+              // backgrounds (NFR-09). The icon carries the colour.
+              styles={{ title: { color: "var(--mantine-color-text)" } }}
+            >
+              {highlight.text}
+            </Alert>
+          )}
+          {details && (
+            <Text size="sm" c="dimmed" component="div">
+              {details}
+            </Text>
+          )}
           {phone ? (
             // On phones, full-width buttons with the action first, so that long labels do not wrap oddly.
             <Stack gap="xs">

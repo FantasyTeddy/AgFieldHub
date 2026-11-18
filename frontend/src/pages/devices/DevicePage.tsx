@@ -133,11 +133,13 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
         <div>
           <ConfirmButton
             label={t("devices.detail.replaceKey")}
-            question={
-              <Text>
-                {t("devices.detail.replaceConfirm", { name: device.name })}
-              </Text>
-            }
+            title={t("devices.detail.replaceTitle", { name: device.name })}
+            summary={t("devices.detail.replaceSummary", { name: device.name })}
+            highlight={{
+              title: t("devices.detail.replaceWarning"),
+              text: t("devices.detail.replaceWarningText"),
+              warning: true,
+            }}
             onConfirm={() => replaceKey.mutate()}
             loading={replaceKey.isPending}
           />
@@ -154,16 +156,19 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
           <div>
             <ConfirmButton
               label={t("devices.detail.revoke")}
-              question={
-                <Text>
-                  {t("devices.detail.revokeConfirm", {
-                    name: device.name,
-                  })}
-                </Text>
-              }
+              title={t("devices.detail.revokeQuestion", {
+                name: device.name,
+              })}
+              summary={t("devices.detail.revokeSummary")}
+              highlight={{
+                title: t("devices.detail.revokeWarning"),
+                warning: true,
+              }}
+              details={t("devices.detail.revokeDetails")}
               onConfirm={() => revoke.mutate()}
               loading={revoke.isPending}
-              color="red"
+              // The darker red keeps white text readable (NFR-09).
+              color="red.9"
             />
           </div>
         </Stack>
