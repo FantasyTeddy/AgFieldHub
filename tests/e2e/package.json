@@ -7,7 +7,8 @@
     "host:publish": "dotnet publish ../../src/AgFieldHub.Host -c Release -o ../../artifacts/host",
     "test": "playwright test",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --type-aware --deny-warnings"
+    "lint": "oxlint --type-aware --deny-warnings",
+    "demo-data": "node demo/demo-data.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"
