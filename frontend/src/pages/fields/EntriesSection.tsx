@@ -29,6 +29,7 @@ import { MapLegend } from "../../components/MapLegend.tsx";
 import { mapColors } from "../../components/mapColors.ts";
 import { useFormat } from "../../i18n/format.ts";
 import { useDescribeDifference } from "./describe.ts";
+import { MoveToTrashButton } from "./TrashButtons.tsx";
 import { useListFormat, usePartName } from "./parts.ts";
 
 /** The device of an entry: its name, or a placeholder if it was removed. */
@@ -252,6 +253,13 @@ function EntryCard({
           {notice
             ? simple("Confirmed", t("fields.entries.confirm"))
             : simple("Dismissed", t("fields.entries.dismiss"))}
+          {entry.canMoveToTrash && !field.trashedAt && (
+            <MoveToTrashButton
+              field={field}
+              label={t("fields.entries.moveToTrashAgain")}
+              onConfirm={() => act("MovedToTrash")}
+            />
+          )}
           {actionable && !field.trashedAt && (
             <ConfirmButton
               size="xs"

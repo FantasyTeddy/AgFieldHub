@@ -7,12 +7,13 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { IconAlertTriangle, IconTrash } from "@tabler/icons-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { fieldsQuery, type FieldListItem } from "../../api/fields.ts";
+import { trashQuery } from "../../api/trash.ts";
 import { FieldMap } from "../../components/FieldMap.tsx";
 import { MapLegend } from "../../components/MapLegend.tsx";
 import { mapColors } from "../../components/mapColors.ts";
@@ -69,6 +70,25 @@ function FieldCard({
 }
 
 /** The user's fields as a list or on a map, with markers for conflicts and possible duplicates (UI-04, VER-07). */
+/** A link to the trash, with the number of fields in it (DEL-01). */
+function TrashLink() {
+  const { t } = useTranslation();
+  const query = useQuery(trashQuery);
+  const count = query.data?.length ?? 0;
+  return (
+    <Anchor
+      component={Link}
+      to="/fields/trash"
+      style={{ alignSelf: "flex-start" }}
+    >
+      <Group gap={4} component="span">
+        <IconTrash size={16} aria-hidden />
+        {count > 0 ? t("trash.linkCount", { count }) : t("trash.link")}
+      </Group>
+    </Anchor>
+  );
+}
+
 export function FieldsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -105,6 +125,7 @@ export function FieldsPage() {
   return (
     <Page title={t("fields.title")}>
       <Text>{t("fields.intro")}</Text>
+      <TrashLink />
       {fields.length === 0 ? (
         <Text>{t("fields.empty")}</Text>
       ) : (

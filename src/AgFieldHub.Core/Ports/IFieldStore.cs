@@ -30,6 +30,15 @@ public interface IFieldStore
     Task<IReadOnlyList<Receipt>> GetReceiptsAsync(
         Guid fieldId, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Removes a field permanently, with its versions, receipts, conflicts, device bases and activity entries (DEL-03,
+    /// architecture section 3.6). Original files stay until the file cleanup removes those no longer referred to.
+    /// </summary>
+    Task DeleteFieldPermanentlyAsync(Guid fieldId, CancellationToken cancellationToken);
+
+    /// <summary>The user's fields in the trash, tracked for changes.</summary>
+    Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>The receipts of a field with a notice or an attention entry that is still open, tracked for changes.</summary>
     Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken);
 

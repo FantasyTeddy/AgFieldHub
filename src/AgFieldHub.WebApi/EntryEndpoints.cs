@@ -100,7 +100,8 @@ public sealed record EntryInfo(
     int? OtherVersionNumber,
     bool CanRestoreVariant,
     bool CanApply,
-    bool LinesAdded)
+    bool LinesAdded,
+    bool CanMoveToTrash)
 {
     public static EntryInfo From(FieldEntry entry, IReadOnlyDictionary<Guid, string> deviceNames) => new(
         entry.Receipt.Id,
@@ -124,7 +125,8 @@ public sealed record EntryInfo(
         entry.OtherVersionId is null ? null : entry.Reference.Number - 1,
         entry.CanRestoreVariant,
         entry.CanApply,
-        entry.LinesAdded);
+        entry.LinesAdded,
+        entry.CanMoveToTrash);
 }
 
 /// <summary>

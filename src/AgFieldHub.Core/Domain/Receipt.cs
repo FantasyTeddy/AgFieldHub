@@ -74,6 +74,11 @@ public enum EntryAction
 
     /// <summary>Later versions changed all parts of the entry again, so it closed by itself (the user's decision).</summary>
     Outdated,
+
+    /// <summary>
+    /// For the notice of a field that an upload restored from the trash: the user moved the field to the trash again.
+    /// </summary>
+    MovedToTrash,
 }
 
 /// <summary>

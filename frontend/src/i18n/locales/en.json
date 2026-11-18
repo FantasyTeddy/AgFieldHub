@@ -44,7 +44,6 @@
       "area": "Area",
       "lines": "Guidance lines",
       "created": "Created",
-      "inTrash": "This field is in the trash.",
       "historyTitle": "History",
       "historyHelp": "Every upload that changed the field is kept as a version, so earlier states can always be viewed. Consecutive versions from the same device form one upload.",
       "version": "Version {{number}}",
@@ -71,7 +70,9 @@
       "restoreDetails": "If a device uploads the field before that, it can replace restored parts with its own; you then see a notice. The restored version stays in the history.",
       "resolution": "Conflict resolved",
       "variantRestored": "Replaced variant restored",
-      "attentionApplied": "Uploaded value applied"
+      "attentionApplied": "Uploaded value applied",
+      "restoredFromTrash": "Restored from the trash (deleted by {{source}} on {{time}})",
+      "restoredFromTrashUnknown": "Restored from the trash"
     },
     "parts": {
       "Name": "Name",
@@ -158,7 +159,8 @@
       "legendUpload": "Upload from {{device}} (not applied)",
       "concerns": "In the upload: {{parts}}",
       "linesAddedTitle": "{{device}} added guidance lines",
-      "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history."
+      "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
+      "moveToTrashAgain": "Move to the trash again"
     }
   },
   "devices": {
@@ -251,7 +253,8 @@
     "FieldInTrash": "This field is in the trash. Restore it from the trash first.",
     "FieldChanged": "The field changed while you were deciding. The page now shows the latest state; check your choices and try again.",
     "AlreadyResolved": "This conflict was already resolved, for example in another tab. The page now shows the latest state.",
-    "AlreadyHandled": "This entry was already handled, or its parts were changed again since. The page now shows the latest state."
+    "AlreadyHandled": "This entry was already handled, or its parts were changed again since. The page now shows the latest state.",
+    "NotInTrash": "This field is not in the trash (any more). The page now shows the latest state."
   },
   "map": {
     "roleDescription": "Map"
@@ -268,5 +271,37 @@
     "more_one": "{{count}} more field",
     "more_other": "{{count}} more fields",
     "text": "Two devices changed the same parts independently. Open a field to choose which variant to keep."
+  },
+  "trash": {
+    "title": "Trash",
+    "intro": "Fields deleted on a device or here. Devices no longer see them; a device that uploads one of them again restores it. Fields are deleted permanently only here.",
+    "empty": "The trash is empty.",
+    "link": "Trash",
+    "linkCount": "Trash ({{count}})",
+    "deleted": "Deleted on {{time}} by {{source}}",
+    "restore": "Restore",
+    "restored": "“{{name}}” restored. It is back in the field list with its full history.",
+    "remove": "Delete permanently",
+    "removeTitle": "Delete “{{name}}” permanently?",
+    "removeSummary": "The field is removed with all its versions and its history.",
+    "removeWarning": "This cannot be undone",
+    "removeWarningText": "A device that still has the field and uploads it later creates it as a new field.",
+    "removed": "“{{name}}” deleted permanently.",
+    "emptyTrash": "Empty trash",
+    "emptyTitle_one": "Delete {{count}} field permanently?",
+    "emptyTitle_other": "Delete all {{count}} fields permanently?",
+    "emptySummary": "All fields in the trash are removed with their versions and their history.",
+    "emptied_one": "{{count}} field deleted permanently.",
+    "emptied_other": "{{count}} fields deleted permanently.",
+    "inTrash": "In the trash since {{time}}, deleted by {{source}}",
+    "inTrashText": "Devices no longer see this field. Restore it to bring it back with its full history.",
+    "deleteTitle": "Delete field",
+    "deleteHelp": "Moves the field to the trash, where it can be restored or deleted permanently.",
+    "moveToTrash": "Move to trash",
+    "moveTitle": "Move “{{name}}” to the trash?",
+    "moveSummary": "Devices no longer see the field in their list. You can restore it from the trash at any time.",
+    "moveHighlight": "A device that still has the field can bring it back",
+    "moveHighlightText": "If a device uploads the field again, it comes back out of the trash, with a notice.",
+    "moved": "“{{name}}” moved to the trash."
   }
 }

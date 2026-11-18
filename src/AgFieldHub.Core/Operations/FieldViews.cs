@@ -24,7 +24,11 @@ public sealed record FieldView(
     double Area,
     IReadOnlyList<UploadGroup> History,
     IReadOnlyDictionary<Guid, IReadOnlyList<PartDifference>> Changes,
-    int OpenConflicts);
+    int OpenConflicts,
+    IReadOnlyDictionary<Guid, Activity?> RestoredFromTrash);
+
+/// <summary>A field in the trash (DEL-01), with its current state.</summary>
+public sealed record TrashItem(Field Field, FieldState State, double Area);
 
 /// <summary>A version compared with the current version (UI-05). <c>Differences</c> says how the current version differs from it.</summary>
 public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences);
@@ -78,14 +82,38 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
                 ? FieldDifferences.Compare(byId[predecessor].State, version.State)
                 : FieldDifferences.Added(version.State));
 
+        // Versions with which an upload restored the field from the trash, each with the deletion it undid (DEL-02).
+        var trashActivities = await store.GetActivitiesAsync(
+            field.Id, [ActivityKind.Deletion, ActivityKind.Restoration], cancellationToken);
+        var restoredFromTrash = new Dictionary<Guid, Activity?>();
+        Activity? lastDeletion = null;
+        foreach (var activity in trashActivities)
+        {
+            if (activity.Kind == ActivityKind.Deletion)
+            {
+                lastDeletion = activity;
+            }
+            else if (activity.VersionId is { } restoringVersion)
+            {
+                restoredFromTrash[restoringVersion] = lastDeletion;
+                lastDeletion = null;
+            }
+        }
+
         return new FieldView(
             field,
             current,
             current.State.Boundary is null ? 0 : FieldGeometry.Area(current.State.Boundary),
             VersionHistory.Group(versions),
             changes,
-            await store.CountOpenConflictsAsync(field.Id, cancellationToken));
+            await store.CountOpenConflictsAsync(field.Id, cancellationToken),
+            restoredFromTrash);
     }
+
+    /// <summary>The user's fields in the trash, most recently deleted first (DEL-01).</summary>
+    public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid userId, CancellationToken cancellationToken) =>
+        [.. (await store.ListTrashAsync(userId, cancellationToken))
+            .Select(row => new TrashItem(row.Field, row.State, row.State.Boundary is null ? 0 : FieldGeometry.Area(row.State.Boundary)))];
 
     public async Task<VersionView?> GetVersionAsync(Guid userId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {

@@ -116,6 +116,10 @@ export function agOpenGpsDevice(agOpenGps: APIRequestContext, apiKey: string) {
         }),
       );
     },
+    /** Deleting the field in the field dialog of the development version: it moves to the trash. */
+    async delete(fieldId: string) {
+      ok(await agOpenGps.delete(`/api/fields/${fieldId}`, { headers }));
+    },
     /** The eastern edge of the field's boundary in a download. */
     async eastEdge(fieldId: string) {
       const response = await agOpenGps.get(`/api/fields/${fieldId}`, {

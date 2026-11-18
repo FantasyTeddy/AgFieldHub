@@ -33,6 +33,9 @@ public enum ProblemCode
     /// <summary>The notice or attention entry was handled before, or all its parts were changed again since.</summary>
     AlreadyHandled,
 
+    /// <summary>The field is not in the trash; only fields in the trash can be restored from it or removed permanently.</summary>
+    NotInTrash,
+
     /// <summary>The field is in the trash; it has to be restored from the trash first.</summary>
     FieldInTrash,
 

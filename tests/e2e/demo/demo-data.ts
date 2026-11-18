@@ -531,3 +531,15 @@ await demo(
     );
   },
 );
+
+await demo(
+  "Demo 14 · In the trash",
+  "a field one device deleted; it is in the trash",
+  async (id, east) => {
+    await fendt.fullUpload(
+      id,
+      agShareField("Demo 14 · In the trash", { east }),
+    );
+    await fendt.delete(id);
+  },
+);

@@ -517,7 +517,42 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -992,6 +1027,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrashItemInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/fields/{id}/restore-from-trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/trash/empty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmptyTrashRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmptiedTrashInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1077,11 +1297,20 @@ export interface components {
          * @enum {unknown}
          */
         DifferenceKind: "Added" | "Removed" | "Changed";
+        /** @description How many fields were removed; fields restored meanwhile are left out. */
+        EmptiedTrashInfo: {
+            /** Format: int32 */
+            removed: number;
+        };
+        /** @description The fields in the trash the user saw; only these are removed. */
+        EmptyTrashRequest: {
+            fieldIds: null | string[];
+        };
         /**
          * @description What the user did with a notice or an attention entry.
          * @enum {unknown}
          */
-        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed" | "Outdated";
+        EntryAction: "Confirmed" | "VariantRestored" | "Applied" | "Dismissed" | "Outdated" | "MovedToTrash";
         /**
          * @description An open notice or attention entry (CON-06). `VersionNumber` is the version the upload left current;
          *     `OtherVersionNumber`, for a notice, the version whose value it replaced.
@@ -1105,6 +1334,7 @@ export interface components {
             canRestoreVariant: boolean;
             canApply: boolean;
             linesAdded: boolean;
+            canMoveToTrash: boolean;
         };
         /**
          * @description A notice or an attention entry of a receipt (CON-06).
@@ -1155,6 +1385,9 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             trashedAt: null | string;
+            /** Format: uuid */
+            trashedByDeviceId: null | string;
+            trashedByDeviceName: null | string;
             /** Format: int32 */
             openConflicts: number;
             history: components["schemas"]["UploadGroupInfo"][];
@@ -1248,7 +1481,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "NotInTrash" | "FieldInTrash" | "TooManyAttempts";
         /** @description The version a resolution created, or none if the chosen values were already current. */
         ResolvedInfo: {
             /** Format: uuid */
@@ -1277,6 +1510,31 @@ export interface components {
             account: null | components["schemas"]["AccountInfo"];
         };
         /**
+         * @description Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is
+         *     null also if the device was removed. All fields are null if the deletion is not known.
+         */
+        TrashDeletionInfo: {
+            /** Format: date-time */
+            deletedAt: null | string;
+            /** Format: uuid */
+            deviceId: null | string;
+            deviceName: null | string;
+        };
+        /** @description A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null. */
+        TrashItemInfo: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            boundary: null | components["schemas"]["BoundaryInfo"];
+            /** Format: double */
+            area: number;
+            /** Format: date-time */
+            trashedAt: string;
+            /** Format: uuid */
+            trashedByDeviceId: null | string;
+            trashedByDeviceName: null | string;
+        };
+        /**
          * @description The unit system in which the web interface shows lengths and areas (UI-09, LANG-03).
          * @enum {unknown}
          */
@@ -1303,7 +1561,7 @@ export interface components {
         };
         /**
          * @description A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
-         *     restore.
+         *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02).
          */
         VersionInfo: {
             /** Format: uuid */
@@ -1319,6 +1577,7 @@ export interface components {
             /** Format: int32 */
             restoredVersionNumber: null | number;
             changes: components["schemas"]["PartDifferenceInfo"][];
+            restoredFromTrash: null | components["schemas"]["TrashDeletionInfo"];
         };
         /** @enum {unknown} */
         VersionKind: "Upload" | "Change" | "Restore" | "Resolution" | "VariantRestored" | "AttentionApplied";

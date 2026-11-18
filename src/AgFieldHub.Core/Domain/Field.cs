@@ -26,6 +26,6 @@ public sealed class Field
     /// <summary>When the field was moved to the trash, or null if it is not in the trash (ADR-0008).</summary>
     public DateTimeOffset? TrashedAt { get; set; }
 
-    /// <summary>The device that moved the field to the trash.</summary>
+    /// <summary>The device that moved the field to the trash, or null if the user did so in the web interface.</summary>
     public Guid? TrashedByDeviceId { get; set; }
 }

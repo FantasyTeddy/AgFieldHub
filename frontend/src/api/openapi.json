@@ -427,6 +427,40 @@
             "description": "Not Found"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Trash"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/app/api/fields/{id}/versions/{versionId}": {
@@ -878,6 +912,139 @@
           }
         }
       }
+    },
+    "/app/api/trash": {
+      "get": {
+        "tags": [
+          "Trash"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrashItemInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/trash": {
+      "post": {
+        "tags": [
+          "Trash"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/fields/{id}/restore-from-trash": {
+      "post": {
+        "tags": [
+          "Trash"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/trash/empty": {
+      "post": {
+        "tags": [
+          "Trash"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyTrashRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptiedTrashInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1147,13 +1314,46 @@
         ],
         "description": "How a part differs between two states of a field."
       },
+      "EmptiedTrashInfo": {
+        "required": [
+          "removed"
+        ],
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many fields were removed; fields restored meanwhile are left out."
+      },
+      "EmptyTrashRequest": {
+        "required": [
+          "fieldIds"
+        ],
+        "type": "object",
+        "properties": {
+          "fieldIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "description": "The fields in the trash the user saw; only these are removed."
+      },
       "EntryAction": {
         "enum": [
           "Confirmed",
           "VariantRestored",
           "Applied",
           "Dismissed",
-          "Outdated"
+          "Outdated",
+          "MovedToTrash"
         ],
         "description": "What the user did with a notice or an attention entry."
       },
@@ -1170,7 +1370,8 @@
           "otherVersionNumber",
           "canRestoreVariant",
           "canApply",
-          "linesAdded"
+          "linesAdded",
+          "canMoveToTrash"
         ],
         "type": "object",
         "properties": {
@@ -1226,6 +1427,9 @@
             "type": "boolean"
           },
           "linesAdded": {
+            "type": "boolean"
+          },
+          "canMoveToTrash": {
             "type": "boolean"
           }
         },
@@ -1335,6 +1539,8 @@
           "currentVersionId",
           "createdAt",
           "trashedAt",
+          "trashedByDeviceId",
+          "trashedByDeviceName",
           "openConflicts",
           "history"
         ],
@@ -1365,6 +1571,19 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "trashedByDeviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "trashedByDeviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "openConflicts": {
             "type": "integer",
@@ -1669,6 +1888,7 @@
           "FieldChanged",
           "AlreadyResolved",
           "AlreadyHandled",
+          "NotInTrash",
           "FieldInTrash",
           "TooManyAttempts"
         ],
@@ -1757,6 +1977,90 @@
           }
         },
         "description": "The logged-in user, or null if nobody is logged in."
+      },
+      "TrashDeletionInfo": {
+        "required": [
+          "deletedAt",
+          "deviceId",
+          "deviceName"
+        ],
+        "type": "object",
+        "properties": {
+          "deletedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is\nnull also if the device was removed. All fields are null if the deletion is not known."
+      },
+      "TrashItemInfo": {
+        "required": [
+          "id",
+          "name",
+          "boundary",
+          "area",
+          "trashedAt",
+          "trashedByDeviceId",
+          "trashedByDeviceName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "boundary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BoundaryInfo"
+              }
+            ]
+          },
+          "area": {
+            "type": "number",
+            "format": "double"
+          },
+          "trashedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trashedByDeviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "trashedByDeviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null."
       },
       "UnitSystem": {
         "enum": [
@@ -1849,7 +2153,8 @@
           "deviceName",
           "kind",
           "restoredVersionNumber",
-          "changes"
+          "changes",
+          "restoredFromTrash"
         ],
         "type": "object",
         "properties": {
@@ -1893,9 +2198,19 @@
             "items": {
               "$ref": "#/components/schemas/PartDifferenceInfo"
             }
+          },
+          "restoredFromTrash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TrashDeletionInfo"
+              }
+            ]
           }
         },
-        "description": "A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore."
+        "description": "A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02)."
       },
       "VersionKind": {
         "enum": [
@@ -1927,6 +2242,9 @@
     },
     {
       "name": "Session"
+    },
+    {
+      "name": "Trash"
     }
   ]
 }

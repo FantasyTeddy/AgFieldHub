@@ -23,3 +23,15 @@ export function useListFormat(): (items: string[]) => string {
   return (items) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
 }
+
+/** Who moved a field to the trash: a device, the web interface, or a device that was removed. */
+export function useDeletedBy(): (item: {
+  trashedByDeviceId?: string | null;
+  trashedByDeviceName?: string | null;
+}) => string {
+  const { t } = useTranslation();
+  return (item) =>
+    item.trashedByDeviceId === null || item.trashedByDeviceId === undefined
+      ? t("fields.detail.webInterface")
+      : (item.trashedByDeviceName ?? t("fields.detail.unknownDevice"));
+}

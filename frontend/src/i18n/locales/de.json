@@ -44,7 +44,6 @@
       "area": "Fläche",
       "lines": "Leitlinien",
       "created": "Erstellt",
-      "inTrash": "Dieses Feld ist im Papierkorb.",
       "historyTitle": "Verlauf",
       "historyHelp": "Jeder Upload, der das Feld verändert hat, bleibt als Version erhalten, damit frühere Stände jederzeit angesehen werden können. Aufeinanderfolgende Versionen desselben Geräts bilden einen Upload.",
       "version": "Version {{number}}",
@@ -71,7 +70,9 @@
       "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf.",
       "resolution": "Konflikt gelöst",
       "variantRestored": "Ersetzte Variante wiederhergestellt",
-      "attentionApplied": "Hochgeladener Wert übernommen"
+      "attentionApplied": "Hochgeladener Wert übernommen",
+      "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
+      "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt"
     },
     "parts": {
       "Name": "Name",
@@ -158,7 +159,8 @@
       "legendUpload": "Upload von {{device}} (nicht übernommen)",
       "concerns": "Im Upload: {{parts}}",
       "linesAddedTitle": "{{device}} hat Leitlinien hinzugefügt",
-      "linesAddedText": "{{device}} hat Leitlinien unter einem Namen hinzugefügt, den bereits andere Linien tragen. Die älteren Linien wurden behalten und sind vielleicht veraltet. Um Linien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her."
+      "linesAddedText": "{{device}} hat Leitlinien unter einem Namen hinzugefügt, den bereits andere Linien tragen. Die älteren Linien wurden behalten und sind vielleicht veraltet. Um Linien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
+      "moveToTrashAgain": "Wieder in den Papierkorb"
     }
   },
   "devices": {
@@ -251,7 +253,8 @@
     "FieldInTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es zuerst aus dem Papierkorb wieder her.",
     "FieldChanged": "Das Feld wurde geändert, während Sie entschieden haben. Die Seite zeigt jetzt den neuesten Stand; prüfen Sie Ihre Auswahl und versuchen Sie es erneut.",
     "AlreadyResolved": "Dieser Konflikt wurde bereits gelöst, zum Beispiel in einem anderen Tab. Die Seite zeigt jetzt den neuesten Stand.",
-    "AlreadyHandled": "Dieser Eintrag wurde bereits erledigt, oder seine Teile wurden seither erneut geändert. Die Seite zeigt jetzt den neuesten Stand."
+    "AlreadyHandled": "Dieser Eintrag wurde bereits erledigt, oder seine Teile wurden seither erneut geändert. Die Seite zeigt jetzt den neuesten Stand.",
+    "NotInTrash": "Dieses Feld ist nicht (mehr) im Papierkorb. Die Seite zeigt jetzt den neuesten Stand."
   },
   "map": {
     "roleDescription": "Karte"
@@ -268,5 +271,37 @@
     "more_one": "{{count}} weiteren Feld",
     "more_other": "{{count}} weiteren Feldern",
     "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Öffnen Sie ein Feld, um zu wählen, welche Variante bleiben soll."
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "intro": "Felder, die auf einem Gerät oder hier gelöscht wurden. Geräte sehen sie nicht mehr; lädt ein Gerät eines davon wieder hoch, wird es wiederhergestellt. Endgültig gelöscht werden Felder nur hier.",
+    "empty": "Der Papierkorb ist leer.",
+    "link": "Papierkorb",
+    "linkCount": "Papierkorb ({{count}})",
+    "deleted": "Gelöscht am {{time}} von {{source}}",
+    "restore": "Wiederherstellen",
+    "restored": "„{{name}}“ wiederhergestellt. Es ist mit dem ganzen Verlauf wieder in der Feldliste.",
+    "remove": "Endgültig löschen",
+    "removeTitle": "„{{name}}“ endgültig löschen?",
+    "removeSummary": "Das Feld wird mit allen Versionen und seinem Verlauf entfernt.",
+    "removeWarning": "Das kann nicht rückgängig gemacht werden",
+    "removeWarningText": "Ein Gerät, das das Feld noch hat und es später hochlädt, legt es als neues Feld an.",
+    "removed": "„{{name}}“ endgültig gelöscht.",
+    "emptyTrash": "Papierkorb leeren",
+    "emptyTitle_one": "{{count}} Feld endgültig löschen?",
+    "emptyTitle_other": "Alle {{count}} Felder endgültig löschen?",
+    "emptySummary": "Alle Felder im Papierkorb werden mit ihren Versionen und ihrem Verlauf entfernt.",
+    "emptied_one": "{{count}} Feld endgültig gelöscht.",
+    "emptied_other": "{{count}} Felder endgültig gelöscht.",
+    "inTrash": "Seit {{time}} im Papierkorb, gelöscht von {{source}}",
+    "inTrashText": "Geräte sehen dieses Feld nicht mehr. Stellen Sie es wieder her, um es mit dem ganzen Verlauf zurückzuholen.",
+    "deleteTitle": "Feld löschen",
+    "deleteHelp": "Verschiebt das Feld in den Papierkorb, wo es wiederhergestellt oder endgültig gelöscht werden kann.",
+    "moveToTrash": "In den Papierkorb verschieben",
+    "moveTitle": "„{{name}}“ in den Papierkorb verschieben?",
+    "moveSummary": "Geräte sehen das Feld nicht mehr in ihrer Liste. Sie können es jederzeit aus dem Papierkorb wiederherstellen.",
+    "moveHighlight": "Ein Gerät, das das Feld noch hat, kann es zurückholen",
+    "moveHighlightText": "Lädt ein Gerät das Feld wieder hoch, kommt es mit einem Hinweis aus dem Papierkorb zurück.",
+    "moved": "„{{name}}“ in den Papierkorb verschoben."
   }
 }

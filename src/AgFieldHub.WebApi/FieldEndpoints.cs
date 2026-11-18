@@ -152,7 +152,7 @@ public sealed record FieldListItemInfo(
 
 /// <summary>
 /// A version in the history, with what it changed compared with its predecessor. <c>RestoredVersionNumber</c> is set for a
-/// restore.
+/// restore; <c>RestoredFromTrash</c> for an upload that restored the field from the trash (DEL-02).
 /// </summary>
 public sealed record VersionInfo(
     Guid Id,
@@ -162,7 +162,14 @@ public sealed record VersionInfo(
     string? DeviceName,
     VersionKind Kind,
     int? RestoredVersionNumber,
-    PartDifferenceInfo[] Changes);
+    PartDifferenceInfo[] Changes,
+    TrashDeletionInfo? RestoredFromTrash);
+
+/// <summary>
+/// Who moved a field to the trash, and when: a device, or the web interface if <c>DeviceId</c> is null. <c>DeviceName</c> is
+/// null also if the device was removed. All fields are null if the deletion is not known.
+/// </summary>
+public sealed record TrashDeletionInfo(DateTimeOffset? DeletedAt, Guid? DeviceId, string? DeviceName);
 
 /// <summary>The version that a restore created.</summary>
 public sealed record RestoredInfo(Guid VersionId, int Number);
@@ -177,6 +184,8 @@ public sealed record FieldDetailInfo(
     Guid CurrentVersionId,
     DateTimeOffset CreatedAt,
     DateTimeOffset? TrashedAt,
+    Guid? TrashedByDeviceId,
+    string? TrashedByDeviceName,
     int OpenConflicts,
     UploadGroupInfo[] History)
 {
@@ -194,6 +203,8 @@ public sealed record FieldDetailInfo(
         view.Current.Id,
         view.Field.CreatedAt,
         view.Field.TrashedAt,
+        view.Field.TrashedByDeviceId,
+        DeviceName(view.Field.TrashedByDeviceId, deviceNames),
         view.OpenConflicts,
         [.. view.History.Select(group => new UploadGroupInfo(
             group.DeviceId,
@@ -206,7 +217,10 @@ public sealed record FieldDetailInfo(
                 DeviceName(version.DeviceId, deviceNames),
                 version.Kind,
                 version.RestoredVersionId is { } restored ? numbers.GetValueOrDefault(restored) : null,
-                PartDifferenceInfo.From(view.Changes[version.Id])))]))]);
+                PartDifferenceInfo.From(view.Changes[version.Id]),
+                view.RestoredFromTrash.TryGetValue(version.Id, out var deletion)
+                    ? new TrashDeletionInfo(deletion?.Time, deletion?.DeviceId, DeviceName(deletion?.DeviceId, deviceNames))
+                    : null))]))]);
 
     internal static string? DeviceName(Guid? deviceId, IReadOnlyDictionary<Guid, string> deviceNames) =>
         deviceId is { } id ? deviceNames.GetValueOrDefault(id) : null;

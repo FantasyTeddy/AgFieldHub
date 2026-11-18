@@ -41,6 +41,12 @@ public sealed record FieldEntry(Receipt Receipt, EntryKind Kind, FieldVersion Re
     public bool CanRestoreVariant =>
         Kind == EntryKind.Notice && !LinesAdded && OtherVersionId is not null && RestorableParts.Count > 0;
 
+    /// <summary>
+    /// For the notice of a field that an upload restored from the trash (DEL-02): whether the user can move it to the trash
+    /// again instead of confirming the notice.
+    /// </summary>
+    public bool CanMoveToTrash => Kind == EntryKind.Notice && Parts.Any(part => part.Part == FieldParts.Field);
+
     /// <summary>For an attention entry: whether the upload's value can be applied, which needs its original.</summary>
     public bool CanApply => Kind == EntryKind.Attention && Receipt.OriginalHash is not null;
 

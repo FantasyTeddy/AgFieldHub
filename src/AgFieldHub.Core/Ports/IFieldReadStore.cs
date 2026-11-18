@@ -36,6 +36,13 @@ public interface IFieldReadStore
     /// <summary>The format of an original, or null if there is no such original.</summary>
     Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken);
 
+    /// <summary>The user's fields in the trash, each with its current state, most recently deleted first.</summary>
+    Task<IReadOnlyList<(Field Field, FieldState State)>> ListTrashAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>The activity entries of a field of the given kinds, oldest first.</summary>
+    Task<IReadOnlyList<Activity>> GetActivitiesAsync(
+        Guid fieldId, IReadOnlyCollection<ActivityKind> kinds, CancellationToken cancellationToken);
+
     /// <summary>The number of open conflicts of a field.</summary>
     Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
 }

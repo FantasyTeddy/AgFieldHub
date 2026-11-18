@@ -139,6 +139,7 @@ public sealed class FieldUserOperations(
         var allowed = (kind, action) switch
         {
             (EntryKind.Notice, EntryAction.Confirmed) => true,
+            (EntryKind.Notice, EntryAction.MovedToTrash) => entry.CanMoveToTrash && field.TrashedAt is null,
             (EntryKind.Notice, EntryAction.VariantRestored) => entry.CanRestoreVariant,
             (EntryKind.Attention, EntryAction.Dismissed) => true,
             (EntryKind.Attention, EntryAction.Applied) => entry.CanApply,
@@ -182,7 +183,14 @@ public sealed class FieldUserOperations(
         }
 
         Handle(receipt, kind, new EntryHandling(action, now, userId, parts, version?.Id));
-        AddActivity(field, ActivityOf(action), now, version?.Id ?? current.Id);
+        if (action == EntryAction.MovedToTrash)
+        {
+            Trash(field, now);
+        }
+        else
+        {
+            AddActivity(field, ActivityOf(action), now, version?.Id ?? current.Id);
+        }
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new EntryResult(EntryOutcome.Handled, version);
@@ -304,6 +312,121 @@ public sealed class FieldUserOperations(
         EntryAction.Applied => ActivityKind.AttentionApplied,
         _ => ActivityKind.AttentionDismissed,
     };
+
+    /// <summary>
+    /// Moves a field to the trash in the web interface (DEL-01). Devices no longer list or download it; an upload restores it
+    /// (DEL-02).
+    /// </summary>
+    public async Task<TrashOutcome> MoveToTrashAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return TrashOutcome.NotFound;
+        }
+
+        if (field.TrashedAt is not null)
+        {
+            return TrashOutcome.AlreadyInTrash;
+        }
+
+        Trash(field, now);
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TrashOutcome.Done;
+    }
+
+    /// <summary>Restores a field from the trash (DEL-01). It comes back with its full history; no version is created.</summary>
+    public async Task<TrashOutcome> RestoreFromTrashAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return TrashOutcome.NotFound;
+        }
+
+        if (field.TrashedAt is null)
+        {
+            return TrashOutcome.NotInTrash;
+        }
+
+        field.TrashedAt = null;
+        field.TrashedByDeviceId = null;
+        AddActivity(field, ActivityKind.TrashRestored, now, field.CurrentVersionId);
+        await store.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TrashOutcome.Done;
+    }
+
+    /// <summary>
+    /// Removes a field in the trash permanently, with everything that belongs to it (DEL-03). Only fields in the trash can be
+    /// removed, so that removing always takes two steps.
+    /// </summary>
+    public async Task<TrashOutcome> DeletePermanentlyAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        if (field is null)
+        {
+            return TrashOutcome.NotFound;
+        }
+
+        if (field.TrashedAt is null)
+        {
+            return TrashOutcome.NotInTrash;
+        }
+
+        await store.DeleteFieldPermanentlyAsync(field.Id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TrashOutcome.Done;
+    }
+
+    /// <summary>
+    /// Empties the trash: removes the given fields permanently, if they are still in the trash (DEL-03). Only the fields the
+    /// user saw are removed, so that a field a device deleted meanwhile is not removed unseen. Returns how many were removed.
+    /// </summary>
+    public async Task<int> EmptyTrashAsync(Guid userId, IReadOnlyCollection<Guid> fieldIds, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        var removed = 0;
+        foreach (var field in await store.ListTrashedFieldsAsync(userId, cancellationToken))
+        {
+            if (fieldIds.Contains(field.Id))
+            {
+                await store.DeleteFieldPermanentlyAsync(field.Id, cancellationToken);
+                removed++;
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return removed;
+    }
+
+    private void Trash(Field field, DateTimeOffset now)
+    {
+        // TrashedByDeviceId stays null: the user moves the field, and a field outside the trash has no deleting device.
+        field.TrashedAt = now;
+        store.Add(new Activity
+        {
+            Id = Guid.CreateVersion7(now),
+            UserId = field.UserId,
+            FieldId = field.Id,
+            Time = now,
+            Kind = ActivityKind.Deletion,
+        });
+    }
 
     private void AddActivity(Field field, ActivityKind kind, DateTimeOffset at, Guid versionId) =>
         store.Add(new Activity
@@ -462,3 +585,16 @@ public enum EntryOutcome
 
 /// <summary>The outcome of handling an entry, with the new version if one was created.</summary>
 public sealed record EntryResult(EntryOutcome Outcome, FieldVersion? Version = null);
+
+/// <summary>The outcome of moving a field to or from the trash, or of removing it.</summary>
+public enum TrashOutcome
+{
+    Done,
+
+    /// <summary>The user has no such field.</summary>
+    NotFound,
+
+    AlreadyInTrash,
+
+    NotInTrash,
+}

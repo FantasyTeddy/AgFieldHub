@@ -13,12 +13,17 @@ import {
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
+import {
+  useDeletePermanently,
+  useMoveToTrash,
+  useRestoreFromTrash,
+} from "../../api/trash.ts";
 import { fieldConflictsQuery } from "../../api/conflicts.ts";
 import {
   fieldQuery,
@@ -37,6 +42,8 @@ import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference } from "./describe.ts";
+import { useDeletedBy } from "./parts.ts";
+import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import { EntriesSection } from "./EntriesSection.tsx";
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -61,6 +68,7 @@ function VersionItem({
   onCompare: (opener: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
+  const deletedBy = useDeletedBy();
   const format = useFormat();
   const describe = useDescribeDifference();
   return (
@@ -87,6 +95,23 @@ function VersionItem({
                 : []),
               ...(version.kind === "Resolution"
                 ? [t("fields.detail.resolution")]
+                : []),
+              ...(version.restoredFromTrash
+                ? [
+                    version.restoredFromTrash.deletedAt
+                      ? t("fields.detail.restoredFromTrash", {
+                          source: deletedBy({
+                            trashedByDeviceId:
+                              version.restoredFromTrash.deviceId,
+                            trashedByDeviceName:
+                              version.restoredFromTrash.deviceName,
+                          }),
+                          time: format.dateTime(
+                            version.restoredFromTrash.deletedAt,
+                          ),
+                        })
+                      : t("fields.detail.restoredFromTrashUnknown"),
+                  ]
                 : []),
               ...(version.kind === "VariantRestored"
                 ? [t("fields.detail.variantRestored")]
@@ -246,6 +271,80 @@ function Conflicts({ field }: { field: FieldDetail }) {
   ));
 }
 
+/** A field in the trash: who deleted it, and restoring or removing it (DEL-01, DEL-02, DEL-03). */
+function InTrash({ field }: { field: FieldDetail }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const deletedBy = useDeletedBy();
+  const navigate = useNavigate();
+  const restore = useRestoreFromTrash(field.id);
+  const remove = useDeletePermanently(field.id);
+  return (
+    <Alert
+      color="yellow"
+      icon={<IconTrash aria-hidden />}
+      // The title is in the text colour: Mantine's yellow title has too little contrast on its light background (NFR-09).
+      styles={{ title: { color: "var(--mantine-color-text)" } }}
+      title={t("trash.inTrash", {
+        time: format.dateTime(field.trashedAt ?? ""),
+        source: deletedBy(field),
+      })}
+    >
+      <Stack gap="xs" align="flex-start">
+        <Text size="sm">{t("trash.inTrashText")}</Text>
+        <ErrorAlert error={restore.error ?? remove.error} />
+        <Group gap="xs">
+          <Button
+            size="xs"
+            loading={restore.isPending}
+            onClick={() => {
+              restore
+                .mutateAsync()
+                .then(() =>
+                  notifications.show({
+                    color: "green",
+                    message: t("trash.restored", { name: field.state.name }),
+                  }),
+                )
+                .catch(() => undefined);
+            }}
+          >
+            {t("trash.restore")}
+          </Button>
+          <RemoveButton
+            name={field.state.name}
+            onConfirm={() =>
+              remove.mutateAsync().then(() => navigate("/fields/trash"))
+            }
+          />
+        </Group>
+      </Stack>
+    </Alert>
+  );
+}
+
+/** The end of the field page: moving the field to the trash. */
+function DeleteSection({ field }: { field: FieldDetail }) {
+  const { t } = useTranslation();
+  const move = useMoveToTrash(field.id);
+  return (
+    <Stack gap="xs" align="flex-start">
+      <Title order={2} size="h3">
+        {t("trash.deleteTitle")}
+      </Title>
+      <Text size="sm" c="dimmed">
+        {t("trash.deleteHelp")}
+      </Text>
+      <ErrorAlert error={move.error} />
+      <MoveToTrashButton
+        field={field}
+        label={t("trash.moveToTrash")}
+        onConfirm={() => move.mutateAsync()}
+      />
+    </Stack>
+  );
+}
+
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -265,9 +364,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
           {t("fields.back")}
         </Group>
       </Anchor>
-      {field.trashedAt && (
-        <Alert color="yellow">{t("fields.detail.inTrash")}</Alert>
-      )}
+      {field.trashedAt && <InTrash field={field} />}
       {field.openConflicts > 0 && <Conflicts field={field} />}
       <EntriesSection field={field} />
       <SimpleGrid cols={{ base: 2, sm: 3 }} maw={640}>
@@ -360,6 +457,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
           ))}
         </Stack>
       </Stack>
+      {!field.trashedAt && <DeleteSection field={field} />}
     </Page>
   );
 }

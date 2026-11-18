@@ -18,6 +18,21 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         Guid fieldId, IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken) =>
         await db.Receipts.Where(receipt => receipt.FieldId == fieldId && receiptIds.Contains(receipt.Id)).ToListAsync(cancellationToken);
 
+    public async Task DeleteFieldPermanentlyAsync(Guid fieldId, CancellationToken cancellationToken)
+    {
+        // In the order of the references, so that no row refers to one that is already gone; the caller's transaction makes
+        // it one step. Versions refer to each other only by PredecessorId, which has no foreign key.
+        await db.Activities.Where(activity => activity.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+        await db.Conflicts.Where(conflict => conflict.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+        await db.Receipts.Where(receipt => receipt.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+        await db.DeviceBases.Where(deviceBase => deviceBase.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+        await db.Versions.Where(version => version.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+        await db.Fields.Where(field => field.Id == fieldId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Fields.Where(field => field.UserId == userId && field.TrashedAt != null).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken) =>
         await FieldStoreQueries.WithOpenEntries(db.Receipts, fieldId).ToListAsync(cancellationToken);
 

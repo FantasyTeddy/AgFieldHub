@@ -24,6 +24,7 @@ public static class WebApiEndpoints
         authorised.MapFieldActionEndpoints();
         authorised.MapConflictEndpoints();
         authorised.MapEntryEndpoints();
+        authorised.MapTrashEndpoints();
 
         return app;
     }

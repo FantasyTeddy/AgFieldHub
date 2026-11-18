@@ -23,7 +23,7 @@ public enum ActivityKind
     /// <summary>A device uploaded a change, which created a version.</summary>
     Upload,
 
-    /// <summary>A device moved the field to the trash.</summary>
+    /// <summary>A device, or the user in the web interface, moved the field to the trash (DEL-01).</summary>
     Deletion,
 
     /// <summary>An upload restored the field from the trash, as a new version (DEL-02).</summary>
@@ -49,4 +49,7 @@ public enum ActivityKind
 
     /// <summary>The user dismissed an attention entry (CON-06).</summary>
     AttentionDismissed,
+
+    /// <summary>The user restored the field from the trash in the web interface (DEL-01).</summary>
+    TrashRestored,
 }

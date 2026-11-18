@@ -23,6 +23,11 @@ const ConflictPage = lazy(() =>
     default: module.ConflictPage,
   })),
 );
+const TrashPage = lazy(() =>
+  import("./pages/fields/TrashPage.tsx").then((module) => ({
+    default: module.TrashPage,
+  })),
+);
 const FieldPage = lazy(() =>
   import("./pages/fields/FieldPage.tsx").then((module) => ({
     default: module.FieldPage,
@@ -77,6 +82,7 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="fields" element={<FieldsPage />} />
+          <Route path="fields/trash" element={<TrashPage />} />
           <Route path="fields/:id" element={<FieldPage />} />
           <Route
             path="fields/:id/conflicts/:conflictId"

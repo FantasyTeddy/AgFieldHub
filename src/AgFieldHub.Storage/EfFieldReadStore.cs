@@ -76,6 +76,22 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
     public Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.AsNoTracking().Where(original => original.Hash == hash).Select(original => original.Format).SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<(Field Field, FieldState State)>> ListTrashAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Fields.AsNoTracking()
+            .Where(field => field.UserId == userId && field.TrashedAt != null)
+            .Join(db.Versions.AsNoTracking(), field => field.CurrentVersionId, version => version.Id, (field, version) => new { field, version.State })
+            .ToListAsync(cancellationToken);
+        return [.. rows.OrderByDescending(row => row.field.TrashedAt).Select(row => (row.field, row.State))];
+    }
+
+    public async Task<IReadOnlyList<Activity>> GetActivitiesAsync(
+        Guid fieldId, IReadOnlyCollection<ActivityKind> kinds, CancellationToken cancellationToken) =>
+        [.. (await db.Activities.AsNoTracking()
+            .Where(activity => activity.FieldId == fieldId && kinds.Contains(activity.Kind))
+            .ToListAsync(cancellationToken))
+            .OrderBy(activity => activity.Time)];
+
     public Task<int> CountOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
         db.Conflicts.CountAsync(conflict => conflict.FieldId == fieldId && conflict.ResolutionVersionId == null, cancellationToken);
 }
