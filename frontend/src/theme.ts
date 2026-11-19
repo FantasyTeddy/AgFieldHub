@@ -1,4 +1,5 @@
 import {
+  Badge,
   Card,
   createTheme,
   Menu,
@@ -57,6 +58,8 @@ export const theme = createTheme({
   },
   components: {
     NavLink: NavLink.extend({ classNames: { root: classes.navLink } }),
+    // Badges in normal case, as the rest of the text (design pass, M3).
+    Badge: Badge.extend({ styles: { label: { textTransform: "none" } } }),
     Menu: Menu.extend({ classNames: { item: classes.menuItem } }),
     Card: Card.extend({
       defaultProps: { radius: "md" },

@@ -1676,6 +1676,7 @@ export interface components {
             currentVersionId: string;
             entries: components["schemas"]["EntryInfo"][];
         };
+        /** @description A field in the list. `OpenEntries` counts its open notices and attention entries (CON-06). */
         FieldListItemInfo: {
             /** Format: uuid */
             id: string;
@@ -1688,6 +1689,8 @@ export interface components {
             /** Format: int32 */
             openConflicts: number;
             possibleDuplicates: string[];
+            /** Format: int32 */
+            openEntries: number;
         };
         /** @description The content of a field after a version. */
         FieldStateInfo: {

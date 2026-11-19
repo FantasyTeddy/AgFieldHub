@@ -40,6 +40,25 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     }
 
     [Fact]
+    [Requirement("UI-04")]
+    public async Task The_field_list_counts_the_open_entries_of_each_field()
+    {
+        // A notice and, from the first device's next upload, an attention entry (as in the Confirm all test).
+        var scenario = await NoticeAsync();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(scenario.First, factory.Clock, scenario.ExternalId, Field(side: 120, line: 20));
+        Assert.Equal(2, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("/app/api/fields")).OpenEntries);
+
+        foreach (var entry in (await scenario.EntriesAsync()).Entries)
+        {
+            using var response = await scenario.HandleAsync(entry, entry.Kind == "Notice" ? "Confirmed" : "Dismissed");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        Assert.Equal(0, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("/app/api/fields")).OpenEntries);
+    }
+
+    [Fact]
     public async Task Confirming_a_notice_closes_it_and_changes_nothing()
     {
         var scenario = await NoticeAsync();
@@ -504,6 +523,8 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     }
 
     private sealed record FieldIdDto(Guid Id);
+
+    private sealed record FieldEntriesDto(Guid Id, int OpenEntries);
 
     private sealed record PointDto(double Lat, double Lon);
 

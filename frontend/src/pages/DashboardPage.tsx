@@ -141,7 +141,7 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
   return (
     <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
       <Tile
-        to="/fields"
+        to="/fields?filter=conflicts"
         label={t("dashboard.tiles.conflicts")}
         value={conflicts}
         detail={

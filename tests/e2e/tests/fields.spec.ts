@@ -46,15 +46,17 @@ test("fields are listed, shown on a map, and their history compared (UI-04, UI-0
     }),
   );
 
-  // The list: each field with its area; overlapping fields are marked as possible duplicates (VER-07).
+  // The list: each field with its area; overlapping fields are marked as possible duplicates (VER-07). Wider screens
+  // show a table, phones a list.
   await page.goto("/fields");
-  const north = page.getByRole("listitem").filter({
+  const entries = page.getByRole("row").or(page.getByRole("listitem"));
+  const north = entries.filter({
     has: page.getByRole("link", { name: "North", exact: true }),
   });
   await expect(north).toContainText(
     texts.fields.duplicate.replace("{{names}}", "North copy"),
   );
-  const south = page.getByRole("listitem").filter({
+  const south = entries.filter({
     has: page.getByRole("link", { name: "South", exact: true }),
   });
   await expect(south).toBeVisible();

@@ -160,7 +160,7 @@ describe("dashboard", () => {
     const conflicts = await screen.findByRole("link", {
       name: "Open conflicts 3 in 2 fields",
     });
-    expect(conflicts).toHaveAttribute("href", "/fields");
+    expect(conflicts).toHaveAttribute("href", "/fields?filter=conflicts");
     // Only numbers that need attention are coloured.
     expect(within(conflicts).getByText("3")).toHaveAttribute(
       "data-tone",

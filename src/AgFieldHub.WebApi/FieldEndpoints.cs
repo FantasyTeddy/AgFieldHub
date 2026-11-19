@@ -131,6 +131,7 @@ public sealed record PartDifferenceInfo(PartKind Part, string? LineName, Differe
     public static PartDifferenceInfo[] From(IEnumerable<PartDifference> differences) => [.. differences.Select(From)];
 }
 
+/// <summary>A field in the list. <c>OpenEntries</c> counts its open notices and attention entries (CON-06).</summary>
 public sealed record FieldListItemInfo(
     Guid Id,
     string Name,
@@ -138,7 +139,8 @@ public sealed record FieldListItemInfo(
     double Area,
     DateTimeOffset LastChangedAt,
     int OpenConflicts,
-    Guid[] PossibleDuplicates)
+    Guid[] PossibleDuplicates,
+    int OpenEntries)
 {
     public static FieldListItemInfo From(FieldListItem item) => new(
         item.Id,
@@ -147,7 +149,8 @@ public sealed record FieldListItemInfo(
         item.Area,
         item.LastChangedAt,
         item.OpenConflicts,
-        [.. item.PossibleDuplicates]);
+        [.. item.PossibleDuplicates],
+        item.OpenEntries);
 }
 
 /// <summary>

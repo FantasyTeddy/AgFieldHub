@@ -1,0 +1,113 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+
+.search {
+  flex: 1 1 240px;
+}
+
+/* ---- Table (wider screens) ---- */
+
+.table th {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dimmed);
+}
+
+.table td,
+.table th {
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.groupRow th {
+  background: var(--app-ground);
+}
+
+/* A field in conflict is marked by a red bar at the left edge (design pass, M3). */
+.table tr[data-conflict] td:first-child,
+.row[data-conflict] {
+  box-shadow: inset 4px 0 0 var(--mantine-color-red-filled);
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+/* ---- Rows (phones) ---- */
+
+.groupLabel {
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dimmed);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.rows > .row:first-child {
+  border-top: 0;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- Status badges ----
+   A pale background with dark text; each pair has more than 4.5:1 in both colour schemes (NFR-09). */
+
+.badge[data-status="conflict"] {
+  background: #fdeceb;
+  color: #b42318;
+}
+
+.badge[data-status="review"] {
+  background: #e6f0f9;
+  color: #1f5f99;
+}
+
+.badge[data-status="duplicate"] {
+  background: #fdf1d8;
+  color: #8f5600;
+}
+
+:global([data-mantine-color-scheme="dark"]) .badge[data-status="conflict"] {
+  background: #3b1c19;
+  color: #ff8a7d;
+}
+
+:global([data-mantine-color-scheme="dark"]) .badge[data-status="review"] {
+  background: #172838;
+  color: #85b9ea;
+}
+
+:global([data-mantine-color-scheme="dark"]) .badge[data-status="duplicate"] {
+  background: #362a12;
+  color: #f5bd55;
+}

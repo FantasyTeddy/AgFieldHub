@@ -1982,7 +1982,8 @@
           "area",
           "lastChangedAt",
           "openConflicts",
-          "possibleDuplicates"
+          "possibleDuplicates",
+          "openEntries"
         ],
         "type": "object",
         "properties": {
@@ -2021,8 +2022,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "openEntries": {
+            "type": "integer",
+            "format": "int32"
           }
-        }
+        },
+        "description": "A field in the list. `OpenEntries` counts its open notices and attention entries (CON-06)."
       },
       "FieldStateInfo": {
         "required": [

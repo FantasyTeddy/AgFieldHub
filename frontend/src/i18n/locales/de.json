@@ -254,7 +254,32 @@
       "linesAddedText": "{{device}} hat Leitlinien unter einem Namen hinzugefügt, den bereits andere Linien tragen. Die älteren Linien wurden behalten und sind vielleicht veraltet. Um Linien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
       "moveToTrashAgain": "Wieder in den Papierkorb"
     },
-    "notTheSame": "Nicht dasselbe Feld"
+    "notTheSame": "Nicht dasselbe Feld",
+    "summary_one": "1 Feld · {{area}}",
+    "summary_other": "{{count}} Felder · {{area}}",
+    "search": "Felder suchen",
+    "filter": {
+      "label": "Anzeigen",
+      "all": "Alle",
+      "conflicts": "Konflikte",
+      "review": "Zu prüfen",
+      "duplicates": "Mögliche Duplikate"
+    },
+    "status": {
+      "review": "Zu prüfen",
+      "duplicate": "Mögliches Duplikat"
+    },
+    "column": {
+      "field": "Feld",
+      "status": "Status",
+      "area": "Fläche",
+      "changed": "Geändert"
+    },
+    "group": {
+      "conflicts": "Konflikte zuerst",
+      "others": "Alle anderen Felder"
+    },
+    "noMatch": "Keine Felder gefunden."
   },
   "devices": {
     "title": "Geräte",

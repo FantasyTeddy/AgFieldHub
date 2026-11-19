@@ -12,7 +12,8 @@ public sealed record FieldListItem(
     double Area,
     DateTimeOffset LastChangedAt,
     int OpenConflicts,
-    IReadOnlyList<Guid> PossibleDuplicates);
+    IReadOnlyList<Guid> PossibleDuplicates,
+    int OpenEntries);
 
 /// <summary>
 /// A field with its history (UI-05). <c>Changes</c> holds, for each version, how it differs from its predecessor; the first
@@ -64,6 +65,10 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             (duplicates.TryGetValue(second, out var other) ? other : duplicates[second] = []).Add(first);
         }
 
+        // Open notices and attention entries, for the field list's status and filter (CON-06, UI-04).
+        var entries = (await store.CountOpenEntriesAsync(userId, cancellationToken))
+            .ToDictionary(count => count.FieldId, count => count.Notices + count.AttentionEntries);
+
         return [.. fields.Select(overview => new FieldListItem(
             overview.Field.Id,
             overview.State.Name,
@@ -71,7 +76,8 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             overview.State.Boundary is null ? 0 : FieldGeometry.Area(overview.State.Boundary),
             overview.LastChangedAt,
             overview.OpenConflicts,
-            duplicates.GetValueOrDefault(overview.Field.Id) ?? []))];
+            duplicates.GetValueOrDefault(overview.Field.Id) ?? [],
+            entries.GetValueOrDefault(overview.Field.Id)))];
     }
 
     public async Task<FieldView?> GetAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)

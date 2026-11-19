@@ -29,6 +29,7 @@ const north = {
   lastChangedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   openConflicts: 1,
   possibleDuplicates: ["0195a1b2-0000-7000-8000-0000000000f2"],
+  openEntries: 0,
 };
 const northCopy = {
   ...north,
@@ -99,44 +100,47 @@ const detail = {
 };
 
 describe("fields", () => {
-  it("lists fields with area, conflicts and possible duplicates (UI-04, VER-07, LANG-03)", async () => {
+  it("lists fields with area, status and possible duplicates (UI-04, VER-07, LANG-03)", async () => {
     fakeServer((request) =>
       request.path === "/app/api/fields"
-        ? { body: [north, northCopy] }
+        ? { body: [north, { ...northCopy, openEntries: 2 }] }
         : { body: { account: testAccount } },
     );
 
     renderAt("/fields", <App />);
 
-    const items = within(await screen.findByRole("list")).getAllByRole(
-      "listitem",
-    );
-    expect(items[0]).toHaveTextContent("North");
-    expect(items[0]).toHaveTextContent("1.25 ha");
-    expect(items[0]).toHaveTextContent("Changed 2 hours ago");
-    expect(items[0]).toHaveTextContent("Conflict");
-    expect(items[0]).toHaveTextContent("Possible duplicate of North copy");
-    expect(items[1]).not.toHaveTextContent("Conflict");
-    expect(
-      screen.getByText(/They are never merged automatically/),
-    ).toBeInTheDocument();
+    const table = await screen.findByRole("table");
+    const rows = within(table)
+      .getAllByRole("row")
+      .filter((row) => within(row).queryByRole("link") !== null);
+    expect(rows[0]).toHaveTextContent("North");
+    expect(rows[0]).toHaveTextContent("1.25 ha");
+    expect(rows[0]).toHaveTextContent("2 hours ago");
+    expect(rows[0]).toHaveTextContent("Conflict");
+    expect(rows[0]).toHaveTextContent("Possible duplicate of North copy");
+    expect(rows[1]).not.toHaveTextContent("Conflict");
+    expect(rows[1]).toHaveTextContent("To review");
+    expect(screen.getByText("2 fields · 2.5 ha")).toBeInTheDocument();
   });
 
-  it("sorts fields by name in the user's language (LANG-03)", async () => {
-    const field = (id: string, name: string) => ({
+  it("shows the fields in conflict first, the others by name with numbers by value (UI-04, LANG-03)", async () => {
+    const field = (index: number, name: string, openConflicts = 0) => ({
       ...northCopy,
-      id,
+      id: `0195a1b2-0000-7000-8000-0000000000a${index}`,
       name,
+      openConflicts,
       possibleDuplicates: [],
     });
     fakeServer((request) =>
       request.path === "/app/api/fields"
         ? {
             body: [
-              field("0195a1b2-0000-7000-8000-0000000000a1", "Bahn"),
-              field("0195a1b2-0000-7000-8000-0000000000a2", "Zelg"),
-              field("0195a1b2-0000-7000-8000-0000000000a3", "Äcker"),
-              field("0195a1b2-0000-7000-8000-0000000000a4", "ahorn"),
+              field(1, "Demo 10"),
+              field(2, "Zelg"),
+              field(3, "Demo 2"),
+              field(4, "Äcker"),
+              field(5, "ahorn"),
+              field(6, "Hill", 1),
             ],
           }
         : { body: { account: testAccount } },
@@ -144,13 +148,72 @@ describe("fields", () => {
 
     renderAt("/fields", <App />);
 
-    const items = within(await screen.findByRole("list")).getAllByRole("link");
-    expect(items.map((item) => item.textContent)).toEqual([
+    const table = await screen.findByRole("table");
+    // Each row by its field name; the rows that head a group by their text.
+    expect(
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map(
+          (row) =>
+            within(row).queryByRole("link")?.textContent ?? row.textContent,
+        ),
+    ).toEqual([
+      "Conflicts first",
+      "Hill",
+      "All other fields",
       "Äcker",
       "ahorn",
-      "Bahn",
+      "Demo 2",
+      "Demo 10",
       "Zelg",
     ]);
+  });
+
+  it("filters the list by status, also from the address, and searches by name (UI-04)", async () => {
+    const field = (index: number, name: string, extra: object) => ({
+      ...northCopy,
+      id: `0195a1b2-0000-7000-8000-0000000000b${index}`,
+      name,
+      possibleDuplicates: [],
+      ...extra,
+    });
+    fakeServer((request) =>
+      request.path === "/app/api/fields"
+        ? {
+            body: [
+              field(1, "Hill", { openConflicts: 1 }),
+              field(2, "Brook", { openEntries: 1 }),
+              field(3, "Meadow", {}),
+            ],
+          }
+        : { body: { account: testAccount } },
+    );
+
+    renderAt("/fields?filter=conflicts", <App />);
+
+    const names = async () =>
+      within(await screen.findByRole("table"))
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+    expect(await names()).toEqual(["Hill"]);
+    expect(screen.getByRole("radio", { name: "Conflicts 1" })).toBeChecked();
+
+    await userEvent.click(screen.getByRole("radio", { name: "To review 1" }));
+    expect(await names()).toEqual(["Brook"]);
+
+    await userEvent.click(screen.getByRole("radio", { name: "All 3" }));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search fields" }),
+      "MEA",
+    );
+    expect(await names()).toEqual(["Meadow"]);
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search fields" }),
+      "x",
+    );
+    expect(screen.getByText("No fields match.")).toBeInTheDocument();
   });
 
   it("shows areas in the user's unit system (LANG-03)", async () => {
@@ -162,7 +225,8 @@ describe("fields", () => {
 
     renderAt("/fields", <App />);
 
-    expect(await screen.findByText(/3\.09 ac/)).toBeInTheDocument();
+    // In the summary below the title and in the list.
+    expect(await screen.findAllByText(/3\.09 ac/)).toHaveLength(2);
   });
 
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {

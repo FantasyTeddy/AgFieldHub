@@ -254,7 +254,32 @@
       "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
       "moveToTrashAgain": "Move to the trash again"
     },
-    "notTheSame": "Not the same field"
+    "notTheSame": "Not the same field",
+    "summary_one": "1 field · {{area}}",
+    "summary_other": "{{count}} fields · {{area}}",
+    "search": "Search fields",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "conflicts": "Conflicts",
+      "review": "To review",
+      "duplicates": "Possible duplicates"
+    },
+    "status": {
+      "review": "To review",
+      "duplicate": "Possible duplicate"
+    },
+    "column": {
+      "field": "Field",
+      "status": "Status",
+      "area": "Area",
+      "changed": "Changed"
+    },
+    "group": {
+      "conflicts": "Conflicts first",
+      "others": "All other fields"
+    },
+    "noMatch": "No fields match."
   },
   "devices": {
     "title": "Devices",
