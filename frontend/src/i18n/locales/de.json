@@ -26,25 +26,31 @@
     "attention": {
       "title": "Bitte prüfen",
       "none": "Alles ist auf dem neuesten Stand.",
-      "conflict_one": "Konflikt in <field>{{field}}</field>: Wählen Sie, welche Variante bleiben soll",
-      "conflict_other": "{{count}} Konflikte in <field>{{field}}</field>: Wählen Sie, welche Varianten bleiben sollen",
       "notices_one": "{{count}} Hinweis",
       "notices_other": "{{count}} Hinweise",
       "attentionEntries_one": "{{count}} Upload nicht übernommen",
       "attentionEntries_other": "{{count}} Uploads nicht übernommen",
       "duplicate": "<first>{{first}}</first> und <second>{{second}}</second> sind vielleicht dasselbe Feld",
       "conflictLink_one": "Konflikt in {{field}} lösen",
-      "conflictLink_other": "{{field}} öffnen, das {{count}} Konflikte hat"
-    },
-    "fields": {
-      "title": "Felder",
-      "count_one": "{{count}} Feld",
-      "count_other": "{{count}} Felder",
-      "show": "Felder anzeigen"
+      "conflictLink_other": "Die {{count}} Konflikte in {{field}} lösen",
+      "conflicts": "Konflikte",
+      "toReview": "Zu prüfen",
+      "duplicates": "Mögliche Duplikate",
+      "conflictText_one": "Zwei Geräte haben dieselben Teile geändert. Wählen Sie, welche Variante gilt.",
+      "conflictText_other": "{{count}} Konflikte: Geräte haben dieselben Teile geändert. Wählen Sie, welche Varianten gelten.",
+      "resolve": "Lösen",
+      "review": "Prüfen",
+      "reviewLink": "{{field}} prüfen",
+      "duplicateText": "Gleicher Name oder überlappende Grenzen. Felder werden nie automatisch zusammengeführt.",
+      "more_one": "1 weiteren anzeigen",
+      "more_other": "{{count}} weitere anzeigen",
+      "less": "Weniger anzeigen",
+      "nothing": "Nichts braucht Ihre Aufmerksamkeit."
     },
     "devices": {
       "title": "Geräte",
-      "none": "Keine Geräte verbunden."
+      "none": "Keine Geräte verbunden.",
+      "all": "Alle Geräte"
     },
     "activity": {
       "title": "Letzte Aktivitäten",
@@ -86,6 +92,25 @@
       "agShareStep3": "Laden Sie seine Felder hoch: Feld-Dialog → „AgShare Upload“ → Felder auswählen → hochladen.",
       "agShareStep4": "Wiederholen Sie das für jeden Traktor. Ein Feld, das die Traktoren von AgShare erhalten haben, wird hier ein Feld; Felder, die auf jedem Traktor einzeln angelegt wurden, kommen als getrennte Felder an und werden als mögliche Duplikate markiert.",
       "agShareNote": "AgShare selbst wird nicht verändert; löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
+    },
+    "summary": {
+      "conflicts_one": "1 Konflikt",
+      "conflicts_other": "{{count}} Konflikte",
+      "entries_one": "1 Eintrag",
+      "entries_other": "{{count}} Einträge",
+      "waiting_one": "{{things}} wartet auf Sie.",
+      "waiting_other": "{{things}} warten auf Sie."
+    },
+    "tiles": {
+      "conflicts": "Offene Konflikte",
+      "conflictFields_one": "in 1 Feld",
+      "conflictFields_other": "in {{count}} Feldern",
+      "noConflicts": "Keine offen",
+      "review": "Zu prüfen",
+      "nothingToReview": "Nichts zu prüfen",
+      "fields": "Felder",
+      "area": "{{area}} insgesamt",
+      "devices": "Geräte"
     }
   },
   "fields": {

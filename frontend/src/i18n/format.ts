@@ -49,6 +49,30 @@ export function formatArea(
   }).format(value);
 }
 
+/** The number of calendar days from now back to the time, in local time: 0 today, 1 yesterday. */
+function daysAgo(time: Date, now: Date): number {
+  const day = (value: Date) =>
+    Date.UTC(value.getFullYear(), value.getMonth(), value.getDate());
+  return Math.round((day(now) - day(time)) / (24 * 60 * 60 * 1000));
+}
+
+/** The day of a time as a heading: "Today", "Yesterday", else the date ("Heute", "Gestern" in German). */
+export function formatDay(
+  time: Date,
+  language: string,
+  now: Date = new Date(),
+): string {
+  const days = daysAgo(time, now);
+  const text =
+    days === 0 || days === 1
+      ? new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(
+          -days,
+          "day",
+        )
+      : new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(time);
+  return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+}
+
 /** Formatting of dates, times and areas in the user's language and unit system (LANG-03). */
 export function useFormat() {
   const { i18n } = useTranslation();
@@ -65,6 +89,11 @@ export function useFormat() {
       }).format(new Date(value)),
     relativeTime: (value: string | Date) =>
       formatRelativeTime(new Date(value), language),
+    time: (value: string | Date) =>
+      new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(
+        new Date(value),
+      ),
+    day: (value: string | Date) => formatDay(new Date(value), language),
   };
 }
 

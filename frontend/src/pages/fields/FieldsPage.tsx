@@ -60,7 +60,7 @@ function FieldCard({
             <Text size="sm">
               {t("fields.duplicate", { names: names.get(other) ?? "?" })}
             </Text>
-            <NotTheSame id={field.id} otherId={other} />
+            <NotTheSame id={field.id} otherId={other} compact />
           </Group>
         ))}
       </Stack>
@@ -69,13 +69,22 @@ function FieldCard({
 }
 
 /** Marks two fields as not the same field (VER-07). */
-export function NotTheSame({ id, otherId }: { id: string; otherId: string }) {
+export function NotTheSame({
+  id,
+  otherId,
+  compact = false,
+}: {
+  id: string;
+  otherId: string;
+  /** A small text button, for a line of text; otherwise a regular button. */
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const dismiss = useDismissDuplicate();
   return (
     <Button
-      variant="subtle"
-      size="compact-xs"
+      variant={compact ? "subtle" : "default"}
+      size={compact ? "compact-xs" : "sm"}
       loading={dismiss.isPending}
       onClick={() => dismiss.mutate({ id, otherId })}
     >

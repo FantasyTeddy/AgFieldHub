@@ -26,25 +26,31 @@
     "attention": {
       "title": "Needs your attention",
       "none": "Everything is up to date.",
-      "conflict_one": "Conflict in <field>{{field}}</field>: choose which variant to keep",
-      "conflict_other": "{{count}} conflicts in <field>{{field}}</field>: choose which variants to keep",
       "notices_one": "{{count}} notice",
       "notices_other": "{{count}} notices",
       "attentionEntries_one": "{{count}} upload not applied",
       "attentionEntries_other": "{{count}} uploads not applied",
       "duplicate": "<first>{{first}}</first> and <second>{{second}}</second> may be the same field",
       "conflictLink_one": "Resolve the conflict in {{field}}",
-      "conflictLink_other": "Open {{field}}, which has {{count}} conflicts"
-    },
-    "fields": {
-      "title": "Fields",
-      "count_one": "{{count}} field",
-      "count_other": "{{count}} fields",
-      "show": "Show fields"
+      "conflictLink_other": "Resolve the {{count}} conflicts in {{field}}",
+      "conflicts": "Conflicts",
+      "toReview": "To review",
+      "duplicates": "Possible duplicates",
+      "conflictText_one": "Two devices changed the same parts. Choose which variant to keep.",
+      "conflictText_other": "{{count}} conflicts: devices changed the same parts. Choose which variants to keep.",
+      "resolve": "Resolve",
+      "review": "Review",
+      "reviewLink": "Review {{field}}",
+      "duplicateText": "Same name or overlapping boundaries. Fields are never merged automatically.",
+      "more_one": "Show 1 more",
+      "more_other": "Show {{count}} more",
+      "less": "Show fewer",
+      "nothing": "Nothing needs your attention."
     },
     "devices": {
       "title": "Devices",
-      "none": "No devices connected."
+      "none": "No devices connected.",
+      "all": "All devices"
     },
     "activity": {
       "title": "Recent activity",
@@ -86,6 +92,25 @@
       "agShareStep3": "Upload its fields: field dialog → “AgShare Upload” → select the fields → upload.",
       "agShareStep4": "Repeat this for each tractor. A field that the tractors got from AgShare becomes one field here; fields created separately on each tractor arrive as separate fields and are marked as possible duplicates.",
       "agShareNote": "AgShare itself is not changed; delete your fields there yourself if you no longer need them."
+    },
+    "summary": {
+      "conflicts_one": "1 conflict",
+      "conflicts_other": "{{count}} conflicts",
+      "entries_one": "1 entry",
+      "entries_other": "{{count}} entries",
+      "waiting_one": "{{things}} is waiting for you.",
+      "waiting_other": "{{things}} are waiting for you."
+    },
+    "tiles": {
+      "conflicts": "Open conflicts",
+      "conflictFields_one": "in 1 field",
+      "conflictFields_other": "in {{count}} fields",
+      "noConflicts": "None open",
+      "review": "To review",
+      "nothingToReview": "Nothing to review",
+      "fields": "Fields",
+      "area": "{{area}} in total",
+      "devices": "Devices"
     }
   },
   "fields": {

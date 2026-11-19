@@ -1,0 +1,176 @@
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  min-height: 56px;
+}
+
+.panelBody {
+  padding-bottom: var(--mantine-spacing-xs);
+}
+
+/* ---- Tiles ---- */
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tile:hover {
+  border-color: var(--mantine-color-default-border);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.tileIcon {
+  position: absolute;
+  top: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-sm);
+}
+
+/* The label leaves room for the icon in the corner. */
+.tileLabel {
+  padding-right: 44px;
+}
+
+.tileValue {
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Coloured only when it needs attention. Red 9 and the amber have more than 4.5:1 on white; the lighter shades on the
+   dark panels (NFR-09). */
+.tileValue[data-tone="alert"] {
+  color: var(--mantine-color-red-9);
+}
+
+.tileValue[data-tone="warn"] {
+  color: #8f5600;
+}
+
+:global([data-mantine-color-scheme="dark"]) .tileValue[data-tone="alert"] {
+  color: var(--mantine-color-red-4);
+}
+
+:global([data-mantine-color-scheme="dark"]) .tileValue[data-tone="warn"] {
+  color: var(--mantine-color-yellow-4);
+}
+
+/* ---- Rows ---- */
+
+.groupLabel {
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dimmed);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row,
+.deviceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.rows > li:first-child {
+  border-top: 0;
+}
+
+/* A conflict is marked by a red bar at the left edge, as in the field list (design pass, M3). */
+.row[data-conflict] {
+  box-shadow: inset 4px 0 0 var(--mantine-color-red-filled);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowAction {
+  flex: none;
+}
+
+/* On a phone the button goes below the text, aligned with it. */
+@media (max-width: 48em) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .rowText {
+    flex-basis: calc(100% - 40px - var(--mantine-spacing-sm));
+  }
+
+  .rowAction {
+    margin-left: calc(40px + var(--mantine-spacing-sm));
+  }
+}
+
+.more {
+  display: block;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  min-height: 44px;
+  color: var(--mantine-color-anchor);
+  font-size: var(--mantine-font-size-sm);
+  text-decoration: underline;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+/* ---- Devices ---- */
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mantine-color-gray-5);
+}
+
+.dot[data-seen] {
+  background: var(--mantine-primary-color-filled);
+}
+
+/* ---- Activity ---- */
+
+.activityList {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--mantine-spacing-md);
+}
+
+.activity {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs);
+  padding: 5px 0;
+}
+
+.activity time {
+  font-variant-numeric: tabular-nums;
+}

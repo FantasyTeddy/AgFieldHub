@@ -1,0 +1,31 @@
+.frame {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--app-ground);
+}
+
+.svg {
+  width: 80%;
+  height: 80%;
+}
+
+/* The boundary in the colour of the map's boundary; red for a field in conflict. */
+.path {
+  fill: color-mix(
+    in srgb,
+    var(--mantine-primary-color-filled) 22%,
+    transparent
+  );
+  stroke: var(--mantine-primary-color-filled);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.frame[data-conflict] .path {
+  fill: color-mix(in srgb, var(--mantine-color-red-filled) 18%, transparent);
+  stroke: var(--mantine-color-red-filled);
+}

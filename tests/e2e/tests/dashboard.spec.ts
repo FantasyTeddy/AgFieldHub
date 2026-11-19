@@ -38,7 +38,13 @@ test("the dashboard guides a new account and then shows what needs attention and
   const attention = page.getByRole("region", {
     name: texts.dashboard.attention.title,
   });
-  await expect(attention.getByRole("link", { name: "North" })).toBeVisible();
+  const resolve = attention.getByRole("link", {
+    name: texts.dashboard.attention.conflictLink_one.replace(
+      "{{field}}",
+      "North",
+    ),
+  });
+  await expect(resolve).toBeVisible();
   await expect(
     page.getByRole("region", { name: texts.dashboard.activity.title }),
   ).toContainText("Fendt 724");
@@ -46,8 +52,8 @@ test("the dashboard guides a new account and then shows what needs attention and
     page.getByRole("region", { name: texts.dashboard.devices.title }),
   ).toContainText("Second tractor");
 
-  // The conflict leads to its resolution.
-  await attention.getByRole("link", { name: "North" }).click();
+  // The conflict's button leads to its resolution.
+  await resolve.click();
   await expect(
     page.getByRole("heading", {
       level: 1,

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
+import { formatDay } from "../i18n/format.ts";
 import {
   emptyDashboard,
   fakeServer,
@@ -14,6 +15,7 @@ const south = "0195a1b2-0000-7000-8000-0000000000f2";
 const east = "0195a1b2-0000-7000-8000-0000000000f3";
 
 const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3_600_000).toISOString();
 
 const dashboard = {
   fieldCount: 3,
@@ -55,7 +57,7 @@ const dashboard = {
       versionNumber: 3,
     },
     {
-      time: hourAgo,
+      time: threeDaysAgo,
       kind: "Deletion",
       fieldId: east,
       fieldName: "East",
@@ -66,12 +68,39 @@ const dashboard = {
   ],
 };
 
+const square = {
+  outer: [
+    { lat: 47, lon: 8 },
+    { lat: 47, lon: 8.001 },
+    { lat: 47.001, lon: 8.001 },
+    { lat: 47.001, lon: 8 },
+  ],
+  holes: [],
+};
+
+/** The field list, which has the areas and boundaries the dashboard shows. */
+const fields = [
+  { id: north, name: "North", area: 12_000, boundary: square },
+  { id: south, name: "South", area: 8_000, boundary: square },
+  { id: east, name: "East", area: 5_000, boundary: null },
+].map((field) => ({
+  ...field,
+  lastChangedAt: hourAgo,
+  openConflicts: 0,
+  possibleDuplicates: [],
+}));
+
 function server(body: unknown) {
   return fakeServer(
-    (request) =>
-      request.path === "/app/api/dashboard"
-        ? { body }
-        : { body: { account: testAccount } },
+    (request) => {
+      if (request.path === "/app/api/dashboard") {
+        return { body };
+      }
+      if (request.path === "/app/api/fields") {
+        return { body: fields };
+      }
+      return { body: { account: testAccount } };
+    },
     { conflicts: dashboard.conflicts },
   );
 }
@@ -99,7 +128,59 @@ describe("dashboard", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists what needs attention, each leading to where it is handled (UI-02)", async () => {
+  it("says below the title what is waiting (UI-02)", async () => {
+    server(dashboard);
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByText("3 conflicts and 3 entries are waiting for you."),
+    ).toBeInTheDocument();
+  });
+
+  it("uses the singular for a single thing that is waiting", async () => {
+    server({
+      ...dashboard,
+      conflicts: [dashboard.conflicts[0]],
+      openEntries: [],
+    });
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByText("1 conflict is waiting for you."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the numbers, each leading to where it is handled (UI-02)", async () => {
+    server(dashboard);
+
+    renderAt("/", <App />);
+
+    const conflicts = await screen.findByRole("link", {
+      name: "Open conflicts 3 in 2 fields",
+    });
+    expect(conflicts).toHaveAttribute("href", "/fields");
+    // Only numbers that need attention are coloured.
+    expect(within(conflicts).getByText("3")).toHaveAttribute(
+      "data-tone",
+      "alert",
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "To review 3 2 notices, 1 upload not applied",
+      }),
+    ).toHaveAttribute("href", "/#attention");
+    // The total area comes from the field list.
+    expect(
+      await screen.findByRole("link", { name: "Fields 3 2.5 ha in total" }),
+    ).toHaveAttribute("href", "/fields");
+    expect(
+      screen.getByRole("link", { name: "Devices 1 Last seen 1 hour ago" }),
+    ).toHaveAttribute("href", "/devices");
+  });
+
+  it("lists conflicts first, then entries, then possible duplicates, each with its action (UI-02)", async () => {
     server(dashboard);
 
     renderAt("/", <App />);
@@ -107,38 +188,76 @@ describe("dashboard", () => {
     const attention = await screen.findByRole("region", {
       name: "Needs your attention",
     });
+    expect(
+      within(attention)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Conflicts", "To review", "Possible duplicates"]);
     // One conflict leads to its resolution, several to the field.
     expect(
-      within(attention).getByText(
-        /Conflict in .*: choose which variant to keep/,
-      ),
-    ).toBeInTheDocument();
-    const links = within(attention).getAllByRole("link");
+      within(attention).getByRole("link", {
+        name: "Resolve the conflict in North",
+      }),
+    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
     expect(
-      links.map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual([
-      ["North", `/fields/${north}/conflicts/c1`],
-      ["South", `/fields/${south}`],
-      ["South", `/fields/${south}`],
-      ["East", `/fields/${east}`],
-      ["North", `/fields/${north}`],
-    ]);
-    expect(attention).toHaveTextContent("2 conflicts in South");
+      within(attention).getByRole("link", {
+        name: "Resolve the 2 conflicts in South",
+      }),
+    ).toHaveAttribute("href", `/fields/${south}`);
     expect(attention).toHaveTextContent(
-      "South: 2 notices, 1 upload not applied",
+      "2 conflicts: devices changed the same parts.",
     );
+    expect(
+      within(attention).getByRole("link", { name: "Review South" }),
+    ).toHaveAttribute("href", `/fields/${south}`);
+    expect(attention).toHaveTextContent("2 notices, 1 upload not applied");
     expect(attention).toHaveTextContent("East and North may be the same field");
   });
 
-  it("shows the fields, the devices and recent activity (UI-02)", async () => {
+  it("shows the first entries and the others on request", async () => {
+    const entries = ["A", "B", "C", "D", "E", "F"].map((name, index) => ({
+      fieldId: `0195a1b2-0000-7000-8000-00000000010${index}`,
+      fieldName: name,
+      notices: 1,
+      attentionEntries: 0,
+    }));
+    server({ ...dashboard, openEntries: entries });
+
+    renderAt("/", <App />);
+
+    const attention = await screen.findByRole("region", {
+      name: "Needs your attention",
+    });
+    expect(
+      within(attention).queryByRole("link", { name: "Review E" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      within(attention).getByRole("button", { name: "Show 2 more" }),
+    );
+    expect(
+      within(attention).getByRole("link", { name: "Review F" }),
+    ).toBeInTheDocument();
+    expect(
+      within(attention).getByRole("button", { name: "Show fewer" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("shows the devices and recent activity by day (UI-02)", async () => {
     server(dashboard);
 
     renderAt("/", <App />);
 
-    expect(await screen.findByText("3 fields")).toBeInTheDocument();
-    const devices = screen.getByRole("region", { name: "Devices" });
-    expect(devices).toHaveTextContent("Fendt 724 · Last seen 1 hour ago");
+    const devices = await screen.findByRole("region", { name: "Devices" });
+    expect(devices).toHaveTextContent("Fendt 724Last seen 1 hour ago");
     const activity = screen.getByRole("region", { name: "Recent activity" });
+    expect(
+      within(activity)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      formatDay(new Date(hourAgo), "en"),
+      formatDay(new Date(threeDaysAgo), "en"),
+    ]);
     expect(activity).toHaveTextContent("Fendt 724 uploaded North (version 3)");
     expect(activity).toHaveTextContent("You moved East to the trash");
     expect(
@@ -158,6 +277,16 @@ describe("dashboard", () => {
     expect(
       await screen.findByText("Everything is up to date."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nothing needs your attention."),
+    ).toBeInTheDocument();
+    const conflicts = screen.getByRole("link", {
+      name: "Open conflicts 0 None open",
+    });
+    expect(within(conflicts).getByText("0")).toHaveAttribute(
+      "data-tone",
+      "neutral",
+    );
   });
 
   it("keeps the guide while there are no fields, also after the first device was added (UI-08)", async () => {
@@ -191,20 +320,6 @@ describe("dashboard", () => {
         ),
       ).toBe(true),
     );
-  });
-
-  it("names conflict links by what they do (NFR-09)", async () => {
-    server(dashboard);
-    renderAt("/", <App />);
-
-    expect(
-      await screen.findByRole("link", {
-        name: "Resolve the conflict in North",
-      }),
-    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
-    expect(
-      screen.getByRole("link", { name: "Open South, which has 2 conflicts" }),
-    ).toHaveAttribute("href", `/fields/${south}`);
   });
 
   it("keeps the AgShare guide reachable later (UI-08)", async () => {
