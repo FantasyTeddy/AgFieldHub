@@ -87,6 +87,10 @@ export function useFormat() {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date(value)),
+    date: (value: string | Date) =>
+      new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
+        new Date(value),
+      ),
     relativeTime: (value: string | Date) =>
       formatRelativeTime(new Date(value), language),
     time: (value: string | Date) =>

@@ -229,6 +229,45 @@ describe("fields", () => {
     expect(await screen.findAllByText(/3\.09 ac/)).toHaveLength(2);
   });
 
+  it("shows the key figures below the map and leads back to the list (UI-05)", async () => {
+    fakeServer((request) => {
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v2", entries: [] } };
+      }
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return { body: { ...detail, openConflicts: 0 } };
+      }
+      return { body: { account: testAccount } };
+    });
+
+    renderAt(`/fields/${north.id}`, <App />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "North" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "All fields" })).toHaveAttribute(
+      "href",
+      "/fields",
+    );
+    expect(screen.getByText("Area").nextSibling).toHaveTextContent("1.25 ha");
+    expect(screen.getByText("Guidance lines").nextSibling).toHaveTextContent(
+      "1",
+    );
+    // Versions of all uploads together.
+    expect(screen.getByText("Versions").nextSibling).toHaveTextContent("2");
+    expect(screen.getByText("Created").nextSibling).toHaveTextContent(
+      "Nov 17, 2026",
+    );
+    // The history: each upload's device above its versions, newest first.
+    const history = screen.getByRole("region", { name: "History" });
+    expect(
+      within(history)
+        .getAllByRole("listitem")
+        .filter((item) => item.querySelector("ol") === null)
+        .map((item) => within(item).getByText(/^Version \d$/).textContent),
+    ).toEqual(["Version 2", "Version 1"]);
+  });
+
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
     const requests = fakeServer((request) => {
       if (request.path === `/app/api/fields/${north.id}/entries`) {

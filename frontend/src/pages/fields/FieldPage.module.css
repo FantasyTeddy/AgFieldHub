@@ -1,0 +1,94 @@
+/* The map with its legend and the key figures below it. */
+.mapPanel {
+  overflow: hidden;
+}
+
+.legend {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.fact {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-left: 1px solid var(--mantine-color-default-border);
+}
+
+.fact:first-child {
+  border-left: 0;
+}
+
+@media (max-width: 36em) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fact:nth-child(3) {
+    border-left: 0;
+  }
+
+  .fact:nth-child(n + 3) {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+/* ---- History as a timeline: uploads, each with its versions ---- */
+
+.uploads,
+.versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.upload + .upload {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.source {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dimmed);
+  margin-bottom: 4px;
+}
+
+.version {
+  position: relative;
+  padding: 0 0 var(--mantine-spacing-sm) 26px;
+}
+
+/* The line that joins the versions of an upload. */
+.version::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: -6px;
+  border-left: 2px solid var(--mantine-color-default-border);
+}
+
+.version:last-child::before {
+  display: none;
+}
+
+/* The point of a version; filled for the current one. */
+.version::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+  border: 2px solid var(--mantine-color-dimmed);
+}
+
+.version[data-current]::after {
+  background: var(--mantine-primary-color-filled);
+  border-color: var(--mantine-primary-color-filled);
+}

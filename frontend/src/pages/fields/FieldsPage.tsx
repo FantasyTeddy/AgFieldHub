@@ -1,6 +1,5 @@
 import {
   Anchor,
-  Badge,
   Button,
   Card,
   Chip,
@@ -22,6 +21,7 @@ import { useDismissDuplicate } from "../../api/duplicates.ts";
 import { trashQuery } from "../../api/trash.ts";
 import { FieldMap } from "../../components/FieldMap.tsx";
 import { FieldShape } from "../../components/FieldShape.tsx";
+import { StatusBadge } from "../../components/StatusBadge.tsx";
 import { MapLegend } from "../../components/MapLegend.tsx";
 import { mapColors } from "../../components/mapColors.ts";
 import { Page } from "../../components/Page.tsx";
@@ -91,19 +91,15 @@ function StatusBadges({ field }: { field: FieldListItem }) {
   return (
     <Group gap={6}>
       {field.openConflicts > 0 && (
-        <Badge className={classes.badge} data-status="conflict">
-          {t("fields.conflict")}
-        </Badge>
+        <StatusBadge status="conflict">{t("fields.conflict")}</StatusBadge>
       )}
       {field.openEntries > 0 && (
-        <Badge className={classes.badge} data-status="review">
-          {t("fields.status.review")}
-        </Badge>
+        <StatusBadge status="review">{t("fields.status.review")}</StatusBadge>
       )}
       {field.possibleDuplicates.length > 0 && (
-        <Badge className={classes.badge} data-status="duplicate">
+        <StatusBadge status="duplicate">
           {t("fields.status.duplicate")}
-        </Badge>
+        </StatusBadge>
       )}
     </Group>
   );

@@ -164,7 +164,8 @@
       "attentionApplied": "Hochgeladener Wert übernommen",
       "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
       "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt",
-      "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)"
+      "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)",
+      "versions": "Versionen"
     },
     "parts": {
       "Name": "Name",

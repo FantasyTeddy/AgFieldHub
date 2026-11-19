@@ -78,36 +78,3 @@
   flex: 1;
   min-width: 0;
 }
-
-/* ---- Status badges ----
-   A pale background with dark text; each pair has more than 4.5:1 in both colour schemes (NFR-09). */
-
-.badge[data-status="conflict"] {
-  background: #fdeceb;
-  color: #b42318;
-}
-
-.badge[data-status="review"] {
-  background: #e6f0f9;
-  color: #1f5f99;
-}
-
-.badge[data-status="duplicate"] {
-  background: #fdf1d8;
-  color: #8f5600;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="conflict"] {
-  background: #3b1c19;
-  color: #ff8a7d;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="review"] {
-  background: #172838;
-  color: #85b9ea;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="duplicate"] {
-  background: #362a12;
-  color: #f5bd55;
-}

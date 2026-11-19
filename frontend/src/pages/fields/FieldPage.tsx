@@ -1,23 +1,20 @@
 import {
-  Alert,
-  Anchor,
-  Badge,
   Button,
   Card,
+  Grid,
   Group,
   List,
   Loader,
-  SimpleGrid,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
+import { IconTrash } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
 import {
   useDeletePermanently,
@@ -32,6 +29,7 @@ import {
   type FieldDetail,
   type VersionInfo,
 } from "../../api/fields.ts";
+import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { FieldMap } from "../../components/FieldMap.tsx";
@@ -45,14 +43,18 @@ import { useDescribeDifference } from "./describe.ts";
 import { useDeletion } from "./parts.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import { EntriesSection } from "./EntriesSection.tsx";
+import { StatusBadge } from "../../components/StatusBadge.tsx";
+import classes from "./FieldPage.module.css";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <Text size="sm" c="dimmed">
+    <div className={classes.fact}>
+      <Text size="sm" fw={600} c="dimmed">
         {label}
       </Text>
-      <Text fw={600}>{value}</Text>
+      <Text fw={700} size="lg">
+        {value}
+      </Text>
     </div>
   );
 }
@@ -72,16 +74,25 @@ function VersionItem({
   const format = useFormat();
   const describe = useDescribeDifference();
   return (
-    <Stack component="li" gap={4}>
+    <Stack
+      component="li"
+      gap={2}
+      className={classes.version}
+      data-current={isCurrent || undefined}
+    >
       <Group gap="xs" wrap="wrap">
-        <Text fw={600}>
+        <Text fw={700}>
           {t("fields.detail.version", { number: version.number })}
         </Text>
-        <Text size="sm" c="dimmed">
-          {format.dateTime(version.createdAt)}
-        </Text>
-        {isCurrent && <Badge>{t("fields.detail.current")}</Badge>}
+        {isCurrent && (
+          <StatusBadge status="current">
+            {t("fields.detail.current")}
+          </StatusBadge>
+        )}
       </Group>
+      <Text size="sm" c="dimmed">
+        {format.dateTime(version.createdAt)}
+      </Text>
       <Text size="sm">
         {version.number === 1
           ? t("fields.detail.firstVersion")
@@ -129,7 +140,8 @@ function VersionItem({
         <div>
           <Button
             variant="default"
-            size="xs"
+            size="compact-sm"
+            mt={4}
             onClick={(event) => onCompare(event.currentTarget)}
           >
             {t("fields.detail.compare")}
@@ -281,11 +293,9 @@ function InTrash({ field }: { field: FieldDetail }) {
   const restore = useRestoreFromTrash(field.id);
   const remove = useDeletePermanently(field.id);
   return (
-    <Alert
-      color="yellow"
-      icon={<IconTrash aria-hidden />}
-      // The title is in the text colour: Mantine's yellow title has too little contrast on its light background (NFR-09).
-      styles={{ title: { color: "var(--mantine-color-text)" } }}
+    <Callout
+      tone="trash"
+      icon={IconTrash}
       title={deletion(
         {
           deviceId: field.trashedByDeviceId,
@@ -294,13 +304,9 @@ function InTrash({ field }: { field: FieldDetail }) {
         { device: "trash.inTrash", web: "trash.inTrashWeb" },
         { time: format.dateTime(field.trashedAt ?? "") },
       )}
-    >
-      <Stack gap="xs" align="flex-start">
-        <Text size="sm">{t("trash.inTrashText")}</Text>
-        <ErrorAlert error={restore.error ?? remove.error} />
-        <Group gap="xs">
+      actions={
+        <>
           <Button
-            size="xs"
             loading={restore.isPending}
             onClick={() => {
               restore
@@ -324,9 +330,12 @@ function InTrash({ field }: { field: FieldDetail }) {
                 .then(() => navigate("/fields/trash"))
             }
           />
-        </Group>
-      </Stack>
-    </Alert>
+        </>
+      }
+    >
+      <Text size="sm">{t("trash.inTrashText")}</Text>
+      <ErrorAlert error={restore.error ?? remove.error} />
+    </Callout>
   );
 }
 
@@ -335,18 +344,20 @@ function DeleteSection({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const move = useMoveToTrash(field.id);
   return (
-    <Stack gap="xs" align="flex-start">
-      <Title order={2}>{t("trash.deleteTitle")}</Title>
-      <Text size="sm" c="dimmed">
-        {t("trash.deleteHelp")}
-      </Text>
-      <ErrorAlert error={move.error} />
-      <MoveToTrashButton
-        field={field}
-        label={t("trash.moveToTrash")}
-        onConfirm={() => move.mutateAsync()}
-      />
-    </Stack>
+    <Card withBorder padding="md">
+      <Stack gap="xs" align="flex-start">
+        <Title order={2}>{t("trash.deleteTitle")}</Title>
+        <Text size="sm" c="dimmed">
+          {t("trash.deleteHelp")}
+        </Text>
+        <ErrorAlert error={move.error} />
+        <MoveToTrashButton
+          field={field}
+          label={t("trash.moveToTrash")}
+          onConfirm={() => move.mutateAsync()}
+        />
+      </Stack>
+    </Card>
   );
 }
 
@@ -361,106 +372,121 @@ function FieldDetails({ field }: { field: FieldDetail }) {
     }
   }, [compared]);
 
+  const versions = field.history.reduce(
+    (count, group) => count + group.versions.length,
+    0,
+  );
   return (
-    <Page title={field.state.name}>
-      <Anchor component={Link} to="/fields">
-        <Group gap={4} component="span">
-          <IconArrowLeft size={16} aria-hidden />
-          {t("fields.back")}
-        </Group>
-      </Anchor>
+    <Page
+      title={field.state.name}
+      back={{ to: "/fields", label: t("fields.back") }}
+      badges={
+        field.openConflicts > 0 && (
+          <StatusBadge status="conflict">{t("fields.conflict")}</StatusBadge>
+        )
+      }
+    >
       {field.trashedAt && <InTrash field={field} />}
       {field.openConflicts > 0 && <Conflicts field={field} />}
       <EntriesSection field={field} />
-      <SimpleGrid cols={{ base: 2, sm: 3 }} maw={640}>
-        <Fact
-          label={t("fields.detail.area")}
-          value={
-            field.state.boundary
-              ? format.area(field.area)
-              : t("fields.noBoundary")
-          }
-        />
-        <Fact
-          label={t("fields.detail.lines")}
-          value={String(field.state.guidanceLines.length)}
-        />
-        <Fact
-          label={t("fields.detail.created")}
-          value={format.dateTime(field.createdAt)}
-        />
-      </SimpleGrid>
 
-      {compared === null ? (
-        <Stack gap="xs">
-          <FieldMap
-            label={t("fields.detail.mapLabel", { name: field.state.name })}
-            state={field.state}
-          />
-          <MapLegend
-            items={[
-              { color: mapColors.field, label: t("fields.legend.boundary") },
-              { color: mapColors.line, label: t("fields.legend.line") },
-            ]}
-          />
-        </Stack>
-      ) : (
-        <Comparison
-          field={field}
-          versionId={compared}
-          onClose={() => setCompared(null)}
-        />
-      )}
-
-      <Stack gap="xs">
-        <Title order={2}>{t("fields.detail.historyTitle")}</Title>
-        <Text size="sm" c="dimmed">
-          {t("fields.detail.historyHelp")}
-        </Text>
-        <Stack
-          component="ol"
-          gap="sm"
-          p={0}
-          m={0}
-          style={{ listStyle: "none" }}
-        >
-          {field.history.map((group) => (
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 7 }}>
+          {compared === null ? (
+            <Card withBorder padding={0} className={classes.mapPanel}>
+              <FieldMap
+                label={t("fields.detail.mapLabel", { name: field.state.name })}
+                state={field.state}
+              />
+              <div className={classes.legend}>
+                <MapLegend
+                  items={[
+                    {
+                      color: mapColors.field,
+                      label: t("fields.legend.boundary"),
+                    },
+                    { color: mapColors.line, label: t("fields.legend.line") },
+                  ]}
+                />
+              </div>
+              <div className={classes.facts}>
+                <Fact
+                  label={t("fields.detail.area")}
+                  value={
+                    field.state.boundary
+                      ? format.area(field.area)
+                      : t("fields.noBoundary")
+                  }
+                />
+                <Fact
+                  label={t("fields.detail.lines")}
+                  value={String(field.state.guidanceLines.length)}
+                />
+                <Fact
+                  label={t("fields.detail.versions")}
+                  value={String(versions)}
+                />
+                <Fact
+                  label={t("fields.detail.created")}
+                  value={format.date(field.createdAt)}
+                />
+              </div>
+            </Card>
+          ) : (
+            <Comparison
+              field={field}
+              versionId={compared}
+              onClose={() => setCompared(null)}
+            />
+          )}
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 5 }}>
+          <Stack gap="lg">
             <Card
-              component="li"
-              key={group.versions[0]?.id}
               withBorder
-              padding="sm"
+              padding="md"
+              component="section"
+              aria-labelledby="history-title"
             >
-              <Text size="sm" c="dimmed" mb="xs">
-                {group.deviceId === null
-                  ? t("fields.detail.webInterface")
-                  : (group.deviceName ?? t("fields.detail.unknownDevice"))}
-              </Text>
-              <Stack
-                component="ol"
-                gap="sm"
-                p={0}
-                m={0}
-                style={{ listStyle: "none" }}
-              >
-                {group.versions.map((version) => (
-                  <VersionItem
-                    key={version.id}
-                    version={version}
-                    isCurrent={version.id === field.currentVersionId}
-                    onCompare={(button) => {
-                      opener.current = button;
-                      setCompared(version.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                  />
-                ))}
+              <Stack gap="xs">
+                <Title order={2} id="history-title">
+                  {t("fields.detail.historyTitle")}
+                </Title>
+                <Text size="sm" c="dimmed">
+                  {t("fields.detail.historyHelp")}
+                </Text>
+                <ol className={classes.uploads}>
+                  {field.history.map((group) => (
+                    <li key={group.versions[0]?.id} className={classes.upload}>
+                      <Text size="xs" fw={700} className={classes.source}>
+                        {group.deviceId === null
+                          ? t("fields.detail.webInterface")
+                          : (group.deviceName ??
+                            t("fields.detail.unknownDevice"))}
+                      </Text>
+                      <ol className={classes.versions}>
+                        {group.versions.map((version) => (
+                          <VersionItem
+                            key={version.id}
+                            version={version}
+                            isCurrent={version.id === field.currentVersionId}
+                            onCompare={(button) => {
+                              opener.current = button;
+                              setCompared(version.id);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }}
+                          />
+                        ))}
+                      </ol>
+                    </li>
+                  ))}
+                </ol>
               </Stack>
             </Card>
-          ))}
-        </Stack>
-      </Stack>
-      {!field.trashedAt && <DeleteSection field={field} />}
+            {!field.trashedAt && <DeleteSection field={field} />}
+          </Stack>
+        </Grid.Col>
+      </Grid>
     </Page>
   );
 }

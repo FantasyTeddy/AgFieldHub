@@ -164,7 +164,8 @@
       "attentionApplied": "Uploaded value applied",
       "restoredFromTrash": "Restored from the trash (deleted by {{source}} on {{time}})",
       "restoredFromTrashUnknown": "Restored from the trash",
-      "restoredFromTrashWeb": "Restored from the trash (deleted in the web interface on {{time}})"
+      "restoredFromTrashWeb": "Restored from the trash (deleted in the web interface on {{time}})",
+      "versions": "Versions"
     },
     "parts": {
       "Name": "Name",

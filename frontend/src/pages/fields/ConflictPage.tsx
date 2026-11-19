@@ -9,7 +9,11 @@ import {
   Text,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconAlertTriangle, IconArrowLeft } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconArrowRight,
+} from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TFunction } from "i18next";
@@ -30,6 +34,7 @@ import {
   type FieldDetail,
   type FieldState,
 } from "../../api/fields.ts";
+import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { FieldMap } from "../../components/FieldMap.tsx";
@@ -319,29 +324,24 @@ export function ConflictNotice({
   const partName = usePartName();
   const parts = useListFormat()(conflict.parts.map(partName));
   return (
-    <Alert
-      // Shown as long as the conflict is open, so not announced as an alert.
-      role="none"
-      color="red"
-      variant="light"
-      icon={<IconAlertTriangle aria-hidden />}
-      // The title is in the text colour: Mantine's red title has too little contrast on its light background (NFR-09).
-      styles={{ title: { color: "var(--mantine-color-text)" } }}
+    <Callout
+      tone="conflict"
+      icon={IconAlertTriangle}
       title={t("fields.conflicts.title", {
         time: format.dateTime(conflict.createdAt),
       })}
-    >
-      <Stack gap="xs" align="flex-start">
-        <Text size="sm">{t("fields.conflicts.parts", { parts })}</Text>
+      actions={
         <Button
           component={Link}
           to={`/fields/${fieldId}/conflicts/${conflict.id}`}
-          size="xs"
+          rightSection={<IconArrowRight size={16} aria-hidden />}
         >
           {t("fields.conflicts.open")}
         </Button>
-      </Stack>
-    </Alert>
+      }
+    >
+      <Text size="sm">{t("fields.conflicts.parts", { parts })}</Text>
+    </Callout>
   );
 }
 

@@ -1,0 +1,51 @@
+/* A pale box with a coloured bar at the left edge (design pass, M3). The text keeps the text colour, so it has the
+   same contrast as elsewhere (NFR-09). */
+.callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid;
+}
+
+.callout[data-tone="conflict"] {
+  background: #fdeceb;
+  border-color: #f3c4bf;
+  box-shadow: inset 4px 0 0 var(--mantine-color-red-filled);
+  --callout-icon: var(--mantine-color-red-filled);
+}
+
+.callout[data-tone="trash"] {
+  background: #fdf1d8;
+  border-color: #efd9a6;
+  box-shadow: inset 4px 0 0 #b07400;
+  --callout-icon: #8f5600;
+}
+
+:global([data-mantine-color-scheme="dark"]) .callout[data-tone="conflict"] {
+  background: #2c1715;
+  border-color: #5a2a25;
+}
+
+:global([data-mantine-color-scheme="dark"]) .callout[data-tone="trash"] {
+  background: #2b2312;
+  border-color: #554320;
+  --callout-icon: #f5bd55;
+}
+
+.icon {
+  color: var(--callout-icon);
+}
+
+.text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
