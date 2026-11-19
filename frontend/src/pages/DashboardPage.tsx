@@ -36,9 +36,7 @@ import {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack gap="xs" component="section" aria-label={title}>
-      <Title order={2} size="h3">
-        {title}
-      </Title>
+      <Title order={2}>{title}</Title>
       {children}
     </Stack>
   );
@@ -240,9 +238,7 @@ function Welcome({ dashboard }: { dashboard: Dashboard }) {
     <SimpleGrid cols={{ base: 1, md: 2 }}>
       <Card withBorder padding="md">
         <Stack gap="xs" align="flex-start">
-          <Title order={2} size="h3">
-            {t("dashboard.welcome.connectTitle")}
-          </Title>
+          <Title order={2}>{t("dashboard.welcome.connectTitle")}</Title>
           <Text>{t("dashboard.welcome.connectText")}</Text>
           {dashboard.devices.length > 0 && (
             <DeviceList devices={dashboard.devices} />
@@ -254,9 +250,7 @@ function Welcome({ dashboard }: { dashboard: Dashboard }) {
       </Card>
       <Card withBorder padding="md">
         <Stack gap="xs">
-          <Title order={2} size="h3">
-            {t("dashboard.welcome.agShareTitle")}
-          </Title>
+          <Title order={2}>{t("dashboard.welcome.agShareTitle")}</Title>
           <AgShareGuide />
         </Stack>
       </Card>

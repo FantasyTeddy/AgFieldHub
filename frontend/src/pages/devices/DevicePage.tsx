@@ -76,9 +76,7 @@ function ReplacedKey({
   return (
     <Page title={replaced.device.name}>
       <Stack maw={640}>
-        <Title order={2} size="h3">
-          {t("devices.detail.replacedTitle")}
-        </Title>
+        <Title order={2}>{t("devices.detail.replacedTitle")}</Title>
         <ConnectInstructions apiKey={replaced.apiKey} />
         <FirstContact device={replaced.device} />
         <div>
@@ -125,9 +123,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
       <RenameForm device={device} />
 
       <Stack gap="xs" maw={640}>
-        <Title order={2} size="h4">
-          {t("devices.detail.keyTitle")}
-        </Title>
+        <Title order={2}>{t("devices.detail.keyTitle")}</Title>
         <Text>{t("devices.detail.keyHelp")}</Text>
         <ErrorAlert error={replaceKey.error} />
         <div>
@@ -147,9 +143,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
 
       {!device.revokedAt && (
         <Stack gap="xs" maw={640}>
-          <Title order={2} size="h4">
-            {t("devices.detail.revokeTitle")}
-          </Title>
+          <Title order={2}>{t("devices.detail.revokeTitle")}</Title>
           <Text>{t("devices.detail.revokeHelp")}</Text>
           <ErrorAlert error={revoke.error} />
           <div>

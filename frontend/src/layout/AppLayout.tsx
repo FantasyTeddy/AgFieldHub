@@ -1,4 +1,12 @@
-import { AppShell, Group, NavLink, Text, UnstyledButton } from "@mantine/core";
+import {
+  AppShell,
+  Badge,
+  Group,
+  NavLink,
+  Text,
+  UnstyledButton,
+  VisuallyHidden,
+} from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import {
   IconLayoutDashboard,
@@ -8,12 +16,13 @@ import {
   IconTractor,
   type Icon,
 } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { ConflictBanner } from "./ConflictBanner.tsx";
+import { openConflictsQuery } from "../api/conflicts.ts";
 import classes from "./AppLayout.module.css";
 
 interface NavigationItem {
@@ -30,6 +39,43 @@ const navigation: NavigationItem[] = [
   { path: "/settings", label: "nav.settings", icon: IconSettings },
 ];
 
+/**
+ * The number of open conflicts, shown at "Fields" on every page (UI-03). Asked again regularly, so that a new conflict
+ * shows without reloading.
+ */
+function useOpenConflictCount(): number {
+  return useQuery(openConflictsQuery).data?.length ?? 0;
+}
+
+/** The count of open conflicts at an item: shown as a badge, read out as words. */
+function ConflictCount({
+  item,
+  className,
+}: {
+  item: NavigationItem;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const count = useOpenConflictCount();
+  if (item.path !== "/fields" || count === 0) {
+    return null;
+  }
+  return (
+    <>
+      <Badge
+        color="red.9"
+        size="sm"
+        circle={count < 10}
+        className={className}
+        aria-hidden
+      >
+        {count}
+      </Badge>
+      <VisuallyHidden>{t("nav.openConflicts", { count })}</VisuallyHidden>
+    </>
+  );
+}
+
 /** Whether the current page belongs to the navigation item. */
 function useIsActive(path: string): boolean {
   return useMatch({ path, end: path === "/" }) !== null;
@@ -44,6 +90,7 @@ function SideItem({ item }: { item: NavigationItem }) {
       to={item.path}
       label={t(item.label)}
       leftSection={<item.icon size={20} aria-hidden />}
+      rightSection={<ConflictCount item={item} />}
       active={active}
       aria-current={active ? "page" : undefined}
     />
@@ -65,6 +112,8 @@ function BottomItem({ item }: { item: NavigationItem }) {
       <Text size="xs" component="span" className={classes.bottomLabel}>
         {t(item.label)}
       </Text>
+      {/* After the label, so that it is read after it; it is placed on the icon. */}
+      <ConflictCount item={item} className={classes.bottomCount} />
     </UnstyledButton>
   );
 }
@@ -92,6 +141,11 @@ export function AppLayout() {
       }}
       footer={{ height: 64, collapsed: !phone }}
       padding="md"
+      classNames={{
+        root: classes.shell,
+        header: classes.header,
+        navbar: classes.navbar,
+      }}
     >
       <a href="#main" className={classes.skipLink}>
         {t("app.skipToContent")}
@@ -117,7 +171,6 @@ export function AppLayout() {
       )}
 
       <AppShell.Main id="main" tabIndex={-1} className={classes.main}>
-        <ConflictBanner />
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>

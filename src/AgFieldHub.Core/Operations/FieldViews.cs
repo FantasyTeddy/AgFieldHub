@@ -33,7 +33,7 @@ public sealed record TrashItem(Field Field, FieldState State, double Area);
 /// <summary>A version compared with the current version (UI-05). <c>Differences</c> says how the current version differs from it.</summary>
 public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences);
 
-/// <summary>An open conflict in a list, for example for the banner on every page (UI-03).</summary>
+/// <summary>An open conflict in a list, for example for the count in the navigation of every page (UI-03).</summary>
 public sealed record OpenConflict(Guid ConflictId, Guid FieldId, string FieldName, DateTimeOffset CreatedAt);
 
 /// <summary>

@@ -18,11 +18,34 @@
   color: var(--mantine-primary-color-filled);
 }
 
+/* The grey ground behind the panels; the header and the side navigation lie on it too (design pass, M3). */
+.shell {
+  background: var(--app-ground);
+}
+
+.navbar {
+  border-right: 0;
+}
+
+.header,
+.navbar {
+  background: var(--app-ground);
+}
+
+.header {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.main {
+  background: var(--app-ground);
+}
+
 .main:focus {
   outline: none;
 }
 
 .bottomItem {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -49,4 +72,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The count of open conflicts sits on the upper right of the icon. */
+.bottomCount {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 4px);
 }

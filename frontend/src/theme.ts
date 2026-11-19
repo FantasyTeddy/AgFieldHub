@@ -1,7 +1,9 @@
 import {
+  Card,
   createTheme,
   Menu,
   NavLink,
+  Paper,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from "@mantine/core";
@@ -21,16 +23,49 @@ const field: MantineColorsTuple = [
   "#1b4d1e",
 ];
 
+// The dark scheme in slightly green greys, matching the light scheme's ground. Mantine uses shade 0 for text, 7 for the
+// panels and 4 for borders.
+const dark: MantineColorsTuple = [
+  "#e7ece8",
+  "#c5cec8",
+  "#a5b1a9",
+  "#7a877f",
+  "#38433c",
+  "#2b342e",
+  "#222a24",
+  "#1a201c",
+  "#151a16",
+  "#0f130f",
+];
+
 export const theme = createTheme({
   primaryColor: "field",
   primaryShade: { light: 7, dark: 7 },
-  colors: { field },
-  defaultRadius: "md",
+  colors: { field, dark },
+  // Panels have 8 px corners, controls 6 px (design pass, M3).
+  radius: { xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px" },
+  defaultRadius: "sm",
   // Buttons and form controls show the hand pointer that people expect on web pages.
   cursorType: "pointer",
+  headings: {
+    fontWeight: "700",
+    sizes: {
+      h1: { fontSize: "1.875rem", lineHeight: "1.15" },
+      h2: { fontSize: "1.1875rem", lineHeight: "1.3" },
+      h3: { fontSize: "1rem", lineHeight: "1.4" },
+    },
+  },
   components: {
     NavLink: NavLink.extend({ classNames: { root: classes.navLink } }),
     Menu: Menu.extend({ classNames: { item: classes.menuItem } }),
+    Card: Card.extend({
+      defaultProps: { radius: "md" },
+      classNames: { root: classes.panel },
+    }),
+    Paper: Paper.extend({
+      defaultProps: { radius: "md" },
+      classNames: { root: classes.panel },
+    }),
   },
   // Animations are left out for users who ask their device for reduced motion.
   respectReducedMotion: true,
@@ -40,9 +75,16 @@ export const theme = createTheme({
 });
 
 // Mantine's dimmed text has too little contrast (NFR-09): grey 6 on white and dark 2 on the dark background are both
-// below 4.5:1. Grey 7 has about 8:1 on white, dark 1 about 7.7:1 on the dark background.
+// below 4.5:1. Grey 7 has about 8:1 on white, dark 1 about 10:1 on the dark panels.
+// The ground is the background behind the panels; the panels keep Mantine's body colour.
 export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   variables: {},
-  light: { "--mantine-color-dimmed": resolved.colors.gray[7] },
-  dark: { "--mantine-color-dimmed": resolved.colors.dark[1] },
+  light: {
+    "--mantine-color-dimmed": resolved.colors.gray[7],
+    "--app-ground": "#f3f5f4",
+  },
+  dark: {
+    "--mantine-color-dimmed": resolved.colors.dark[1],
+    "--app-ground": "#111513",
+  },
 });

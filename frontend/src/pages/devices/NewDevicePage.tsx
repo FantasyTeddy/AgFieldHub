@@ -128,9 +128,7 @@ export function NewDevicePage() {
         </form>
       ) : (
         <Stack maw={640}>
-          <Title order={2} size="h3">
-            {t("devices.new.connectTitle")}
-          </Title>
+          <Title order={2}>{t("devices.new.connectTitle")}</Title>
           <ConnectInstructions apiKey={created.apiKey} />
           <FirstContact
             device={created.device}

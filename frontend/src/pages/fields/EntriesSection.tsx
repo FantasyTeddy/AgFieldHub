@@ -332,7 +332,7 @@ export function EntriesSection({ field }: { field: FieldDetail }) {
   return (
     <Stack gap="xs" component="section" aria-labelledby="entries-title">
       <Group justify="space-between" wrap="wrap">
-        <Title order={2} size="h3" id="entries-title">
+        <Title order={2} id="entries-title">
           {t("fields.entries.title")}
         </Title>
         {entries.length > 1 && (

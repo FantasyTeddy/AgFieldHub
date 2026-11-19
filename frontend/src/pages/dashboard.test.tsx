@@ -128,10 +128,6 @@ describe("dashboard", () => {
       "South: 2 notices, 1 upload not applied",
     );
     expect(attention).toHaveTextContent("East and North may be the same field");
-    // The dashboard lists the conflicts itself, so there is no banner (the user's choice).
-    expect(
-      screen.queryByRole("region", { name: /Conflicts in/ }),
-    ).not.toBeInTheDocument();
   });
 
   it("shows the fields, the devices and recent activity (UI-02)", async () => {
@@ -197,8 +193,8 @@ describe("dashboard", () => {
     );
   });
 
-  it("names conflict links by what they do, and does not poll the banner (NFR-09, UI-03)", async () => {
-    const requests = server(dashboard);
+  it("names conflict links by what they do (NFR-09)", async () => {
+    server(dashboard);
     renderAt("/", <App />);
 
     expect(
@@ -209,7 +205,6 @@ describe("dashboard", () => {
     expect(
       screen.getByRole("link", { name: "Open South, which has 2 conflicts" }),
     ).toHaveAttribute("href", `/fields/${south}`);
-    expect(requests.some((r) => r.path === "/app/api/conflicts")).toBe(false);
   });
 
   it("keeps the AgShare guide reachable later (UI-08)", async () => {

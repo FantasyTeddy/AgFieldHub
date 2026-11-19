@@ -12,7 +12,7 @@ internal static class ConflictEndpoints
 {
     public static void MapConflictEndpoints(this RouteGroupBuilder api)
     {
-        // For the banner on every page; polled by the web interface (ADR-0017).
+        // For the count in the navigation of every page; polled by the web interface (ADR-0017).
         api.MapGet("/conflicts", async Task<Ok<OpenConflictInfo[]>> (HttpContext context, FieldViews views) =>
         {
             var conflicts = await views.ListOpenConflictsAsync(WebApiUser.GetUserId(context), context.RequestAborted);
@@ -80,7 +80,7 @@ internal static class Parts
     };
 }
 
-/// <summary>An open conflict, for the banner on every page (UI-03).</summary>
+/// <summary>An open conflict, for the count in the navigation of every page (UI-03).</summary>
 public sealed record OpenConflictInfo(Guid ConflictId, Guid FieldId, string FieldName, DateTimeOffset CreatedAt);
 
 /// <summary>A variant of a conflict: the version and its content.</summary>

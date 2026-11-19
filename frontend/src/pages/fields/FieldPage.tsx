@@ -173,7 +173,7 @@ function Comparison({
   return (
     <Card withBorder padding="md">
       <Stack>
-        <Title order={2} size="h4" ref={heading} tabIndex={-1}>
+        <Title order={2} ref={heading} tabIndex={-1}>
           {t("fields.detail.comparing", { number: version.number })}
         </Title>
         <FieldMap
@@ -336,9 +336,7 @@ function DeleteSection({ field }: { field: FieldDetail }) {
   const move = useMoveToTrash(field.id);
   return (
     <Stack gap="xs" align="flex-start">
-      <Title order={2} size="h3">
-        {t("trash.deleteTitle")}
-      </Title>
+      <Title order={2}>{t("trash.deleteTitle")}</Title>
       <Text size="sm" c="dimmed">
         {t("trash.deleteHelp")}
       </Text>
@@ -415,9 +413,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
       )}
 
       <Stack gap="xs">
-        <Title order={2} size="h3">
-          {t("fields.detail.historyTitle")}
-        </Title>
+        <Title order={2}>{t("fields.detail.historyTitle")}</Title>
         <Text size="sm" c="dimmed">
           {t("fields.detail.historyHelp")}
         </Text>

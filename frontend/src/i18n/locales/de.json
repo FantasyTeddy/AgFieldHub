@@ -11,7 +11,9 @@
     "dashboard": "Übersicht",
     "fields": "Felder",
     "devices": "Geräte",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "openConflicts_one": "1 offener Konflikt",
+    "openConflicts_other": "{{count}} offene Konflikte"
   },
   "login": {
     "title": "Anmelden",
@@ -350,15 +352,6 @@
   "account": {
     "menu": "Konto",
     "logout": "Abmelden"
-  },
-  "conflictBanner": {
-    "title_one": "Konflikt in",
-    "title_other": "Konflikte in",
-    "otherTitle_one": "Konflikt in einem anderen Feld:",
-    "otherTitle_other": "Konflikte in anderen Feldern:",
-    "more_one": "{{count}} weiteren Feld",
-    "more_other": "{{count}} weiteren Feldern",
-    "text": "Zwei Geräte haben dieselben Teile unabhängig voneinander geändert. Öffnen Sie ein Feld, um zu wählen, welche Variante bleiben soll."
   },
   "trash": {
     "title": "Papierkorb",

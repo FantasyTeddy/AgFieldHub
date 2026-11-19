@@ -18,9 +18,7 @@ export function Page({
 
   return (
     <Stack gap="md">
-      <Title order={1} size="h2">
-        {title}
-      </Title>
+      <Title order={1}>{title}</Title>
       {children}
     </Stack>
   );

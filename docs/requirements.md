@@ -243,10 +243,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - the number of fields.
   - For a new account, it shows the device set-up and a guide for moving from AgShare instead.
   - Acceptance: review against this list.
-- **UI-03: Conflict banner** (agreed; discovery)
-  - While a conflict is open, a banner on every page names the fields in conflict, each linking to its conflict (at most three by name, the others counted and linked to the field list).
-  - The pages of a field in conflict show the conflict themselves; there, the banner names only other fields. The field list marks the fields in conflict, and the dashboard lists them; there, the banner is not shown.
-  - Acceptance: the banner is visible on all other pages while a conflict exists.
+- **UI-03: Conflict indicator** (agreed; discovery; changed in the M3 design pass)
+  - While a conflict is open, the navigation of every page shows the number of open conflicts at the field list.
+  - The dashboard lists the fields in conflict first, the field list shows them first and marks them, and the page of a field in conflict shows the conflict with a way to resolve it.
+  - Acceptance: the count is visible on every page while a conflict exists, and gone when none is open.
 - **UI-04: Field list** (agreed; discovery)
   - Fields are shown as a list and on a map, with markers for conflicts and possible duplicates.
   - Acceptance: review.

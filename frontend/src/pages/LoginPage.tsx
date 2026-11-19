@@ -34,7 +34,7 @@ export function LoginPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main">
+    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -48,9 +48,7 @@ export function LoginPage() {
                 {name}
               </Text>
             </Group>
-            <Title order={1} size="h2">
-              {title}
-            </Title>
+            <Title order={1}>{title}</Title>
             <ErrorAlert error={login.error} />
             <TextInput
               label={t("login.email")}

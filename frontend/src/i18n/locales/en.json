@@ -11,7 +11,9 @@
     "dashboard": "Dashboard",
     "fields": "Fields",
     "devices": "Devices",
-    "settings": "Settings"
+    "settings": "Settings",
+    "openConflicts_one": "1 open conflict",
+    "openConflicts_other": "{{count}} open conflicts"
   },
   "login": {
     "title": "Log in",
@@ -350,15 +352,6 @@
   "account": {
     "menu": "Account",
     "logout": "Log out"
-  },
-  "conflictBanner": {
-    "title_one": "Conflict in",
-    "title_other": "Conflicts in",
-    "otherTitle_one": "Conflict in another field:",
-    "otherTitle_other": "Conflicts in other fields:",
-    "more_one": "{{count}} more field",
-    "more_other": "{{count}} more fields",
-    "text": "Two devices changed the same parts independently. Open a field to choose which variant to keep."
   },
   "trash": {
     "title": "Trash",

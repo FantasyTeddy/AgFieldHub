@@ -1721,7 +1721,7 @@ export interface components {
             device: components["schemas"]["DeviceInfo"];
             apiKey: string;
         };
-        /** @description An open conflict, for the banner on every page (UI-03). */
+        /** @description An open conflict, for the count in the navigation of every page (UI-03). */
         OpenConflictInfo: {
             /** Format: uuid */
             conflictId: string;

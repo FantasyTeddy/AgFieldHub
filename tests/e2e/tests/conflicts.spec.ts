@@ -1,7 +1,7 @@
 import { agOpenGpsDevice, createDevice, fieldUpload } from "./agshare.ts";
 import { expect, test } from "./fixtures.ts";
 
-test("a conflict is shown on every page and resolved per part, and devices download the choice (CON-04, CON-05, UI-03)", async ({
+test("a conflict is counted on every page and resolved per part, and devices download the choice (CON-04, CON-05, UI-03)", async ({
   loggedIn: page,
   texts,
   playwright,
@@ -29,13 +29,19 @@ test("a conflict is shown on every page and resolved per part, and devices downl
   await second.patchBoundary(id, fieldUpload("North", { side: 150 }));
   const conflicting = await first.eastEdge(id);
 
-  // The banner on every other page names the field and links to its conflict (UI-03).
+  // Every page counts the open conflict at "Fields" in the navigation (UI-03); the field list leads to the field, and
+  // the field page to the resolution.
   await page.goto("/devices");
-  const banner = page.getByRole("region", {
-    name: `${texts.conflictBanner.title_one} North`,
-  });
-  await expect(banner).toBeVisible();
-  await banner.getByRole("link", { name: "North", exact: true }).click();
+  const navigation = page.getByRole("navigation", { name: texts.nav.label });
+  await navigation
+    .getByRole("link", {
+      name: `${texts.nav.fields} ${texts.nav.openConflicts_one}`,
+    })
+    .click();
+  await page.getByRole("link", { name: "North", exact: true }).click();
+  await page
+    .getByRole("link", { name: texts.fields.conflicts.open, exact: true })
+    .click();
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -86,12 +92,10 @@ test("a conflict is shown on every page and resolved per part, and devices downl
     page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)),
   ).toBeVisible();
 
-  // The field's own page leaves it out of the banner anyway, so the banner is checked on another page.
-  await page.goto("/devices");
+  // The count is gone from the navigation.
   await expect(
-    page.getByRole("heading", { level: 1, name: texts.devices.title }),
+    navigation.getByRole("link", { name: texts.nav.fields, exact: true }),
   ).toBeVisible();
-  await expect(banner).toHaveCount(0);
 
   // The devices' next download has the chosen, smaller boundary.
   expect(await second.eastEdge(id)).toBeLessThan(conflicting);

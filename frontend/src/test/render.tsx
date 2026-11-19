@@ -21,7 +21,7 @@ export interface ReceivedRequest {
 /**
  * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
  *
- * Every page asks for the open conflicts for its banner (UI-03). The fake server answers that itself, with the given
+ * Every page asks for the open conflicts for the count in its navigation (UI-03). The fake server answers that itself, with the given
  * conflicts, so that handlers need not know about it.
  */
 export function fakeServer(
