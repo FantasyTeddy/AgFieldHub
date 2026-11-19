@@ -47,7 +47,7 @@ function EmailForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.email.title")} maw={480}>
+    <Fieldset legend={t("settings.email.title")} maw={560}>
       <form onSubmit={submit}>
         <Stack>
           <Text size="sm">
@@ -124,7 +124,7 @@ function PasswordForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.password.title")} maw={480}>
+    <Fieldset legend={t("settings.password.title")} maw={560}>
       <form onSubmit={submit}>
         <Stack>
           <Text size="sm">{t("settings.password.help")}</Text>
@@ -195,7 +195,7 @@ export function SettingsPage() {
 
   return (
     <Page title={t("settings.title")}>
-      <Fieldset legend={t("settings.display")} maw={480}>
+      <Fieldset legend={t("settings.display")} maw={560}>
         <Stack>
           <ErrorAlert error={preferences.error} />
           <Select

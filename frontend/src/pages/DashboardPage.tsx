@@ -32,6 +32,7 @@ import { ErrorAlert } from "../components/ErrorText.tsx";
 import { FieldShape } from "../components/FieldShape.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { Page } from "../components/Page.tsx";
+import { Panel } from "../components/Panel.tsx";
 import { useFormat, useMinuteTick } from "../i18n/format.ts";
 import { NotTheSame } from "./fields/FieldsPage.tsx";
 import {
@@ -42,27 +43,6 @@ import classes from "./DashboardPage.module.css";
 
 /** At most this many fields with notices or attention entries are shown before "Show more". */
 const shownEntries = 4;
-
-/** A panel with a heading, for the parts of the dashboard. */
-function Panel({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Card withBorder padding={0} component="section" aria-label={title}>
-      <div className={classes.panelHeader}>
-        <Title order={2}>{title}</Title>
-        {action}
-      </div>
-      {children}
-    </Card>
-  );
-}
 
 /** Whether a number needs attention: conflicts in red, things to review in amber, all others neutral. */
 type Tone = "alert" | "warn" | "neutral";

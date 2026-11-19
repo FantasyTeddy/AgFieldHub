@@ -48,7 +48,6 @@ export function RemoveButton({
   const { t } = useTranslation();
   return (
     <ConfirmButton
-      size="xs"
       describedBy={describedBy}
       label={t("trash.remove")}
       title={t("trash.removeTitle", { name })}

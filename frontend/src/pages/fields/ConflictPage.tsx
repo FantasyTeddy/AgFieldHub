@@ -1,19 +1,16 @@
 import {
   Alert,
-  Anchor,
   Badge,
   Button,
+  Card,
   Group,
   Radio,
   Stack,
   Text,
+  Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import {
-  IconAlertTriangle,
-  IconArrowLeft,
-  IconArrowRight,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { TFunction } from "i18next";
@@ -150,7 +147,6 @@ function ConflictResolution({
   conflict: FieldConflict;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
   const source = useSource();
   const resolve = useResolveConflict(field.id);
   const navigate = useNavigate();
@@ -181,19 +177,14 @@ function ConflictResolution({
   };
 
   return (
-    <Stack>
-      <Text c="dimmed">
-        {t("fields.conflicts.title", {
-          time: format.dateTime(conflict.createdAt),
-        })}
-      </Text>
+    <Stack gap="lg">
       <Text>
         {t("fields.conflicts.explanation", {
           upload: upload.source,
           other: other.source,
         })}
       </Text>
-      <Stack gap="xs">
+      <Card withBorder padding={0} style={{ overflow: "hidden" }}>
         <FieldMap
           label={t("fields.conflicts.mapLabel", {
             upload: upload.number,
@@ -203,109 +194,117 @@ function ConflictResolution({
           compare={conflict.other.state}
           later={later ? field.state : undefined}
         />
-        <MapLegend
-          items={[
-            {
-              color: mapColors.field,
-              label: t("fields.conflicts.legendBoundary", upload),
-            },
-            {
-              color: mapColors.line,
-              label: t("fields.conflicts.legendLines", upload),
-            },
-            {
-              color: mapColors.compare,
-              label: t("fields.conflicts.legendOther", other),
-              dashed: true,
-            },
-            ...(later
-              ? [
-                  {
-                    color: mapColors.later,
-                    label: t("fields.conflicts.legendLater"),
-                    dotted: true,
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </Stack>
+        <div
+          style={{
+            padding: "var(--mantine-spacing-sm) var(--mantine-spacing-md)",
+          }}
+        >
+          <MapLegend
+            items={[
+              {
+                color: mapColors.field,
+                label: t("fields.conflicts.legendBoundary", upload),
+              },
+              {
+                color: mapColors.line,
+                label: t("fields.conflicts.legendLines", upload),
+              },
+              {
+                color: mapColors.compare,
+                label: t("fields.conflicts.legendOther", other),
+                dashed: true,
+              },
+              ...(later
+                ? [
+                    {
+                      color: mapColors.later,
+                      label: t("fields.conflicts.legendLater"),
+                      dotted: true,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
+      </Card>
       {field.trashedAt ? (
         <Text>{t("fields.conflicts.inTrash")}</Text>
       ) : (
-        <>
-          <Text fw={600}>{t("fields.conflicts.choose")}</Text>
-          {conflict.parts.map((part) => (
-            <PartChoice
-              key={partKey(part)}
-              conflict={conflict}
-              part={part}
-              current={field.state}
-              value={choices[partKey(part)]}
-              onChange={(choice) =>
-                setMade({
-                  versionId: conflict.currentVersionId,
-                  choices: { ...choices, [partKey(part)]: choice },
-                })
-              }
-            />
-          ))}
-          {outdated && !resolve.isError && (
-            <Alert color="yellow" variant="light">
-              {t("fields.conflicts.outdated")}
-            </Alert>
-          )}
-          <ErrorAlert error={resolve.error} />
-          <div>
-            <ConfirmButton
-              label={t("fields.conflicts.resolve")}
-              variant="filled"
-              disabled={!complete}
-              title={t("fields.conflicts.resolveTitle")}
-              summary={
-                unchanged
-                  ? t("fields.conflicts.resolveSummaryUnchanged")
-                  : t("fields.conflicts.resolveSummary")
-              }
-              highlight={
-                unchanged
-                  ? undefined
-                  : {
-                      title: t("fields.detail.restoreAction"),
-                      text: t("fields.conflicts.resolveActionText"),
-                    }
-              }
-              details={t("fields.conflicts.resolveDetails")}
-              onConfirm={() =>
-                // A failure is shown from resolve.error. After a resolution, the field page shows the result.
-                resolve
-                  .mutateAsync({
-                    conflict,
-                    currentVersionId: conflict.currentVersionId,
-                    choices,
+        <Card withBorder padding="md">
+          <Stack>
+            <Title order={2}>{t("fields.conflicts.choose")}</Title>
+            {conflict.parts.map((part) => (
+              <PartChoice
+                key={partKey(part)}
+                conflict={conflict}
+                part={part}
+                current={field.state}
+                value={choices[partKey(part)]}
+                onChange={(choice) =>
+                  setMade({
+                    versionId: conflict.currentVersionId,
+                    choices: { ...choices, [partKey(part)]: choice },
                   })
-                  .then(async (resolved) => {
-                    notifications.show({
-                      color: "green",
-                      message:
-                        resolved.number === null ||
-                        resolved.number === undefined
-                          ? t("fields.conflicts.closed")
-                          : t("fields.conflicts.resolved", {
-                              number: resolved.number,
-                            }),
-                    });
-                    await navigate(`/fields/${field.id}`);
-                  })
-              }
-            />
-          </div>
-          {!complete && (
-            <Text size="sm" c="dimmed">
-              {t("fields.conflicts.chooseAll")}
-            </Text>
-          )}
-        </>
+                }
+              />
+            ))}
+            {outdated && !resolve.isError && (
+              <Alert color="yellow" variant="light">
+                {t("fields.conflicts.outdated")}
+              </Alert>
+            )}
+            <ErrorAlert error={resolve.error} />
+            <div>
+              <ConfirmButton
+                label={t("fields.conflicts.resolve")}
+                variant="filled"
+                disabled={!complete}
+                title={t("fields.conflicts.resolveTitle")}
+                summary={
+                  unchanged
+                    ? t("fields.conflicts.resolveSummaryUnchanged")
+                    : t("fields.conflicts.resolveSummary")
+                }
+                highlight={
+                  unchanged
+                    ? undefined
+                    : {
+                        title: t("fields.detail.restoreAction"),
+                        text: t("fields.conflicts.resolveActionText"),
+                      }
+                }
+                details={t("fields.conflicts.resolveDetails")}
+                onConfirm={() =>
+                  // A failure is shown from resolve.error. After a resolution, the field page shows the result.
+                  resolve
+                    .mutateAsync({
+                      conflict,
+                      currentVersionId: conflict.currentVersionId,
+                      choices,
+                    })
+                    .then(async (resolved) => {
+                      notifications.show({
+                        color: "green",
+                        message:
+                          resolved.number === null ||
+                          resolved.number === undefined
+                            ? t("fields.conflicts.closed")
+                            : t("fields.conflicts.resolved", {
+                                number: resolved.number,
+                              }),
+                      });
+                      await navigate(`/fields/${field.id}`);
+                    })
+                }
+              />
+            </div>
+            {!complete && (
+              <Text size="sm" c="dimmed">
+                {t("fields.conflicts.chooseAll")}
+              </Text>
+            )}
+          </Stack>
+        </Card>
       )}
     </Stack>
   );
@@ -348,6 +347,7 @@ export function ConflictNotice({
 /** The resolution of a conflict, on its own page so that the field page stays clear (CON-05). */
 export function ConflictPage() {
   const { t } = useTranslation();
+  const format = useFormat();
   const { id = "", conflictId = "" } = useParams();
   const field = useQuery(fieldQuery(id));
   const conflicts = useQuery(fieldConflictsQuery(id));
@@ -362,25 +362,22 @@ export function ConflictPage() {
     return <ErrorAlert error={field.error ?? conflicts.error} />;
   }
   const conflict = conflicts.data.find((c) => c.id === conflictId);
-  const back = (
-    <Anchor component={Link} to={`/fields/${id}`}>
-      <Group gap={4} component="span">
-        <IconArrowLeft size={16} aria-hidden />
-        {field.data.state.name}
-      </Group>
-    </Anchor>
-  );
+  const back = { to: `/fields/${id}`, label: field.data.state.name };
   if (conflict === undefined) {
     return (
-      <Page title={t("fields.conflicts.pageTitle")}>
-        {back}
+      <Page title={t("fields.conflicts.pageTitle")} back={back}>
         <Text>{t("fields.conflicts.notOpen")}</Text>
       </Page>
     );
   }
   return (
-    <Page title={t("fields.conflicts.pageTitle")}>
-      {back}
+    <Page
+      title={t("fields.conflicts.pageTitle")}
+      back={back}
+      description={t("fields.conflicts.title", {
+        time: format.dateTime(conflict.createdAt),
+      })}
+    >
       <ConflictResolution
         key={conflict.id}
         field={field.data}

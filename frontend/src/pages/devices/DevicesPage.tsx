@@ -1,11 +1,12 @@
-import { Anchor, Badge, Button, Card, Group, Stack, Text } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { Anchor, Badge, Button, Text, ThemeIcon } from "@mantine/core";
+import { IconPlus, IconTractor } from "@tabler/icons-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AgShareGuideLater } from "../../components/AgShareGuide.tsx";
 import { Link } from "react-router";
 import { devicesQuery, type DeviceInfo } from "../../api/devices.ts";
 import { Page } from "../../components/Page.tsx";
+import { Panel, PanelItem, PanelList } from "../../components/Panel.tsx";
 import { useFormat, useMinuteTick } from "../../i18n/format.ts";
 
 /** When the device was last seen, or that it never connected or was revoked (DEV-03). */
@@ -42,8 +43,7 @@ export function DevicesPage() {
   useMinuteTick();
 
   return (
-    <Page title={t("devices.title")}>
-      <Text>{t("devices.intro")}</Text>
+    <Page title={t("devices.title")} description={t("devices.intro")}>
       <div>
         <Button
           component={Link}
@@ -56,25 +56,38 @@ export function DevicesPage() {
       {devices.length === 0 ? (
         <Text>{t("devices.empty")}</Text>
       ) : (
-        <Stack
-          component="ul"
-          aria-label={t("devices.title")}
-          gap="sm"
-          p={0}
-          m={0}
-          style={{ listStyle: "none" }}
-        >
-          {devices.map((device) => (
-            <Card component="li" key={device.id} withBorder padding="sm">
-              <Group justify="space-between" wrap="wrap" gap="xs">
-                <Anchor component={Link} to={`/devices/${device.id}`} fw={600}>
+        <Panel>
+          <PanelList label={t("devices.title")}>
+            {devices.map((device) => (
+              <PanelItem
+                key={device.id}
+                picture={
+                  <ThemeIcon
+                    variant="light"
+                    color={device.revokedAt ? "gray" : "blue"}
+                    size={40}
+                    radius="sm"
+                    aria-hidden
+                  >
+                    <IconTractor size={22} />
+                  </ThemeIcon>
+                }
+              >
+                <Anchor
+                  component={Link}
+                  to={`/devices/${device.id}`}
+                  c="inherit"
+                  fw={650}
+                >
                   {device.name}
                 </Anchor>
-                <DeviceStatus device={device} />
-              </Group>
-            </Card>
-          ))}
-        </Stack>
+                <div>
+                  <DeviceStatus device={device} />
+                </div>
+              </PanelItem>
+            ))}
+          </PanelList>
+        </Panel>
       )}
       <AgShareGuideLater />
     </Page>

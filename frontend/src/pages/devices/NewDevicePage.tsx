@@ -1,6 +1,7 @@
 import {
   Alert,
   Button,
+  Card,
   Group,
   List,
   Loader,
@@ -103,29 +104,34 @@ export function NewDevicePage() {
 
   const created = create.data;
   return (
-    <Page title={t("devices.new.title")}>
+    <Page
+      title={t("devices.new.title")}
+      back={{ to: "/devices", label: t("devices.back") }}
+    >
       <Alert icon={<IconInfoCircle aria-hidden />} maw={640}>
         {t("devices.new.recommendation")}
       </Alert>
       {created === undefined ? (
-        <form onSubmit={submit} noValidate>
-          <Stack maw={480}>
-            <ErrorAlert error={create.error} />
-            <TextInput
-              label={t("devices.new.name")}
-              description={t("devices.new.nameHint")}
-              required
-              maxLength={100}
-              value={name}
-              onChange={(event) => setName(event.currentTarget.value)}
-            />
-            <div>
-              <Button type="submit" loading={create.isPending}>
-                {t("devices.new.create")}
-              </Button>
-            </div>
-          </Stack>
-        </form>
+        <Card withBorder padding="md" maw={640}>
+          <form onSubmit={submit} noValidate>
+            <Stack>
+              <ErrorAlert error={create.error} />
+              <TextInput
+                label={t("devices.new.name")}
+                description={t("devices.new.nameHint")}
+                required
+                maxLength={100}
+                value={name}
+                onChange={(event) => setName(event.currentTarget.value)}
+              />
+              <div>
+                <Button type="submit" loading={create.isPending}>
+                  {t("devices.new.create")}
+                </Button>
+              </div>
+            </Stack>
+          </form>
+        </Card>
       ) : (
         <Stack maw={640}>
           <Title order={2}>{t("devices.new.connectTitle")}</Title>

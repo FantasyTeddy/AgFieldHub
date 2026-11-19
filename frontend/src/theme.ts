@@ -2,6 +2,7 @@ import {
   Badge,
   Card,
   createTheme,
+  Fieldset,
   Menu,
   NavLink,
   Paper,
@@ -65,6 +66,11 @@ export const theme = createTheme({
       defaultProps: { radius: "md" },
       classNames: { root: classes.panel },
     }),
+    // A group of settings is a panel with its name as a heading inside, like the other panels.
+    Fieldset: Fieldset.extend({
+      defaultProps: { radius: "md" },
+      classNames: { root: classes.fieldset, legend: classes.legend },
+    }),
     Paper: Paper.extend({
       defaultProps: { radius: "md" },
       classNames: { root: classes.panel },
@@ -85,9 +91,15 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   light: {
     "--mantine-color-dimmed": resolved.colors.gray[7],
     "--app-ground": "#f3f5f4",
+    // A disabled button stays readable: grey 7 on grey 2 (about 4.9:1).
+    "--mantine-color-disabled": resolved.colors.gray[2],
+    "--mantine-color-disabled-color": resolved.colors.gray[7],
   },
   dark: {
     "--mantine-color-dimmed": resolved.colors.dark[1],
     "--app-ground": "#111513",
+    // Dark 2 on dark 5 (about 4.6:1); Mantine's own grey on grey was hardly readable (M3 polish list).
+    "--mantine-color-disabled": resolved.colors.dark[5],
+    "--mantine-color-disabled-color": resolved.colors.dark[2],
   },
 });

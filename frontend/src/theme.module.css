@@ -34,3 +34,31 @@
     0 1px 2px rgb(16 24 20 / 0.06),
     0 1px 3px rgb(16 24 20 / 0.05);
 }
+
+/* A fieldset as a panel: white on the grey ground, its legend a heading inside it. */
+.fieldset {
+  background: var(--mantine-color-body);
+  padding: var(--mantine-spacing-md);
+}
+
+:global([data-mantine-color-scheme="light"]) .fieldset {
+  border-color: transparent;
+  box-shadow:
+    0 1px 2px rgb(16 24 20 / 0.06),
+    0 1px 3px rgb(16 24 20 / 0.05);
+}
+
+/* Floated, so that it sits inside the box instead of on its border. */
+.legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--mantine-spacing-sm);
+  font-size: var(--mantine-h2-font-size);
+  font-weight: 700;
+  line-height: var(--mantine-h2-line-height);
+}
+
+.legend + * {
+  clear: both;
+}

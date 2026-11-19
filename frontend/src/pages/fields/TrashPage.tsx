@@ -1,6 +1,5 @@
-import { Anchor, Button, Card, Group, Stack, Text } from "@mantine/core";
+import { Anchor, Button, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -18,6 +17,8 @@ import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
+import { FieldShape } from "../../components/FieldShape.tsx";
+import { Panel, PanelItem, PanelList } from "../../components/Panel.tsx";
 
 /** A field in the trash: restore it, or remove it permanently after a confirmation (DEL-01, DEL-03). */
 function TrashCard({ item }: { item: TrashItem }) {
@@ -28,33 +29,12 @@ function TrashCard({ item }: { item: TrashItem }) {
   const remove = useDeletePermanently(item.id);
   const titleId = `trash-${item.id}`;
   return (
-    <Card component="li" withBorder padding="sm">
-      <Stack gap="xs">
-        <div>
-          <Anchor
-            component={Link}
-            to={`/fields/${item.id}`}
-            fw={600}
-            id={titleId}
-          >
-            {item.name}
-          </Anchor>
-          <Text size="sm" c="dimmed">
-            {deletion(
-              {
-                deviceId: item.trashedByDeviceId,
-                deviceName: item.trashedByDeviceName,
-              },
-              { device: "trash.deleted", web: "trash.deletedWeb" },
-              { time: format.dateTime(item.trashedAt) },
-            )}
-          </Text>
-        </div>
-        <ErrorAlert error={restore.error ?? remove.error} />
-        <Group gap="xs">
+    <PanelItem
+      picture={<FieldShape boundary={item.boundary} />}
+      actions={
+        <>
           <Button
             variant="default"
-            size="xs"
             aria-describedby={titleId}
             loading={restore.isPending}
             onClick={() => {
@@ -76,9 +56,30 @@ function TrashCard({ item }: { item: TrashItem }) {
             describedBy={titleId}
             onConfirm={() => remove.mutateAsync(item.trashedAt)}
           />
-        </Group>
-      </Stack>
-    </Card>
+        </>
+      }
+    >
+      <Anchor
+        component={Link}
+        to={`/fields/${item.id}`}
+        c="inherit"
+        fw={650}
+        id={titleId}
+      >
+        {item.name}
+      </Anchor>
+      <Text size="sm" c="dimmed">
+        {deletion(
+          {
+            deviceId: item.trashedByDeviceId,
+            deviceName: item.trashedByDeviceName,
+          },
+          { device: "trash.deleted", web: "trash.deletedWeb" },
+          { time: format.dateTime(item.trashedAt) },
+        )}
+      </Text>
+      <ErrorAlert error={restore.error ?? remove.error} />
+    </PanelItem>
   );
 }
 
@@ -96,14 +97,11 @@ export function TrashPage() {
   }
   const items = query.data;
   return (
-    <Page title={t("trash.title")}>
-      <Anchor component={Link} to="/fields">
-        <Group gap={4} component="span">
-          <IconArrowLeft size={16} aria-hidden />
-          {t("fields.back")}
-        </Group>
-      </Anchor>
-      <Text>{t("trash.intro")}</Text>
+    <Page
+      title={t("trash.title")}
+      back={{ to: "/fields", label: t("fields.back") }}
+      description={t("trash.intro")}
+    >
       {items.length === 0 ? (
         <Text>{t("trash.empty")}</Text>
       ) : (
@@ -130,17 +128,13 @@ export function TrashPage() {
               }
             />
           </div>
-          <Stack
-            component="ul"
-            gap="sm"
-            p={0}
-            m={0}
-            style={{ listStyle: "none" }}
-          >
-            {items.map((item) => (
-              <TrashCard key={item.id} item={item} />
-            ))}
-          </Stack>
+          <Panel>
+            <PanelList>
+              {items.map((item) => (
+                <TrashCard key={item.id} item={item} />
+              ))}
+            </PanelList>
+          </Panel>
         </>
       )}
     </Page>

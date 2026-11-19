@@ -1,17 +1,17 @@
 import {
-  Anchor,
+  Badge,
   Button,
+  Card,
   Group,
   Stack,
   Text,
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
   deviceQuery,
   useRenameDevice,
@@ -26,7 +26,6 @@ import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
-import { DeviceStatus } from "./DevicesPage.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
 
 function RenameForm({ device }: { device: DeviceInfo }) {
@@ -74,7 +73,10 @@ function ReplacedKey({
 }) {
   const { t } = useTranslation();
   return (
-    <Page title={replaced.device.name}>
+    <Page
+      title={replaced.device.name}
+      back={{ to: "/devices", label: t("devices.back") }}
+    >
       <Stack maw={640}>
         <Title order={2}>{t("devices.detail.replacedTitle")}</Title>
         <ConnectInstructions apiKey={replaced.apiKey} />
@@ -104,66 +106,83 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
   }
 
   return (
-    <Page title={device.name}>
-      <Anchor component={Link} to="/devices">
-        <Group gap={4} component="span">
-          <IconArrowLeft size={16} aria-hidden />
-          {t("devices.back")}
-        </Group>
-      </Anchor>
-      <Stack gap={2}>
-        <DeviceStatus device={device} />
-        <Text size="sm" c="dimmed">
-          {t("devices.detail.created", {
-            time: format.dateTime(device.createdAt),
-          })}
-        </Text>
-      </Stack>
+    <Page
+      title={device.name}
+      back={{ to: "/devices", label: t("devices.back") }}
+      badges={
+        device.revokedAt && (
+          <Badge color="gray" variant="light">
+            {t("devices.revoked")}
+          </Badge>
+        )
+      }
+      description={[
+        ...(device.revokedAt
+          ? []
+          : [
+              device.lastSeenAt
+                ? t("devices.lastSeen", {
+                    time: format.relativeTime(device.lastSeenAt),
+                  })
+                : t("devices.neverSeen"),
+            ]),
+        t("devices.detail.created", {
+          time: format.dateTime(device.createdAt),
+        }),
+      ].join(" · ")}
+    >
+      <Card withBorder padding="md" maw={640}>
+        <RenameForm device={device} />
+      </Card>
 
-      <RenameForm device={device} />
-
-      <Stack gap="xs" maw={640}>
-        <Title order={2}>{t("devices.detail.keyTitle")}</Title>
-        <Text>{t("devices.detail.keyHelp")}</Text>
-        <ErrorAlert error={replaceKey.error} />
-        <div>
-          <ConfirmButton
-            label={t("devices.detail.replaceKey")}
-            title={t("devices.detail.replaceTitle", { name: device.name })}
-            summary={t("devices.detail.replaceSummary", { name: device.name })}
-            highlight={{
-              title: t("devices.detail.replaceWarning"),
-              text: t("devices.detail.replaceWarningText"),
-              warning: true,
-            }}
-            onConfirm={() => replaceKey.mutateAsync()}
-          />
-        </div>
-      </Stack>
-
-      {!device.revokedAt && (
-        <Stack gap="xs" maw={640}>
-          <Title order={2}>{t("devices.detail.revokeTitle")}</Title>
-          <Text>{t("devices.detail.revokeHelp")}</Text>
-          <ErrorAlert error={revoke.error} />
+      <Card withBorder padding="md" maw={640}>
+        <Stack gap="xs">
+          <Title order={2}>{t("devices.detail.keyTitle")}</Title>
+          <Text>{t("devices.detail.keyHelp")}</Text>
+          <ErrorAlert error={replaceKey.error} />
           <div>
             <ConfirmButton
-              label={t("devices.detail.revoke")}
-              title={t("devices.detail.revokeQuestion", {
+              label={t("devices.detail.replaceKey")}
+              title={t("devices.detail.replaceTitle", { name: device.name })}
+              summary={t("devices.detail.replaceSummary", {
                 name: device.name,
               })}
-              summary={t("devices.detail.revokeSummary")}
               highlight={{
-                title: t("devices.detail.revokeWarning"),
+                title: t("devices.detail.replaceWarning"),
+                text: t("devices.detail.replaceWarningText"),
                 warning: true,
               }}
-              details={t("devices.detail.revokeDetails")}
-              onConfirm={() => revoke.mutateAsync()}
-              // The darker red keeps white text readable (NFR-09).
-              color="red.9"
+              onConfirm={() => replaceKey.mutateAsync()}
             />
           </div>
         </Stack>
+      </Card>
+
+      {!device.revokedAt && (
+        <Card withBorder padding="md" maw={640}>
+          <Stack gap="xs">
+            <Title order={2}>{t("devices.detail.revokeTitle")}</Title>
+            <Text>{t("devices.detail.revokeHelp")}</Text>
+            <ErrorAlert error={revoke.error} />
+            <div>
+              <ConfirmButton
+                label={t("devices.detail.revoke")}
+                title={t("devices.detail.revokeQuestion", {
+                  name: device.name,
+                })}
+                summary={t("devices.detail.revokeSummary")}
+                highlight={{
+                  title: t("devices.detail.revokeWarning"),
+                  warning: true,
+                }}
+                details={t("devices.detail.revokeDetails")}
+                onConfirm={() => revoke.mutateAsync()}
+                // The darker red keeps white text readable (NFR-09).
+                color="red.9"
+              />
+            </div>
+          </Stack>
+        </Card>
       )}
     </Page>
   );
