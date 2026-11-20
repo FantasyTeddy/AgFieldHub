@@ -300,6 +300,10 @@
     "lastSeen": "Zuletzt gesehen {{time}}",
     "revoked": "Schlüssel gesperrt",
     "back": "Alle Geräte",
+    "connect": {
+      "title": "AgOpenGPS verbinden",
+      "text": "Tragen Sie diese Adresse in AgOpenGPS auf jedem Gerät ein, zusammen mit dem Schlüssel dieses Geräts."
+    },
     "notFound": "Dieses Gerät gibt es nicht.",
     "new": {
       "title": "Gerät hinzufügen",
@@ -320,7 +324,7 @@
     },
     "key": {
       "label": "API-Schlüssel",
-      "once": "Der Schlüssel wird nur jetzt angezeigt. Wenn er verloren geht, erstellen Sie auf der Seite des Geräts einen neuen Schlüssel.",
+      "once": "Der Schlüssel wird nur jetzt angezeigt. Wenn er verloren geht, ersetzen Sie den Schlüssel des Geräts.",
       "copy": "Kopieren",
       "copied": "Kopiert"
     },

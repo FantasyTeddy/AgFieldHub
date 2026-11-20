@@ -1,13 +1,22 @@
-import { List, Stack, Text } from "@mantine/core";
+import {
+  Card,
+  Group,
+  List,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
+import { IconArrowsExchange } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
-/** How to move from AgShare (UI-08), on the dashboard of a new account and later on the dashboard and the devices page. */
-export function AgShareGuide() {
+/** How to move from AgShare (UI-08): the steps, in the order a farmer does them. */
+function AgShareGuide() {
   const { t } = useTranslation();
   return (
     <Stack gap="xs">
-      <Text>{t("dashboard.welcome.agShareIntro")}</Text>
-      <List type="ordered" spacing="xs">
+      <Text size="sm">{t("dashboard.welcome.agShareIntro")}</Text>
+      <List type="ordered" spacing="xs" size="sm">
         <List.Item>{t("dashboard.welcome.agShareStep1")}</List.Item>
         <List.Item>{t("dashboard.welcome.agShareStep2")}</List.Item>
         <List.Item>{t("dashboard.welcome.agShareStep3")}</List.Item>
@@ -20,19 +29,23 @@ export function AgShareGuide() {
   );
 }
 
-/** The guide folded away, for users who have started already. */
-export function AgShareGuideLater() {
+/**
+ * The guide for moving from AgShare as a help card (UI-08). It is on the dashboard of an account without fields and
+ * always on the devices page.
+ */
+export function AgShareCard() {
   const { t } = useTranslation();
   return (
-    <details>
-      <summary style={{ cursor: "pointer" }}>
-        <Text component="span" fw={600}>
-          {t("dashboard.welcome.agShareTitle")}
-        </Text>
-      </summary>
-      <div style={{ marginTop: "var(--mantine-spacing-xs)" }}>
+    <Card withBorder padding="md">
+      <Stack gap="sm">
+        <Group gap="sm" wrap="nowrap">
+          <ThemeIcon variant="light" size={40} radius="sm" aria-hidden>
+            <IconArrowsExchange size={22} />
+          </ThemeIcon>
+          <Title order={2}>{t("dashboard.welcome.agShareTitle")}</Title>
+        </Group>
         <AgShareGuide />
-      </div>
-    </details>
+      </Stack>
+    </Card>
   );
 }

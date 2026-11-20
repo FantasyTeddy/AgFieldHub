@@ -24,13 +24,28 @@ import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Page } from "../../components/Page.tsx";
 import { CopyableValue, KeyDisplay } from "./KeyDisplay.tsx";
 
-/** How AgOpenGPS is connected, with the server address and the key to enter (DEV-02, UI-08). */
-export function ConnectInstructions({ apiKey }: { apiKey: string }) {
+/** The address to enter in AgOpenGPS: the one this page was opened with. It is the same for every device. */
+export function ServerAddress() {
   const { t } = useTranslation();
   const address = window.location.origin;
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(
     window.location.hostname,
   );
+  return (
+    <>
+      <CopyableValue label={t("devices.new.serverAddress")} value={address} />
+      {local && (
+        <Alert color="yellow" icon={<IconInfoCircle aria-hidden />}>
+          {t("devices.new.localhost")}
+        </Alert>
+      )}
+    </>
+  );
+}
+
+/** How AgOpenGPS is connected, with the server address and the key to enter (DEV-02, UI-08). */
+export function ConnectInstructions({ apiKey }: { apiKey: string }) {
+  const { t } = useTranslation();
   return (
     <Stack>
       <List type="ordered" spacing="xs">
@@ -39,12 +54,7 @@ export function ConnectInstructions({ apiKey }: { apiKey: string }) {
         <List.Item>{t("devices.new.step3")}</List.Item>
         <List.Item>{t("devices.new.step4")}</List.Item>
       </List>
-      <CopyableValue label={t("devices.new.serverAddress")} value={address} />
-      {local && (
-        <Alert color="yellow" icon={<IconInfoCircle aria-hidden />}>
-          {t("devices.new.localhost")}
-        </Alert>
-      )}
+      <ServerAddress />
       <KeyDisplay apiKey={apiKey} />
     </Stack>
   );

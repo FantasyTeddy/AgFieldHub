@@ -34,14 +34,72 @@ describe("devices", () => {
     renderAt("/devices", <App />);
 
     const list = await screen.findByRole("list", { name: "Devices" });
-    // The guide for moving from AgShare stays reachable here (UI-08).
+    // The guide for moving from AgShare stays reachable here (UI-08), next to the address every device needs.
     expect(
-      screen.getByText("Moving from AgShare", { selector: "summary *" }),
+      screen.getByRole("heading", { name: "Moving from AgShare" }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("Server address")).toHaveValue(
+      window.location.origin,
+    );
     const items = within(list).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Fendt 724");
     expect(items[0]).toHaveTextContent("Never connected");
     expect(items[1]).toHaveTextContent("Last seen 5 minutes ago");
+  });
+
+  it("opens a device inside the list, one at a time (DEV-01)", async () => {
+    const office = {
+      ...device,
+      id: "0195a1b2-0000-7000-8000-0000000000d2",
+      name: "Office",
+      revokedAt: "2026-11-18T10:00:00+00:00",
+    };
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [device, office] }
+        : { body: { account: testAccount } },
+    );
+    // The address of a device shows the list with that device open.
+    renderAt(`/devices/${device.id}`, <App />);
+
+    const fendt = await screen.findByRole("button", { name: /^Fendt 724/ });
+    expect(fendt).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Fendt 724");
+    expect(screen.getByRole("button", { name: "Revoke key" })).toBeVisible();
+
+    const other = screen.getByRole("button", { name: /^Office/ });
+    expect(other).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(other);
+
+    expect(other).toHaveAttribute("aria-expanded", "true");
+    expect(fendt).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Office");
+    // A revoked key can be replaced, not revoked again.
+    expect(screen.getByRole("button", { name: "Replace key" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Revoke key" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(other);
+    expect(other).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText(/^Name/)).not.toBeInTheDocument();
+  });
+
+  it("says when the device of an address does not exist", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [device] }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/devices/0195a1b2-0000-7000-8000-00000000dead", <App />);
+
+    expect(
+      await screen.findByText("This device does not exist."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Fendt 724/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 
   it("guides through the set-up and confirms the first contact (DEV-02, DEV-04)", async () => {
@@ -100,6 +158,18 @@ describe("devices", () => {
       if (request.path === `/app/api/devices/${device.id}/key`) {
         return { body: { device: { ...device, lastSeenAt: seen }, apiKey } };
       }
+      if (request.path === "/app/api/devices") {
+        return {
+          body: [
+            { ...device, lastSeenAt: seen },
+            {
+              ...device,
+              id: "0195a1b2-0000-7000-8000-0000000000d2",
+              name: "Office",
+            },
+          ],
+        };
+      }
       if (request.path === `/app/api/devices/${device.id}`) {
         // A later contact can only come from the new key, because the old one stops working.
         return {
@@ -123,10 +193,12 @@ describe("devices", () => {
     );
 
     expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
-    // Nothing else is offered next to the new key, for example revoking it.
+    // Nothing else is offered next to the new key, for example revoking it, and no row closes it by accident.
     expect(
       screen.queryByRole("button", { name: "Revoke key" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Fendt 724/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Office/ })).toBeDisabled();
     // The earlier contact does not count; the next one does.
     expect(
       screen.getByText(/Waiting for the first contact/),
@@ -143,5 +215,6 @@ describe("devices", () => {
       await screen.findByRole("button", { name: "Revoke key" }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Office/ })).toBeEnabled();
   });
 });

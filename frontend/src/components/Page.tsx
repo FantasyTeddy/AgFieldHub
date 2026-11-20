@@ -13,6 +13,7 @@ export function Page({
   description,
   back,
   badges,
+  action,
   children,
 }: {
   title: string;
@@ -21,6 +22,8 @@ export function Page({
   back?: { to: string; label: string };
   /** Badges next to the title, for example the status of a field. */
   badges?: ReactNode;
+  /** The main action of the page, at the right of the heading; below it on narrow screens. */
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,27 +34,30 @@ export function Page({
 
   return (
     <Stack gap="lg">
-      <Stack gap={6}>
-        {back && (
-          <Anchor
-            component={Link}
-            to={back.to}
-            size="sm"
-            fw={600}
-            style={{ alignSelf: "flex-start" }}
-          >
-            <Group gap={4} component="span">
-              <IconArrowLeft size={16} aria-hidden />
-              {back.label}
-            </Group>
-          </Anchor>
-        )}
-        <Group gap="sm" align="center">
-          <Title order={1}>{title}</Title>
-          {badges}
-        </Group>
-        {description && <Text c="dimmed">{description}</Text>}
-      </Stack>
+      <Group justify="space-between" align="flex-end" gap="md">
+        <Stack gap={6}>
+          {back && (
+            <Anchor
+              component={Link}
+              to={back.to}
+              size="sm"
+              fw={600}
+              style={{ alignSelf: "flex-start" }}
+            >
+              <Group gap={4} component="span">
+                <IconArrowLeft size={16} aria-hidden />
+                {back.label}
+              </Group>
+            </Anchor>
+          )}
+          <Group gap="sm" align="center">
+            <Title order={1}>{title}</Title>
+            {badges}
+          </Group>
+          {description && <Text c="dimmed">{description}</Text>}
+        </Stack>
+        {action}
+      </Group>
       {children}
     </Stack>
   );

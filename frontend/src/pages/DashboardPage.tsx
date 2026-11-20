@@ -36,10 +36,7 @@ import { Page } from "../components/Page.tsx";
 import { Panel } from "../components/Panel.tsx";
 import { useFormat, useMinuteTick } from "../i18n/format.ts";
 import { NotTheSame } from "./fields/FieldsPage.tsx";
-import {
-  AgShareGuide,
-  AgShareGuideLater,
-} from "../components/AgShareGuide.tsx";
+import { AgShareCard } from "../components/AgShareGuide.tsx";
 import classes from "./DashboardPage.module.css";
 
 /** At most this many fields with notices or attention entries are shown before "Show more". */
@@ -627,7 +624,8 @@ function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
 
 /**
  * For an account without fields: connect the devices and move from AgShare (UI-02, UI-08). It stays until the first field
- * arrives, so that its later steps remain visible after the first device was added.
+ * arrives, so that its later steps remain visible after the first device was added. After that, the guide is on the
+ * devices page.
  */
 function Welcome({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
@@ -645,12 +643,7 @@ function Welcome({ dashboard }: { dashboard: Dashboard }) {
           </Button>
         </Stack>
       </Card>
-      <Card withBorder padding="md">
-        <Stack gap="xs">
-          <Title order={2}>{t("dashboard.welcome.agShareTitle")}</Title>
-          <AgShareGuide />
-        </Stack>
-      </Card>
+      <AgShareCard />
     </SimpleGrid>
   );
 }
@@ -689,7 +682,6 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           </Stack>
         </Grid.Col>
       </Grid>
-      <AgShareGuideLater />
     </>
   );
 }

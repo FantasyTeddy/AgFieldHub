@@ -300,6 +300,10 @@
     "lastSeen": "Last seen {{time}}",
     "revoked": "Key revoked",
     "back": "All devices",
+    "connect": {
+      "title": "Connecting AgOpenGPS",
+      "text": "Enter this address in AgOpenGPS on every device, together with the key of that device."
+    },
     "notFound": "This device does not exist.",
     "new": {
       "title": "Add device",
@@ -320,7 +324,7 @@
     },
     "key": {
       "label": "API key",
-      "once": "The key is shown only now. If it is lost, create a new key on the device's page.",
+      "once": "The key is shown only now. If it is lost, replace the key of the device.",
       "copy": "Copy",
       "copied": "Copied"
     },

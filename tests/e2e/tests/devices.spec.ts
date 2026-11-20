@@ -54,7 +54,8 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   await expect(page.getByText(apiKey)).toHaveCount(0);
 
   // A new key replaces the old one (DEV-05). It is shown on its own until the device has used it.
-  await item.getByRole("link", { name }).click();
+  // The device opens inside the list.
+  await item.getByRole("button", { name }).click();
   await page
     .getByRole("button", { name: texts.devices.detail.replaceKey })
     .click();

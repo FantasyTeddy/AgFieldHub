@@ -393,12 +393,11 @@ describe("dashboard", () => {
     );
   });
 
-  it("keeps the AgShare guide reachable later (UI-08)", async () => {
+  it("leaves the AgShare guide to the devices page once there are fields (UI-08)", async () => {
     server(dashboard);
     renderAt("/", <App />);
 
-    expect(
-      await screen.findByText("Moving from AgShare", { selector: "summary *" }),
-    ).toBeInTheDocument();
+    await screen.findByRole("region", { name: "Recent activity" });
+    expect(screen.queryByText("Moving from AgShare")).not.toBeInTheDocument();
   });
 });
