@@ -1,6 +1,7 @@
 import {
   Button,
   Fieldset,
+  Grid,
   PasswordInput,
   Radio,
   Select,
@@ -47,7 +48,7 @@ function EmailForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.email.title")} maw={560}>
+    <Fieldset legend={t("settings.email.title")}>
       <form onSubmit={submit}>
         <Stack>
           <Text size="sm">
@@ -124,7 +125,7 @@ function PasswordForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.password.title")} maw={560}>
+    <Fieldset legend={t("settings.password.title")}>
       <form onSubmit={submit}>
         <Stack>
           <Text size="sm">{t("settings.password.help")}</Text>
@@ -195,61 +196,72 @@ export function SettingsPage() {
 
   return (
     <Page title={t("settings.title")}>
-      <Fieldset legend={t("settings.display")} maw={560}>
-        <Stack>
-          <ErrorAlert error={preferences.error} />
-          <Select
-            label={t("settings.language")}
-            data={languages.map((language) => ({
-              value: language,
-              label: t(`languages.${language}`),
-            }))}
-            value={i18n.language}
-            onChange={(language) => language && save({ language })}
-            allowDeselect={false}
-            disabled={preferences.isPending}
-          />
-          <Radio.Group
-            label={t("settings.unitSystem")}
-            disabled={preferences.isPending}
-            value={account.unitSystem}
-            onChange={(value) =>
-              save({ unitSystem: value === "Imperial" ? "Imperial" : "Metric" })
-            }
-          >
-            <Stack gap="xs" mt="xs">
-              <Radio value="Metric" label={t("settings.metric")} />
-              <Radio value="Imperial" label={t("settings.imperial")} />
+      {/* How the pages look on the left, how the user signs in on the right; below each other on narrow screens. */}
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 5 }}>
+          <Fieldset legend={t("settings.display")}>
+            <Stack>
+              <ErrorAlert error={preferences.error} />
+              <Select
+                label={t("settings.language")}
+                data={languages.map((language) => ({
+                  value: language,
+                  label: t(`languages.${language}`),
+                }))}
+                value={i18n.language}
+                onChange={(language) => language && save({ language })}
+                allowDeselect={false}
+                disabled={preferences.isPending}
+              />
+              <Radio.Group
+                label={t("settings.unitSystem")}
+                disabled={preferences.isPending}
+                value={account.unitSystem}
+                onChange={(value) =>
+                  save({
+                    unitSystem: value === "Imperial" ? "Imperial" : "Metric",
+                  })
+                }
+              >
+                <Stack gap="xs" mt="xs">
+                  <Radio value="Metric" label={t("settings.metric")} />
+                  <Radio value="Imperial" label={t("settings.imperial")} />
+                </Stack>
+              </Radio.Group>
+              <Radio.Group
+                label={t("settings.colorScheme")}
+                disabled={preferences.isPending}
+                value={account.colorScheme}
+                onChange={(value) =>
+                  save({
+                    colorScheme:
+                      value === "Dark"
+                        ? "Dark"
+                        : value === "Light"
+                          ? "Light"
+                          : "Auto",
+                  })
+                }
+              >
+                <Stack gap="xs" mt="xs">
+                  <Radio value="Auto" label={t("settings.colorAuto")} />
+                  <Radio value="Light" label={t("settings.colorLight")} />
+                  <Radio value="Dark" label={t("settings.colorDark")} />
+                </Stack>
+              </Radio.Group>
+              <Text size="sm" c="dimmed" aria-live="polite">
+                {preferences.isSuccess ? t("settings.saved") : ""}
+              </Text>
             </Stack>
-          </Radio.Group>
-          <Radio.Group
-            label={t("settings.colorScheme")}
-            disabled={preferences.isPending}
-            value={account.colorScheme}
-            onChange={(value) =>
-              save({
-                colorScheme:
-                  value === "Dark"
-                    ? "Dark"
-                    : value === "Light"
-                      ? "Light"
-                      : "Auto",
-              })
-            }
-          >
-            <Stack gap="xs" mt="xs">
-              <Radio value="Auto" label={t("settings.colorAuto")} />
-              <Radio value="Light" label={t("settings.colorLight")} />
-              <Radio value="Dark" label={t("settings.colorDark")} />
-            </Stack>
-          </Radio.Group>
-          <Text size="sm" c="dimmed" aria-live="polite">
-            {preferences.isSuccess ? t("settings.saved") : ""}
-          </Text>
-        </Stack>
-      </Fieldset>
-      <EmailForm />
-      <PasswordForm />
+          </Fieldset>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 7 }}>
+          <Stack gap="lg">
+            <EmailForm />
+            <PasswordForm />
+          </Stack>
+        </Grid.Col>
+      </Grid>
     </Page>
   );
 }
