@@ -1,26 +1,10 @@
-/* Hover backgrounds that are visible in both colour schemes; Mantine's own are hardly visible on white (NFR-09). */
-.navLink:not([data-active]):hover,
+/* A hover background that is visible in both colour schemes; Mantine's own is hardly visible on white (NFR-09). */
 .menuItem[data-hovered] {
   background-color: var(--mantine-color-gray-2);
 }
 
-:global([data-mantine-color-scheme="dark"]) .navLink:not([data-active]):hover,
 :global([data-mantine-color-scheme="dark"]) .menuItem[data-hovered] {
   background-color: var(--mantine-color-dark-5);
-}
-
-/* The current page: a raised panel on the ground, in the primary colour. */
-.navLink[data-active],
-.navLink[data-active]:hover {
-  background-color: var(--mantine-color-body);
-  color: var(--mantine-color-anchor);
-  font-weight: 700;
-  box-shadow: var(--mantine-shadow-xs);
-}
-
-:global([data-mantine-color-scheme="dark"]) .navLink[data-active] {
-  box-shadow: none;
-  outline: 1px solid var(--mantine-color-dark-4);
 }
 
 .menuItem {

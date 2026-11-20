@@ -14,30 +14,97 @@
   top: var(--mantine-spacing-xs);
 }
 
-.logo {
-  color: var(--mantine-primary-color-filled);
-}
-
-/* The grey ground behind the panels; the header and the side navigation lie on it too (design pass, M3). */
-.shell {
-  background: var(--app-ground);
-}
-
-.navbar {
-  border-right: 0;
-}
-
-.header,
-.navbar {
-  background: var(--app-ground);
-}
-
-.header {
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
+/* The grey ground behind the panels (design pass, M3). */
+.shell,
 .main {
   background: var(--app-ground);
+}
+
+/* The page is at most this wide; the header lines up with it. */
+.content,
+.headerInner {
+  max-width: 73.75rem;
+  margin-inline: auto;
+}
+
+/* The header has its padding inside, the content has it around it. */
+.headerInner {
+  max-width: calc(73.75rem + 2 * var(--mantine-spacing-md));
+}
+
+@media (min-width: 48em) {
+  .content {
+    padding-top: var(--mantine-spacing-sm);
+  }
+}
+
+/* The header carries the brand: dark green with white text in both colour schemes. */
+.header {
+  background: var(--app-brand);
+  color: #fff;
+  border-bottom: 0;
+}
+
+.headerInner {
+  display: flex;
+  align-items: stretch;
+  gap: var(--mantine-spacing-lg);
+  height: 100%;
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.headerInner > :first-child {
+  align-self: center;
+}
+
+.logo {
+  color: var(--app-on-brand-accent);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* The primary colour would not show on the green: everything in the header has a white focus ring. */
+.header :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
+.topNav {
+  display: flex;
+  gap: 4px;
+}
+
+.topItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  /* The same width above as below keeps the label in the middle. */
+  border-block: 3px solid transparent;
+  color: var(--app-on-brand-muted);
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.topItem:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.topItem[data-active] {
+  color: #fff;
+  font-weight: 700;
+  border-bottom-color: var(--app-on-brand-accent);
+}
+
+/* A light ring keeps the red count apart from the green. */
+.topCount {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
 }
 
 .main:focus {

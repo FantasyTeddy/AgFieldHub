@@ -4,7 +4,6 @@ import {
   createTheme,
   Fieldset,
   Menu,
-  NavLink,
   Paper,
   type CSSVariablesResolver,
   type MantineColorsTuple,
@@ -25,19 +24,19 @@ const field: MantineColorsTuple = [
   "#1b4d1e",
 ];
 
-// The dark scheme in slightly green greys, matching the light scheme's ground. Mantine uses shade 0 for text, 7 for the
-// panels and 4 for borders.
+// The dark scheme in neutral greys, without a tint (design pass, M3). Mantine uses shade 0 for text, 7 for the panels and
+// 4 for borders.
 const dark: MantineColorsTuple = [
-  "#e7ece8",
-  "#c5cec8",
-  "#a5b1a9",
-  "#7a877f",
-  "#38433c",
-  "#2b342e",
-  "#222a24",
-  "#1a201c",
-  "#151a16",
-  "#0f130f",
+  "#ececec",
+  "#c9c9c9",
+  "#adadad",
+  "#828282",
+  "#3b3b3b",
+  "#2e2e2e",
+  "#262626",
+  "#1f1f1f",
+  "#181818",
+  "#121212",
 ];
 
 export const theme = createTheme({
@@ -58,7 +57,6 @@ export const theme = createTheme({
     },
   },
   components: {
-    NavLink: NavLink.extend({ classNames: { root: classes.navLink } }),
     // Badges in normal case, as the rest of the text (design pass, M3).
     Badge: Badge.extend({ styles: { label: { textTransform: "none" } } }),
     Menu: Menu.extend({ classNames: { item: classes.menuItem } }),
@@ -86,19 +84,31 @@ export const theme = createTheme({
 // Mantine's dimmed text has too little contrast (NFR-09): grey 6 on white and dark 2 on the dark background are both
 // below 4.5:1. Grey 7 has about 8:1 on white, dark 1 about 10:1 on the dark panels.
 // The ground is the background behind the panels; the panels keep Mantine's body colour.
+// The header: white text on the brand green, a soft green for what is not selected and a light green for accents. All
+// three have more than 4.5:1 on either green (NFR-09).
+function brand(background: string): Record<string, string> {
+  return {
+    "--app-brand": background,
+    "--app-on-brand-muted": "#e3efe4",
+    "--app-on-brand-accent": "#a6dba8",
+  };
+}
+
 export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   variables: {},
   light: {
     "--mantine-color-dimmed": resolved.colors.gray[7],
     "--app-ground": "#f3f5f4",
+    ...brand(resolved.colors.field[9]),
     // A disabled button stays readable: grey 7 on grey 2 (about 4.9:1).
     "--mantine-color-disabled": resolved.colors.gray[2],
     "--mantine-color-disabled-color": resolved.colors.gray[7],
   },
   dark: {
     "--mantine-color-dimmed": resolved.colors.dark[1],
-    "--app-ground": "#111513",
-    // Dark 2 on dark 5 (about 4.6:1); Mantine's own grey on grey was hardly readable (M3 polish list).
+    "--app-ground": "#141414",
+    ...brand("#1c3a24"),
+    // Dark 2 on dark 5 (about 6:1); Mantine's own grey on grey was hardly readable (M3 polish list).
     "--mantine-color-disabled": resolved.colors.dark[5],
     "--mantine-color-disabled-color": resolved.colors.dark[2],
   },

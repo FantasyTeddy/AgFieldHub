@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useLogout, useRequiredAccount } from "../api/session.ts";
 import { useErrorText } from "../components/useErrorText.ts";
+import classes from "./AccountMenu.module.css";
 
 /** The logged-in user, with the way to the settings and to log out, at the top of every page. */
 export function AccountMenu({ phone }: { phone: boolean }) {
@@ -33,6 +34,7 @@ export function AccountMenu({ phone }: { phone: boolean }) {
           <ActionIcon
             variant="subtle"
             size="lg"
+            className={classes.target}
             aria-label={t("account.menu")}
             loading={logout.isPending}
           >
@@ -42,6 +44,7 @@ export function AccountMenu({ phone }: { phone: boolean }) {
           <Button
             variant="subtle"
             color="gray"
+            className={classes.target}
             leftSection={<IconUserCircle size={20} aria-hidden />}
             rightSection={<IconChevronDown size={16} aria-hidden />}
             aria-label={`${t("account.menu")}: ${account.email}`}

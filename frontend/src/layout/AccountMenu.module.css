@@ -1,0 +1,14 @@
+/* The button lies on the green header: white, with a light hover. Mantine sets its colours inline, so they are set
+   directly here. */
+.target,
+.target:hover {
+  color: #fff;
+}
+
+.target {
+  background: transparent;
+}
+
+.target:hover {
+  background: rgb(255 255 255 / 0.12);
+}

@@ -2,7 +2,6 @@ import {
   AppShell,
   Badge,
   Group,
-  NavLink,
   Text,
   UnstyledButton,
   VisuallyHidden,
@@ -12,7 +11,6 @@ import {
   IconLayoutDashboard,
   IconMap2,
   IconPlant2,
-  IconSettings,
   IconTractor,
   type Icon,
 } from "@tabler/icons-react";
@@ -27,16 +25,15 @@ import classes from "./AppLayout.module.css";
 
 interface NavigationItem {
   path: string;
-  label: "nav.dashboard" | "nav.fields" | "nav.devices" | "nav.settings";
+  label: "nav.dashboard" | "nav.fields" | "nav.devices";
   icon: Icon;
 }
 
-// The main navigation (UI-01).
+// The main navigation (UI-01). The settings are personal and are reached through the account menu.
 const navigation: NavigationItem[] = [
   { path: "/", label: "nav.dashboard", icon: IconLayoutDashboard },
   { path: "/fields", label: "nav.fields", icon: IconMap2 },
   { path: "/devices", label: "nav.devices", icon: IconTractor },
-  { path: "/settings", label: "nav.settings", icon: IconSettings },
 ];
 
 /**
@@ -81,19 +78,21 @@ function useIsActive(path: string): boolean {
   return useMatch({ path, end: path === "/" }) !== null;
 }
 
-function SideItem({ item }: { item: NavigationItem }) {
+function TopItem({ item }: { item: NavigationItem }) {
   const { t } = useTranslation();
   const active = useIsActive(pattern(item));
   return (
-    <NavLink
+    <UnstyledButton
       component={Link}
       to={item.path}
-      label={t(item.label)}
-      leftSection={<item.icon size={20} aria-hidden />}
-      rightSection={<ConflictCount item={item} />}
-      active={active}
+      className={classes.topItem}
+      data-active={active || undefined}
       aria-current={active ? "page" : undefined}
-    />
+    >
+      <item.icon size={20} aria-hidden />
+      <span>{t(item.label)}</span>
+      <ConflictCount item={item} className={classes.topCount} />
+    </UnstyledButton>
   );
 }
 
@@ -123,7 +122,10 @@ function pattern(item: NavigationItem): string {
   return item.path === "/" ? "/" : `${item.path}/*`;
 }
 
-/** The frame of every page: header, navigation and content. On phones, the navigation is a bar at the bottom (UI-01). */
+/**
+ * The frame of every page: a header in the brand colour with the navigation, and the content. On phones, the navigation
+ * is a bar at the bottom (UI-01).
+ */
 export function AppLayout() {
   const { t } = useTranslation();
   // Mantine's "sm" breakpoint. Read synchronously, so that the first render already has the right navigation.
@@ -134,46 +136,40 @@ export function AppLayout() {
   return (
     <AppShell
       header={{ height: 56 }}
-      navbar={{
-        width: 220,
-        breakpoint: "sm",
-        collapsed: { mobile: true, desktop: phone },
-      }}
       footer={{ height: 64, collapsed: !phone }}
       padding="md"
-      classNames={{
-        root: classes.shell,
-        header: classes.header,
-        navbar: classes.navbar,
-      }}
+      classNames={{ root: classes.shell, header: classes.header }}
     >
       <a href="#main" className={classes.skipLink}>
         {t("app.skipToContent")}
       </a>
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+        <div className={classes.headerInner}>
           <Group gap="xs" wrap="nowrap">
             <IconPlant2 size={28} aria-hidden className={classes.logo} />
             <Text component="span" fw={700} size="lg">
               {t("app.name")}
             </Text>
           </Group>
-          <AccountMenu phone={phone} />
-        </Group>
+          {!phone && (
+            <nav aria-label={t("nav.label")} className={classes.topNav}>
+              {navigation.map((item) => (
+                <TopItem key={item.path} item={item} />
+              ))}
+            </nav>
+          )}
+          <div className={classes.account}>
+            <AccountMenu phone={phone} />
+          </div>
+        </div>
       </AppShell.Header>
 
-      {!phone && (
-        <AppShell.Navbar p="sm" component="nav" aria-label={t("nav.label")}>
-          {navigation.map((item) => (
-            <SideItem key={item.path} item={item} />
-          ))}
-        </AppShell.Navbar>
-      )}
-
       <AppShell.Main id="main" tabIndex={-1} className={classes.main}>
-        <Suspense fallback={<Loading />}>
-          <Outlet />
-        </Suspense>
+        <div className={classes.content}>
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </div>
       </AppShell.Main>
 
       {phone && (

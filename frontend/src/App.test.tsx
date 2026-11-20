@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
@@ -81,13 +81,34 @@ describe("App", () => {
     const navigation = await screen.findByRole("navigation", {
       name: "Main navigation",
     });
-    for (const name of ["Dashboard", "Fields", "Devices", "Settings"]) {
-      expect(navigation).toContainElement(screen.getByRole("link", { name }));
-    }
+    expect(
+      within(navigation)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Dashboard", "Fields", "Devices"]);
     expect(screen.getByRole("link", { name: "Devices" })).toHaveAttribute(
       "aria-current",
       "page",
     );
+  });
+
+  it("leads to the settings through the account menu, not the navigation", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [] }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/devices", <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: `Account: ${testAccount.email}`,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: "Settings" }),
+    ).toHaveAttribute("href", "/settings");
   });
 
   it("shows the login page when the session has ended", async () => {

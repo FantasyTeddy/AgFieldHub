@@ -32,7 +32,6 @@ test.describe("login and navigation", () => {
     for (const [label, heading] of [
       [texts.nav.fields, texts.fields.title],
       [texts.nav.devices, texts.devices.title],
-      [texts.nav.settings, texts.settings.title],
       [texts.nav.dashboard, texts.dashboard.title],
     ] as const) {
       await navigation.getByRole("link", { name: label }).click();
@@ -64,13 +63,13 @@ test.describe("login and navigation", () => {
       ).toBeFocused();
     }
 
-    const settings = page
+    const devices = page
       .getByRole("navigation", { name: texts.nav.label })
-      .getByRole("link", { name: texts.nav.settings });
-    await settings.focus();
+      .getByRole("link", { name: texts.nav.devices });
+    await devices.focus();
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.settings.title }),
+      page.getByRole("heading", { level: 1, name: texts.devices.title }),
     ).toBeVisible();
   });
 
