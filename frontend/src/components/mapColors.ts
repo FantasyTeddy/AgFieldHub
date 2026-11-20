@@ -4,6 +4,7 @@ export const mapColors = {
   line: "#7048e8",
   conflict: "#c92a2a",
   duplicate: "#e8590c",
+  review: "#1864ab",
   compare: "#1864ab",
   later: "#d6336c",
 };

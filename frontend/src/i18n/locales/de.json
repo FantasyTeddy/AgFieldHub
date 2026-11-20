@@ -23,6 +23,15 @@
   },
   "dashboard": {
     "title": "Übersicht",
+    "status": {
+      "conflict": "Entscheidung nötig",
+      "review": "Zu prüfen",
+      "calm": "Alles in Ordnung",
+      "resolve_one": "Konflikt lösen",
+      "resolve_other": "Konflikte lösen",
+      "reviewAll": "Zu prüfende Felder anzeigen",
+      "openFields": "Felder öffnen"
+    },
     "attention": {
       "title": "Bitte prüfen",
       "none": "Alles ist auf dem neuesten Stand.",

@@ -11,8 +11,8 @@ export interface MapField {
   id: string;
   name: string;
   boundary: Boundary | null | undefined;
-  /** Drawn in a warning colour: red for an open conflict, orange for a possible duplicate. */
-  marker?: "conflict" | "duplicate";
+  /** Drawn in its own colour: red for an open conflict, orange for a possible duplicate, blue for entries to review. */
+  marker?: "conflict" | "duplicate" | "review";
 }
 
 export interface FieldMapProps {
@@ -28,6 +28,11 @@ export interface FieldMapProps {
   /** A third state drawn dotted, for example the current value of a conflict's part that was changed again later. */
   later?: FieldState;
   height?: number;
+  /**
+   * For a map that is passed while scrolling a page, such as the one on the dashboard: the mouse wheel scrolls the page
+   * and does not zoom the map. The zoom buttons and the keyboard still do.
+   */
+  passive?: boolean;
 }
 
 const toLatLng = (point: Point): L.LatLngTuple => [point.lat, point.lon];
@@ -98,6 +103,7 @@ export function FieldMap({
   compare,
   later,
   height = 320,
+  passive = false,
 }: FieldMapProps) {
   const { t } = useTranslation();
   // On phones, a lower map leaves room to scroll the page past it.
@@ -173,6 +179,14 @@ export function FieldMap({
       current.setView([47, 8], 6);
     }
   }, [fields, state, compare, later]);
+
+  useEffect(() => {
+    if (passive) {
+      map.current?.scrollWheelZoom.disable();
+    } else {
+      map.current?.scrollWheelZoom.enable();
+    }
+  }, [passive]);
 
   const mapHeight = phone ? Math.min(height, 260) : height;
   useEffect(() => {

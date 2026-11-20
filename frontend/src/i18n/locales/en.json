@@ -23,6 +23,15 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "status": {
+      "conflict": "Needs a decision",
+      "review": "To review",
+      "calm": "All clear",
+      "resolve_one": "Resolve the conflict",
+      "resolve_other": "Resolve the conflicts",
+      "reviewAll": "Show the fields to review",
+      "openFields": "Open the fields"
+    },
     "attention": {
       "title": "Needs your attention",
       "none": "Everything is up to date.",

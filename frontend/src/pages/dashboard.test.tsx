@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
 import { formatDay } from "../i18n/format.ts";
 import {
@@ -9,6 +9,23 @@ import {
   renderAt,
   testAccount,
 } from "../test/render.tsx";
+
+// The map itself is Leaflet; the test sees which fields it is given and how each is marked.
+vi.mock("../components/FieldMap.tsx", () => ({
+  FieldMap: ({
+    label,
+    fields,
+  }: {
+    label: string;
+    fields: { name: string; marker?: string }[];
+  }) => (
+    <ul aria-label={label}>
+      {fields.map((field) => (
+        <li key={field.name}>{`${field.name}: ${field.marker ?? "field"}`}</li>
+      ))}
+    </ul>
+  ),
+}));
 
 const north = "0195a1b2-0000-7000-8000-0000000000f1";
 const south = "0195a1b2-0000-7000-8000-0000000000f2";
@@ -136,6 +153,56 @@ describe("dashboard", () => {
     expect(
       await screen.findByText("3 conflicts and 3 entries are waiting for you."),
     ).toBeInTheDocument();
+  });
+
+  it("shows the fields on a map, marking those in conflict and those to review (UI-02)", async () => {
+    server({
+      ...dashboard,
+      conflicts: [dashboard.conflicts[0]],
+      // North has both a conflict and an entry.
+      openEntries: [
+        ...dashboard.openEntries,
+        { fieldId: north, fieldName: "North", notices: 1, attentionEntries: 0 },
+      ],
+    });
+
+    renderAt("/", <App />);
+
+    const map = await screen.findByRole("list", { name: "Map of all fields" });
+    // East has no boundary and is left out; a conflict counts more than entries to review.
+    await waitFor(() =>
+      expect(
+        within(map)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual(["North: conflict", "South: review"]),
+    );
+  });
+
+  it("leads from the status to several conflicts in the field list, and straight to a single one", async () => {
+    server(dashboard);
+    const { unmount } = renderAt("/", <App />);
+    expect(
+      await screen.findByRole("link", { name: "Resolve the conflicts" }),
+    ).toHaveAttribute("href", "/fields?filter=conflicts");
+    expect(screen.getByText("Needs a decision")).toBeInTheDocument();
+    unmount();
+
+    server({ ...dashboard, conflicts: [dashboard.conflicts[0]] });
+    renderAt("/", <App />);
+    expect(
+      await screen.findByRole("link", { name: "Resolve the conflict" }),
+    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
+  });
+
+  it("leads from the status to the fields to review when there is no conflict", async () => {
+    server({ ...dashboard, conflicts: [] });
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByRole("link", { name: "Show the fields to review" }),
+    ).toHaveAttribute("href", "/fields?filter=review");
   });
 
   it("uses the singular for a single thing that is waiting", async () => {
@@ -280,6 +347,10 @@ describe("dashboard", () => {
     expect(
       screen.getByText("Nothing needs your attention."),
     ).toBeInTheDocument();
+    expect(screen.getByText("All clear")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open the fields" }),
+    ).toHaveAttribute("href", "/fields");
     const conflicts = screen.getByRole("link", {
       name: "Open conflicts 0 None open",
     });

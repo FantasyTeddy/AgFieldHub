@@ -11,17 +11,15 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import {
-  IconAlertTriangle,
+  IconArrowRight,
   IconCopy,
   IconInfoCircle,
-  IconMap2,
-  IconTractor,
   type Icon,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   dashboardQuery,
   type Activity,
@@ -29,7 +27,10 @@ import {
 } from "../api/dashboard.ts";
 import { fieldsQuery, type Boundary } from "../api/fields.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { FieldMap, type MapField } from "../components/FieldMap.tsx";
 import { FieldShape } from "../components/FieldShape.tsx";
+import { mapColors } from "../components/mapColors.ts";
+import { MapLegend } from "../components/MapLegend.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { Page } from "../components/Page.tsx";
 import { Panel } from "../components/Panel.tsx";
@@ -47,59 +48,39 @@ const shownEntries = 4;
 /** Whether a number needs attention: conflicts in red, things to review in amber, all others neutral. */
 type Tone = "alert" | "warn" | "neutral";
 
-/** A number at the top of the dashboard that leads to where it is handled. */
-function Tile({
+/** A number in the status panel that leads to where it is handled. */
+function Stat({
   to,
   label,
   value,
   detail,
-  icon: TileIcon,
-  color,
   tone,
 }: {
   to: string;
   label: string;
   value: number;
   detail?: string;
-  icon: Icon;
-  color: string;
   tone: Tone;
 }) {
   return (
-    <Card
-      withBorder
-      padding="md"
-      component={Link}
-      to={to}
-      className={classes.tile}
-    >
-      <ThemeIcon
-        variant="light"
-        color={color}
-        size={38}
-        radius="sm"
-        className={classes.tileIcon}
-        aria-hidden
-      >
-        <TileIcon size={22} />
-      </ThemeIcon>
-      <Text size="sm" fw={600} c="dimmed" className={classes.tileLabel}>
+    <Link to={to} className={classes.stat}>
+      <Text size="sm" fw={600} c="dimmed">
         {label}
       </Text>
-      <Text className={classes.tileValue} data-tone={tone}>
+      <Text className={classes.statValue} data-tone={tone}>
         {value}
       </Text>
       {detail && (
-        <Text size="sm" c="dimmed">
+        <Text size="xs" c="dimmed">
           {detail}
         </Text>
       )}
-    </Card>
+    </Link>
   );
 }
 
 /** The numbers: open conflicts, things to review, fields with their area, devices (UI-02). */
-function Tiles({ dashboard }: { dashboard: Dashboard }) {
+function Stats({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   const format = useFormat();
   // The field list has the areas; it is the list the field page shows too, so it is usually cached already.
@@ -119,8 +100,8 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
     .sort()
     .at(-1);
   return (
-    <SimpleGrid cols={{ base: 2, md: 4 }} spacing="md">
-      <Tile
+    <div className={classes.stats}>
+      <Stat
         to="/fields?filter=conflicts"
         label={t("dashboard.tiles.conflicts")}
         value={conflicts}
@@ -129,11 +110,9 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
             ? t("dashboard.tiles.conflictFields", { count: conflictFields })
             : t("dashboard.tiles.noConflicts")
         }
-        icon={IconAlertTriangle}
-        color={conflicts > 0 ? "red" : "gray"}
         tone={conflicts > 0 ? "alert" : "neutral"}
       />
-      <Tile
+      <Stat
         to="#attention"
         label={t("dashboard.tiles.review")}
         value={notices + attention}
@@ -153,11 +132,9 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
               ].join(", ")
             : t("dashboard.tiles.nothingToReview")
         }
-        icon={IconInfoCircle}
-        color={notices + attention > 0 ? "orange" : "gray"}
         tone={notices + attention > 0 ? "warn" : "neutral"}
       />
-      <Tile
+      <Stat
         to="/fields"
         label={t("dashboard.tiles.fields")}
         value={dashboard.fieldCount}
@@ -166,11 +143,9 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
             ? undefined
             : t("dashboard.tiles.area", { area: format.area(area) })
         }
-        icon={IconMap2}
-        color="field"
         tone="neutral"
       />
-      <Tile
+      <Stat
         to="/devices"
         label={t("dashboard.tiles.devices")}
         value={dashboard.devices.length}
@@ -179,11 +154,122 @@ function Tiles({ dashboard }: { dashboard: Dashboard }) {
             ? t("devices.lastSeen", { time: format.relativeTime(lastSeen) })
             : t("dashboard.devices.none")
         }
-        icon={IconTractor}
-        color="blue"
         tone="neutral"
       />
-    </SimpleGrid>
+    </div>
+  );
+}
+
+/** The most urgent thing in words, with the button that leads to it, and the numbers (UI-02). */
+function Status({ dashboard }: { dashboard: Dashboard }) {
+  const { t } = useTranslation();
+  const summary = useSummary(dashboard);
+  const { conflicts, openEntries } = dashboard;
+  const state =
+    conflicts.length > 0
+      ? "conflict"
+      : openEntries.length > 0
+        ? "review"
+        : "calm";
+  return (
+    <div className={classes.status}>
+      <Text className={classes.eyebrow} data-state={state}>
+        {t(`dashboard.status.${state}`)}
+      </Text>
+      <Title order={2} className={classes.headline}>
+        {summary}
+      </Title>
+      <div>
+        {state === "conflict" ? (
+          <Button
+            component={Link}
+            // A single conflict leads straight to its resolution, several to the fields in conflict.
+            to={
+              conflicts.length === 1
+                ? `/fields/${conflicts[0].fieldId}/conflicts/${conflicts[0].conflictId}`
+                : "/fields?filter=conflicts"
+            }
+            rightSection={<IconArrowRight size={16} aria-hidden />}
+          >
+            {t("dashboard.status.resolve", { count: conflicts.length })}
+          </Button>
+        ) : state === "review" ? (
+          <Button component={Link} to="/fields?filter=review" variant="default">
+            {t("dashboard.status.reviewAll")}
+          </Button>
+        ) : (
+          <Button component={Link} to="/fields" variant="default">
+            {t("dashboard.status.openFields")}
+          </Button>
+        )}
+      </div>
+      <Stats dashboard={dashboard} />
+    </div>
+  );
+}
+
+/**
+ * The farm at a glance: all fields on the map, those in conflict in red and those with entries to review in blue, next
+ * to what is waiting (UI-02). Without any boundary there is no map.
+ */
+function Farm({ dashboard }: { dashboard: Dashboard }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const fields = useQuery(fieldsQuery).data;
+  const { conflicts, openEntries } = dashboard;
+  // Kept between the regular refreshes, so that the map keeps the user's zoom until something changes.
+  const mapFields = useMemo<MapField[]>(() => {
+    const inConflict = new Set(conflicts.map((conflict) => conflict.fieldId));
+    const toReview = new Set(openEntries.map((entry) => entry.fieldId));
+    return (fields ?? [])
+      .filter((field) => field.boundary)
+      .map((field) => ({
+        id: field.id,
+        name: field.name,
+        boundary: field.boundary,
+        // An open conflict matters more than entries to review.
+        marker: inConflict.has(field.id)
+          ? "conflict"
+          : toReview.has(field.id)
+            ? "review"
+            : undefined,
+      }));
+  }, [fields, conflicts, openEntries]);
+  return (
+    <Card
+      withBorder
+      padding={0}
+      className={classes.farm}
+      data-map={mapFields.length > 0 || undefined}
+    >
+      {mapFields.length > 0 && (
+        <div className={classes.farmMap}>
+          <FieldMap
+            label={t("fields.mapLabel")}
+            height={340}
+            fields={mapFields}
+            onSelect={(id) => void navigate(`/fields/${id}`)}
+            passive
+          />
+          <div className={classes.farmLegend}>
+            <MapLegend
+              items={[
+                { color: mapColors.field, label: t("fields.legend.field") },
+                {
+                  color: mapColors.conflict,
+                  label: t("fields.legend.conflict"),
+                },
+                {
+                  color: mapColors.review,
+                  label: t("dashboard.attention.toReview"),
+                },
+              ]}
+            />
+          </div>
+        </div>
+      )}
+      <Status dashboard={dashboard} />
+    </Card>
   );
 }
 
@@ -573,7 +659,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   return (
     <>
-      <Tiles dashboard={dashboard} />
+      <Farm dashboard={dashboard} />
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 7 }}>
           <NeedsAttention dashboard={dashboard} />
@@ -608,7 +694,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
   );
 }
 
-/** What is waiting, as a sentence below the title: "3 conflicts and 8 entries are waiting for you." */
+/** What is waiting, as a sentence: "3 conflicts and 8 entries are waiting for you." */
 function useSummary(dashboard: Dashboard): string {
   const { t, i18n } = useTranslation();
   const conflicts = dashboard.conflicts.length;
@@ -639,13 +725,9 @@ function useSummary(dashboard: Dashboard): string {
 
 function DashboardContent({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
-  const summary = useSummary(dashboard);
   const empty = dashboard.fieldCount === 0;
   return (
-    <Page
-      title={t("dashboard.title")}
-      description={empty ? undefined : summary}
-    >
+    <Page title={t("dashboard.title")}>
       {empty ? (
         <Welcome dashboard={dashboard} />
       ) : (

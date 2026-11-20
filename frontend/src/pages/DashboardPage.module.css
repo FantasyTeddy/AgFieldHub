@@ -2,59 +2,122 @@
   padding-bottom: var(--mantine-spacing-xs);
 }
 
-/* ---- Tiles ---- */
+/* ---- The farm: map and status ---- */
 
-.tile {
-  position: relative;
+.farm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.farmMap {
+  min-width: 0;
+}
+
+/* The map fills its side of the panel; the panel has the round corners. */
+.farmMap > section {
+  border-radius: 0 !important;
+}
+
+.farmLegend {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.status {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-lg);
+  min-width: 0;
+}
+
+.farm[data-map] .status {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+@media (min-width: 62em) {
+  .farm[data-map] {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .farm[data-map] .status {
+    border-top: 0;
+    border-left: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.eyebrow {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mantine-color-dimmed);
+}
+
+/* Red 9 has more than 4.5:1 on white, red 4 on the dark panels (NFR-09). */
+.eyebrow[data-state="conflict"] {
+  color: var(--mantine-color-red-9);
+}
+
+:global([data-mantine-color-scheme="dark"]) .eyebrow[data-state="conflict"] {
+  color: var(--mantine-color-red-4);
+}
+
+.eyebrow[data-state="calm"] {
+  color: var(--mantine-color-anchor);
+}
+
+.headline {
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.stat {
+  display: block;
   color: inherit;
   text-decoration: none;
+  border-radius: var(--mantine-radius-sm);
 }
 
-.tile:hover {
-  border-color: var(--mantine-color-default-border);
+.stat:hover .statValue {
+  text-decoration: underline;
 }
 
-.tile:focus-visible {
+.stat:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled);
   outline-offset: 2px;
 }
 
-.tileIcon {
-  position: absolute;
-  top: var(--mantine-spacing-sm);
-  right: var(--mantine-spacing-sm);
-}
-
-/* The label leaves room for the icon in the corner. */
-.tileLabel {
-  padding-right: 44px;
-}
-
-.tileValue {
-  font-size: 1.875rem;
+.statValue {
+  font-size: 1.5rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
 /* Coloured only when it needs attention. Red 9 and the amber have more than 4.5:1 on white; the lighter shades on the
    dark panels (NFR-09). */
-.tileValue[data-tone="alert"] {
+.statValue[data-tone="alert"] {
   color: var(--mantine-color-red-9);
 }
 
-.tileValue[data-tone="warn"] {
+.statValue[data-tone="warn"] {
   color: #8f5600;
 }
 
-:global([data-mantine-color-scheme="dark"]) .tileValue[data-tone="alert"] {
+:global([data-mantine-color-scheme="dark"]) .statValue[data-tone="alert"] {
   color: var(--mantine-color-red-4);
 }
 
-:global([data-mantine-color-scheme="dark"]) .tileValue[data-tone="warn"] {
+:global([data-mantine-color-scheme="dark"]) .statValue[data-tone="warn"] {
   color: var(--mantine-color-yellow-4);
 }
 
