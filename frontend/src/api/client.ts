@@ -78,6 +78,7 @@ api.use(antiforgery, unauthorized);
 const problemCodes: Record<ProblemCode, true> = {
   Antiforgery: true,
   InvalidLogin: true,
+  AccountDisabled: true,
   InvalidRequest: true,
   InvalidDeviceName: true,
   TooManyAttempts: true,

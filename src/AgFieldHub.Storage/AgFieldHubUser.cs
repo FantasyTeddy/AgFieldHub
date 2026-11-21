@@ -18,5 +18,14 @@ public sealed class AgFieldHubUser : IdentityUser<Guid>
     /// <summary>The colour scheme of the web interface.</summary>
     public ColorScheme ColorScheme { get; set; }
 
-    public Account ToAccount() => new(Id, Email ?? string.Empty, Language, UnitSystem, ColorScheme);
+    /// <summary>Whether the user is an admin, who also manages the accounts and the server (ACC-03).</summary>
+    public bool IsAdmin { get; set; }
+
+    /// <summary>
+    /// When an admin disabled the account, or null while it is active (ACC-07). A disabled user cannot log in, has no
+    /// sessions, and the account's devices are refused. All data is kept.
+    /// </summary>
+    public DateTimeOffset? DisabledAt { get; set; }
+
+    public Account ToAccount() => new(Id, Email ?? string.Empty, Language, UnitSystem, ColorScheme, IsAdmin);
 }

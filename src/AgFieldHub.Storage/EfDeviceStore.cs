@@ -6,8 +6,14 @@ namespace AgFieldHub.Storage;
 
 public sealed class EfDeviceStore(AgFieldHubDbContext db) : IDeviceStore
 {
-    public Task<Device?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken) =>
-        db.Devices.AsNoTracking().SingleOrDefaultAsync(device => device.KeyHash == keyHash, cancellationToken);
+    public async Task<(Device Device, bool OwnerDisabled)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken)
+    {
+        var found = await db.Devices.AsNoTracking()
+            .Where(device => device.KeyHash == keyHash)
+            .Select(device => new { Device = device, OwnerDisabled = db.Users.Any(user => user.Id == device.UserId && user.DisabledAt != null) })
+            .SingleOrDefaultAsync(cancellationToken);
+        return found is null ? null : (found.Device, found.OwnerDisabled);
+    }
 
     public async Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.Devices.AsNoTracking()

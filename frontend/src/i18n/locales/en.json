@@ -396,6 +396,7 @@
   "errors": {
     "Antiforgery": "Your session has changed. Reload the page and try again.",
     "InvalidLogin": "The email address or password is wrong. After many failed attempts, wait a few minutes before trying again.",
+    "AccountDisabled": "This account is disabled. Ask the person who runs the server to enable it again.",
     "InvalidRequest": "Some of the entries are missing or invalid.",
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",

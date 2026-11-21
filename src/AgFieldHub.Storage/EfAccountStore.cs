@@ -2,6 +2,7 @@ using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Storage.Passwords;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgFieldHub.Storage;
 
@@ -38,7 +39,11 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
         }
 
         await users.ResetAccessFailedCountAsync(user);
-        return new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
+
+        // Only someone who knows the password learns that the account is disabled.
+        return user.DisabledAt is null
+            ? new PasswordCheck(PasswordCheckResult.Success, user.ToAccount())
+            : new PasswordCheck(PasswordCheckResult.Disabled);
     }
 
     /// <summary>
@@ -123,6 +128,53 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
         var result = await users.UpdateSecurityStampAsync(user);
         return result.Succeeded ? new AccountChange(AccountChangeResult.Changed, user.ToAccount()) : throw Unexpected(result);
     }
+
+    public async Task<RoleChangeResult> SetDisabledAsync(Guid id, DateTimeOffset? disabledAt, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { } user)
+        {
+            return RoleChangeResult.NotFound;
+        }
+
+        if ((user.DisabledAt is null) == (disabledAt is null))
+        {
+            return RoleChangeResult.Unchanged;
+        }
+
+        if (disabledAt is not null && user.IsAdmin && !await OtherActiveAdminExistsAsync(id, cancellationToken))
+        {
+            return RoleChangeResult.LastAdmin;
+        }
+
+        user.DisabledAt = disabledAt;
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
+    }
+
+    public async Task<RoleChangeResult> SetAdminAsync(Guid id, bool isAdmin, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { } user)
+        {
+            return RoleChangeResult.NotFound;
+        }
+
+        if (user.IsAdmin == isAdmin)
+        {
+            return RoleChangeResult.Unchanged;
+        }
+
+        if (!isAdmin && user.DisabledAt is null && !await OtherActiveAdminExistsAsync(id, cancellationToken))
+        {
+            return RoleChangeResult.LastAdmin;
+        }
+
+        user.IsAdmin = isAdmin;
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
+    }
+
+    private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>
+        users.Users.AnyAsync(user => user.Id != id && user.IsAdmin && user.DisabledAt == null, cancellationToken);
 
     private static HashSet<string> Codes(IdentityResult result) =>
         result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);

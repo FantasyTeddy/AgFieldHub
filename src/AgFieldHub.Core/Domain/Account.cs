@@ -2,9 +2,9 @@ namespace AgFieldHub.Core.Domain;
 
 /// <summary>
 /// A user account as the web interface sees it. The language is null until the user chooses one; the web interface then
-/// uses the browser's language.
+/// uses the browser's language. An admin is a user who also manages the accounts and the server (ACC-03).
 /// </summary>
-public sealed record Account(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme);
+public sealed record Account(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme, bool IsAdmin = false);
 
 /// <summary>The unit system in which the web interface shows lengths and areas (UI-09, LANG-03).</summary>
 public enum UnitSystem

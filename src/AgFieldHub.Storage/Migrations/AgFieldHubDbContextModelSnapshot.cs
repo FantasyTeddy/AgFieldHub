@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261118200049_DismissedDuplicatesAndOpenEntryFlag";
+    public override string LastMigrationId => "20261121185515_AdminRoleAndDisabledAccounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -454,11 +454,17 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsConcurrencyToken()
                     .HasColumnType("TEXT");
 
+                b.Property<long?>("DisabledAt")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Email")
                     .HasMaxLength(256)
                     .HasColumnType("TEXT");
 
                 b.Property<bool>("EmailConfirmed")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("IsAdmin")
                     .HasColumnType("INTEGER");
 
                 b.Property<string>("Language")

@@ -33,7 +33,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     {
         _context = await StorageTestContext.CreateAsync(initialize: false);
         var previous = await MigrateToPreviousAsync();
-        var userId = await _context.AddUserAsync();
+        var userId = await AddUserAsync();
 
         await _context.InitializeAsync();
 
@@ -64,7 +64,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
                 options.ReplaceService<IMigrationsAssembly, MigrationsWithAFailingOne>()),
             initialize: false);
         var previous = await MigrateToPreviousAsync();
-        var userId = await _context.AddUserAsync();
+        var userId = await AddUserAsync();
 
         var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
 
@@ -98,12 +98,12 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     {
         _context = await StorageTestContext.CreateAsync(initialize: false);
         await MigrateToPreviousAsync();
-        var userId = await _context.AddUserAsync();
+        var userId = await AddUserAsync();
         SqliteConnection.ClearAllPools();
         File.Copy(_context.DataFolder.DatabaseFile, AsidePath);
 
         // The interrupted migration had already changed the database.
-        var lostUser = await _context.AddUserAsync();
+        var lostUser = await AddUserAsync();
         SqliteConnection.ClearAllPools();
 
         await _context.InitializeAsync();
@@ -119,7 +119,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     {
         _context = await StorageTestContext.CreateAsync(initialize: false);
         await MigrateToPreviousAsync();
-        var userId = await _context.AddUserAsync();
+        var userId = await AddUserAsync();
         SqliteConnection.ClearAllPools();
 
         // A power loss while the database was copied aside left an incomplete copy and its journal.
@@ -155,7 +155,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     public async Task A_database_copied_aside_is_not_put_back_while_another_AgFieldHub_uses_the_folder()
     {
         _context = await StorageTestContext.CreateAsync();
-        var userId = await _context.AddUserAsync();
+        var userId = await AddUserAsync();
         SqliteConnection.ClearAllPools();
         await File.WriteAllTextAsync(AsidePath, "the copy of a migration that is running now", Cancellation);
         using var server = new Maintenance.InstanceLock(new DataFolder(_context.DataFolder.Path));
@@ -214,10 +214,23 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         return result;
     }
 
+    /// <summary>
+    /// Adds a user with plain SQL, which works with the schema of every version. The model of this version may have columns
+    /// that an older database does not have yet.
+    /// </summary>
+    private async Task<Guid> AddUserAsync()
+    {
+        var id = Guid.CreateVersion7();
+        await ExecuteAsync($"INSERT INTO AspNetUsers (Id, AccessFailedCount, EmailConfirmed, LockoutEnabled, PhoneNumberConfirmed, TwoFactorEnabled, UnitSystem, ColorScheme) VALUES ('{id.ToString().ToUpperInvariant()}', 0, 0, 0, 0, 0, 'Metric', 'Auto')");
+        return id;
+    }
+
     private async Task<bool> UserExistsAsync(Guid id)
     {
-        await using var scope = _context.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Users.AnyAsync(user => user.Id == id, Cancellation);
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) FROM AspNetUsers WHERE Id = '{id.ToString().ToUpperInvariant()}'";
+        return (long)(await command.ExecuteScalarAsync(Cancellation))! == 1;
     }
 
     private async Task ExecuteAsync(string sql)

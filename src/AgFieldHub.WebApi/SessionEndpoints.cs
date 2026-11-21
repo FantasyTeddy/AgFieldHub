@@ -49,11 +49,18 @@ internal static class SessionEndpoints
             try
             {
                 check = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password, context.RequestAborted);
-                failed = check.Result != PasswordCheckResult.Success;
+                // The right password of a disabled account is no guess: counted, it would soon hide the reason behind
+                // "too many attempts" (ACC-07).
+                failed = check.Result is not (PasswordCheckResult.Success or PasswordCheckResult.Disabled);
             }
             finally
             {
                 throttle.EndAttempt(address, request.Email, failed);
+            }
+
+            if (check.Result == PasswordCheckResult.Disabled)
+            {
+                return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.AccountDisabled);
             }
 
             if (check is not { Result: PasswordCheckResult.Success, Account: { } account })
@@ -71,7 +78,7 @@ internal static class SessionEndpoints
             Antiforgery.IssueToken(context, principal);
             return TypedResults.Ok(new SessionInfo(AccountInfo.From(account)));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status429TooManyRequests);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status429TooManyRequests);
 
         session.MapDelete("", async Task<NoContent> (HttpContext context) =>
         {
@@ -89,8 +96,9 @@ public sealed record LoginRequest(string Email, string Password);
 /// <summary>The logged-in user, or null if nobody is logged in.</summary>
 public sealed record SessionInfo(AccountInfo? Account);
 
-public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme)
+/// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07).</summary>
+public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme, bool IsAdmin)
 {
     public static AccountInfo From(Account account) =>
-        new(account.Id, account.Email, account.Language, account.UnitSystem, account.ColorScheme);
+        new(account.Id, account.Email, account.Language, account.UnitSystem, account.ColorScheme, account.IsAdmin);
 }

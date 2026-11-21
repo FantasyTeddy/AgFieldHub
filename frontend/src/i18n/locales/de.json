@@ -396,6 +396,7 @@
   "errors": {
     "Antiforgery": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
     "InvalidLogin": "Die E-Mail-Adresse oder das Passwort ist falsch. Warten Sie nach vielen Fehlversuchen einige Minuten, bevor Sie es erneut versuchen.",
+    "AccountDisabled": "Dieses Konto ist deaktiviert. Bitten Sie die Person, die den Server verwaltet, es wieder zu aktivieren.",
     "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",

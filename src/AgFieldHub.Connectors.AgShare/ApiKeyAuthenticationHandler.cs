@@ -38,8 +38,15 @@ internal sealed class ApiKeyAuthenticationHandler(
         }
 
         var key = header[Prefix.Length..].Trim();
-        var device = await devices.AuthenticateAsync(key, Context.RequestAborted);
-        if (device is null)
+        var check = await devices.AuthenticateAsync(key, Context.RequestAborted);
+        if (check.OwnerDisabled)
+        {
+            // A known key of a disabled account is refused, but not counted as a guess: the devices of other accounts behind
+            // the same address must not be slowed down because of it (NFR-10).
+            return AuthenticateResult.Fail("The account of this device is disabled.");
+        }
+
+        if (check.Device is not { } device)
         {
             // Repeated invalid keys from the same address are refused with 429 until their waiting time has passed.
             // Keys are checked first, so a valid key is never affected (NFR-10); keys cannot be guessed, so checking an

@@ -15,6 +15,9 @@ public enum ProblemCode
     /// <summary>The email address or password is wrong, or the account is locked after too many failures.</summary>
     InvalidLogin,
 
+    /// <summary>The email address and password are right, but an admin disabled the account (ACC-07).</summary>
+    AccountDisabled,
+
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
 

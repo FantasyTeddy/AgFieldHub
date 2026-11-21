@@ -37,6 +37,21 @@ describe("login", () => {
     );
   });
 
+  it("says that a disabled account is disabled (ACC-07)", async () => {
+    fakeServer((request) =>
+      request.method === "POST"
+        ? { status: 403, body: { code: "AccountDisabled" } }
+        : { body: { account: null } },
+    );
+    renderAt("/", <App />);
+
+    await submitLogin();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This account is disabled. Ask the person who runs the server to enable it again.",
+    );
+  });
+
   it("logs in with a new antiforgery token when the old one belonged to an ended session", async () => {
     let posts = 0;
     let account: typeof testAccount | null = null;

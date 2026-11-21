@@ -68,6 +68,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too Many Requests",
             "content": {
@@ -1234,7 +1244,8 @@
           "email",
           "language",
           "unitSystem",
-          "colorScheme"
+          "colorScheme",
+          "isAdmin"
         ],
         "type": "object",
         "properties": {
@@ -1256,8 +1267,12 @@
           },
           "colorScheme": {
             "$ref": "#/components/schemas/ColorScheme"
+          },
+          "isAdmin": {
+            "type": "boolean"
           }
-        }
+        },
+        "description": "The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07)."
       },
       "ActivityInfo": {
         "required": [
@@ -2288,6 +2303,7 @@
         "enum": [
           "Antiforgery",
           "InvalidLogin",
+          "AccountDisabled",
           "InvalidRequest",
           "InvalidDeviceName",
           "AlreadyCurrent",

@@ -33,11 +33,19 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
         return new NewDevice(device, key);
     }
 
-    /// <summary>Finds the device that uses the key. Unknown and revoked keys return null.</summary>
-    public async Task<Device?> AuthenticateAsync(string key, CancellationToken cancellationToken)
+    /// <summary>
+    /// Finds the device that uses the key. Unknown and revoked keys have no device. The key of a disabled account (ACC-07)
+    /// has none either, and is marked as such: it is a known key, not a guess.
+    /// </summary>
+    public async Task<KeyCheck> AuthenticateAsync(string key, CancellationToken cancellationToken)
     {
-        var device = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
-        return device is { RevokedAt: null } ? device : null;
+        var found = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
+        return found switch
+        {
+            null or { Device.RevokedAt: not null } => new KeyCheck(null, OwnerDisabled: false),
+            { OwnerDisabled: true } => new KeyCheck(null, OwnerDisabled: true),
+            { Device: var device } => new KeyCheck(device, OwnerDisabled: false),
+        };
     }
 
     /// <summary>Records that the device made a request with its valid key (DEV-02, DEV-03).</summary>
@@ -104,3 +112,6 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
 }
 
 public sealed record NewDevice(Device Device, string ApiKey);
+
+/// <summary>The result of checking an API key: the device, or none, and whether the key belongs to a disabled account.</summary>
+public sealed record KeyCheck(Device? Device, bool OwnerDisabled);

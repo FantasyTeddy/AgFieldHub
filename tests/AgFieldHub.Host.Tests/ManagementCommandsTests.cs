@@ -89,7 +89,7 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         Assert.Matches("^AgFieldHub-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", key);
         await using var scope = factory.Services.CreateAsyncScope();
         var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AuthenticateAsync(key, TestContext.Current.CancellationToken);
+            .AuthenticateAsync(key, TestContext.Current.CancellationToken) is { Device: { } found } ? found : null;
         Assert.NotNull(device);
         Assert.Equal("Tractor 1", device.Name);
     }

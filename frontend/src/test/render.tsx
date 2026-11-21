@@ -73,6 +73,7 @@ export const testAccount = {
   language: "en",
   unitSystem: "Metric" as const,
   colorScheme: "Auto" as const,
+  isAdmin: false,
 };
 
 /** Renders the user interface at the given address, with all providers. */

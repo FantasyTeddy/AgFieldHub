@@ -5,7 +5,8 @@ namespace AgFieldHub.Core.Ports;
 /// <summary>Stores devices and their API key hashes.</summary>
 public interface IDeviceStore
 {
-    Task<Device?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken);
+    /// <summary>The device with the key, and whether an admin disabled the account it belongs to.</summary>
+    Task<(Device Device, bool OwnerDisabled)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken);
 
     /// <summary>The user's devices, oldest first.</summary>
     Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken);

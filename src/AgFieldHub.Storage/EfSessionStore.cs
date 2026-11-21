@@ -6,8 +6,14 @@ namespace AgFieldHub.Storage;
 
 public sealed class EfSessionStore(AgFieldHubDbContext db) : ISessionStore
 {
+    /// <remarks>
+    /// A session of a disabled account is not found. Disabling removes the sessions; this also covers a login that was
+    /// checking the password at that moment (ACC-07).
+    /// </remarks>
     public Task<Session?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Sessions.AsNoTracking().SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
+        db.Sessions.AsNoTracking().SingleOrDefaultAsync(
+            session => session.Id == id && db.Users.Any(user => user.Id == session.UserId && user.DisabledAt == null),
+            cancellationToken);
 
     public async Task AddAsync(Session session, CancellationToken cancellationToken)
     {

@@ -24,6 +24,32 @@ public interface IAccountStore
     /// (ADR-0018). A wrong password counts towards the account's lockout, as at login.
     /// </summary>
     Task<AccountChange> ChangePasswordAsync(Guid id, string currentPassword, string newPassword, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Disables the account from the given time, or enables it again with null (ACC-07). The last active admin cannot be
+    /// disabled. The caller holds the <see cref="Operations.WriteLock"/>, so that two such changes cannot both pass the check.
+    /// </summary>
+    Task<RoleChangeResult> SetDisabledAsync(Guid id, DateTimeOffset? disabledAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Grants or takes away the admin role (ACC-03). The role of the last active admin cannot be taken away. The caller holds
+    /// the <see cref="Operations.WriteLock"/>.
+    /// </summary>
+    Task<RoleChangeResult> SetAdminAsync(Guid id, bool isAdmin, CancellationToken cancellationToken);
+}
+
+/// <summary>The result of disabling or enabling an account, or of changing its role.</summary>
+public enum RoleChangeResult
+{
+    Changed,
+
+    /// <summary>The account is already in the requested state.</summary>
+    Unchanged,
+
+    /// <summary>The change would leave the server without an active admin.</summary>
+    LastAdmin,
+
+    NotFound,
 }
 
 /// <summary>The result of changing the email address or the password. <c>Account</c> is set when it changed.</summary>
@@ -59,6 +85,9 @@ public enum PasswordCheckResult
     Success,
     Failed,
     LockedOut,
+
+    /// <summary>The password is right, but an admin disabled the account (ACC-07).</summary>
+    Disabled,
 }
 
 /// <summary>The result of a password check. <see cref="Account"/> is set only on success.</summary>
