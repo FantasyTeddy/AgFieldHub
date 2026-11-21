@@ -37,7 +37,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             {
                 await app.Services.InitializeAgFieldHubStorageAsync();
             }
-            catch (DatabaseUpgradeException exception)
+            catch (StorageStartException exception)
             {
                 await Console.Error.WriteLineAsync(exception.Message);
                 return 1;

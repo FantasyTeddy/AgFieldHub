@@ -225,9 +225,11 @@ data/
   keys/                keys that ASP.NET Core uses to protect cookies and links
   logs/                log files
   backups/             default backup destination (configurable)
-  maintenance.lock     held while a backup or the file cleanup runs
+  instance.lock        held by the running server
+  maintenance.lock     held while a backup, the file cleanup or a migration runs
   agfieldhub.db.before-upgrade
                        copy of the database, only while it is migrated (OPS-05)
+  restore-in-progress/ only while a backup is restored
   setup-code.txt       only until set-up is complete
 ```
 
@@ -246,7 +248,7 @@ These tasks run inside AgFieldHub. No external scheduler is needed. If a daily b
 
 | Task | When |
 |---|---|
-| Backup | On the configured schedule (daily at 03:00 server time by default), on demand, before migrations |
+| Backup | On the configured schedule (daily at 03:00 server time by default; a failed backup is tried again after an hour), on demand, before migrations |
 | Final account deletion | Daily, for accounts whose 7-day period has passed (ACC-09) |
 | Log cleanup | Daily, according to the configured retention (NFR-12) |
 | File cleanup | Daily, after the backup (section 6.4) |
@@ -261,13 +263,13 @@ A backup:
 3. writes everything into one zip file in the backup destination;
 4. deletes old backups according to the retention policy.
 
-The retention policy keeps the newest backup of each of the last 7 days and of each of the 4 weeks before; days are calendar days of the server. It deletes only files named like AgFieldHub's backups. Backups are not encrypted. They contain password and key hashes and the keys that protect cookies, so they must be protected like the data folder.
+The retention policy keeps the newest backup of each of the last 7 days and of each of the 4 calendar weeks (Monday to Sunday) before the current week; days and weeks are those of the server's time zone. It deletes only files named like AgFieldHub's daily backups. Backups made before an update have their own name and are kept apart: the two newest are kept. Backups are not encrypted. They contain password and key hashes and the keys that protect cookies, so they must be protected like the data folder.
 
 Original files are deleted only by the file cleanup task, which removes all files that no version or receipt refers to. Backups and the file cleanup share a lock, so they never run at the same time. Every file referenced by a backup's database copy is therefore included in that backup. The cleanup also holds the write lock, as an upload stores its original's file before the row that records it.
 
-Restoring unpacks a backup into an empty data folder (OPS-04). A backup of a newer AgFieldHub is refused; a backup of an older one is migrated on the next start.
+Restoring unpacks a backup into an empty data folder (OPS-04), first into a subfolder and then into place, the database last. AgFieldHub does not start on a folder with an unfinished restore; restoring again starts over. A backup of a newer AgFieldHub is refused; a backup of an older one is migrated on the next start.
 
-Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and copies the database file aside. If a migration fails, the copy is put back and AgFieldHub stops with a message, so the previous version can be started again. A copy left by an interrupted migration, for example after a power loss, is put back on the next start. A database last used by a newer version is refused.
+Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and copies the database file aside. If a migration fails, the copy is put back and AgFieldHub stops with a message, so the previous version can be started again. A copy left by an interrupted migration, for example after a power loss, is put back on the next start. A database last used by a newer version is refused. The running server holds an instance lock, so a second server on the same data folder is refused, and a management command does not migrate or put back the database while the server runs.
 
 ### 6.5 Logging
 

@@ -20,7 +20,7 @@ public sealed class UpgradeTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     public static TheoryData<string> Fixtures() =>
-        [.. Directory.GetFiles(FixtureFolder, "*.zip").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)!];
+        [.. Directory.GetFiles(FixtureFolder, "*.zip").Select(path => Path.GetFileNameWithoutExtension(path)).Order(StringComparer.Ordinal)];
 
     [Theory]
     [MemberData(nameof(Fixtures))]
@@ -37,7 +37,7 @@ public sealed class UpgradeTests
         using var device = server.CreateClient(new TestDevice(Guid.Empty, Guid.Empty, details.ApiKey));
         using var list = await device.GetAsync("/api/fields", Cancellation);
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        Assert.Equal(details.Fields, JsonDocument.Parse(await list.Content.ReadAsStringAsync(Cancellation)).RootElement.GetArrayLength());
+        Assert.Equal(details.Fields, JsonElement.Parse(await list.Content.ReadAsStringAsync(Cancellation)).GetArrayLength());
 
         // The user logs in with the password, and the web interface shows the fields with their conflict and history.
         using var browser = server.CreateWebClient();

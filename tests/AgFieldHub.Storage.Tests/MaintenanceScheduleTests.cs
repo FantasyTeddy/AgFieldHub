@@ -46,6 +46,44 @@ public sealed class MaintenanceScheduleTests
     }
 
     [Fact]
+    public void The_last_backup_ignores_files_that_only_look_like_backups()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "agfieldhub-backup-20261340T000000Z.zip"), "");
+            File.WriteAllText(Path.Combine(folder, "agfieldhub-backup-20261121T020000Z-before-update.zip"), "");
+            File.WriteAllText(Path.Combine(folder, "agfieldhub-backup-20261120T020000Z.zip"), "");
+
+            Assert.Equal(new DateTimeOffset(2026, 11, 20, 2, 0, 0, TimeSpan.Zero), MaintenanceSchedule.LastBackup(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void After_a_failed_run_the_next_is_an_hour_later()
+    {
+        var failed = Local(11, 21, 8);
+
+        Assert.Equal(failed.AddHours(1), MaintenanceSchedule.NextRun(failed, Zurich, lastBackup: Local(11, 20, 3), lastFailure: failed));
+        Assert.Equal(failed.AddHours(1), MaintenanceSchedule.NextRun(failed.AddMinutes(59), Zurich, lastBackup: Local(11, 20, 3), lastFailure: failed));
+        var later = failed.AddHours(1);
+        Assert.Equal(later, MaintenanceSchedule.NextRun(later, Zurich, lastBackup: Local(11, 20, 3), lastFailure: failed));
+    }
+
+    [Fact]
+    public void A_failure_long_ago_does_not_delay_the_scheduled_run()
+    {
+        var next = MaintenanceSchedule.NextRun(Local(11, 21, 12), Zurich, lastBackup: Local(11, 21, 3), lastFailure: Local(11, 20, 3));
+
+        Assert.Equal(Local(11, 22, 3), next);
+    }
+
+    [Fact]
     public void On_the_days_the_clock_changes_the_run_is_at_3_local_time()
     {
         // 29 March 2026: 02:00 becomes 03:00. 25 October 2026: 03:00 becomes 02:00.

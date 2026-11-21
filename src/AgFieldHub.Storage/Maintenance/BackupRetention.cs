@@ -1,9 +1,11 @@
 namespace AgFieldHub.Storage.Maintenance;
 
 /// <summary>
-/// Which backups are kept: the newest of each of the last 7 days, and the newest of each of the 4 weeks before
-/// (architecture, section 6.4). Days are calendar days of the server's time zone. Only backups made by AgFieldHub, recognised
-/// by their file name, are ever deleted.
+/// Which backups are kept (architecture, section 6.4): the newest of each of the last 7 days, and the newest of each of the
+/// 4 calendar weeks (Monday to Sunday) before the current week. Days and weeks are those of the server's time zone. A
+/// week's newest backup does not change once the week is over, so it stays until the week is too old.
+/// Only daily backups, recognised by their file name, are ever deleted by this policy. Backups made before an update are
+/// kept separately: the newest <see cref="BeforeUpdate"/> of them.
 /// </summary>
 public static class BackupRetention
 {
@@ -11,7 +13,9 @@ public static class BackupRetention
 
     public const int Weeks = 4;
 
-    /// <summary>Returns the backups to delete.</summary>
+    public const int BeforeUpdate = 2;
+
+    /// <summary>Returns the daily backups to delete.</summary>
     public static IReadOnlyList<string> SelectToDelete(IEnumerable<string> paths, DateTimeOffset now, TimeZoneInfo timeZone)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime);
@@ -26,17 +30,16 @@ public static class BackupRetention
         // A backup dated after today (the clock was changed) is kept rather than guessed about.
         kept.UnionWith(backups.Where(backup => backup.Day > today).Select(backup => backup.Path));
 
-        // Each period is a range of days; its newest backup is kept. The 7 days end today, each week ends where the next
-        // later period begins.
         for (var day = 0; day < Days; day++)
         {
             KeepNewest(today.AddDays(-day), today.AddDays(-day));
         }
 
-        var weekEnd = today.AddDays(-Days);
-        for (var week = 0; week < Weeks; week++, weekEnd = weekEnd.AddDays(-7))
+        var currentWeek = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        for (var week = 1; week <= Weeks; week++)
         {
-            KeepNewest(weekEnd.AddDays(-6), weekEnd);
+            var monday = currentWeek.AddDays(-7 * week);
+            KeepNewest(monday, monday.AddDays(6));
         }
 
         return [.. backups.Where(backup => !kept.Contains(backup.Path)).Select(backup => backup.Path)];
@@ -55,13 +58,26 @@ public static class BackupRetention
         }
     }
 
+    /// <summary>Returns the backups made before an update that are older than the newest <see cref="BeforeUpdate"/>.</summary>
+    public static IReadOnlyList<string> SelectBeforeUpdateToDelete(IEnumerable<string> paths) =>
+    [
+        .. paths
+            .Select(path => (Path: path, Time: BackupFile.GetTime(Path.GetFileName(path), BackupKind.BeforeUpdate)))
+            .Where(backup => backup.Time is not null)
+            .OrderByDescending(backup => backup.Time)
+            .ThenByDescending(backup => BackupFile.GetNumber(Path.GetFileName(backup.Path)))
+            .Skip(BeforeUpdate)
+            .Select(backup => backup.Path),
+    ];
+
     /// <summary>
     /// Deletes the backups in the folder that the retention policy does not keep. The backup <paramref name="keep"/>, just
     /// written, is never deleted, even if the clock was set back since an earlier backup.
     /// </summary>
     public static void Apply(string folder, DateTimeOffset now, TimeZoneInfo timeZone, string keep)
     {
-        foreach (var path in SelectToDelete(Directory.EnumerateFiles(folder, "agfieldhub-backup-*.zip"), now, timeZone))
+        var files = Directory.EnumerateFiles(folder, "agfieldhub-backup-*.zip").ToList();
+        foreach (var path in SelectToDelete(files, now, timeZone).Concat(SelectBeforeUpdateToDelete(files)))
         {
             if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(keep), StringComparison.Ordinal))
             {

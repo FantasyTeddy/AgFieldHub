@@ -39,6 +39,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
 
         Assert.Equal(await KnownMigrationsAsync(), await AppliedMigrationsAsync());
         var backup = Assert.Single(Directory.GetFiles(_context.DataFolder.BackupsFolder));
+        Assert.EndsWith("-before-update.zip", backup, StringComparison.Ordinal);
         Assert.Contains($"\"migration\": \"{previous}\"", await ReadDescriptionAsync(backup), StringComparison.Ordinal);
         Assert.False(File.Exists(AsidePath));
         Assert.True(await UserExistsAsync(userId));
@@ -65,7 +66,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         var previous = await MigrateToPreviousAsync();
         var userId = await _context.AddUserAsync();
 
-        var exception = await Assert.ThrowsAsync<DatabaseUpgradeException>(_context.InitializeAsync);
+        var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
 
         Assert.Contains("left as it was before", exception.Message, StringComparison.Ordinal);
         var backup = Assert.Single(Directory.GetFiles(_context.DataFolder.BackupsFolder));
@@ -85,7 +86,7 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         _context = await StorageTestContext.CreateAsync();
         await ExecuteAsync("INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ('29991231235959_FromTheFuture', '99.0.0')");
 
-        var exception = await Assert.ThrowsAsync<DatabaseUpgradeException>(_context.InitializeAsync);
+        var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
 
         Assert.Contains("newer version of AgFieldHub", exception.Message, StringComparison.Ordinal);
         Assert.Contains("29991231235959_FromTheFuture", await AppliedMigrationsAsync());
@@ -111,6 +112,71 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         Assert.True(await UserExistsAsync(userId));
         Assert.False(await UserExistsAsync(lostUser));
         Assert.False(File.Exists(AsidePath));
+    }
+
+    [Fact]
+    public async Task An_interrupted_copy_aside_is_never_put_back_and_is_removed()
+    {
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        await MigrateToPreviousAsync();
+        var userId = await _context.AddUserAsync();
+        SqliteConnection.ClearAllPools();
+
+        // A power loss while the database was copied aside left an incomplete copy and its journal.
+        await File.WriteAllTextAsync(AsidePath + ".copying", "SQLite format 3 and then nothing", Cancellation);
+        await File.WriteAllTextAsync(AsidePath + ".copying-journal", "partial", Cancellation);
+
+        await _context.InitializeAsync();
+
+        Assert.True(await UserExistsAsync(userId));
+        Assert.Equal(await KnownMigrationsAsync(), await AppliedMigrationsAsync());
+        Assert.Empty(Directory.GetFiles(_context.DataFolder.Path, "*.copying*"));
+        Assert.False(File.Exists(AsidePath));
+    }
+
+    [Fact]
+    public async Task A_database_that_needs_an_update_is_not_migrated_while_another_AgFieldHub_uses_the_folder()
+    {
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        var previous = await MigrateToPreviousAsync();
+
+        // A running server holds the instance lock of the data folder.
+        using var server = new Maintenance.InstanceLock(new DataFolder(_context.DataFolder.Path));
+        Assert.True(server.TryAcquire());
+
+        var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
+
+        Assert.Contains("AgFieldHub is running", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(previous, (await AppliedMigrationsAsync())[^1]);
+        Assert.False(Directory.Exists(_context.DataFolder.BackupsFolder));
+    }
+
+    [Fact]
+    public async Task A_database_copied_aside_is_not_put_back_while_another_AgFieldHub_uses_the_folder()
+    {
+        _context = await StorageTestContext.CreateAsync();
+        var userId = await _context.AddUserAsync();
+        SqliteConnection.ClearAllPools();
+        await File.WriteAllTextAsync(AsidePath, "the copy of a migration that is running now", Cancellation);
+        using var server = new Maintenance.InstanceLock(new DataFolder(_context.DataFolder.Path));
+        Assert.True(server.TryAcquire());
+
+        await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
+
+        Assert.True(File.Exists(AsidePath));
+        Assert.True(await UserExistsAsync(userId));
+    }
+
+    [Fact]
+    public async Task A_data_folder_with_an_unfinished_restore_is_refused()
+    {
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        Directory.CreateDirectory(Path.Combine(_context.DataFolder.Path, "restore-in-progress"));
+
+        var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
+
+        Assert.Contains("restore", exception.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(_context.DataFolder.DatabaseFile));
     }
 
     private string AsidePath => _context.DataFolder.DatabaseFile + ".before-upgrade";

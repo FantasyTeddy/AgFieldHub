@@ -126,6 +126,7 @@ public sealed class BackupTests : IAsyncLifetime
     [InlineData("../outside.txt")]
     [InlineData("originals/../../outside.txt")]
     [InlineData("notes.txt")]
+    [InlineData("originals/aa/bb/ccccdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")]
     [Requirement("OPS-04")]
     public async Task A_file_with_unexpected_entries_is_not_restored(string entryName)
     {
@@ -146,6 +147,149 @@ public sealed class BackupTests : IAsyncLifetime
         Assert.False(Directory.Exists(target));
         Assert.False(File.Exists(Path.Combine(_temporary, "data", "outside.txt")));
         Assert.False(File.Exists(Path.Combine(_temporary, "outside.txt")));
+    }
+
+    [Fact]
+    [Requirement("OPS-04")]
+    public async Task A_backup_with_a_damaged_entry_is_refused_and_leaves_the_folder_empty()
+    {
+        await FieldWithConflictAsync();
+        var backup = await BackupAsync();
+        var hash = new string('e', 64);
+        await using (var zip = await ZipFile.OpenAsync(backup, ZipArchiveMode.Update, Cancellation))
+        {
+            var entry = zip.CreateEntry($"originals/ee/ee/{hash}", CompressionLevel.NoCompression);
+            await using var stream = await entry.OpenAsync(Cancellation);
+            stream.Write("content-before-the-damage"u8);
+        }
+
+        // One stored byte changes, as on a failing disk: the entry's checksum no longer matches.
+        var bytes = await File.ReadAllBytesAsync(backup, Cancellation);
+        var at = bytes.AsSpan().IndexOf("content-before-the-damage"u8);
+        bytes[at] ^= 0x20;
+        await File.WriteAllBytesAsync(backup, bytes, Cancellation);
+        var target = Path.Combine(_temporary, "damaged");
+
+        var (exitCode, _, error) = await RunAsync(target, "restore", backup);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("is not an AgFieldHub backup, or it is damaged", error, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(target));
+    }
+
+    [Fact]
+    [Requirement("OPS-04")]
+    public async Task An_interrupted_restore_is_started_over()
+    {
+        await FieldWithConflictAsync();
+        var backup = await BackupAsync();
+        await _source.DisposeServerAsync();
+
+        // A power loss during a restore left the unpacked files and part of the result.
+        var target = Path.Combine(_temporary, "interrupted");
+        Directory.CreateDirectory(Path.Combine(target, "restore-in-progress", "originals"));
+        Directory.CreateDirectory(Path.Combine(target, "keys"));
+        await File.WriteAllTextAsync(Path.Combine(target, "keys", "key-old.xml"), "<key/>", Cancellation);
+
+        var (exitCode, _, error) = await RunAsync(target, "restore", backup);
+
+        Assert.True(exitCode == 0, error);
+        Assert.Equal(await ReadDatabaseAsync(_source.DataFolderPath), await ReadDatabaseAsync(target));
+        Assert.Equal(ReadFiles(Path.Combine(_source.DataFolderPath, "keys")), ReadFiles(Path.Combine(target, "keys")));
+        Assert.False(Directory.Exists(Path.Combine(target, "restore-in-progress")));
+    }
+
+    [Fact]
+    [Requirement("NFR-01")]
+    public async Task A_backup_made_during_uploads_restores_to_a_consistent_installation()
+    {
+        var device = await _source.AddUserWithDeviceAsync();
+        using var client = _source.CreateClient(device);
+        using var uploading = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        var uploads = Task.Run(async () =>
+        {
+            for (var i = 0; !uploading.IsCancellationRequested; i++)
+            {
+                await AgShareUploads.FullUploadAsync(client, _source.Clock, Guid.NewGuid(), AgShareUploads.Field($"Field {i}", 50 + i));
+            }
+        }, Cancellation);
+        await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+
+        string backup;
+        try
+        {
+            backup = await BackupAsync();
+            await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+        }
+        finally
+        {
+            await uploading.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uploads).ContinueWith(_ => { }, TaskScheduler.Default);
+        }
+
+        var target = Path.Combine(_temporary, "during-uploads");
+        var (exitCode, _, error) = await RunAsync(target, "restore", backup);
+        Assert.True(exitCode == 0, error);
+
+        // Every original the restored database refers to is there, and the database itself is sound.
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(target, "agfieldhub.db"), Pooling = false }.ToString());
+        await connection.OpenAsync(Cancellation);
+        await using var check = connection.CreateCommand();
+        check.CommandText = "PRAGMA integrity_check";
+        Assert.Equal("ok", (string?)await check.ExecuteScalarAsync(Cancellation));
+        await using var referenced = connection.CreateCommand();
+        referenced.CommandText = "SELECT OriginalHash FROM Versions WHERE OriginalHash IS NOT NULL UNION SELECT OriginalHash FROM Receipts WHERE OriginalHash IS NOT NULL";
+        await using var reader = await referenced.ExecuteReaderAsync(Cancellation);
+        var count = 0;
+        while (await reader.ReadAsync(Cancellation))
+        {
+            var hash = reader.GetString(0);
+            Assert.True(File.Exists(Path.Combine(target, "originals", hash[..2], hash[2..4], hash)), hash);
+            count++;
+        }
+
+        Assert.True(count > 0);
+    }
+
+    [Fact]
+    [Requirement("OPS-03")]
+    public async Task A_backup_works_with_a_lock_file_it_cannot_write_and_removes_leftovers_of_interrupted_backups()
+    {
+        await FieldWithConflictAsync();
+        var lockFile = Path.Combine(_source.DataFolderPath, "maintenance.lock");
+        await File.WriteAllTextAsync(lockFile, "", Cancellation);
+        File.SetAttributes(lockFile, FileAttributes.ReadOnly);
+        var backups = Path.Combine(_source.DataFolderPath, "backups");
+        Directory.CreateDirectory(backups);
+        var leftover = Path.Combine(backups, "agfieldhub-backup-20261120T030000Z.zip.db.partial.copying-journal");
+        await File.WriteAllTextAsync(leftover, "", Cancellation);
+
+        try
+        {
+            await BackupAsync(intoBackupFolder: true);
+        }
+        finally
+        {
+            File.SetAttributes(lockFile, FileAttributes.Normal);
+        }
+
+        Assert.False(File.Exists(leftover));
+        Assert.Single(Directory.GetFiles(backups));
+    }
+
+    [Fact]
+    [Requirement("OPS-03")]
+    public async Task A_second_server_on_the_same_data_folder_is_refused()
+    {
+        _ = _source.Services;
+        await using var second = new AgFieldHubFactory { DataFolderPath = _source.DataFolderPath };
+
+        // The test host reports the failed start in its own way; the message is checked with the program itself.
+        Assert.ThrowsAny<Exception>(() => second.Services);
+
+        using var client = _source.CreateClient();
+        using var response = await client.GetAsync("/app/api/session", Cancellation);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
@@ -184,7 +328,7 @@ public sealed class BackupTests : IAsyncLifetime
             _source.Services, _source.Services.GetRequiredService<DataFolder>(), _source.Clock,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<MaintenanceService>.Instance);
 
-        await service.RunAsync(Cancellation);
+        Assert.True(await service.RunAsync(Cancellation));
 
         var backup = Assert.Single(Directory.GetFiles(Path.Combine(_source.DataFolderPath, "backups")));
         Assert.Matches(@"agfieldhub-backup-\d{8}T\d{6}Z\.zip$", backup);
@@ -193,6 +337,24 @@ public sealed class BackupTests : IAsyncLifetime
         // The orphan was still there when the backup was made, which runs first.
         await using var zip = await ZipFile.OpenReadAsync(backup, Cancellation);
         Assert.NotNull(zip.GetEntry($"originals/aa/aa/{new string('a', 64)}"));
+    }
+
+    [Fact]
+    [Requirement("OPS-03")]
+    public async Task A_failed_daily_backup_is_reported_and_the_cleanup_still_runs()
+    {
+        await FieldWithConflictAsync();
+        await File.WriteAllTextAsync(Path.Combine(_source.DataFolderPath, "backups"), "a file where the backup folder should be", Cancellation);
+        var orphan = Path.Combine(_source.DataFolderPath, "originals", "aa", "aa", new string('a', 64));
+        Directory.CreateDirectory(Path.GetDirectoryName(orphan)!);
+        await File.WriteAllTextAsync(orphan, "orphan", Cancellation);
+        var service = new MaintenanceService(
+            _source.Services, _source.Services.GetRequiredService<DataFolder>(), _source.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MaintenanceService>.Instance);
+
+        Assert.False(await service.RunAsync(Cancellation));
+
+        Assert.False(File.Exists(orphan));
     }
 
     [Fact]

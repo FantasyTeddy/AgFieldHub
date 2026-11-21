@@ -15,6 +15,16 @@ namespace AgFieldHub.Storage.Maintenance;
 /// <param name="Originals">The number of original files in the backup.</param>
 public sealed record BackupDescription(int Format, string AgFieldHubVersion, DateTimeOffset CreatedAt, string? Migration, int Originals);
 
+/// <summary>Why a backup was made. Backups made before an update are kept apart from the daily ones (architecture 6.4).</summary>
+public enum BackupKind
+{
+    /// <summary>A scheduled backup, or one made on demand or by command.</summary>
+    Daily,
+
+    /// <summary>A backup made before the database is migrated to a new version (OPS-05).</summary>
+    BeforeUpdate,
+}
+
 /// <summary>The names and the layout of backup files.</summary>
 public static partial class BackupFile
 {
@@ -30,16 +40,20 @@ public static partial class BackupFile
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    /// <summary>The file name of a backup created at the given time, for example <c>agfieldhub-backup-20261121T030000Z.zip</c>.</summary>
-    public static string GetName(DateTimeOffset createdAt) =>
-        $"agfieldhub-backup-{createdAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}.zip";
+    /// <summary>
+    /// The file name of a backup created at the given time, for example <c>agfieldhub-backup-20261121T030000Z.zip</c>, or
+    /// <c>agfieldhub-backup-20261121T030000Z-before-update.zip</c> for a backup made before an update.
+    /// </summary>
+    public static string GetName(DateTimeOffset createdAt, BackupKind kind = BackupKind.Daily) =>
+        $"agfieldhub-backup-{createdAt.UtcDateTime.ToString(TimeFormat, CultureInfo.InvariantCulture)}{Suffix(kind)}.zip";
 
-    /// <summary>The time in a backup's file name, or null for files that are not backups made by AgFieldHub.</summary>
-    public static DateTimeOffset? GetTime(string fileName)
+    /// <summary>The time in the file name of a backup of the given kind, or null for other files.</summary>
+    public static DateTimeOffset? GetTime(string fileName, BackupKind kind = BackupKind.Daily)
     {
         var match = NamePattern().Match(fileName);
-        return match.Success
-            ? DateTimeOffset.ParseExact(match.Groups[1].Value, "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+        return match.Success && match.Groups[3].Value == Suffix(kind)
+            && DateTimeOffset.TryParseExact(match.Groups[1].Value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time)
+            ? time
             : null;
     }
 
@@ -50,11 +64,22 @@ public static partial class BackupFile
         return match.Success && match.Groups[2].Success ? int.Parse(match.Groups[2].Value[1..], CultureInfo.InvariantCulture) : 1;
     }
 
+    /// <summary>The name of the backup with a number, for a further backup in the same second.</summary>
+    internal static string WithNumber(string name, int number, BackupKind kind)
+    {
+        var suffix = Suffix(kind) + ".zip";
+        return $"{name[..^suffix.Length]}-{number}{suffix}";
+    }
+
+    private const string TimeFormat = "yyyyMMdd'T'HHmmss'Z'";
+
+    private static string Suffix(BackupKind kind) => kind == BackupKind.BeforeUpdate ? "-before-update" : "";
+
     /// <summary>The version of this AgFieldHub, as written into backups.</summary>
     public static string ProgramVersion { get; } =
         typeof(BackupFile).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
-    [GeneratedRegex(@"^agfieldhub-backup-(\d{8}T\d{6}Z)(-\d+)?\.zip$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^agfieldhub-backup-(\d{8}T\d{6}Z)(-\d+)?(-before-update)?\.zip$", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
 }
 
@@ -72,11 +97,17 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
     public async Task<string> WriteAsync(string folder, bool applyRetention, CancellationToken cancellationToken)
     {
         using var held = await maintenanceLock.AcquireAsync(cancellationToken);
+        return await WriteHeldAsync(folder, BackupKind.Daily, applyRetention, cancellationToken);
+    }
+
+    /// <summary>Writes a backup while the caller holds the <see cref="MaintenanceLock"/>.</summary>
+    internal async Task<string> WriteHeldAsync(string folder, BackupKind kind, bool applyRetention, CancellationToken cancellationToken)
+    {
         Directory.CreateDirectory(folder);
         DeletePartialFiles(folder);
 
         var createdAt = time.GetUtcNow();
-        var path = GetFreePath(folder, createdAt);
+        var path = GetFreePath(folder, createdAt, kind);
         var partial = path + ".partial";
         var databaseCopy = path + ".db.partial";
         try
@@ -124,17 +155,30 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
     /// Copies a database with SQLite's online backup, which is safe while the database is in use. The copy is one
     /// self-contained file: write-ahead logging is switched off in it, so none of its content is left in a separate log.
     /// </summary>
+    /// <remarks>
+    /// The copy is written under a temporary name and renamed when complete, so a file under the destination name is never
+    /// a partial copy, also after a power loss. What an interrupted copy leaves starts with the destination name followed by
+    /// <see cref="CopySuffix"/>.
+    /// </remarks>
     internal static void CopyDatabase(string source, string destination)
     {
-        using var from = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
-        using var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = destination, Pooling = false }.ToString());
-        from.Open();
-        to.Open();
-        from.BackupDatabase(to);
-        using var command = to.CreateCommand();
-        command.CommandText = "PRAGMA journal_mode=DELETE;";
-        command.ExecuteNonQuery();
+        var temporary = destination + CopySuffix;
+        using (var from = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString()))
+        using (var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString()))
+        {
+            from.Open();
+            to.Open();
+            from.BackupDatabase(to);
+            using var command = to.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode=DELETE;";
+            command.ExecuteNonQuery();
+        }
+
+        File.Move(temporary, destination, overwrite: true);
     }
+
+    /// <summary>The ending of the temporary file of <see cref="CopyDatabase"/>.</summary>
+    internal const string CopySuffix = ".copying";
 
     private static string? ReadLastMigration(string database)
     {
@@ -179,13 +223,13 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
     }
 
     /// <summary>A path for a new backup. Two backups within the same second get a number.</summary>
-    private static string GetFreePath(string folder, DateTimeOffset createdAt)
+    private static string GetFreePath(string folder, DateTimeOffset createdAt, BackupKind kind)
     {
-        var name = BackupFile.GetName(createdAt);
+        var name = BackupFile.GetName(createdAt, kind);
         var path = Path.Combine(folder, name);
         for (var number = 2; File.Exists(path); number++)
         {
-            path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(name)}-{number}.zip");
+            path = Path.Combine(folder, BackupFile.WithNumber(name, number, kind));
         }
 
         return path;
@@ -194,7 +238,8 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
     /// <summary>Removes what an interrupted backup left behind. Only one backup runs at a time, so none of it is in use.</summary>
     private static void DeletePartialFiles(string folder)
     {
-        foreach (var path in Directory.EnumerateFiles(folder, "agfieldhub-backup-*.partial"))
+        // The zip file and the database copy, with what SQLite leaves of an interrupted copy.
+        foreach (var path in Directory.EnumerateFiles(folder, "agfieldhub-backup-*.partial*"))
         {
             File.Delete(path);
         }

@@ -11,10 +11,26 @@ public static class MaintenanceSchedule
     /// <summary>The time to wait after the start before a missed run, so that it does not slow down the start.</summary>
     public static readonly TimeSpan DelayAfterStart = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long to wait before a failed backup is tried again.</summary>
+    public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// The longest wait before the schedule is checked again, so that a changed clock or a computer waking from sleep is
+    /// noticed.
+    /// </summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(10);
+
     /// <summary>
     /// The next run. It is due now if no backup was made since the last scheduled time; otherwise at the next scheduled time.
+    /// After a failed run, the next one is not before <see cref="RetryAfterFailure"/> has passed.
     /// </summary>
-    public static DateTimeOffset NextRun(DateTimeOffset now, TimeZoneInfo timeZone, DateTimeOffset? lastBackup)
+    public static DateTimeOffset NextRun(DateTimeOffset now, TimeZoneInfo timeZone, DateTimeOffset? lastBackup, DateTimeOffset? lastFailure = null)
+    {
+        var next = NextScheduledRun(now, timeZone, lastBackup);
+        return lastFailure is { } failed && failed + RetryAfterFailure > next ? failed + RetryAfterFailure : next;
+    }
+
+    private static DateTimeOffset NextScheduledRun(DateTimeOffset now, TimeZoneInfo timeZone, DateTimeOffset? lastBackup)
     {
         var lastScheduled = Scheduled(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, timeZone).DateTime), timeZone);
         if (lastScheduled > now)
@@ -30,7 +46,7 @@ public static class MaintenanceSchedule
         return Scheduled(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(lastScheduled, timeZone).DateTime).AddDays(1), timeZone);
     }
 
-    /// <summary>The newest backup in the folder made by AgFieldHub, by the time in its name.</summary>
+    /// <summary>The newest daily backup in the folder made by AgFieldHub, by the time in its name.</summary>
     public static DateTimeOffset? LastBackup(string folder) =>
         Directory.Exists(folder)
             ? Directory.EnumerateFiles(folder, "agfieldhub-backup-*.zip").Select(path => BackupFile.GetTime(Path.GetFileName(path))).Max()

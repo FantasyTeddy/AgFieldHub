@@ -4,6 +4,7 @@ using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Formats.AgShareJson;
 using AgFieldHub.Storage;
+using AgFieldHub.Storage.Maintenance;
 using AgFieldHub.Storage.Passwords;
 using AgFieldHub.WebApi;
 using Microsoft.AspNetCore.DataProtection;
@@ -192,8 +193,22 @@ internal static class AgFieldHubApplication
     /// <summary>Prepares the data folder and the database before the server accepts requests.</summary>
     private sealed class StorageInitializer(IServiceProvider services) : IHostedService
     {
-        public Task StartAsync(CancellationToken cancellationToken) =>
-            IsOpenApiGeneration ? Task.CompletedTask : services.InitializeAgFieldHubStorageAsync(cancellationToken);
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            if (IsOpenApiGeneration)
+            {
+                return Task.CompletedTask;
+            }
+
+            // The server holds the instance lock while it runs: no second server and no command migrates its database.
+            if (!services.GetRequiredService<InstanceLock>().TryAcquire())
+            {
+                throw new StorageStartException(
+                    $"Another AgFieldHub is already running with the data folder {services.GetRequiredService<DataFolder>().Path}.");
+            }
+
+            return services.InitializeAgFieldHubStorageAsync(cancellationToken);
+        }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
