@@ -33,7 +33,15 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         await using var app = builder.Build();
         if (!CommandsWithoutInitialization.Contains(args[0]))
         {
-            await app.Services.InitializeAgFieldHubStorageAsync();
+            try
+            {
+                await app.Services.InitializeAgFieldHubStorageAsync();
+            }
+            catch (DatabaseUpgradeException exception)
+            {
+                await Console.Error.WriteLineAsync(exception.Message);
+                return 1;
+            }
         }
 
         return await new ManagementCommands(app.Services, Console.Out, Console.Error).InvokeAsync(args);

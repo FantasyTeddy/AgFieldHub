@@ -4,10 +4,11 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AgFieldHub.Storage;
 
-public static class StorageServiceCollectionExtensions
+public static partial class StorageServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the database and the file store. They are kept in the <see cref="DataFolder"/>, which the caller
@@ -33,16 +34,102 @@ public static class StorageServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Creates the data folder and brings the database up to date.</summary>
+    /// <summary>
+    /// Creates the data folder and brings the database up to date. Before an existing database is migrated, a backup is made
+    /// and the database file is copied aside; if the migration fails, the copy is put back and the start stops (OPS-05).
+    /// </summary>
+    /// <exception cref="DatabaseUpgradeException">The database cannot be used by this version of AgFieldHub.</exception>
     public static async Task InitializeAgFieldHubStorageAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
-        services.GetRequiredService<DataFolder>().Create();
+        var dataFolder = services.GetRequiredService<DataFolder>();
+        dataFolder.Create();
+        PutBackAfterInterruptedUpgrade(dataFolder);
 
-        await using var scope = services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        await db.Database.MigrateAsync(cancellationToken);
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
+            var known = db.Database.GetMigrations().ToList();
+            if (applied.Except(known).Any())
+            {
+                throw new DatabaseUpgradeException(
+                    "The database was last used by a newer version of AgFieldHub. Downgrades are not supported: start that version or a later one, or restore a backup made with this version into an empty data folder.");
+            }
 
-        // Write-ahead logging lets reads continue while a write is in progress. The setting is stored in the database.
-        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
+            if (applied.Count > 0 && known.Except(applied).Any())
+            {
+                await UpgradeAsync(services, db, dataFolder, cancellationToken);
+            }
+            else
+            {
+                await db.Database.MigrateAsync(cancellationToken);
+            }
+
+            // Write-ahead logging lets reads continue while a write is in progress. The setting is stored in the database.
+            await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
+        }
     }
+
+    private static async Task UpgradeAsync(
+        IServiceProvider services, AgFieldHubDbContext db, DataFolder dataFolder, CancellationToken cancellationToken)
+    {
+        var logger = services.GetService<ILoggerFactory>()?.CreateLogger(typeof(StorageServiceCollectionExtensions).FullName!);
+        var backup = await services.GetRequiredService<BackupWriter>()
+            .WriteAsync(dataFolder.BackupsFolder, applyRetention: true, cancellationToken);
+        if (logger is not null)
+        {
+            LogUpgrade(logger, backup);
+        }
+
+        // The database file is also copied aside: after a failure it is put back, so the previous version can run again.
+        var aside = GetAsidePath(dataFolder);
+        File.Delete(aside);
+        BackupWriter.CopyDatabase(dataFolder.DatabaseFile, aside);
+        try
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await db.Database.CloseConnectionAsync();
+            SqliteConnection.ClearAllPools();
+            PutBackAfterInterruptedUpgrade(dataFolder);
+            if (exception is OperationCanceledException)
+            {
+                throw;
+            }
+
+            throw new DatabaseUpgradeException(
+                $"The database could not be updated to this version of AgFieldHub ({exception.Message}). It was left as it was before, so the previous version of AgFieldHub can be started again. A backup was made before the update: {backup}",
+                exception);
+        }
+
+        File.Delete(aside);
+    }
+
+    /// <summary>
+    /// Puts the database copied aside before a migration back, if there is one: the migration failed or was interrupted,
+    /// for example by a power loss.
+    /// </summary>
+    private static void PutBackAfterInterruptedUpgrade(DataFolder dataFolder)
+    {
+        var aside = GetAsidePath(dataFolder);
+        if (!File.Exists(aside))
+        {
+            return;
+        }
+
+        // The write-ahead log and its index belong to the failed state of the database.
+        File.Delete(dataFolder.DatabaseFile + "-wal");
+        File.Delete(dataFolder.DatabaseFile + "-shm");
+        File.Move(aside, dataFolder.DatabaseFile, overwrite: true);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The database is updated to this version of AgFieldHub. A backup was made first: {Backup}")]
+    private static partial void LogUpgrade(ILogger logger, string backup);
+
+    private static string GetAsidePath(DataFolder dataFolder) => dataFolder.DatabaseFile + ".before-upgrade";
 }
+
+/// <summary>The database cannot be used by this version of AgFieldHub. The message tells the operator what to do.</summary>
+public sealed class DatabaseUpgradeException(string message, Exception? innerException = null) : Exception(message, innerException);
