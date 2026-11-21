@@ -160,51 +160,50 @@ function FieldTable({ groups, names }: ListProps) {
             <Table.Th>{t("fields.column.changed")}</Table.Th>
           </Table.Tr>
         </Table.Thead>
-        <Table.Tbody>
-          {groups.map((group) => (
-            <Fragment key={group.label ?? "all"}>
-              {group.label && (
-                <Table.Tr className={classes.groupRow}>
-                  <Table.Th colSpan={4} scope="colgroup">
-                    {group.label}
-                  </Table.Th>
-                </Table.Tr>
-              )}
-              {group.fields.map((field) => (
-                <Table.Tr
-                  key={field.id}
-                  data-conflict={field.openConflicts > 0 || undefined}
-                >
-                  <Table.Td>
-                    <Group gap="sm" wrap="nowrap" align="center">
-                      <FieldShape
-                        boundary={field.boundary}
-                        conflict={field.openConflicts > 0}
-                      />
-                      <div>
-                        <NameLink field={field} />
-                        <Duplicates field={field} names={names} />
-                      </div>
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
-                    <StatusBadges field={field} />
-                  </Table.Td>
-                  <Table.Td className={classes.number}>
-                    {field.boundary
-                      ? format.area(field.area)
-                      : t("fields.noBoundary")}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c="dimmed">
-                      {format.relativeTime(field.lastChangedAt)}
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Fragment>
-          ))}
-        </Table.Tbody>
+        {/* Each group is a row group, with its name as the header of its rows. */}
+        {groups.map((group) => (
+          <Table.Tbody key={group.label ?? "all"}>
+            {group.label && (
+              <Table.Tr className={classes.groupRow}>
+                <Table.Th colSpan={4} scope="rowgroup">
+                  {group.label}
+                </Table.Th>
+              </Table.Tr>
+            )}
+            {group.fields.map((field) => (
+              <Table.Tr
+                key={field.id}
+                data-conflict={field.openConflicts > 0 || undefined}
+              >
+                <Table.Td>
+                  <Group gap="sm" wrap="nowrap" align="center">
+                    <FieldShape
+                      boundary={field.boundary}
+                      conflict={field.openConflicts > 0}
+                    />
+                    <div>
+                      <NameLink field={field} />
+                      <Duplicates field={field} names={names} />
+                    </div>
+                  </Group>
+                </Table.Td>
+                <Table.Td>
+                  <StatusBadges field={field} />
+                </Table.Td>
+                <Table.Td className={classes.number}>
+                  {field.boundary
+                    ? format.area(field.area)
+                    : t("fields.noBoundary")}
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm" c="dimmed">
+                    {format.relativeTime(field.lastChangedAt)}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        ))}
       </Table>
     </Card>
   );
@@ -313,13 +312,15 @@ export function FieldsPage() {
         id: field.id,
         name: field.name,
         boundary: field.boundary,
-        // An open conflict matters more than a possible duplicate.
+        // In the order of "Needs your attention": a conflict, then entries to review, then a possible duplicate.
         marker:
           field.openConflicts > 0
             ? ("conflict" as const)
-            : field.possibleDuplicates.length > 0
-              ? ("duplicate" as const)
-              : undefined,
+            : field.openEntries > 0
+              ? ("review" as const)
+              : field.possibleDuplicates.length > 0
+                ? ("duplicate" as const)
+                : undefined,
       })),
     [shown],
   );
@@ -391,7 +392,8 @@ export function FieldsPage() {
               ]}
             />
           </div>
-          {filter === "duplicates" && (
+          {/* Whenever a shown field is marked, so that the mark is explained (UI-08). */}
+          {shown.some((field) => field.possibleDuplicates.length > 0) && (
             <Text size="sm" c="dimmed">
               {t("fields.duplicateHelp")}
             </Text>
@@ -412,6 +414,10 @@ export function FieldsPage() {
                   {
                     color: mapColors.conflict,
                     label: t("fields.legend.conflict"),
+                  },
+                  {
+                    color: mapColors.review,
+                    label: t("fields.legend.review"),
                   },
                   {
                     color: mapColors.duplicate,

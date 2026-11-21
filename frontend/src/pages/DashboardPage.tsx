@@ -17,10 +17,11 @@ import {
   type Icon,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import {
+  dashboardInterval,
   dashboardQuery,
   type Activity,
   type Dashboard,
@@ -45,6 +46,20 @@ const shownEntries = 4;
 /** Whether a number needs attention: conflicts in red, things to review in amber, all others neutral. */
 type Tone = "alert" | "warn" | "neutral";
 
+/**
+ * Leads to "Needs your attention" on this page: scrolls to it and moves the focus there. The router does not scroll to an
+ * anchor by itself.
+ */
+function showAttention(event: MouseEvent) {
+  const target = document.getElementById("attention");
+  if (target === null) {
+    return;
+  }
+  event.preventDefault();
+  target.scrollIntoView({ block: "start" });
+  target.focus({ preventScroll: true });
+}
+
 /** A number in the status panel that leads to where it is handled. */
 function Stat({
   to,
@@ -52,15 +67,17 @@ function Stat({
   value,
   detail,
   tone,
+  onClick,
 }: {
   to: string;
   label: string;
   value: number;
   detail?: string;
   tone: Tone;
+  onClick?: (event: MouseEvent) => void;
 }) {
   return (
-    <Link to={to} className={classes.stat}>
+    <Link to={to} className={classes.stat} onClick={onClick}>
       <Text size="sm" fw={600} c="dimmed">
         {label}
       </Text>
@@ -111,6 +128,7 @@ function Stats({ dashboard }: { dashboard: Dashboard }) {
       />
       <Stat
         to="#attention"
+        onClick={showAttention}
         label={t("dashboard.tiles.review")}
         value={notices + attention}
         detail={
@@ -161,11 +179,12 @@ function Stats({ dashboard }: { dashboard: Dashboard }) {
 function Status({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   const summary = useSummary(dashboard);
-  const { conflicts, openEntries } = dashboard;
+  const { conflicts, openEntries, possibleDuplicates } = dashboard;
+  // Possible duplicates are reviewed too; only when nothing at all is waiting is everything up to date.
   const state =
     conflicts.length > 0
       ? "conflict"
-      : openEntries.length > 0
+      : openEntries.length > 0 || possibleDuplicates.length > 0
         ? "review"
         : "calm";
   return (
@@ -190,9 +209,17 @@ function Status({ dashboard }: { dashboard: Dashboard }) {
           >
             {t("dashboard.status.resolve", { count: conflicts.length })}
           </Button>
-        ) : state === "review" ? (
+        ) : state === "review" && openEntries.length > 0 ? (
           <Button component={Link} to="/fields?filter=review" variant="default">
             {t("dashboard.status.reviewAll")}
+          </Button>
+        ) : state === "review" ? (
+          <Button
+            component={Link}
+            to="/fields?filter=duplicates"
+            variant="default"
+          >
+            {t("dashboard.status.duplicates")}
           </Button>
         ) : (
           <Button component={Link} to="/fields" variant="default">
@@ -258,7 +285,7 @@ function Farm({ dashboard }: { dashboard: Dashboard }) {
                 },
                 {
                   color: mapColors.review,
-                  label: t("dashboard.attention.toReview"),
+                  label: t("fields.legend.review"),
                 },
               ]}
             />
@@ -333,7 +360,7 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
     possibleDuplicates.length === 0
   ) {
     return (
-      <Panel title={title}>
+      <Panel title={title} id="attention">
         <Text p="md">{t("dashboard.attention.nothing")}</Text>
       </Panel>
     );
@@ -349,8 +376,8 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
   const entries = allEntries ? openEntries : openEntries.slice(0, shownEntries);
   const hidden = openEntries.length - entries.length;
   return (
-    <Panel title={title}>
-      <div id="attention" className={classes.panelBody}>
+    <Panel title={title} id="attention">
+      <div className={classes.panelBody}>
         {conflictsByField.size > 0 && (
           <RowGroup label={t("dashboard.attention.conflicts")}>
             {[...conflictsByField.values()].map((group) => (
@@ -694,12 +721,16 @@ function useSummary(dashboard: Dashboard): string {
     (sum, e) => sum + e.notices + e.attentionEntries,
     0,
   );
+  const duplicates = dashboard.possibleDuplicates.length;
   const parts = [
     ...(conflicts > 0
       ? [t("dashboard.summary.conflicts", { count: conflicts })]
       : []),
     ...(entries > 0
       ? [t("dashboard.summary.entries", { count: entries })]
+      : []),
+    ...(duplicates > 0
+      ? [t("dashboard.summary.duplicates", { count: duplicates })]
       : []),
   ];
   if (parts.length === 0) {
@@ -710,7 +741,7 @@ function useSummary(dashboard: Dashboard): string {
   }).format(parts);
   // A single thing takes the singular verb ("1 conflict is waiting"), several the plural.
   return t("dashboard.summary.waiting", {
-    count: parts.length === 1 ? conflicts + entries : 2,
+    count: parts.length === 1 ? conflicts + entries + duplicates : 2,
     things,
   });
 }
@@ -732,6 +763,9 @@ function DashboardContent({ dashboard }: { dashboard: Dashboard }) {
 /** The dashboard (UI-02). A new account sees how to connect a device and move from AgShare instead. */
 export function DashboardPage() {
   const query = useQuery(dashboardQuery);
+  // The map, the area and the field shapes come from the field list: it is asked again as often as the dashboard, so
+  // that a new field or boundary shows while the page stays open.
+  useQuery({ ...fieldsQuery, refetchInterval: dashboardInterval });
   useMinuteTick();
   if (query.isPending) {
     return <Loading />;

@@ -34,6 +34,11 @@
   background: var(--app-ground);
 }
 
+/* Each group is its own row group, whose last row has no line below it: the next group's heading draws it. */
+tbody + tbody .groupRow th {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
 /* A field in conflict is marked by a red bar at the left edge (design pass, M3). */
 .table tr[data-conflict] td:first-child,
 .row[data-conflict] {

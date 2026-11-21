@@ -151,7 +151,9 @@ describe("dashboard", () => {
     renderAt("/", <App />);
 
     expect(
-      await screen.findByText("3 conflicts and 3 entries are waiting for you."),
+      await screen.findByText(
+        "3 conflicts, 3 entries, and 1 possible duplicate are waiting for you.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -205,11 +207,92 @@ describe("dashboard", () => {
     ).toHaveAttribute("href", "/fields?filter=review");
   });
 
+  it("follows new fields on the map while it stays open (UI-02)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let current = fields;
+      fakeServer(
+        (request) => {
+          if (request.path === "/app/api/dashboard") {
+            return { body: dashboard };
+          }
+          if (request.path === "/app/api/fields") {
+            return { body: current };
+          }
+          return { body: { account: testAccount } };
+        },
+        { conflicts: dashboard.conflicts },
+      );
+      renderAt("/", <App />);
+      const shown = async () =>
+        within(await screen.findByRole("list", { name: "Map of all fields" }))
+          .getAllByRole("listitem")
+          .map((item) => item.textContent);
+      await waitFor(async () =>
+        expect(await shown()).toEqual(["North: conflict", "South: conflict"]),
+      );
+
+      // A device uploads a new field; the page stays open.
+      current = [
+        ...fields,
+        {
+          ...fields[0],
+          id: "0195a1b2-0000-7000-8000-0000000000f4",
+          name: "West",
+        },
+      ];
+      await vi.advanceTimersByTimeAsync(15_000);
+
+      await waitFor(async () => expect(await shown()).toContain("West: field"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leads from the number to review to the list of things to do on the page (UI-02)", async () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      server(dashboard);
+      renderAt("/", <App />);
+
+      await userEvent.click(
+        await screen.findByRole("link", { name: /^To review 3/ }),
+      );
+
+      const attention = screen.getByRole("region", {
+        name: "Needs your attention",
+      });
+      expect(scrolled).toEqual([attention]);
+      expect(attention).toHaveFocus();
+    } finally {
+      // @ts-expect-error jsdom has no scrollIntoView of its own.
+      delete Element.prototype.scrollIntoView;
+    }
+  });
+
+  it("asks to review possible duplicates when nothing else is waiting (UI-02)", async () => {
+    server({ ...dashboard, conflicts: [], openEntries: [] });
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByText("1 possible duplicate is waiting for you."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("All clear")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Show the possible duplicates" }),
+    ).toHaveAttribute("href", "/fields?filter=duplicates");
+  });
+
   it("uses the singular for a single thing that is waiting", async () => {
     server({
       ...dashboard,
       conflicts: [dashboard.conflicts[0]],
       openEntries: [],
+      possibleDuplicates: [],
     });
 
     renderAt("/", <App />);
@@ -358,6 +441,17 @@ describe("dashboard", () => {
       "data-tone",
       "neutral",
     );
+    // The number still leads to the panel, which says that nothing is waiting.
+    Element.prototype.scrollIntoView = () => undefined;
+    try {
+      await userEvent.click(screen.getByRole("link", { name: /^To review 0/ }));
+      expect(
+        screen.getByRole("region", { name: "Needs your attention" }),
+      ).toHaveFocus();
+    } finally {
+      // @ts-expect-error jsdom has no scrollIntoView of its own.
+      delete Element.prototype.scrollIntoView;
+    }
   });
 
   it("keeps the guide while there are no fields, also after the first device was added (UI-08)", async () => {

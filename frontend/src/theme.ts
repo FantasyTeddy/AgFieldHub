@@ -114,7 +114,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
     // Grey 6 on white: about 3.3:1.
     "--app-control-border": resolved.colors.gray[6],
     ...brand(resolved.colors.field[9]),
-    // A disabled button stays readable: grey 7 on grey 2 (about 4.9:1).
+    // A disabled button stays readable: grey 7 on grey 2 (about 6.9:1).
     "--mantine-color-disabled": resolved.colors.gray[2],
     "--mantine-color-disabled-color": resolved.colors.gray[7],
   },

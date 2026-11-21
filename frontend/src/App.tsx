@@ -9,10 +9,15 @@ import { LoginPage } from "./pages/LoginPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
-import { DashboardPage } from "./pages/DashboardPage.tsx";
 import { NotFoundPage } from "./pages/SimplePages.tsx";
 
-// The field pages bring the map library, so they are loaded only when they are opened.
+// The dashboard and the field pages bring the map library, so they are loaded only when they are opened: the login page
+// does not wait for it.
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage.tsx").then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
 const FieldsPage = lazy(() =>
   import("./pages/fields/FieldsPage.tsx").then((module) => ({
     default: module.FieldsPage,

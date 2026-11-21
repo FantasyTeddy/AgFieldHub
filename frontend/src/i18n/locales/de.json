@@ -31,6 +31,7 @@
       "resolve_one": "Konflikt lösen",
       "resolve_other": "Konflikte lösen",
       "reviewAll": "Zu prüfende Felder anzeigen",
+      "duplicates": "Mögliche Duplikate anzeigen",
       "openFields": "Felder öffnen"
     },
     "attention": {
@@ -108,6 +109,8 @@
       "conflicts_other": "{{count}} Konflikte",
       "entries_one": "1 Eintrag",
       "entries_other": "{{count}} Einträge",
+      "duplicates_one": "1 mögliches Duplikat",
+      "duplicates_other": "{{count}} mögliche Duplikate",
       "waiting_one": "{{things}} wartet auf Sie.",
       "waiting_other": "{{things}} warten auf Sie."
     },
@@ -194,6 +197,7 @@
     "legend": {
       "field": "Feld",
       "conflict": "Offener Konflikt",
+      "review": "Zu prüfen",
       "duplicate": "Mögliches Duplikat",
       "boundary": "Grenze",
       "line": "Leitlinie"
@@ -336,7 +340,6 @@
       "created": "Erstellt {{time}}",
       "keyTitle": "API-Schlüssel",
       "keyHelp": "Wenn Sie den Schlüssel ersetzen, funktioniert der alte Schlüssel sofort nicht mehr. Tun Sie das, wenn der Schlüssel verloren geht oder das Tablet ersetzt wird. Fügen Sie für eine weitere AgOpenGPS-Installation stattdessen ein neues Gerät hinzu.",
-      "revokeTitle": "Schlüssel sperren",
       "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
       "revoke": "Schlüssel sperren",
       "replaceKey": "Schlüssel ersetzen",

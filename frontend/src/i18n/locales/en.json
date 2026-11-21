@@ -31,6 +31,7 @@
       "resolve_one": "Resolve the conflict",
       "resolve_other": "Resolve the conflicts",
       "reviewAll": "Show the fields to review",
+      "duplicates": "Show the possible duplicates",
       "openFields": "Open the fields"
     },
     "attention": {
@@ -108,6 +109,8 @@
       "conflicts_other": "{{count}} conflicts",
       "entries_one": "1 entry",
       "entries_other": "{{count}} entries",
+      "duplicates_one": "1 possible duplicate",
+      "duplicates_other": "{{count}} possible duplicates",
       "waiting_one": "{{things}} is waiting for you.",
       "waiting_other": "{{things}} are waiting for you."
     },
@@ -194,6 +197,7 @@
     "legend": {
       "field": "Field",
       "conflict": "Open conflict",
+      "review": "To review",
       "duplicate": "Possible duplicate",
       "boundary": "Boundary",
       "line": "Guidance line"
@@ -336,7 +340,6 @@
       "created": "Created {{time}}",
       "keyTitle": "API key",
       "keyHelp": "Replacing the key makes the old key stop working at once. Do this if the key is lost or the tablet is replaced. For another AgOpenGPS installation, add a new device instead.",
-      "revokeTitle": "Revoke key",
       "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
       "revoke": "Revoke key",
       "replaceKey": "Replace key",

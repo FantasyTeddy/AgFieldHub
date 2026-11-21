@@ -9,10 +9,13 @@ import classes from "./Panel.module.css";
 export function Panel({
   title,
   action,
+  id,
   children,
 }: {
   title?: string;
   action?: ReactNode;
+  /** For a link that leads to the panel: the panel can then be focused, and is not hidden under the header. */
+  id?: string;
   children: ReactNode;
 }) {
   return (
@@ -21,6 +24,9 @@ export function Panel({
       padding={0}
       component={title ? "section" : "div"}
       aria-label={title}
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={id ? classes.anchor : undefined}
     >
       {title && (
         <div className={classes.header}>

@@ -4,10 +4,25 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
 import { fakeServer, renderAt, testAccount } from "../../test/render.tsx";
 
-// Leaflet needs a real layout; the end-to-end tests cover the map.
+// Leaflet needs a real layout; the end-to-end tests cover the map. The test sees which fields it is given and how each
+// is marked.
 vi.mock("../../components/FieldMap.tsx", () => ({
-  FieldMap: ({ label }: { label: string }) => (
-    <section aria-label={label}>map</section>
+  FieldMap: ({
+    label,
+    fields,
+  }: {
+    label: string;
+    fields?: { name: string; marker?: string }[];
+  }) => (
+    <section aria-label={label}>
+      <ul>
+        {(fields ?? []).map((field) => (
+          <li
+            key={field.name}
+          >{`${field.name}: ${field.marker ?? "field"}`}</li>
+        ))}
+      </ul>
+    </section>
   ),
 }));
 
@@ -121,6 +136,60 @@ describe("fields", () => {
     expect(rows[1]).not.toHaveTextContent("Conflict");
     expect(rows[1]).toHaveTextContent("To review");
     expect(screen.getByText("2 fields · 2.5 ha")).toBeInTheDocument();
+    // The mark is explained wherever it is shown (UI-08).
+    expect(
+      screen.getByText(/marked as possible duplicates/),
+    ).toBeInTheDocument();
+  });
+
+  it("marks the fields on the map by what they need, in the order of the dashboard (UI-04)", async () => {
+    const field = (index: number, name: string, extra: object) => ({
+      ...northCopy,
+      id: `0195a1b2-0000-7000-8000-0000000000c${index}`,
+      name,
+      possibleDuplicates: [],
+      ...extra,
+    });
+    fakeServer((request) =>
+      request.path === "/app/api/fields"
+        ? {
+            body: [
+              // A conflict counts more than entries, entries more than a possible duplicate.
+              field(1, "Hill", {
+                openConflicts: 1,
+                openEntries: 1,
+                possibleDuplicates: [north.id],
+              }),
+              field(2, "Brook", {
+                openEntries: 1,
+                possibleDuplicates: [north.id],
+              }),
+              field(3, "Copy", { possibleDuplicates: [north.id] }),
+              field(4, "Meadow", {}),
+            ],
+          }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/fields", <App />);
+
+    await userEvent.click(await screen.findByText("Map"));
+
+    const map = await screen.findByRole("region", {
+      name: "Map of all fields",
+    });
+    expect(
+      within(map)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Brook: review",
+      "Copy: duplicate",
+      "Hill: conflict",
+      "Meadow: field",
+    ]);
+    expect(
+      screen.getByText("To review", { selector: "li *" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the fields in conflict first, the others by name with numbers by value (UI-04, LANG-03)", async () => {
@@ -168,6 +237,12 @@ describe("fields", () => {
       "Demo 10",
       "Zelg",
     ]);
+    // Each group is a row group headed by its name (NFR-09).
+    expect(table.querySelectorAll("tbody")).toHaveLength(2);
+    expect(screen.getByText("Conflicts first").closest("th")).toHaveAttribute(
+      "scope",
+      "rowgroup",
+    );
   });
 
   it("filters the list by status, also from the address, and searches by name (UI-04)", async () => {

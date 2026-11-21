@@ -38,3 +38,10 @@
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
 }
+
+/* A panel that a link leads to stops below the header when scrolled to. */
+.anchor {
+  scroll-margin-top: calc(
+    var(--app-shell-header-height, 0px) + var(--mantine-spacing-md)
+  );
+}
