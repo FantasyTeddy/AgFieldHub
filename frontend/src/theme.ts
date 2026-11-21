@@ -1,10 +1,14 @@
 import {
   Badge,
+  Button,
   Card,
+  Chip,
   createTheme,
   Fieldset,
+  Input,
   Menu,
   Paper,
+  Radio,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from "@mantine/core";
@@ -71,6 +75,12 @@ export const theme = createTheme({
     }),
     // A dialog's heading row is not a page banner: as an HTML header it counted as a second one (NFR-09 review).
     ModalHeader: { defaultProps: { component: "div" } },
+    // Things to click or type into have an edge of at least 3:1 against their background (NFR-09 review). Dividers
+    // stay light.
+    Input: Input.extend({ classNames: { input: classes.inputControl } }),
+    Radio: Radio.extend({ classNames: { radio: classes.radioControl } }),
+    Button: Button.extend({ classNames: { root: classes.buttonControl } }),
+    Chip: Chip.extend({ classNames: { label: classes.chipControl } }),
     Paper: Paper.extend({
       defaultProps: { radius: "md" },
       classNames: { root: classes.panel },
@@ -101,6 +111,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   light: {
     "--mantine-color-dimmed": resolved.colors.gray[7],
     "--app-ground": "#f3f5f4",
+    // Grey 6 on white: about 3.3:1.
+    "--app-control-border": resolved.colors.gray[6],
     ...brand(resolved.colors.field[9]),
     // A disabled button stays readable: grey 7 on grey 2 (about 4.9:1).
     "--mantine-color-disabled": resolved.colors.gray[2],
@@ -109,6 +121,8 @@ export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
   dark: {
     "--mantine-color-dimmed": resolved.colors.dark[1],
     "--app-ground": "#141414",
+    // Dark 3 on the panels and inputs: about 4:1.
+    "--app-control-border": resolved.colors.dark[3],
     ...brand("#1c3a24"),
     // Dark 2 on dark 5 (about 6:1); Mantine's own grey on grey was hardly readable (M3 polish list).
     "--mantine-color-disabled": resolved.colors.dark[5],
