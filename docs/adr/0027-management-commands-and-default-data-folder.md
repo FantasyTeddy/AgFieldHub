@@ -14,7 +14,7 @@ Options considered for accounts and keys: commands of the program, configuration
 ## Decision
 
 - **Management commands:** the AgFieldHub program accepts management commands on the command line. The first ones are:
-  - `user add <email>` creates a user account;
+  - `user add <email>...` creates one or more user accounts;
   - `device add <email> <name>` creates a device and prints its API key once.
 
   Later commands, such as resetting the admin password, backup and restore, use the same mechanism.

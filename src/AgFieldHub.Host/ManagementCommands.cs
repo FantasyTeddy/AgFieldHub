@@ -42,27 +42,47 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
 
     private Command CreateUserCommand()
     {
-        var email = new Argument<string>("email") { Description = "Email address of the user." };
-        var add = new Command("add", "Creates a user account with a generated password.") { email };
+        var emails = new Argument<string[]>("email")
+        {
+            Description = "Email address of the user; several addresses create several users.",
+            Arity = ArgumentArity.OneOrMore,
+        };
+        var add = new Command("add", "Creates user accounts with generated passwords.") { emails };
         add.SetAction(async (parseResult, cancellationToken) =>
         {
             await using var scope = services.CreateAsyncScope();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
-            var address = parseResult.GetRequiredValue(email);
-            var password = GeneratePassword();
+            var addresses = parseResult.GetRequiredValue(emails);
 
-            var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = address, Email = address };
-            var result = await users.CreateAsync(user, password);
-            if (!result.Succeeded)
+            // Each address is created on its own: one that fails does not keep the others from being created.
+            var created = 0;
+            foreach (var address in addresses)
             {
-                error.WriteLine($"The user could not be created: {string.Join(" ", result.Errors.Select(e => e.Description))}");
-                return 1;
+                var password = GeneratePassword();
+                var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = address, Email = address };
+                var result = await users.CreateAsync(user, password);
+                if (!result.Succeeded)
+                {
+                    error.WriteLine(
+                        $"The user {address} could not be created: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+                    continue;
+                }
+
+                output.WriteLine($"Created user {address}.");
+                output.WriteLine($"Password: {password}");
+                created++;
             }
 
-            output.WriteLine($"Created user {address}.");
-            output.WriteLine($"Password: {password}");
-            output.WriteLine("The password is shown only once.");
-            return 0;
+            if (created == 1)
+            {
+                output.WriteLine("The password is shown only once.");
+            }
+            else if (created > 1)
+            {
+                output.WriteLine("The passwords are shown only once.");
+            }
+
+            return created == addresses.Length ? 0 : 1;
         });
 
         return new Command("user", "Manages user accounts.") { add };

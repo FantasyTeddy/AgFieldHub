@@ -36,6 +36,46 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
     }
 
     [Fact]
+    public async Task User_add_creates_one_user_per_address_each_with_its_own_password()
+    {
+        string[] emails = [$"{Guid.NewGuid():N}@example.com", $"{Guid.NewGuid():N}@example.com"];
+
+        var (exitCode, output, _) = await RunAsync(["user", "add", .. emails]);
+
+        Assert.Equal(0, exitCode);
+        var passwords = GetValues(output, "Password: ");
+        Assert.Equal(2, passwords.Count);
+        Assert.NotEqual(passwords[0], passwords[1]);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+        for (var i = 0; i < emails.Length; i++)
+        {
+            // The password follows the line that names its user.
+            Assert.Contains($"Created user {emails[i]}.{Environment.NewLine}Password: {passwords[i]}", output, StringComparison.Ordinal);
+            var user = await users.FindByEmailAsync(emails[i]);
+            Assert.NotNull(user);
+            Assert.True(await users.CheckPasswordAsync(user, passwords[i]));
+        }
+    }
+
+    [Fact]
+    public async Task User_add_creates_the_other_users_when_one_address_fails()
+    {
+        var existing = $"{Guid.NewGuid():N}@example.com";
+        var fresh = $"{Guid.NewGuid():N}@example.com";
+        await RunAsync("user", "add", existing);
+
+        var (exitCode, output, error) = await RunAsync("user", "add", existing, fresh);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains($"The user {existing} could not be created", error, StringComparison.Ordinal);
+        Assert.Contains($"Created user {fresh}.", output, StringComparison.Ordinal);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+        Assert.NotNull(await users.FindByEmailAsync(fresh));
+    }
+
+    [Fact]
     public async Task Device_add_prints_a_working_API_key()
     {
         var email = $"{Guid.NewGuid():N}@example.com";
@@ -81,6 +121,12 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         return (exitCode, output.ToString(), error.ToString());
     }
 
-    private static string GetValue(string output, string prefix) =>
-        output.Split(Environment.NewLine).Single(line => line.StartsWith(prefix, StringComparison.Ordinal))[prefix.Length..];
+    private static string GetValue(string output, string prefix) => Assert.Single(GetValues(output, prefix));
+
+    private static List<string> GetValues(string output, string prefix) =>
+    [
+        .. output.Split(Environment.NewLine)
+            .Where(line => line.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(line => line[prefix.Length..]),
+    ];
 }

@@ -16,12 +16,15 @@ export interface User {
   password: string;
 }
 
-/** Creates a user with the management command, as an operator does until registration exists (M4). */
-async function addUser(): Promise<User> {
-  const email = `farmer-${crypto.randomUUID()}@example.com`;
+/** Creates users with the management command, as an operator does until registration exists (M4). */
+async function addUsers(count: number): Promise<User[]> {
+  const emails = Array.from(
+    { length: count },
+    () => `farmer-${crypto.randomUUID()}@example.com`,
+  );
   const { stdout } = await run(
     "dotnet",
-    ["../../artifacts/host/AgFieldHub.Host.dll", "user", "add", email],
+    ["../../artifacts/host/AgFieldHub.Host.dll", "user", "add", ...emails],
     {
       env: {
         ...process.env,
@@ -29,11 +32,29 @@ async function addUser(): Promise<User> {
       },
     },
   );
-  const password = /Password: (\S+)/.exec(stdout)?.[1];
-  if (password === undefined) {
-    throw new Error(`The user could not be created: ${stdout}`);
+  // The command prints "Created user <email>." with the password on the next line.
+  const lines = stdout.split(/\r?\n/);
+  return emails.map((email) => {
+    const created = lines.indexOf(`Created user ${email}.`);
+    const password = lines[created + 1]?.match(/^Password: (\S+)$/)?.[1];
+    if (created === -1 || password === undefined) {
+      throw new Error(`The user ${email} could not be created: ${stdout}`);
+    }
+    return { email, password };
+  });
+}
+
+// Starting the command costs about a second, so each worker creates its users in batches rather than one per test.
+// Each worker is a process of its own, so no two workers share this pool.
+const usersPerBatch = 20;
+const unusedUsers: User[] = [];
+
+async function newUser(): Promise<User> {
+  if (unusedUsers.length === 0) {
+    unusedUsers.push(...(await addUsers(usersPerBatch)));
   }
-  return { email, password };
+  // Each user is handed out once.
+  return unusedUsers.shift()!;
 }
 
 export const test = base.extend<
@@ -73,7 +94,7 @@ export const test = base.extend<
   },
   // Playwright reads the fixtures a fixture needs from this pattern, so it must be present even when empty.
   // oxlint-disable-next-line no-empty-pattern
-  user: async ({}, use) => use(await addUser()),
+  user: async ({}, use) => use(await newUser()),
   // oxlint-disable-next-line no-empty-pattern
   clientAddress: async ({}, use) => {
     const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
