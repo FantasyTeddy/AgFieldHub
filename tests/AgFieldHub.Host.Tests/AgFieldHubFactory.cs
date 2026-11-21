@@ -29,6 +29,12 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// </summary>
     public System.Net.IPAddress? ConnectionAddress { get; init; }
 
+    /// <summary>
+    /// Whether the daily backup and cleanup run. They are off by default, as they would run in the middle of tests that
+    /// take longer than a minute and change the data folder.
+    /// </summary>
+    public bool RunMaintenance { get; init; }
+
     /// <summary>Replaces services of the server for a test.</summary>
     public Action<IServiceCollection>? TestServices { get; init; }
 
@@ -47,6 +53,11 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
+            if (!RunMaintenance)
+            {
+                services.Remove(services.Single(service => service.ImplementationType == typeof(MaintenanceService)));
+            }
+
             if (ConnectionAddress is not null)
             {
                 services.AddSingleton<IStartupFilter>(new ConnectionAddressFilter(ConnectionAddress));

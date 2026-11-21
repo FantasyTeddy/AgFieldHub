@@ -39,6 +39,10 @@ internal static class AgFieldHubApplication
         services.AddSingleton(provider => GetDataFolder(provider.GetRequiredService<IConfiguration>()));
         services.AddAgFieldHubStorage();
         services.AddHostedService<StorageInitializer>();
+        if (!IsOpenApiGeneration)
+        {
+            services.AddHostedService<MaintenanceService>();
+        }
 
         services.AddIdentityCore<AgFieldHubUser>(options =>
             {
@@ -179,17 +183,17 @@ internal static class AgFieldHubApplication
         return new DataFolder(Path.Combine(AppContext.BaseDirectory, path));
     }
 
+    /// <summary>
+    /// Whether the build runs the program only to write the OpenAPI description. The data folder is then left alone.
+    /// </summary>
+    private static bool IsOpenApiGeneration =>
+        System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
     /// <summary>Prepares the data folder and the database before the server accepts requests.</summary>
     private sealed class StorageInitializer(IServiceProvider services) : IHostedService
     {
         public Task StartAsync(CancellationToken cancellationToken) =>
             IsOpenApiGeneration ? Task.CompletedTask : services.InitializeAgFieldHubStorageAsync(cancellationToken);
-
-        /// <summary>
-        /// Whether the build runs the program only to write the OpenAPI description. The data folder is then left alone.
-        /// </summary>
-        private static bool IsOpenApiGeneration =>
-            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

@@ -31,6 +31,7 @@ public static partial class StorageServiceCollectionExtensions
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();
         services.AddSingleton<MaintenanceLock>();
         services.AddSingleton<BackupWriter>();
+        services.AddScoped<OriginalCleanup>();
         return services;
     }
 

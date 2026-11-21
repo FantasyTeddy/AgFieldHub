@@ -172,6 +172,37 @@ public sealed class BackupTests : IAsyncLifetime
         Assert.Contains("There is no AgFieldHub database", error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    [Requirement("OPS-03")]
+    public async Task The_daily_run_backs_up_into_the_backup_folder_and_then_cleans_up()
+    {
+        await FieldWithConflictAsync();
+        var orphan = Path.Combine(_source.DataFolderPath, "originals", "aa", "aa", new string('a', 64));
+        Directory.CreateDirectory(Path.GetDirectoryName(orphan)!);
+        await File.WriteAllTextAsync(orphan, "orphan", Cancellation);
+        var service = new MaintenanceService(
+            _source.Services, _source.Services.GetRequiredService<DataFolder>(), _source.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MaintenanceService>.Instance);
+
+        await service.RunAsync(Cancellation);
+
+        var backup = Assert.Single(Directory.GetFiles(Path.Combine(_source.DataFolderPath, "backups")));
+        Assert.Matches(@"agfieldhub-backup-\d{8}T\d{6}Z\.zip$", backup);
+        Assert.False(File.Exists(orphan));
+
+        // The orphan was still there when the backup was made, which runs first.
+        await using var zip = await ZipFile.OpenReadAsync(backup, Cancellation);
+        Assert.NotNull(zip.GetEntry($"originals/aa/aa/{new string('a', 64)}"));
+    }
+
+    [Fact]
+    public async Task The_server_runs_the_daily_backup_and_cleanup()
+    {
+        await using var server = new AgFieldHubFactory { RunMaintenance = true };
+
+        Assert.Single(server.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<MaintenanceService>());
+    }
+
     /// <summary>A user with two devices and a field in conflict: uploads, a download, and a conflicting boundary change.</summary>
     private async Task<TestDevice> FieldWithConflictAsync()
     {
