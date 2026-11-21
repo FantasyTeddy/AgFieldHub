@@ -426,14 +426,18 @@
     "InvalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "EmailTaken": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits.",
     "PasswordTooShort": "Das neue Passwort braucht mindestens 12 Zeichen.",
-    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel einen Satz aus mehreren Wörtern."
+    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel einen Satz aus mehreren Wörtern.",
+    "LastAdmin": "Mindestens ein Admin muss bleiben. Machen Sie zuerst einen anderen Benutzer zum Admin.",
+    "OwnAccount": "Sie können Ihr eigenes Konto nicht deaktivieren und sich die Admin-Rolle nicht selbst entziehen.",
+    "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen."
   },
   "map": {
     "roleDescription": "Karte"
   },
   "account": {
     "menu": "Konto",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "admin": "Administration"
   },
   "trash": {
     "title": "Papierkorb",
@@ -468,5 +472,48 @@
     "moved": "„{{name}}“ in den Papierkorb verschoben.",
     "deletedWeb": "Gelöscht am {{time}} in der Weboberfläche",
     "inTrashWeb": "Seit {{time}} im Papierkorb, in der Weboberfläche gelöscht"
+  },
+  "admin": {
+    "title": "Administration",
+    "intro": "Konten und Server. Sie sehen die Konten anderer Benutzer, nie deren Felder.",
+    "tabs": {
+      "users": "Benutzer"
+    },
+    "users": {
+      "title": "Benutzer",
+      "admin": "Admin",
+      "disabled": "Deaktiviert",
+      "you": "Sie",
+      "since": "Konto seit {{date}}",
+      "devices_one": "{{count}} Gerät",
+      "devices_other": "{{count}} Geräte",
+      "own": "Dies ist Ihr eigenes Konto. E-Mail-Adresse und Passwort ändern Sie in den Einstellungen.",
+      "makeAdmin": "Zum Admin machen",
+      "removeAdmin": "Admin-Rolle entziehen",
+      "adminHelp": "Admins verwalten die Konten und den Server. Die Felder anderer Benutzer sehen sie nie.",
+      "resetLink": "Link für neues Passwort erstellen",
+      "disable": "Deaktivieren",
+      "disableTitle": "{{email}} deaktivieren?",
+      "disableSummary": "Der Benutzer wird sofort abgemeldet und kann sich nicht mehr anmelden. Seine Geräte synchronisieren nicht mehr.",
+      "disableHighlight": "Es wird nichts gelöscht.",
+      "disableDetails": "Sie können das Konto jederzeit wieder aktivieren; alle Felder und Geräte bleiben erhalten.",
+      "enable": "Aktivieren",
+      "disabledNote": "Dieses Konto ist deaktiviert. Sein Benutzer kann sich nicht anmelden, und seine Geräte werden abgewiesen."
+    },
+    "link": {
+      "resetTitle": "Link für ein neues Passwort für {{email}}",
+      "label": "Link",
+      "notSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde der Link nicht versendet. Geben Sie ihn an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
+      "valid": "Er funktioniert einmal, bis {{time}}.",
+      "qr": "QR-Code des Links",
+      "close": "Schließen"
+    }
+  },
+  "reset": {
+    "title": "Neues Passwort festlegen",
+    "password": "Neues Passwort",
+    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "submit": "Passwort festlegen",
+    "missing": "Dieser Link ist unvollständig. Bitten Sie um einen neuen."
   }
 }

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AgFieldHub.Storage;
 
 /// <summary>Accounts through ASP.NET Core Identity, which hashes passwords and locks out repeated failures (ADR-0018).</summary>
-public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccountStore
+public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHubDbContext db) : IAccountStore
 {
     private static string? s_unusedHash;
 
@@ -196,6 +196,50 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
                         : codes.Contains(nameof(IdentityErrorDescriber.PasswordTooShort))
                             ? AccountCreationResult.PasswordTooShort
                             : throw Unexpected(result));
+    }
+
+    public async Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken) =>
+        await db.Users.AsNoTracking()
+            .OrderBy(user => user.Id)
+            .Select(user => new AccountSummary(
+                user.Id,
+                user.Email ?? string.Empty,
+                user.IsAdmin,
+                user.DisabledAt,
+                db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null)))
+            .ToListAsync(cancellationToken);
+
+    public async Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync(id.ToString()) is { } user ? await users.GeneratePasswordResetTokenAsync(user) : null;
+
+    public async Task<PasswordReset> ResetPasswordAsync(Guid id, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { } user
+            || !await users.VerifyUserTokenAsync(user, users.Options.Tokens.PasswordResetTokenProvider, UserManager<AgFieldHubUser>.ResetPasswordTokenPurpose, token))
+        {
+            return new PasswordReset(PasswordResetResult.InvalidLink);
+        }
+
+        if (user.DisabledAt is not null)
+        {
+            return new PasswordReset(PasswordResetResult.Disabled);
+        }
+
+        var result = await users.ResetPasswordAsync(user, token, newPassword);
+        if (!result.Succeeded)
+        {
+            var codes = Codes(result);
+            return new PasswordReset(
+                codes.Contains(CommonPasswordValidator.ErrorCode) ? PasswordResetResult.PasswordTooCommon
+                : codes.Contains(nameof(IdentityErrorDescriber.PasswordTooShort)) ? PasswordResetResult.PasswordTooShort
+                : codes.Contains(nameof(IdentityErrorDescriber.InvalidToken)) ? PasswordResetResult.InvalidLink
+                : throw Unexpected(result));
+        }
+
+        // Someone who can set a new password need not wait for a lockout of wrong guesses to end.
+        await users.ResetAccessFailedCountAsync(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        return new PasswordReset(PasswordResetResult.Reset, user.ToAccount());
     }
 
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>

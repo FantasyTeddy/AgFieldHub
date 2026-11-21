@@ -190,6 +190,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordResetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/account/preferences": {
         parameters: {
             query?: never;
@@ -1511,6 +1568,213 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUser"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/users/{id}/disabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DisabledRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/users/{id}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AdminRoleRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/users/{id}/password-reset-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LinkInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1544,6 +1808,23 @@ export interface components {
         };
         /** @enum {unknown} */
         ActivityKind: "Upload" | "Deletion" | "Restoration" | "Conflict" | "VersionRestored" | "ConflictResolved" | "NoticeConfirmed" | "VariantRestored" | "AttentionApplied" | "AttentionDismissed" | "TrashRestored";
+        AdminRoleRequest: {
+            isAdmin: boolean;
+        };
+        /** @description An account in the admin area. `IsYou` marks the admin's own account, which cannot be disabled here. */
+        AdminUser: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            isAdmin: boolean;
+            /** Format: date-time */
+            disabledAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            devices: number;
+            isYou: boolean;
+        };
         /** @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts. */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
@@ -1638,6 +1919,9 @@ export interface components {
          * @enum {unknown}
          */
         DifferenceKind: "Added" | "Removed" | "Changed";
+        DisabledRequest: {
+            disabled: boolean;
+        };
         /** @description Two fields that may be the same (VER-07). */
         DuplicateInfo: {
             /** Format: uuid */
@@ -1792,6 +2076,12 @@ export interface components {
             /** Format: uuid */
             currentVersionId: string;
         };
+        /** @description A link to pass on, and until when it works. */
+        LinkInfo: {
+            link: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -1837,6 +2127,13 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        /** @description A new password, with the account and the token from the reset link. */
+        PasswordResetRequest: {
+            /** Format: uuid */
+            userId: string;
+            token: string;
+            password: string;
+        };
         /** @description A position in WGS84 degrees. */
         PointInfo: {
             /** Format: double */
@@ -1854,7 +2151,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "WrongSetupCode" | "AlreadySetUp" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "WrongSetupCode" | "AlreadySetUp" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description The version a resolution created, or none if the chosen values were already current. */
         ResolvedInfo: {
             /** Format: uuid */

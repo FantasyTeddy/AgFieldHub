@@ -6,7 +6,9 @@ import { AccountContext, useAccount, useSetupState } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { SetupPage } from "./pages/SetupPage.tsx";
+import { AdminPage } from "./pages/admin/AdminPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
@@ -91,6 +93,8 @@ function RequireLogin() {
 export function App() {
   return (
     <Routes>
+      {/* Reached from a link, without login. */}
+      <Route path="reset-password" element={<ResetPasswordPage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
@@ -105,6 +109,7 @@ export function App() {
           <Route path="devices/new" element={<NewDevicePage />} />
           <Route path="devices/:id" element={<DevicesPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

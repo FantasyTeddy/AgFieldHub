@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 
 namespace AgFieldHub.Host;
@@ -62,8 +63,12 @@ internal static class AgFieldHubApplication
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddEntityFrameworkStores<AgFieldHubDbContext>()
+            // Password reset links (ACC-05): signed with the keys in the data folder, valid for 24 hours, and bound to the
+            // password, so that a link works only until the password changes.
+            .AddDefaultTokenProviders()
             .AddPasswordValidator<CommonPasswordValidator>();
 
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = IAccountStore.PasswordResetLifetime);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<WriteLock>();
         services.AddSingleton<FailureThrottle>();

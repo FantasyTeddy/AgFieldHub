@@ -4,6 +4,7 @@ import {
   IconChevronDown,
   IconLogout,
   IconSettings,
+  IconShieldCog,
   IconUserCircle,
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
@@ -73,6 +74,15 @@ export function AccountMenu({ phone }: { phone: boolean }) {
         >
           {t("nav.settings")}
         </Menu.Item>
+        {account.isAdmin && (
+          <Menu.Item
+            component={Link}
+            to="/admin"
+            leftSection={<IconShieldCog size={16} aria-hidden />}
+          >
+            {t("account.admin")}
+          </Menu.Item>
+        )}
         <Menu.Item
           leftSection={<IconLogout size={16} aria-hidden />}
           onClick={logOut}

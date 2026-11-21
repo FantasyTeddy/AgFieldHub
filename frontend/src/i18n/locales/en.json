@@ -426,14 +426,18 @@
     "InvalidEmail": "Enter a valid email address.",
     "EmailTaken": "Another account already uses this email address.",
     "PasswordTooShort": "The new password needs at least 12 characters.",
-    "PasswordTooCommon": "This password is too common. Choose another one, for example a sentence of several words."
+    "PasswordTooCommon": "This password is too common. Choose another one, for example a sentence of several words.",
+    "LastAdmin": "At least one admin must remain. Make another user admin first.",
+    "OwnAccount": "You cannot disable your own account or remove your own admin role.",
+    "InvalidLink": "This link has expired or was already used. Ask for a new one."
   },
   "map": {
     "roleDescription": "Map"
   },
   "account": {
     "menu": "Account",
-    "logout": "Log out"
+    "logout": "Log out",
+    "admin": "Administration"
   },
   "trash": {
     "title": "Trash",
@@ -468,5 +472,48 @@
     "moved": "“{{name}}” moved to the trash.",
     "deletedWeb": "Deleted on {{time}} in the web interface",
     "inTrashWeb": "In the trash since {{time}}, deleted in the web interface"
+  },
+  "admin": {
+    "title": "Administration",
+    "intro": "Accounts and the server. You see the accounts of other users, never their fields.",
+    "tabs": {
+      "users": "Users"
+    },
+    "users": {
+      "title": "Users",
+      "admin": "Admin",
+      "disabled": "Disabled",
+      "you": "You",
+      "since": "Account since {{date}}",
+      "devices_one": "{{count}} device",
+      "devices_other": "{{count}} devices",
+      "own": "This is your own account. Change your email address and password in the settings.",
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove admin role",
+      "adminHelp": "Admins manage the accounts and the server. They never see the fields of other users.",
+      "resetLink": "Create password reset link",
+      "disable": "Disable",
+      "disableTitle": "Disable {{email}}?",
+      "disableSummary": "The user is logged out at once and can no longer log in. Their devices stop synchronizing.",
+      "disableHighlight": "Nothing is deleted.",
+      "disableDetails": "You can enable the account again at any time; all fields and devices are kept.",
+      "enable": "Enable",
+      "disabledNote": "This account is disabled. Its user cannot log in, and its devices are refused."
+    },
+    "link": {
+      "resetTitle": "Password reset link for {{email}}",
+      "label": "Link",
+      "notSent": "Email is not set up on this server, so the link was not sent. Give it to {{email}}, for example in a message, or let them scan the code.",
+      "valid": "It works once, until {{time}}.",
+      "qr": "QR code of the link",
+      "close": "Close"
+    }
+  },
+  "reset": {
+    "title": "Set a new password",
+    "password": "New password",
+    "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "submit": "Set password",
+    "missing": "This link is incomplete. Ask for a new one."
   }
 }

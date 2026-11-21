@@ -1,0 +1,198 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { App } from "../App.tsx";
+import {
+  emptyDashboard,
+  fakeServer,
+  renderAt,
+  testAccount,
+} from "../test/render.tsx";
+
+const admin = { ...testAccount, isAdmin: true };
+
+const users = [
+  {
+    id: admin.id,
+    email: admin.email,
+    isAdmin: true,
+    disabledAt: null,
+    createdAt: "2026-03-01T10:00:00Z",
+    devices: 1,
+    isYou: true,
+  },
+  {
+    id: "0195a1b2-0000-7000-8000-000000000002",
+    email: "beat@example.com",
+    isAdmin: false,
+    disabledAt: null,
+    createdAt: "2026-04-02T10:00:00Z",
+    devices: 2,
+    isYou: false,
+  },
+];
+
+function server(account: typeof testAccount) {
+  return fakeServer((request) => {
+    if (request.path === "/app/api/admin/users") {
+      return { body: users };
+    }
+    if (request.path.endsWith("/password-reset-link")) {
+      return {
+        body: {
+          link: "http://localhost/reset-password?user=x&token=abc",
+          expiresAt: "2026-11-22T10:00:00Z",
+        },
+      };
+    }
+    if (request.method === "PUT") {
+      return { status: 204 };
+    }
+    if (request.path === "/app/api/fields") {
+      return { body: [] };
+    }
+    if (request.path === "/app/api/dashboard") {
+      return { body: emptyDashboard };
+    }
+    return { body: { account } };
+  });
+}
+
+describe("admin area (ACC-07)", () => {
+  it("is in the account menu of admins only", async () => {
+    server(testAccount);
+    renderAt("/", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Account/ }),
+    );
+    expect(
+      screen.queryByRole("menuitem", { name: "Administration" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leads admins from the account menu to the users", async () => {
+    server(admin);
+    renderAt("/", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Account/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Administration" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Administration" }),
+    ).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Users" });
+    expect(within(list).getByText("beat@example.com")).toBeInTheDocument();
+    expect(
+      within(list).getByText("2 devices", { exact: false }),
+    ).toBeInTheDocument();
+  });
+
+  it("disables another user after asking", async () => {
+    const requests = server(admin);
+    renderAt("/admin", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /beat@example.com/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Disable" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Disable beat@example.com?",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Disable" }),
+    );
+
+    await screen.findByRole("button", { name: /beat@example.com/ });
+    const put = requests.find((request) => request.method === "PUT");
+    expect(put?.path).toBe(`/app/api/admin/users/${users[1].id}/disabled`);
+    expect(put?.body).toEqual({ disabled: true });
+  });
+
+  it("shows a reset link with a QR code, as email is not set up (ACC-05)", async () => {
+    server(admin);
+    renderAt("/admin", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /beat@example.com/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create password reset link" }),
+    );
+
+    const card = await screen.findByRole("region", {
+      name: "Password reset link for beat@example.com",
+    });
+    expect(within(card).getByRole("textbox", { name: "Link" })).toHaveValue(
+      "http://localhost/reset-password?user=x&token=abc",
+    );
+    expect(
+      within(card).getByRole("img", { name: "QR code of the link" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no actions on the admin's own account", async () => {
+    server(admin);
+    renderAt("/admin", <App />);
+    await userEvent.click(
+      within(await screen.findByRole("list", { name: "Users" })).getByRole(
+        "button",
+        { name: /farmer@example.com/ },
+      ),
+    );
+
+    expect(screen.getByText(/This is your own account/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Disable" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("password reset page (ACC-05)", () => {
+  it("sets the new password and opens the dashboard", async () => {
+    let account: object | null = null;
+    const requests = fakeServer((request) => {
+      if (request.path === "/app/api/password-reset") {
+        account = testAccount;
+        return {
+          body: { account, setupRequired: false, setupCodeRequired: false },
+        };
+      }
+      if (request.path === "/app/api/fields") {
+        return { body: [] };
+      }
+      if (request.path === "/app/api/dashboard") {
+        return { body: emptyDashboard };
+      }
+      return { body: { account } };
+    });
+    renderAt("/reset-password?user=u1&token=t1", <App />);
+
+    await userEvent.type(
+      await screen.findByLabelText(/New password/),
+      "a new and uncommon password",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Set password" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+    ).toBeInTheDocument();
+    expect(
+      requests.find((request) => request.path === "/app/api/password-reset")
+        ?.body,
+    ).toEqual({
+      userId: "u1",
+      token: "t1",
+      password: "a new and uncommon password",
+    });
+  });
+
+  it("says when the link is incomplete", async () => {
+    fakeServer(() => ({ body: { account: null } }));
+    renderAt("/reset-password?user=u1", <App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This link is incomplete. Ask for a new one.",
+    );
+  });
+});

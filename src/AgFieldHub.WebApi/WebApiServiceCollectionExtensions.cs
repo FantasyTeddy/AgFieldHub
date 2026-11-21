@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,9 @@ public static class WebApiServiceCollectionExtensions
 
     /// <summary>The authorisation policy of the web API.</summary>
     public const string Policy = "WebApi";
+
+    /// <summary>The authorisation policy of the admin area (ACC-03, ACC-07): a logged-in admin.</summary>
+    public const string AdminPolicy = "Admin";
 
     /// <summary>A session that is not used for this long ends (ACC-04).</summary>
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
@@ -48,7 +52,12 @@ public static class WebApiServiceCollectionExtensions
             .Configure<SessionTicketStore>((options, store) => options.SessionStore = store);
 
         services.AddAuthorizationBuilder()
-            .AddPolicy(Policy, policy => policy.AddAuthenticationSchemes(SessionScheme).RequireAuthenticatedUser());
+            .AddPolicy(Policy, policy => policy.AddAuthenticationSchemes(SessionScheme).RequireAuthenticatedUser())
+            .AddPolicy(AdminPolicy, policy => policy
+                .AddAuthenticationSchemes(SessionScheme)
+                .RequireAuthenticatedUser()
+                .AddRequirements(new AdminRequirement()));
+        services.AddScoped<IAuthorizationHandler, AdminRequirementHandler>();
 
         // Requests that change data must carry a token that only pages of this server can read (ADR-0018).
         services.AddAntiforgery(options =>

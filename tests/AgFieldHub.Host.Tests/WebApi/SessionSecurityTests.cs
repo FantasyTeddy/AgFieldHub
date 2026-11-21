@@ -93,7 +93,14 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
     [Fact]
     public async Task Every_request_that_changes_data_needs_the_antiforgery_token()
     {
+        // An admin, so that the endpoints of the admin area are reached too: authorisation comes before the token check.
         var user = await factory.AddUserAsync();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AgFieldHub.Core.Operations.AccountAdministration>()
+                .SetAdminAsync(user.Id, true, Cancellation);
+        }
+
         using var client = await factory.CreateLoggedInClientAsync(user);
         client.SendAntiforgeryToken = false;
         var unsafeEndpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints

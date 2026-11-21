@@ -24,6 +24,15 @@ public enum ProblemCode
     /// <summary>AgFieldHub is set up already: an admin account exists (ACC-01).</summary>
     AlreadySetUp,
 
+    /// <summary>The change would leave the server without an active admin (ACC-03).</summary>
+    LastAdmin,
+
+    /// <summary>Admins cannot disable their own account or take away their own role in the admin area.</summary>
+    OwnAccount,
+
+    /// <summary>The link is unknown, has expired, or was used already.</summary>
+    InvalidLink,
+
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
 

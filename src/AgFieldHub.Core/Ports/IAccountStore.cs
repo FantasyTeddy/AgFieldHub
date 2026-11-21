@@ -42,6 +42,41 @@ public interface IAccountStore
 
     /// <summary>Creates an account. The password must meet the password rules (ADR-0018).</summary>
     Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken);
+
+    /// <summary>All accounts, for the admin area (ACC-07), in the order they were created.</summary>
+    Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A token for a password reset link (ACC-05). It is valid for <see cref="PasswordResetLifetime"/> and ends when the
+    /// password changes, so it can be used once. Null if the account does not exist.
+    /// </summary>
+    Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Sets a new password with a token from <see cref="CreatePasswordResetTokenAsync"/>, and lifts a lockout.</summary>
+    Task<PasswordReset> ResetPasswordAsync(Guid id, string token, string newPassword, CancellationToken cancellationToken);
+
+    /// <summary>How long a password reset link is valid (user's choice, M4).</summary>
+    static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromHours(24);
+}
+
+/// <summary>An account as the admin area lists it: no fields, as admins do not see other users' data (ACC-03).</summary>
+public sealed record AccountSummary(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices);
+
+/// <summary>The result of a password reset; <c>Account</c> is set when the password was changed.</summary>
+public sealed record PasswordReset(PasswordResetResult Result, Account? Account = null);
+
+public enum PasswordResetResult
+{
+    Reset,
+
+    /// <summary>The link is unknown, expired, or was used already: the password changed since it was made.</summary>
+    InvalidLink,
+
+    /// <summary>The account is disabled (ACC-07); its password is not changed.</summary>
+    Disabled,
+
+    PasswordTooShort,
+    PasswordTooCommon,
 }
 
 /// <summary>The result of creating an account. <c>Account</c> is set when it was created.</summary>
