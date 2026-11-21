@@ -13,7 +13,7 @@ namespace AgFieldHub.Host.Tests;
 /// <summary>The whole server in memory, with its own empty data folder.</summary>
 public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
 {
-    public string DataFolderPath { get; } = Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N"));
+    public string DataFolderPath { get; init; } = Path.Combine(Path.GetTempPath(), "agfieldhub-tests", Guid.NewGuid().ToString("N"));
 
     /// <summary>The hosting environment. WebApplicationFactory uses Development unless told otherwise.</summary>
     public string Environment { get; init; } = "Development";

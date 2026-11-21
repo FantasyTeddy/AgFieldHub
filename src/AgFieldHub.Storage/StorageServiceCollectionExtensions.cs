@@ -1,4 +1,5 @@
 using AgFieldHub.Core.Ports;
+using AgFieldHub.Storage.Maintenance;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -27,6 +28,8 @@ public static class StorageServiceCollectionExtensions
         services.AddScoped<IFieldReadStore, EfFieldReadStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();
         services.AddSingleton<IOriginalFileStore, OriginalFileStore>();
+        services.AddSingleton<MaintenanceLock>();
+        services.AddSingleton<BackupWriter>();
         return services;
     }
 

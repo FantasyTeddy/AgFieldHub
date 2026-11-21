@@ -1,0 +1,202 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
+
+namespace AgFieldHub.Storage.Maintenance;
+
+/// <summary>The description inside a backup (ADR-0019).</summary>
+/// <param name="Format">The layout of the backup file. Restoring refuses a format it does not know.</param>
+/// <param name="AgFieldHubVersion">The version of AgFieldHub that wrote the backup.</param>
+/// <param name="CreatedAt">When the database was copied.</param>
+/// <param name="Migration">The last database migration applied in the copied database.</param>
+/// <param name="Originals">The number of original files in the backup.</param>
+public sealed record BackupDescription(int Format, string AgFieldHubVersion, DateTimeOffset CreatedAt, string? Migration, int Originals);
+
+/// <summary>The names and the layout of backup files.</summary>
+public static partial class BackupFile
+{
+    public const int CurrentFormat = 1;
+
+    public const string DescriptionEntry = "backup.json";
+
+    public const string DatabaseEntry = "agfieldhub.db";
+
+    public const string OriginalsPrefix = "originals/";
+
+    public const string KeysPrefix = "keys/";
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    /// <summary>The file name of a backup created at the given time, for example <c>agfieldhub-backup-20261121T030000Z.zip</c>.</summary>
+    public static string GetName(DateTimeOffset createdAt) =>
+        $"agfieldhub-backup-{createdAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}.zip";
+
+    /// <summary>The time in a backup's file name, or null for files that are not backups made by AgFieldHub.</summary>
+    public static DateTimeOffset? GetTime(string fileName)
+    {
+        var match = NamePattern().Match(fileName);
+        return match.Success
+            ? DateTimeOffset.ParseExact(match.Groups[1].Value, "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)
+            : null;
+    }
+
+    /// <summary>The number of a backup among those made in the same second: 1 for the first, then 2, 3 and so on.</summary>
+    public static int GetNumber(string fileName)
+    {
+        var match = NamePattern().Match(fileName);
+        return match.Success && match.Groups[2].Success ? int.Parse(match.Groups[2].Value[1..], CultureInfo.InvariantCulture) : 1;
+    }
+
+    /// <summary>The version of this AgFieldHub, as written into backups.</summary>
+    public static string ProgramVersion { get; } =
+        typeof(BackupFile).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
+
+    [GeneratedRegex(@"^agfieldhub-backup-(\d{8}T\d{6}Z)(-\d+)?\.zip$", RegexOptions.CultureInvariant)]
+    private static partial Regex NamePattern();
+}
+
+/// <summary>
+/// Writes backups: a consistent copy of the database, then all originals and the keys, in one zip file
+/// (ADR-0012, ADR-0019, architecture section 6.4).
+/// </summary>
+public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintenanceLock, TimeProvider time)
+{
+    /// <summary>
+    /// Writes a backup into the folder and returns its path. The folder is created if needed. Waits for a running cleanup
+    /// or another backup to finish. With <paramref name="applyRetention"/>, older backups in the folder are then deleted
+    /// according to <see cref="BackupRetention"/>.
+    /// </summary>
+    public async Task<string> WriteAsync(string folder, bool applyRetention, CancellationToken cancellationToken)
+    {
+        using var held = await maintenanceLock.AcquireAsync(cancellationToken);
+        Directory.CreateDirectory(folder);
+        DeletePartialFiles(folder);
+
+        var createdAt = time.GetUtcNow();
+        var path = GetFreePath(folder, createdAt);
+        var partial = path + ".partial";
+        var databaseCopy = path + ".db.partial";
+        try
+        {
+            // SQLite's online backup copies a consistent state while the server keeps running. Originals are never changed
+            // and only the cleanup deletes them, which cannot run now, so every original the copy refers to is still there.
+            CopyDatabase(dataFolder.DatabaseFile, databaseCopy);
+            var migration = ReadLastMigration(databaseCopy);
+
+            await using (var stream = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+            {
+                await using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    await AddFileAsync(zip, databaseCopy, BackupFile.DatabaseEntry, cancellationToken);
+                    var originals = await AddFolderAsync(zip, dataFolder.OriginalsFolder, BackupFile.OriginalsPrefix, cancellationToken);
+                    await AddFolderAsync(zip, dataFolder.KeysFolder, BackupFile.KeysPrefix, cancellationToken);
+
+                    var description = new BackupDescription(
+                        BackupFile.CurrentFormat, BackupFile.ProgramVersion, createdAt, migration, originals);
+                    var entry = zip.CreateEntry(BackupFile.DescriptionEntry, CompressionLevel.Optimal);
+                    await using var entryStream = await entry.OpenAsync(cancellationToken);
+                    await JsonSerializer.SerializeAsync(entryStream, description, BackupFile.Json, cancellationToken);
+                }
+
+                stream.Flush(flushToDisk: true);
+            }
+
+            // Only a complete backup gets its final name.
+            File.Move(partial, path);
+            if (applyRetention)
+            {
+                BackupRetention.Apply(folder, createdAt, time.LocalTimeZone, keep: path);
+            }
+
+            return path;
+        }
+        finally
+        {
+            File.Delete(partial);
+            File.Delete(databaseCopy);
+        }
+    }
+
+    /// <summary>
+    /// Copies a database with SQLite's online backup, which is safe while the database is in use. The copy is one
+    /// self-contained file: write-ahead logging is switched off in it, so none of its content is left in a separate log.
+    /// </summary>
+    internal static void CopyDatabase(string source, string destination)
+    {
+        using var from = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+        using var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = destination, Pooling = false }.ToString());
+        from.Open();
+        to.Open();
+        from.BackupDatabase(to);
+        using var command = to.CreateCommand();
+        command.CommandText = "PRAGMA journal_mode=DELETE;";
+        command.ExecuteNonQuery();
+    }
+
+    private static string? ReadLastMigration(string database)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId DESC LIMIT 1";
+        return command.ExecuteScalar() as string;
+    }
+
+    private static async Task AddFileAsync(ZipArchive zip, string path, string name, CancellationToken cancellationToken)
+    {
+        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+        entry.LastWriteTime = File.GetLastWriteTimeUtc(path);
+        await using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous);
+        await using var target = await entry.OpenAsync(cancellationToken);
+        await source.CopyToAsync(target, cancellationToken);
+    }
+
+    /// <summary>Adds all files of a folder, without temporary files of writes in progress. Returns the number of files.</summary>
+    private static async Task<int> AddFolderAsync(ZipArchive zip, string folder, string prefix, CancellationToken cancellationToken)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return 0;
+        }
+
+        var count = 0;
+        foreach (var path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            if (path.EndsWith(".tmp", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var name = prefix + Path.GetRelativePath(folder, path).Replace(Path.DirectorySeparatorChar, '/');
+            await AddFileAsync(zip, path, name, cancellationToken);
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>A path for a new backup. Two backups within the same second get a number.</summary>
+    private static string GetFreePath(string folder, DateTimeOffset createdAt)
+    {
+        var name = BackupFile.GetName(createdAt);
+        var path = Path.Combine(folder, name);
+        for (var number = 2; File.Exists(path); number++)
+        {
+            path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(name)}-{number}.zip");
+        }
+
+        return path;
+    }
+
+    /// <summary>Removes what an interrupted backup left behind. Only one backup runs at a time, so none of it is in use.</summary>
+    private static void DeletePartialFiles(string folder)
+    {
+        foreach (var path in Directory.EnumerateFiles(folder, "agfieldhub-backup-*.partial"))
+        {
+            File.Delete(path);
+        }
+    }
+}

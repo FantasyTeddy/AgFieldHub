@@ -4,14 +4,19 @@ using System.Security.Cryptography;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Storage;
+using AgFieldHub.Storage.Maintenance;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace AgFieldHub.Host;
 
 /// <summary>Management commands of the program, for example <c>AgFieldHub user add &lt;email&gt;</c> (ADR-0027).</summary>
 internal sealed class ManagementCommands(IServiceProvider services, TextWriter output, TextWriter error)
 {
-    private static readonly string[] CommandNames = ["user", "device", "--help", "-h", "-?"];
+    private static readonly string[] CommandNames = ["user", "device", "backup", "restore", "--help", "-h", "-?"];
+
+    /// <summary>Commands that work on the data folder as it is: a backup copies it unchanged, a restore needs it empty.</summary>
+    private static readonly string[] CommandsWithoutInitialization = ["backup", "restore"];
 
     /// <summary>Whether the arguments start a management command rather than the server.</summary>
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
@@ -26,7 +31,11 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         var builder = AgFieldHubApplication.CreateBuilder([]);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         await using var app = builder.Build();
-        await app.Services.InitializeAgFieldHubStorageAsync();
+        if (!CommandsWithoutInitialization.Contains(args[0]))
+        {
+            await app.Services.InitializeAgFieldHubStorageAsync();
+        }
+
         return await new ManagementCommands(app.Services, Console.Out, Console.Error).InvokeAsync(args);
     }
 
@@ -38,6 +47,8 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         var root = new RootCommand("AgFieldHub management commands. Without a command, AgFieldHub starts the server.");
         root.Subcommands.Add(CreateUserCommand());
         root.Subcommands.Add(CreateDeviceCommand());
+        root.Subcommands.Add(CreateBackupCommand());
+        root.Subcommands.Add(CreateRestoreCommand());
         return root;
     }
 
@@ -167,6 +178,71 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         });
 
         return new Command("device", "Manages devices.") { add };
+    }
+
+    private Command CreateBackupCommand()
+    {
+        var to = new Option<string>("--to")
+        {
+            Description = "Folder to write the backup to. Without it, the backup goes to the backup folder, where old backups are deleted by the retention policy.",
+        };
+        var backup = new Command("backup", "Creates a backup of the data folder while AgFieldHub may keep running (OPS-03).") { to };
+        backup.SetAction(async (parseResult, cancellationToken) =>
+        {
+            var dataFolder = services.GetRequiredService<DataFolder>();
+            if (!File.Exists(dataFolder.DatabaseFile))
+            {
+                error.WriteLine($"There is no AgFieldHub database in the data folder {dataFolder.Path}.");
+                return 1;
+            }
+
+            var folder = parseResult.GetValue(to);
+            var path = await services.GetRequiredService<BackupWriter>().WriteAsync(
+                folder is null ? dataFolder.BackupsFolder : Path.GetFullPath(folder), applyRetention: folder is null, cancellationToken);
+            output.WriteLine($"Created the backup: {path}");
+            return 0;
+        });
+        return backup;
+    }
+
+    private Command CreateRestoreCommand()
+    {
+        var file = new Argument<string>("file") { Description = "The backup file to restore." };
+        var restore = new Command(
+            "restore",
+            "Restores a backup into the data folder, which must be empty. AgFieldHub must not be running (OPS-04).")
+        {
+            file,
+        };
+        restore.SetAction(async (parseResult, cancellationToken) =>
+        {
+            var dataFolder = services.GetRequiredService<DataFolder>();
+            IReadOnlyCollection<string> migrations;
+            await using (var scope = services.CreateAsyncScope())
+            {
+                migrations = [.. scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Database.GetMigrations()];
+            }
+
+            try
+            {
+                var description = await BackupRestore.RestoreAsync(
+                    Path.GetFullPath(parseResult.GetRequiredValue(file)), dataFolder, migrations, cancellationToken);
+                output.WriteLine(
+                    $"Restored the backup of {description.CreatedAt:u} (AgFieldHub {description.AgFieldHubVersion}, {description.Originals} original files) into {dataFolder.Path}.");
+                if (description.Migration is { } migration && migration != migrations.Last())
+                {
+                    output.WriteLine("The backup was made by an older version. Its data is updated when AgFieldHub starts.");
+                }
+
+                return 0;
+            }
+            catch (BackupRestoreException exception)
+            {
+                error.WriteLine(exception.Message);
+                return 1;
+            }
+        });
+        return restore;
     }
 
     private static string GeneratePassword() =>

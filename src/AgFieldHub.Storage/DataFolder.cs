@@ -12,6 +12,9 @@ public sealed class DataFolder(string path)
     /// <summary>The keys that protect cookies and links. They must be part of backups (architecture, section 6.1).</summary>
     public string KeysFolder => System.IO.Path.Combine(Path, "keys");
 
+    /// <summary>The default destination of backups (architecture, section 6.1). Backups never include this folder.</summary>
+    public string BackupsFolder => System.IO.Path.Combine(Path, "backups");
+
     /// <summary>Creates the folder and its subfolders if they do not exist.</summary>
     public void Create()
     {
