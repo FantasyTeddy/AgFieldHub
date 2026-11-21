@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Security.Cryptography;
 using AgFieldHub.Core.Operations;
+using AgFieldHub.Core.Ports;
 using AgFieldHub.Storage;
 using Microsoft.AspNetCore.Identity;
 
@@ -85,7 +86,50 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             return created == addresses.Length ? 0 : 1;
         });
 
-        return new Command("user", "Manages user accounts.") { add };
+        var email = new Argument<string>("email") { Description = "Email address of the user." };
+        var resetPassword = new Command(
+            "reset-password",
+            "Gives a user a new generated password, ends all of the user's sessions and lifts a lockout (ACC-06).")
+        {
+            email,
+        };
+        resetPassword.SetAction(async (parseResult, cancellationToken) =>
+        {
+            await using var scope = services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+            var address = parseResult.GetRequiredValue(email);
+
+            var user = await users.FindByEmailAsync(address);
+            if (user is null)
+            {
+                error.WriteLine($"There is no user with the email address {address}.");
+                return 1;
+            }
+
+            // A generated password always meets the password rules, so it is hashed directly. The new security stamp
+            // invalidates links that depend on the old password; the sessions are ended below.
+            var password = GeneratePassword();
+            user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+            user.AccessFailedCount = 0;
+            user.LockoutEnd = null;
+            var result = await users.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded)
+            {
+                error.WriteLine(
+                    $"The password of {address} could not be reset: {string.Join(" ", result.Errors.Select(e => e.Description))}");
+                return 1;
+            }
+
+            await scope.ServiceProvider.GetRequiredService<ISessionStore>()
+                .RemoveAllOfUserAsync(user.Id, except: null, CancellationToken.None);
+
+            output.WriteLine($"Reset the password of {address}. All of the user's sessions have ended.");
+            output.WriteLine($"Password: {password}");
+            output.WriteLine("The password is shown only once.");
+            return 0;
+        });
+
+        return new Command("user", "Manages user accounts.") { add, resetPassword };
     }
 
     private Command CreateDeviceCommand()

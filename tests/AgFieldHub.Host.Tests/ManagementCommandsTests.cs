@@ -1,5 +1,6 @@
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
+using AgFieldHub.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -100,6 +101,63 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
 
         Assert.Equal(1, exitCode);
         Assert.Contains("no user", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Requirement("ACC-06")]
+    public async Task User_reset_password_sets_a_new_password_and_ends_all_sessions()
+    {
+        var user = await factory.AddUserAsync();
+        using var browser = await factory.CreateLoggedInClientAsync(user);
+
+        var (exitCode, output, _) = await RunAsync("user", "reset-password", user.Email);
+
+        Assert.Equal(0, exitCode);
+        var password = GetValue(output, "Password: ");
+        Assert.Null((await browser.OpenAsync()).Account);
+        using var oldLogin = factory.CreateWebClient();
+        using (var response = await oldLogin.LoginAsync(user.Email, AgFieldHubFactory.Password))
+        {
+            Assert.Equal(System.Net.HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        using var newLogin = factory.CreateWebClient();
+        using (var response = await newLogin.LoginAsync(user.Email, password))
+        {
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    [Requirement("ACC-06")]
+    public async Task User_reset_password_lifts_a_lockout()
+    {
+        var user = await factory.AddUserAsync();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+            var stored = await users.FindByIdAsync(user.Id.ToString());
+            Assert.NotNull(stored);
+            Assert.True((await users.SetLockoutEndDateAsync(stored, DateTimeOffset.UtcNow.AddYears(1))).Succeeded);
+        }
+
+        var (exitCode, output, _) = await RunAsync("user", "reset-password", user.Email);
+
+        Assert.Equal(0, exitCode);
+        using var browser = factory.CreateWebClient();
+        using var response = await browser.LoginAsync(user.Email, GetValue(output, "Password: "));
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    [Requirement("ACC-06")]
+    public async Task User_reset_password_fails_for_an_unknown_user()
+    {
+        var (exitCode, output, error) = await RunAsync("user", "reset-password", "nobody@example.com");
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("no user", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Password:", output, StringComparison.Ordinal);
     }
 
     [Theory]
