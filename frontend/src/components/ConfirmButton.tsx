@@ -98,6 +98,8 @@ export function ConfirmButton({
         onClose={() => setOpen(false)}
         title={title}
         centered
+        // Mantine's close button has no name of its own (NFR-09).
+        closeButtonProps={{ "aria-label": t("app.close") }}
         styles={{
           title: { fontWeight: 700, fontSize: "var(--mantine-font-size-lg)" },
         }}

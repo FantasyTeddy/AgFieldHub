@@ -188,6 +188,10 @@ describe("devices", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("The current key stops working at once");
+    // The dialog's close button has a name (NFR-09).
+    expect(
+      within(dialog).getByRole("button", { name: "Close" }),
+    ).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Replace key" }),
     );

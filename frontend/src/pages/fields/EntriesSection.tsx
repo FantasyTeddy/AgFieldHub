@@ -71,6 +71,8 @@ function EntryMap({
       title={title(entry)}
       size="xl"
       centered
+      // The dialog ends with its own "Close" button; a second one in the corner would have the same name (NFR-09).
+      withCloseButton={false}
       // As in the confirmation dialogs.
       styles={{
         title: { fontWeight: 700, fontSize: "var(--mantine-font-size-lg)" },

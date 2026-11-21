@@ -370,6 +370,13 @@ describe("notices and attention entries", () => {
       }),
     ).toBeInTheDocument();
     expect(dialog).toHaveTextContent("Version 2 (replaced)");
+    // One way to close it, and every button has a name (NFR-09).
+    const buttons = within(dialog).getAllByRole("button");
+    expect(
+      buttons.map(
+        (button) => button.getAttribute("aria-label") ?? button.textContent,
+      ),
+    ).toEqual(["Close"]);
     expect(
       requests.some(
         (r) => r.path === `/app/api/fields/${fieldId}/entries/r1/Notice/state`,

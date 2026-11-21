@@ -4,7 +4,8 @@
     "skipToContent": "Zum Inhalt springen",
     "loading": "Wird geladen…",
     "retry": "Erneut versuchen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "close": "Schließen"
   },
   "nav": {
     "label": "Hauptnavigation",

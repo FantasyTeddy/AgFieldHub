@@ -69,6 +69,8 @@ export const theme = createTheme({
       defaultProps: { radius: "md" },
       classNames: { root: classes.fieldset, legend: classes.legend },
     }),
+    // A dialog's heading row is not a page banner: as an HTML header it counted as a second one (NFR-09 review).
+    ModalHeader: { defaultProps: { component: "div" } },
     Paper: Paper.extend({
       defaultProps: { radius: "md" },
       classNames: { root: classes.panel },

@@ -28,7 +28,14 @@ export function AccountMenu({ phone }: { phone: boolean }) {
   }
 
   return (
-    <Menu position="bottom-end" width={240}>
+    <Menu
+      position="bottom-end"
+      width={240}
+      // Inside the header, so that the menu is part of the page's landmarks, and without Mantine's focus placeholder,
+      // which a menu may not contain: opening it with the keyboard focuses its first item (NFR-09 review).
+      withinPortal={false}
+      withInitialFocusPlaceholder={false}
+    >
       <Menu.Target>
         {phone ? (
           <ActionIcon

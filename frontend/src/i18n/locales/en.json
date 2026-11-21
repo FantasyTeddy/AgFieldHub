@@ -4,7 +4,8 @@
     "skipToContent": "Skip to content",
     "loading": "Loading…",
     "retry": "Try again",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "nav": {
     "label": "Main navigation",

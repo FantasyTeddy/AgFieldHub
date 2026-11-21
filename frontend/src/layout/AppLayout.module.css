@@ -74,6 +74,11 @@
   outline-offset: -3px;
 }
 
+/* The account menu opens inside the header, but on its own white or grey surface: there the usual ring. */
+.header [data-menu-dropdown] :focus-visible {
+  outline-color: var(--mantine-primary-color-filled);
+}
+
 .topNav {
   display: flex;
   gap: 4px;
