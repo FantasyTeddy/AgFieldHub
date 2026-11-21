@@ -9,12 +9,13 @@ import {
   Title,
 } from "@mantine/core";
 import { IconChevronDown, IconPlus, IconTractor } from "@tabler/icons-react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { devicesQuery, type DeviceInfo } from "../../api/devices.ts";
-import { AgShareCard } from "../../components/AgShareGuide.tsx";
+import { fieldsQuery } from "../../api/fields.ts";
+import { AgShareFold } from "../../components/AgShareGuide.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { useFormat, useMinuteTick } from "../../i18n/format.ts";
@@ -95,8 +96,8 @@ function DeviceRow({
 
 /**
  * The user's devices (DEV-01, DEV-03). A device opens inside the list; its address, /devices/<id>, shows the list with
- * that device open. Beside the list: the server address, which is the same for every device, and the guide for moving
- * from AgShare (UI-08).
+ * that device open. Beside the list: the server address, which is the same for every device. Below both, folded: the
+ * guide for moving from AgShare (UI-08).
  */
 export function DevicesPage() {
   const { t } = useTranslation();
@@ -110,6 +111,11 @@ export function DevicesPage() {
   // A poll with unchanged data does not re-render; this keeps "last seen 2 minutes ago" true.
   useMinuteTick();
   const [keyShown, setKeyShown] = useState(false);
+  // The guide is open while the account has no fields yet, that is while the move is still ahead, until it is folded or
+  // opened by hand.
+  const { data: fields } = useQuery(fieldsQuery);
+  const [guideOpen, setGuideOpen] = useState<boolean | null>(null);
+  const showGuide = guideOpen ?? fields?.length === 0;
   const unknown =
     id !== undefined && !devices.some((device) => device.id === id);
 
@@ -127,42 +133,42 @@ export function DevicesPage() {
         </Button>
       }
     >
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 7 }}>
-          <Stack gap="sm">
-            {unknown && <Text role="alert">{t("devices.notFound")}</Text>}
-            {devices.length === 0 ? (
-              <Card withBorder padding="md">
-                <Text>{t("devices.empty")}</Text>
-              </Card>
-            ) : (
-              <Panel>
-                <ul className={classes.list} aria-label={t("devices.title")}>
-                  {devices.map((device) => (
-                    <DeviceRow
-                      key={device.id}
-                      device={device}
-                      open={device.id === id}
-                      locked={keyShown}
-                      onToggle={() =>
-                        // Opening and closing does not fill the browser's history.
-                        void navigate(
-                          device.id === id
-                            ? "/devices"
-                            : `/devices/${device.id}`,
-                          { replace: true },
-                        )
-                      }
-                      onKeyShown={setKeyShown}
-                    />
-                  ))}
-                </ul>
-              </Panel>
-            )}
-          </Stack>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 5 }}>
-          <Stack gap="lg">
+      <Stack gap="lg">
+        <Grid gap="lg">
+          <Grid.Col span={{ base: 12, md: 7 }}>
+            <Stack gap="sm">
+              {unknown && <Text role="alert">{t("devices.notFound")}</Text>}
+              {devices.length === 0 ? (
+                <Card withBorder padding="md">
+                  <Text>{t("devices.empty")}</Text>
+                </Card>
+              ) : (
+                <Panel>
+                  <ul className={classes.list} aria-label={t("devices.title")}>
+                    {devices.map((device) => (
+                      <DeviceRow
+                        key={device.id}
+                        device={device}
+                        open={device.id === id}
+                        locked={keyShown}
+                        onToggle={() =>
+                          // Opening and closing does not fill the browser's history.
+                          void navigate(
+                            device.id === id
+                              ? "/devices"
+                              : `/devices/${device.id}`,
+                            { replace: true },
+                          )
+                        }
+                        onKeyShown={setKeyShown}
+                      />
+                    ))}
+                  </ul>
+                </Panel>
+              )}
+            </Stack>
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 5 }}>
             <Card withBorder padding="md">
               <Stack gap="xs">
                 <Title order={2}>{t("devices.connect.title")}</Title>
@@ -172,10 +178,13 @@ export function DevicesPage() {
                 <ServerAddress />
               </Stack>
             </Card>
-            <AgShareCard />
-          </Stack>
-        </Grid.Col>
-      </Grid>
+          </Grid.Col>
+        </Grid>
+        <AgShareFold
+          open={showGuide}
+          onToggle={() => setGuideOpen(!showGuide)}
+        />
+      </Stack>
     </Page>
   );
 }

@@ -34,9 +34,9 @@ describe("devices", () => {
     renderAt("/devices", <App />);
 
     const list = await screen.findByRole("list", { name: "Devices" });
-    // The guide for moving from AgShare stays reachable here (UI-08), next to the address every device needs.
+    // The guide for moving from AgShare stays reachable here (UI-08), below the address every device needs.
     expect(
-      screen.getByRole("heading", { name: "Moving from AgShare" }),
+      screen.getByRole("heading", { name: /^Moving from AgShare/ }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Server address")).toHaveValue(
       window.location.origin,
@@ -45,6 +45,46 @@ describe("devices", () => {
     expect(items[0]).toHaveTextContent("Fendt 724");
     expect(items[0]).toHaveTextContent("Never connected");
     expect(items[1]).toHaveTextContent("Last seen 5 minutes ago");
+  });
+
+  it("folds the guide for moving from AgShare once there are fields (UI-08)", async () => {
+    let fields: object[] = [];
+    const requests = fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [device] }
+        : request.path === "/app/api/fields"
+          ? { body: fields }
+          : { body: { account: testAccount } },
+    );
+
+    // Without fields the move is still ahead: the guide is open.
+    const first = renderAt("/devices", <App />);
+    const guide = await screen.findByRole("button", {
+      name: /^Moving from AgShare/,
+    });
+    await waitFor(() => expect(guide).toHaveAttribute("aria-expanded", "true"));
+    expect(screen.getByText(/^Upload its fields/)).toBeVisible();
+    await userEvent.click(guide);
+    expect(guide).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/^Upload its fields/)).not.toBeInTheDocument();
+    first.unmount();
+
+    // With fields it is folded, and opens on request.
+    fields = [{ id: "f1" }];
+    requests.length = 0;
+    renderAt("/devices", <App />);
+    const folded = await screen.findByRole("button", {
+      name: /^Moving from AgShare/,
+    });
+    // Only once the fields have arrived is it decided.
+    await waitFor(() =>
+      expect(requests.some((r) => r.path === "/app/api/fields")).toBe(true),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(folded).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/^Upload its fields/)).not.toBeInTheDocument();
+    await userEvent.click(folded);
+    expect(screen.getByText(/^Upload its fields/)).toBeVisible();
   });
 
   it("opens a device inside the list, one at a time (DEV-01)", async () => {

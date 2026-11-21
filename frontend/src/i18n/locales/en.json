@@ -309,6 +309,7 @@
       "title": "Connecting AgOpenGPS",
       "text": "Enter this address in AgOpenGPS on every device, together with the key of that device."
     },
+    "agShareSummary": "How your fields come along from the tractors, in four steps",
     "notFound": "This device does not exist.",
     "new": {
       "title": "Add device",
