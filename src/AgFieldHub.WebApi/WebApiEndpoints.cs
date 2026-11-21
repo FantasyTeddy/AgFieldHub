@@ -15,6 +15,7 @@ public static class WebApiEndpoints
 
         // Reachable without login.
         api.MapSessionEndpoints();
+        api.MapSetupEndpoints();
 
         // Everything else requires a login.
         var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);

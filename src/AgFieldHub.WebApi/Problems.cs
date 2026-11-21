@@ -18,6 +18,12 @@ public enum ProblemCode
     /// <summary>The email address and password are right, but an admin disabled the account (ACC-07).</summary>
     AccountDisabled,
 
+    /// <summary>The set-up code is missing or wrong (ACC-01).</summary>
+    WrongSetupCode,
+
+    /// <summary>AgFieldHub is set up already: an admin account exists (ACC-01).</summary>
+    AlreadySetUp,
+
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
 

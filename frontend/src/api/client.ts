@@ -2,6 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema.ts";
 
 export type AccountInfo = components["schemas"]["AccountInfo"];
+export type SessionInfo = components["schemas"]["SessionInfo"];
 export type ProblemCode = components["schemas"]["ProblemCode"];
 export type UnitSystem = components["schemas"]["UnitSystem"];
 export type ColorScheme = components["schemas"]["ColorScheme"];
@@ -79,6 +80,8 @@ const problemCodes: Record<ProblemCode, true> = {
   Antiforgery: true,
   InvalidLogin: true,
   AccountDisabled: true,
+  WrongSetupCode: true,
+  AlreadySetUp: true,
   InvalidRequest: true,
   InvalidDeviceName: true,
   TooManyAttempts: true,

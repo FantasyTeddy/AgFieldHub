@@ -42,6 +42,8 @@ internal static class AgFieldHubApplication
         services.AddHostedService<StorageInitializer>();
         if (!IsOpenApiGeneration)
         {
+            // Runs after the storage is ready: hosted services start in the order they are added.
+            services.AddHostedService<FirstStart>();
             services.AddHostedService<MaintenanceService>();
         }
 
@@ -72,6 +74,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<FieldOperations>();
         services.AddScoped<DeviceOperations>();
         services.AddScoped<AccountAdministration>();
+        services.AddScoped<ServerSetup>();
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
         services.AddScoped<FieldUserOperations>();

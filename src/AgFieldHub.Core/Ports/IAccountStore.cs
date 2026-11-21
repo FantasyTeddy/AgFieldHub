@@ -36,6 +36,27 @@ public interface IAccountStore
     /// the <see cref="Operations.WriteLock"/>.
     /// </summary>
     Task<RoleChangeResult> SetAdminAsync(Guid id, bool isAdmin, CancellationToken cancellationToken);
+
+    /// <summary>Whether any account is an admin. Until one is, AgFieldHub is not set up (ACC-01).</summary>
+    Task<bool> AdminExistsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Creates an account. The password must meet the password rules (ADR-0018).</summary>
+    Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken);
+}
+
+/// <summary>The result of creating an account. <c>Account</c> is set when it was created.</summary>
+public sealed record AccountCreation(AccountCreationResult Result, Account? Account = null);
+
+public enum AccountCreationResult
+{
+    Created,
+    InvalidEmail,
+
+    /// <summary>Another account has this email address.</summary>
+    EmailTaken,
+
+    PasswordTooShort,
+    PasswordTooCommon,
 }
 
 /// <summary>The result of disabling or enabling an account, or of changing its role.</summary>

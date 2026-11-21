@@ -22,6 +22,16 @@
     "password": "Password",
     "submit": "Log in"
   },
+  "setup": {
+    "title": "Set up AgFieldHub",
+    "intro": "Create the admin account. The admin manages the accounts and the server, and uses AgFieldHub like everyone else.",
+    "email": "Email address",
+    "password": "Password",
+    "passwordRules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "code": "Set-up code",
+    "codeHelp": "AgFieldHub shows the code when it starts: in its console window and log, and in the file setup-code.txt in its data folder. On the server itself, no code is needed.",
+    "submit": "Create admin account"
+  },
   "dashboard": {
     "title": "Dashboard",
     "status": {
@@ -397,6 +407,8 @@
     "Antiforgery": "Your session has changed. Reload the page and try again.",
     "InvalidLogin": "The email address or password is wrong. After many failed attempts, wait a few minutes before trying again.",
     "AccountDisabled": "This account is disabled. Ask the person who runs the server to enable it again.",
+    "WrongSetupCode": "The set-up code is missing or wrong.",
+    "AlreadySetUp": "AgFieldHub is already set up. Reload the page to log in.",
     "InvalidRequest": "Some of the entries are missing or invalid.",
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",

@@ -111,6 +111,65 @@
         }
       }
     },
+    "/app/api/setup": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/account/preferences": {
       "put": {
         "tags": [
@@ -2304,6 +2363,8 @@
           "Antiforgery",
           "InvalidLogin",
           "AccountDisabled",
+          "WrongSetupCode",
+          "AlreadySetUp",
           "InvalidRequest",
           "InvalidDeviceName",
           "AlreadyCurrent",
@@ -2407,7 +2468,9 @@
       },
       "SessionInfo": {
         "required": [
-          "account"
+          "account",
+          "setupRequired",
+          "setupCodeRequired"
         ],
         "type": "object",
         "properties": {
@@ -2420,9 +2483,38 @@
                 "$ref": "#/components/schemas/AccountInfo"
               }
             ]
+          },
+          "setupRequired": {
+            "type": "boolean"
+          },
+          "setupCodeRequired": {
+            "type": "boolean"
           }
         },
-        "description": "The logged-in user, or null if nobody is logged in."
+        "description": "The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin\naccount instead of a login, with the set-up code unless the request comes from the server itself (ACC-01)."
+      },
+      "SetupRequest": {
+        "required": [
+          "email",
+          "password",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The admin account to create. The code is needed only from another computer than the server."
       },
       "TrashDeletionInfo": {
         "required": [

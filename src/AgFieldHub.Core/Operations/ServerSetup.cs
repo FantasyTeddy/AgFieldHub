@@ -1,0 +1,76 @@
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Ports;
+
+namespace AgFieldHub.Core.Operations;
+
+/// <summary>
+/// The first start (ACC-01): until an admin exists, AgFieldHub is not set up, and the admin account is created in the web
+/// interface or from the configuration.
+/// </summary>
+public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCode, WriteLock writeLock)
+{
+    public Task<bool> IsRequiredAsync(CancellationToken cancellationToken) => IsRequiredCoreAsync(cancellationToken);
+
+    /// <summary>
+    /// Creates the admin account from the web interface. From the server itself no code is needed; from another computer,
+    /// the set-up code is.
+    /// </summary>
+    public async Task<SetupOutcome> SetUpAsync(
+        string email, string password, string? code, bool fromServerItself, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        if (!await IsRequiredCoreAsync(cancellationToken))
+        {
+            return new SetupOutcome(SetupResult.AlreadySetUp);
+        }
+
+        if (!fromServerItself && !setupCode.Matches(code))
+        {
+            return new SetupOutcome(SetupResult.WrongCode);
+        }
+
+        return await CreateAdminAsync(email, password, cancellationToken);
+    }
+
+    /// <summary>Creates the admin account from the configuration, for an automated installation. No code is needed.</summary>
+    public async Task<SetupOutcome> SetUpFromConfigurationAsync(string email, string password, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        return await IsRequiredCoreAsync(cancellationToken)
+            ? await CreateAdminAsync(email, password, cancellationToken)
+            : new SetupOutcome(SetupResult.AlreadySetUp);
+    }
+
+    private async Task<bool> IsRequiredCoreAsync(CancellationToken cancellationToken) =>
+        !await accounts.AdminExistsAsync(cancellationToken);
+
+    private async Task<SetupOutcome> CreateAdminAsync(string email, string password, CancellationToken cancellationToken)
+    {
+        var creation = await accounts.CreateAsync(email.Trim(), password, isAdmin: true, cancellationToken);
+        if (creation is not { Result: AccountCreationResult.Created, Account: { } account })
+        {
+            return new SetupOutcome(SetupResult.Invalid, Creation: creation.Result);
+        }
+
+        // The code has served its purpose: once set up, it cannot be used again.
+        setupCode.Delete();
+        return new SetupOutcome(SetupResult.SetUp, account);
+    }
+}
+
+/// <summary>The result of setting up; <c>Creation</c> says why the account could not be created.</summary>
+public sealed record SetupOutcome(SetupResult Result, Account? Account = null, AccountCreationResult? Creation = null);
+
+public enum SetupResult
+{
+    SetUp,
+
+    /// <summary>An admin exists already.</summary>
+    AlreadySetUp,
+
+    /// <summary>The set-up code is missing or wrong.</summary>
+    WrongCode,
+
+    /// <summary>The email address or the password is not accepted; see <see cref="SetupOutcome.Creation"/>.</summary>
+    Invalid,
+}

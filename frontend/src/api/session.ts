@@ -11,6 +11,7 @@ import {
   ensureOk,
   unwrap,
   type AccountInfo,
+  type SessionInfo,
   type ColorScheme,
   type UnitSystem,
 } from "./client.ts";
@@ -21,9 +22,44 @@ export const sessionQuery = queryOptions({
   staleTime: Infinity,
 });
 
+/**
+ * Sets the logged-in user in the cached session, keeping what it says about the set-up. Without a cached session, the
+ * server has been set up, as a user has been logged in.
+ */
+export function withAccount(account: AccountInfo | null) {
+  return (session: SessionInfo | undefined): SessionInfo => ({
+    setupRequired: false,
+    setupCodeRequired: false,
+    ...session,
+    account,
+  });
+}
+
 /** The logged-in user, or null. */
 export function useAccount(): AccountInfo | null {
   return useSuspenseQuery(sessionQuery).data.account;
+}
+
+/** Whether AgFieldHub still needs its admin account, and whether this browser needs the set-up code for it (ACC-01). */
+export function useSetupState(): { required: boolean; codeRequired: boolean } {
+  const { setupRequired, setupCodeRequired } =
+    useSuspenseQuery(sessionQuery).data;
+  return { required: setupRequired, codeRequired: setupCodeRequired };
+}
+
+/** Creates the admin account on the first start and logs in with it (ACC-01). */
+export function useSetUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (setup: {
+      email: string;
+      password: string;
+      code: string | null;
+    }) => unwrap(await api.POST("/app/api/setup", { body: setup })),
+    onSuccess: (session) => {
+      queryClient.setQueryData(sessionQuery.queryKey, session);
+    },
+  });
 }
 
 /**
@@ -84,7 +120,7 @@ export function useLogout() {
       queryClient.removeQueries({
         predicate: (query) => query.queryKey[0] !== "session",
       });
-      queryClient.setQueryData(sessionQuery.queryKey, { account: null });
+      queryClient.setQueryData(sessionQuery.queryKey, withAccount(null));
     },
   });
 }
@@ -103,7 +139,7 @@ export function useSetPreferences() {
     // The interface changes only when the server has saved the preferences. Changing it before would show a choice
     // that is lost if the page is reloaded or left while the request is still running.
     onSuccess: (account) =>
-      queryClient.setQueryData(sessionQuery.queryKey, { account }),
+      queryClient.setQueryData(sessionQuery.queryKey, withAccount(account)),
   });
 }
 
@@ -114,7 +150,7 @@ export function useChangeEmail() {
     mutationFn: async (change: { email: string; currentPassword: string }) =>
       unwrap(await api.PUT("/app/api/account/email", { body: change })),
     onSuccess: (account) =>
-      queryClient.setQueryData(sessionQuery.queryKey, { account }),
+      queryClient.setQueryData(sessionQuery.queryKey, withAccount(account)),
   });
 }
 

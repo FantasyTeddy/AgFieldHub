@@ -77,6 +77,10 @@ export default defineConfig({
       // The browsers count as a reverse proxy, so that each test can send its own client address (tests/fixtures.ts).
       AgFieldHub__TrustedProxies__0: "127.0.0.1",
       AgFieldHub__TrustedProxies__1: "::1",
+      // The admin account comes from the configuration, so that the server is set up (ACC-01). The first start itself is
+      // tested on servers of its own (tests/setup.spec.ts).
+      AgFieldHub__Admin__Email: "admin@example.com",
+      AgFieldHub__Admin__Password: "the admin password of the end-to-end tests",
     },
     reuseExistingServer: !process.env.CI,
   },

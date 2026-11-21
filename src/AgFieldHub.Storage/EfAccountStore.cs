@@ -173,6 +173,31 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users) : IAccount
         return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
     }
 
+    public Task<bool> AdminExistsAsync(CancellationToken cancellationToken) =>
+        users.Users.AnyAsync(user => user.IsAdmin, cancellationToken);
+
+    public async Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken)
+    {
+        var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = email, Email = email, IsAdmin = isAdmin };
+        var result = await users.CreateAsync(user, password);
+        if (result.Succeeded)
+        {
+            return new AccountCreation(AccountCreationResult.Created, user.ToAccount());
+        }
+
+        var codes = Codes(result);
+        return new AccountCreation(
+            codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName))
+                ? AccountCreationResult.EmailTaken
+                : codes.Contains(nameof(IdentityErrorDescriber.InvalidEmail)) || codes.Contains(nameof(IdentityErrorDescriber.InvalidUserName))
+                    ? AccountCreationResult.InvalidEmail
+                    : codes.Contains(CommonPasswordValidator.ErrorCode)
+                        ? AccountCreationResult.PasswordTooCommon
+                        : codes.Contains(nameof(IdentityErrorDescriber.PasswordTooShort))
+                            ? AccountCreationResult.PasswordTooShort
+                            : throw Unexpected(result));
+    }
+
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>
         users.Users.AnyAsync(user => user.Id != id && user.IsAdmin && user.DisabledAt == null, cancellationToken);
 

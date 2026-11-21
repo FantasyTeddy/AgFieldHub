@@ -18,14 +18,18 @@ internal static class SessionEndpoints
         var session = api.MapGroup("/session").WithTags("Session");
 
         // Tells the web interface who is logged in, and gives it an antiforgery token for its next requests.
-        session.MapGet("", async Task<Ok<SessionInfo>> (HttpContext context, IAccountStore accounts) =>
+        session.MapGet("", async Task<Ok<SessionInfo>> (HttpContext context, IAccountStore accounts, ServerSetup setup) =>
         {
             var result = await context.AuthenticateAsync(WebApiServiceCollectionExtensions.SessionScheme);
             var account = result.Succeeded
                 ? await accounts.FindAsync(WebApiUser.GetUserId(result.Principal), context.RequestAborted)
                 : null;
             Antiforgery.IssueToken(context, account is null ? new ClaimsPrincipal(new ClaimsIdentity()) : result.Principal!);
-            return TypedResults.Ok(new SessionInfo(account is null ? null : AccountInfo.From(account)));
+            var setupRequired = await setup.IsRequiredAsync(context.RequestAborted);
+            return TypedResults.Ok(new SessionInfo(
+                account is null ? null : AccountInfo.From(account),
+                setupRequired,
+                SetupCodeRequired: setupRequired && !ServerItself.IsRequestFrom(context)));
         });
 
         session.MapPost("", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
@@ -76,7 +80,7 @@ internal static class SessionEndpoints
                 principal,
                 new AuthenticationProperties { IsPersistent = true });
             Antiforgery.IssueToken(context, principal);
-            return TypedResults.Ok(new SessionInfo(AccountInfo.From(account)));
+            return TypedResults.Ok(new SessionInfo(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status429TooManyRequests);
 
@@ -93,8 +97,11 @@ internal static class SessionEndpoints
 
 public sealed record LoginRequest(string Email, string Password);
 
-/// <summary>The logged-in user, or null if nobody is logged in.</summary>
-public sealed record SessionInfo(AccountInfo? Account);
+/// <summary>
+/// The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin
+/// account instead of a login, with the set-up code unless the request comes from the server itself (ACC-01).
+/// </summary>
+public sealed record SessionInfo(AccountInfo? Account, bool SetupRequired, bool SetupCodeRequired);
 
 /// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07).</summary>
 public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme, bool IsAdmin)

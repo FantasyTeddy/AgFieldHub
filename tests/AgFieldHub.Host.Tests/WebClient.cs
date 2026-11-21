@@ -88,7 +88,7 @@ public sealed class WebClient : IDisposable
     public void Dispose() => _client.Dispose();
 }
 
-public sealed record SessionInfoDto(AccountDto? Account);
+public sealed record SessionInfoDto(AccountDto? Account, bool SetupRequired = false, bool SetupCodeRequired = false);
 
 public sealed record AccountDto(Guid Id, string Email, string? Language, string UnitSystem, string ColorScheme, bool IsAdmin = false);
 

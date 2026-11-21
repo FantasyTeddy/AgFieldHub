@@ -22,6 +22,16 @@
     "password": "Passwort",
     "submit": "Anmelden"
   },
+  "setup": {
+    "title": "AgFieldHub einrichten",
+    "intro": "Erstellen Sie das Administratorkonto. Damit verwalten Sie die Konten und den Server und nutzen AgFieldHub wie alle anderen.",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "passwordRules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "code": "Einrichtungscode",
+    "codeHelp": "AgFieldHub zeigt den Code beim Start an: im Konsolenfenster und im Protokoll sowie in der Datei setup-code.txt im Datenordner. Auf dem Server selbst ist kein Code nötig.",
+    "submit": "Administratorkonto erstellen"
+  },
   "dashboard": {
     "title": "Übersicht",
     "status": {
@@ -397,6 +407,8 @@
     "Antiforgery": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
     "InvalidLogin": "Die E-Mail-Adresse oder das Passwort ist falsch. Warten Sie nach vielen Fehlversuchen einige Minuten, bevor Sie es erneut versuchen.",
     "AccountDisabled": "Dieses Konto ist deaktiviert. Bitten Sie die Person, die den Server verwaltet, es wieder zu aktivieren.",
+    "WrongSetupCode": "Der Einrichtungscode fehlt oder ist falsch.",
+    "AlreadySetUp": "AgFieldHub ist bereits eingerichtet. Laden Sie die Seite neu, um sich anzumelden.",
     "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",

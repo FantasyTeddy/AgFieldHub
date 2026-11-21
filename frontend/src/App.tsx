@@ -2,10 +2,11 @@ import { useMantineColorScheme } from "@mantine/core";
 import { lazy, useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
-import { AccountContext, useAccount } from "./api/session.ts";
+import { AccountContext, useAccount, useSetupState } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { SetupPage } from "./pages/SetupPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
@@ -66,11 +67,18 @@ function useColorScheme(scheme: ColorScheme | undefined) {
   }, [scheme, setColorScheme]);
 }
 
-/** Pages below require a login. Without one, the login page is shown at the same address. */
+/**
+ * Pages below require a login. Without one, the login page is shown at the same address; before the first start is
+ * complete, the set-up page (ACC-01).
+ */
 function RequireLogin() {
   const account = useAccount();
+  const setup = useSetupState();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
+  if (setup.required) {
+    return <SetupPage codeRequired={setup.codeRequired} />;
+  }
   return account === null ? (
     <LoginPage />
   ) : (
