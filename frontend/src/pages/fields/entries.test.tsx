@@ -238,19 +238,19 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Confirm all" }),
+      await screen.findByRole("button", { name: "Mark all as checked" }),
     );
     const dialog = await screen.findByRole("dialog", {
-      name: "Confirm all 2 entries?",
+      name: "Mark all 2 uploads as checked?",
     });
     expect(dialog).toHaveTextContent(
-      "Notices are confirmed and attention entries dismissed. The field does not change.",
+      "Notices are confirmed, and uploads that were not applied are dismissed. The field does not change.",
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Confirm all" }),
+      within(dialog).getByRole("button", { name: "Mark all as checked" }),
     );
 
-    expect(await screen.findByText("2 entries handled.")).toBeInTheDocument();
+    expect(await screen.findByText("2 uploads checked.")).toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
     expect(post?.path).toBe(`/app/api/fields/${fieldId}/entries/confirm-all`);
     expect(post?.body).toEqual({
@@ -384,7 +384,7 @@ describe("notices and attention entries", () => {
     ).toBe(true);
   });
 
-  it("refreshes and says so when the entry was handled elsewhere", async () => {
+  it("refreshes and says so when the upload was checked elsewhere", async () => {
     const requests = serverWithEntries([notice], () => ({
       status: 409,
       body: { code: "AlreadyHandled" },
@@ -396,7 +396,7 @@ describe("notices and attention entries", () => {
     );
 
     expect(
-      await screen.findByText(/This entry was already handled/),
+      await screen.findByText(/This upload was already checked/),
     ).toBeInTheDocument();
     const post = requests.findIndex((r) => r.method === "POST");
     await waitFor(() =>

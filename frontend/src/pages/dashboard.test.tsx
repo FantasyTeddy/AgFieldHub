@@ -152,7 +152,7 @@ describe("dashboard", () => {
 
     expect(
       await screen.findByText(
-        "3 conflicts, 3 entries, and 1 possible duplicate are waiting for you.",
+        "3 conflicts, 3 uploads to check, and 1 possible duplicate are waiting for you.",
       ),
     ).toBeInTheDocument();
   });
