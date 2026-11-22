@@ -43,6 +43,9 @@ public interface IAccountStore
     /// <summary>Creates an account. The password must meet the password rules (ADR-0018).</summary>
     Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken);
 
+    /// <summary>The account with this address, regardless of letter case, and whether it is disabled.</summary>
+    Task<(Account Account, bool Disabled)?> FindByEmailAsync(string email, CancellationToken cancellationToken);
+
     /// <summary>Whether an account has this address, regardless of letter case.</summary>
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
 

@@ -85,6 +85,9 @@ internal static class AgFieldHubApplication
         services.AddScoped<EmailSetup>();
         services.AddSingleton<IEmailSender, MailKitEmailSender>();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddSingleton<BackgroundMailer>();
+        services.AddSingleton<IBackgroundMailer>(provider => provider.GetRequiredService<BackgroundMailer>());
+        services.AddHostedService(provider => provider.GetRequiredService<BackgroundMailer>());
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
         services.AddScoped<FieldUserOperations>();

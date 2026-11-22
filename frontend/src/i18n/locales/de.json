@@ -21,7 +21,8 @@
     "email": "E-Mail-Adresse",
     "password": "Passwort",
     "submit": "Anmelden",
-    "signUp": "Konto erstellen"
+    "signUp": "Konto erstellen",
+    "forgot": "Passwort vergessen?"
   },
   "setup": {
     "title": "AgFieldHub einrichten",
@@ -602,5 +603,13 @@
     "haveAccount": "Sie haben schon ein Konto? Anmelden",
     "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
     "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet."
+  },
+  "forgot": {
+    "title": "Passwort vergessen",
+    "intro": "Geben Sie die E-Mail-Adresse Ihres Kontos ein. Sie erhalten einen Link, um ein neues Passwort festzulegen.",
+    "email": "E-Mail-Adresse",
+    "submit": "Link senden",
+    "sent": "Falls ein Konto mit dieser Adresse besteht, ist ein Link zum Festlegen eines neuen Passworts unterwegs. Prüfen Sie Ihren Posteingang und auch den Spam-Ordner.",
+    "back": "Zurück zur Anmeldung"
   }
 }

@@ -23,6 +23,35 @@ async function logInAsAdmin(page: Page, server: FreshServer, texts: Texts) {
   ).toBeVisible();
 }
 
+/** Sets up email on the Server tab, pointing at the fake mail server. */
+async function setUpEmail(
+  page: Page,
+  server: FreshServer,
+  texts: Texts,
+  port: number,
+) {
+  await page.goto(`${server.url}/admin`);
+  await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
+  await page.getByRole("button", { name: texts.admin.email.setUp }).click();
+  await page
+    .getByRole("textbox", { name: texts.admin.email.host })
+    .fill("127.0.0.1");
+  await page
+    .getByRole("textbox", { name: texts.admin.email.port })
+    .fill(String(port));
+  await page
+    .getByRole("combobox", { name: texts.admin.email.security })
+    .click();
+  await page.getByRole("option", { name: texts.admin.email.None }).click();
+  await page
+    .getByRole("textbox", { name: texts.admin.email.senderAddress })
+    .fill("hub@example.com");
+  await page.getByRole("button", { name: texts.admin.email.save }).click();
+  await expect(
+    page.getByRole("button", { name: texts.admin.email.test }),
+  ).toBeVisible();
+}
+
 // A server of its own: email on the shared server would send the mails of every other test.
 test.describe("email (ACC-05)", () => {
   let server: FreshServer;
@@ -139,6 +168,44 @@ test.describe("email (ACC-05)", () => {
       .click();
     await expect(
       invited.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test("a forgotten password is reset with a link by email", async ({
+    page,
+    browser,
+    texts,
+    locale,
+  }) => {
+    await logInAsAdmin(page, server, texts);
+    await setUpEmail(page, server, texts, smtpPort);
+
+    const context = await browser.newContext({ locale });
+    const visitor = await context.newPage();
+    await visitor.goto(server.url);
+    await visitor.getByRole("link", { name: texts.login.forgot }).click();
+    await expect(
+      visitor.getByRole("heading", { level: 1, name: texts.forgot.title }),
+    ).toBeVisible();
+    await visitor
+      .getByRole("textbox", { name: texts.forgot.email })
+      .fill(admin.email);
+    await visitor.getByRole("button", { name: texts.forgot.submit }).click();
+    await expect(visitor.getByText(texts.forgot.sent)).toBeVisible();
+
+    const raw = (await smtp.mailTo(admin.email)).raw.replace(/=\n/g, "");
+    const link = raw
+      .match(/http:\/\/\S+\/reset-password#\S+/)?.[0]
+      ?.replace(/=3D/g, "=");
+    expect(link).toBeDefined();
+    await visitor.goto(link!);
+    await visitor
+      .getByRole("textbox", { name: texts.reset.password })
+      .fill("a new password for the admin");
+    await visitor.getByRole("button", { name: texts.reset.submit }).click();
+    await expect(
+      visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
     ).toBeVisible();
     await context.close();
   });

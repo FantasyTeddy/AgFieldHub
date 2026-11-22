@@ -1,4 +1,5 @@
 using System.Text;
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -14,6 +15,43 @@ internal static class PasswordResetEndpoints
 {
     public static void MapPasswordResetEndpoints(this RouteGroupBuilder api)
     {
+        // A forgotten password (ACC-05): with email set up, a reset link goes to the address if it has an active account.
+        // The answer is the same in every case and comes before the mail is sent, so that it tells nothing about accounts.
+        api.MapPost("/password-reset/request", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            PasswordResetMailRequest request, HttpContext context, IAccountStore accounts, EmailSetup email,
+            IBackgroundMailer mailer, FailureThrottle throttle, TimeProvider time) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Email))
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail);
+            }
+
+            // Every request counts per address, so that mails cannot be sent in bulk (NFR-10).
+            var source = FailureThrottle.Source("password-reset", context.Connection.RemoteIpAddress);
+            if (throttle.WaitingTime(source) is { } wait)
+            {
+                return Problems.TooManyAttempts(context, wait);
+            }
+
+            throttle.RecordFailure(source);
+            if ((await email.GetAsync(context.RequestAborted)).EmailConfigured
+                && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account }
+                && await accounts.CreatePasswordResetTokenAsync(account.Id, context.RequestAborted) is { } token)
+            {
+                mailer.Enqueue(EmailTexts.PasswordResetMail(
+                    account.Email,
+                    AdminEndpoints.Origin(context),
+                    AdminEndpoints.PasswordResetLink(context, account.Id, token),
+                    time.GetUtcNow() + IAccountStore.PasswordResetLifetime,
+                    time.LocalTimeZone,
+                    account.Language ?? request.Language));
+            }
+
+            return TypedResults.NoContent();
+        })
+            .WithTags("Session")
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
+
         api.MapPost("/password-reset", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
             PasswordResetRequest request, HttpContext context, IAccountStore accounts, ISessionStore sessions) =>
         {
@@ -59,6 +97,9 @@ internal static class PasswordResetEndpoints
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
     }
 }
+
+/// <summary>The address of a forgotten password, and the language of the page, for an account that has none chosen.</summary>
+public sealed record PasswordResetMailRequest(string Email, string? Language);
 
 /// <summary>A new password, with the account and the token from the reset link.</summary>
 public sealed record PasswordResetRequest(Guid UserId, string Token, string Password);

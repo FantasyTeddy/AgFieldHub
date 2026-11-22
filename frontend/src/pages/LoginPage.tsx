@@ -14,7 +14,11 @@ import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { useLogin, useRegistrationOpen } from "../api/session.ts";
+import {
+  useLogin,
+  usePasswordResetByEmail,
+  useRegistrationOpen,
+} from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
@@ -22,6 +26,7 @@ export function LoginPage() {
   const { t } = useTranslation();
   const login = useLogin();
   const registrationOpen = useRegistrationOpen();
+  const passwordResetByEmail = usePasswordResetByEmail();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const title = t("login.title");
@@ -71,6 +76,16 @@ export function LoginPage() {
             <Button type="submit" loading={login.isPending}>
               {t("login.submit")}
             </Button>
+            {passwordResetByEmail && (
+              <Anchor
+                component={Link}
+                to="/forgot-password"
+                size="sm"
+                ta="center"
+              >
+                {t("login.forgot")}
+              </Anchor>
+            )}
             {registrationOpen && (
               <Anchor component={Link} to="/sign-up" size="sm" ta="center">
                 {t("login.signUp")}

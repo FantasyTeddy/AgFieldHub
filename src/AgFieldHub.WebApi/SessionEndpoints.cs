@@ -19,7 +19,7 @@ internal static class SessionEndpoints
 
         // Tells the web interface who is logged in, and gives it an antiforgery token for its next requests.
         session.MapGet("", async Task<Ok<SessionInfo>> (
-            HttpContext context, IAccountStore accounts, ServerSetup setup, Registration registration) =>
+            HttpContext context, IAccountStore accounts, ServerSetup setup, Registration registration, EmailSetup email) =>
         {
             var result = await context.AuthenticateAsync(WebApiServiceCollectionExtensions.SessionScheme);
             var account = result.Succeeded
@@ -31,7 +31,8 @@ internal static class SessionEndpoints
                 account is null ? null : AccountInfo.From(account),
                 setupRequired,
                 SetupCodeRequired: setupRequired && !ServerItself.IsRequestFrom(context),
-                RegistrationOpen: await registration.IsOpenAsync(context.RequestAborted)));
+                RegistrationOpen: await registration.IsOpenAsync(context.RequestAborted),
+                PasswordResetByEmail: (await email.GetAsync(context.RequestAborted)).EmailConfigured));
         });
 
         session.MapPost("", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
@@ -102,13 +103,14 @@ public sealed record LoginRequest(string Email, string Password);
 /// <summary>
 /// The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin
 /// account instead of a login, with the set-up code unless the request comes from the server itself (ACC-01). While
-/// sign-up is open, the login page offers it (ACC-02).
+/// sign-up is open, the login page offers it (ACC-02); with email set up, a link for a forgotten password (ACC-05).
 /// </summary>
-public sealed record SessionInfo(AccountInfo? Account, bool SetupRequired, bool SetupCodeRequired, bool RegistrationOpen)
+public sealed record SessionInfo(
+    AccountInfo? Account, bool SetupRequired, bool SetupCodeRequired, bool RegistrationOpen, bool PasswordResetByEmail)
 {
     /// <summary>The answer to a login, sign-up or set-up. Whether sign-up is open matters only before a login.</summary>
     public static SessionInfo LoggedIn(Account account) =>
-        new(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false, RegistrationOpen: false);
+        new(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false, RegistrationOpen: false, PasswordResetByEmail: false);
 }
 
 /// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07).</summary>

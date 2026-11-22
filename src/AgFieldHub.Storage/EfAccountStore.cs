@@ -198,6 +198,9 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                             : throw Unexpected(result));
     }
 
+    public async Task<(Account Account, bool Disabled)?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
+        await users.FindByEmailAsync(email.Trim()) is { } user ? (user.ToAccount(), user.DisabledAt is not null) : null;
+
     public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
         await users.FindByEmailAsync(email) is not null;
 

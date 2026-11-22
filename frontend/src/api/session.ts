@@ -31,6 +31,7 @@ export function withAccount(account: AccountInfo | null) {
     setupRequired: false,
     setupCodeRequired: false,
     registrationOpen: false,
+    passwordResetByEmail: false,
     ...session,
     account,
   });
@@ -39,6 +40,25 @@ export function withAccount(account: AccountInfo | null) {
 /** The logged-in user, or null. */
 export function useAccount(): AccountInfo | null {
   return useSuspenseQuery(sessionQuery).data.account;
+}
+
+/** Whether a forgotten password can be reset by email: email is set up (ACC-05). */
+export function usePasswordResetByEmail(): boolean {
+  return useSuspenseQuery(sessionQuery).data.passwordResetByEmail;
+}
+
+/** Asks for a reset link by email. The answer is the same whether an account exists or not. */
+export function useRequestPasswordReset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: { email: string; language: string }) => {
+      // Opened directly, the page may not have its antiforgery token yet.
+      await queryClient.fetchQuery(sessionQuery);
+      ensureOk(
+        await api.POST("/app/api/password-reset/request", { body: request }),
+      );
+    },
+  });
 }
 
 /** Whether anyone can sign up on this server (ACC-02). */

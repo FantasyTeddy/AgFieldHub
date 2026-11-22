@@ -21,7 +21,8 @@
     "email": "Email address",
     "password": "Password",
     "submit": "Log in",
-    "signUp": "Create an account"
+    "signUp": "Create an account",
+    "forgot": "Forgot your password?"
   },
   "setup": {
     "title": "Set up AgFieldHub",
@@ -602,5 +603,13 @@
     "haveAccount": "Already have an account? Log in",
     "rules": "At least 12 characters. A sentence of several words is easy to remember.",
     "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server."
+  },
+  "forgot": {
+    "title": "Forgotten password",
+    "intro": "Enter the email address of your account. You will get a link to set a new password.",
+    "email": "Email address",
+    "submit": "Send link",
+    "sent": "If an account with this address exists, a link to set a new password is on its way. Check your inbox, and your spam folder too.",
+    "back": "Back to the login"
   }
 }

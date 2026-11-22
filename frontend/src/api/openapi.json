@@ -170,6 +170,48 @@
         }
       }
     },
+    "/app/api/password-reset/request": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetMailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/password-reset": {
       "post": {
         "tags": [
@@ -3310,6 +3352,25 @@
         },
         "description": "A new password, confirmed with the current one."
       },
+      "PasswordResetMailRequest": {
+        "required": [
+          "email",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The address of a forgotten password, and the language of the page, for an account that has none chosen."
+      },
       "PasswordResetRequest": {
         "required": [
           "userId",
@@ -3545,7 +3606,8 @@
           "account",
           "setupRequired",
           "setupCodeRequired",
-          "registrationOpen"
+          "registrationOpen",
+          "passwordResetByEmail"
         ],
         "type": "object",
         "properties": {
@@ -3567,9 +3629,12 @@
           },
           "registrationOpen": {
             "type": "boolean"
+          },
+          "passwordResetByEmail": {
+            "type": "boolean"
           }
         },
-        "description": "The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin\naccount instead of a login, with the set-up code unless the request comes from the server itself (ACC-01). While\nsign-up is open, the login page offers it (ACC-02)."
+        "description": "The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin\naccount instead of a login, with the set-up code unless the request comes from the server itself (ACC-01). While\nsign-up is open, the login page offers it (ACC-02); with email set up, a link for a forgotten password (ACC-05)."
       },
       "SetupRequest": {
         "required": [

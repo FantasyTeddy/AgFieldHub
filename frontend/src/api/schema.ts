@@ -190,6 +190,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordResetMailRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/password-reset": {
         parameters: {
             query?: never;
@@ -2740,6 +2795,11 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        /** @description The address of a forgotten password, and the language of the page, for an account that has none chosen. */
+        PasswordResetMailRequest: {
+            email: string;
+            language: null | string;
+        };
         /** @description A new password, with the account and the token from the reset link. */
         PasswordResetRequest: {
             /** Format: uuid */
@@ -2812,13 +2872,14 @@ export interface components {
         /**
          * @description The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin
          *     account instead of a login, with the set-up code unless the request comes from the server itself (ACC-01). While
-         *     sign-up is open, the login page offers it (ACC-02).
+         *     sign-up is open, the login page offers it (ACC-02); with email set up, a link for a forgotten password (ACC-05).
          */
         SessionInfo: {
             account: null | components["schemas"]["AccountInfo"];
             setupRequired: boolean;
             setupCodeRequired: boolean;
             registrationOpen: boolean;
+            passwordResetByEmail: boolean;
         };
         /** @description The admin account to create. The code is needed only from another computer than the server. */
         SetupRequest: {
