@@ -417,9 +417,10 @@ Several requirements in this document support data protection laws such as the G
 - **NFR-07: Platform currency** (agreed; ADR-0013)
   - AgFieldHub uses the newest major release of .NET.
   - Acceptance: review at each .NET release.
-- **NFR-08: Secret storage** (agreed; discovery)
+- **NFR-08: Secret storage** (agreed; discovery; amended 2026-11-22)
   - API keys and passwords are stored only as secure hashes.
-  - Acceptance: the database contains no API key or password in readable or decryptable form.
+  - Exception: secrets AgFieldHub must use itself, such as the password of the SMTP server, are stored encrypted with the data-protection keys in the data folder. They are never shown or sent back, and are as safe as the data folder and its backups.
+  - Acceptance: the database contains no API key or user password in readable or decryptable form, and the SMTP password only encrypted.
 - **NFR-09: Accessibility** (agreed; discovery)
   - The web interface has sufficient contrast and can be operated with a keyboard. No formal accessibility standard is targeted in v1.
   - Acceptance: review of each page.
