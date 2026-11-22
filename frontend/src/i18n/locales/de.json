@@ -431,7 +431,9 @@
     "LastAdmin": "Mindestens ein Admin muss bleiben. Machen Sie zuerst einen anderen Benutzer zum Admin.",
     "OwnAccount": "Sie können Ihr eigenes Konto nicht deaktivieren und sich die Admin-Rolle nicht selbst entziehen.",
     "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen.",
-    "RegistrationClosed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet."
+    "RegistrationClosed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
+    "InvalidEmailSettings": "Geben Sie den SMTP-Server, einen Port von 1 bis 65535 und eine gültige Absenderadresse ein.",
+    "EmailFailed": "Die E-Mail konnte nicht gesendet werden: {{detail}}"
   },
   "map": {
     "roleDescription": "Karte"
@@ -539,6 +541,34 @@
       "open": "Alle können sich registrieren",
       "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
       "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft."
+    },
+    "email": {
+      "title": "E-Mail",
+      "notSet": "Nicht eingerichtet. Einladungen und Links zum Zurücksetzen des Passworts werden hier zum Weitergeben angezeigt.",
+      "setUp": "Einrichten",
+      "change": "Ändern",
+      "switchOff": "Ausschalten",
+      "switchOffTitle": "E-Mail ausschalten?",
+      "switchOffSummary": "Einladungen und Links zum Zurücksetzen des Passworts werden dann hier zum Weitergeben angezeigt, statt versendet.",
+      "test": "Test-E-Mail senden",
+      "testSent": "Test-E-Mail an {{email}} gesendet. Prüfen Sie, ob sie angekommen ist.",
+      "summary": "E-Mails kommen von {{sender}} über {{host}}.",
+      "host": "SMTP-Server",
+      "hostHelp": "Wie von Ihrem E-Mail-Anbieter angegeben, zum Beispiel smtp.example.com mit Port 587.",
+      "port": "Port",
+      "security": "Verschlüsselung",
+      "StartTls": "STARTTLS (meist Port 587)",
+      "Tls": "TLS (meist Port 465)",
+      "None": "Keine (nur im selben Netzwerk)",
+      "user": "Benutzername",
+      "userHelp": "Leer lassen, wenn der Server keine Anmeldung braucht.",
+      "password": "Passwort",
+      "passwordKept": "Leer lassen, um das gespeicherte Passwort zu behalten.",
+      "senderAddress": "Absenderadresse",
+      "senderName": "Absendername",
+      "senderNameHelp": "Zum Beispiel „AgFieldHub Hof Meier“. Freiwillig.",
+      "save": "Speichern",
+      "cancel": "Abbrechen"
     }
   },
   "reset": {

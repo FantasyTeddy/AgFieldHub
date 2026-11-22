@@ -1,4 +1,5 @@
 using System.Text;
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Builder;
@@ -101,8 +102,41 @@ internal static class AdminEndpoints
             await invitations.CancelAsync(id, context.RequestAborted) ? TypedResults.NoContent() : TypedResults.NotFound());
 
         // The server settings of the admin area (ACC-07, ADR-0019).
-        admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, Registration registration) =>
-            TypedResults.Ok(new ServerSettingsInfo(await registration.IsOpenAsync(context.RequestAborted), EmailConfigured: false)));
+        admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
+            TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
+
+        // Email (ACC-05): the SMTP server, switched off, and a test mail to the admin.
+        admin.MapPut("/settings/email", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            EmailSettingsRequest request, HttpContext context, EmailSetup email) =>
+            await email.SaveAsync(
+                new EmailInput(request.Host, request.Port, request.Security, request.User, request.Password, request.SenderAddress, request.SenderName),
+                context.RequestAborted)
+                ? TypedResults.NoContent()
+                : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmailSettings))
+            .ProducesProblems(StatusCodes.Status400BadRequest);
+
+        admin.MapDelete("/settings/email", async Task<NoContent> (HttpContext context, EmailSetup email) =>
+        {
+            await email.ClearAsync(context.RequestAborted);
+            return TypedResults.NoContent();
+        });
+
+        admin.MapPost("/settings/email/test", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            HttpContext context, EmailSetup email, IAccountStore accounts) =>
+        {
+            var admin = (await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted))!;
+            try
+            {
+                return await email.SendAsync(EmailTexts.TestMail(admin.Email, Origin(context), admin.Language), context.RequestAborted)
+                    ? TypedResults.NoContent()
+                    : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmailSettings);
+            }
+            catch (EmailException exception)
+            {
+                return Problems.EmailFailed(exception);
+            }
+        })
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status502BadGateway);
 
         admin.MapPut("/settings/registration", async Task<NoContent> (
             RegistrationSetting request, HttpContext context, Registration registration) =>
@@ -172,8 +206,25 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
     public const int Size = 25;
 }
 
-/// <summary>The server settings. Email is set up in a later part of milestone M4; until then it is not.</summary>
-public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured);
+/// <summary>The server settings. The SMTP password is never sent back; <c>PasswordSet</c> says whether there is one.</summary>
+public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email)
+{
+    internal static ServerSettingsInfo From(ServerSettings settings) => new(
+        settings.RegistrationOpen,
+        settings.EmailConfigured,
+        settings.EmailConfigured
+            ? new EmailSettingsInfo(
+                settings.SmtpHost!, settings.SmtpPort, settings.SmtpSecurity, settings.SmtpUser, settings.SmtpPasswordProtected is not null,
+                settings.SenderAddress!, settings.SenderName)
+            : null);
+}
+
+public sealed record EmailSettingsInfo(
+    string Host, int Port, SmtpSecurity Security, string? User, bool PasswordSet, string SenderAddress, string? SenderName);
+
+/// <summary>The email settings to save. A null password keeps the stored one; an empty one removes it.</summary>
+public sealed record EmailSettingsRequest(
+    string? Host, int Port, SmtpSecurity Security, string? User, string? Password, string? SenderAddress, string? SenderName);
 
 /// <summary>Whether anyone can sign up (ACC-02).</summary>
 public sealed record RegistrationSetting(bool Open);

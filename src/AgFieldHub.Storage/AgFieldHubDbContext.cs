@@ -71,6 +71,7 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         {
             settings.HasKey(s => s.Id);
             settings.Property(s => s.Id).ValueGeneratedNever();
+            settings.Property(s => s.SmtpSecurity).HasConversion<string>().HasMaxLength(16);
         });
 
         builder.Entity<Invitation>(invitation =>

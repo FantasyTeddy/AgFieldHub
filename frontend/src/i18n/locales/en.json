@@ -431,7 +431,9 @@
     "LastAdmin": "At least one admin must remain. Make another user admin first.",
     "OwnAccount": "You cannot disable your own account or remove your own admin role.",
     "InvalidLink": "This link has expired or was already used. Ask for a new one.",
-    "RegistrationClosed": "Accounts on this server are created by invitation only. Ask the person who runs the server."
+    "RegistrationClosed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
+    "InvalidEmailSettings": "Enter the SMTP server, a port from 1 to 65535 and a valid sender address.",
+    "EmailFailed": "The mail could not be sent: {{detail}}"
   },
   "map": {
     "roleDescription": "Map"
@@ -539,6 +541,34 @@
       "open": "Anyone can sign up",
       "openHelp": "The login page offers to create an account. Choose this only if everyone who can reach the server may have an account.",
       "unchecked": "Email is not set up, so the addresses of new accounts are not checked."
+    },
+    "email": {
+      "title": "Email",
+      "notSet": "Not set up. Invitations and password reset links are shown here to pass on.",
+      "setUp": "Set up",
+      "change": "Change",
+      "switchOff": "Switch off",
+      "switchOffTitle": "Switch email off?",
+      "switchOffSummary": "Invitations and password reset links are then shown here to pass on, instead of being sent.",
+      "test": "Send test email",
+      "testSent": "Test email sent to {{email}}. Check that it arrived.",
+      "summary": "Mails come from {{sender}} through {{host}}.",
+      "host": "SMTP server",
+      "hostHelp": "As given by your email provider, for example smtp.example.com with port 587.",
+      "port": "Port",
+      "security": "Encryption",
+      "StartTls": "STARTTLS (usually port 587)",
+      "Tls": "TLS (usually port 465)",
+      "None": "None (only on the same network)",
+      "user": "User name",
+      "userHelp": "Leave empty if the server needs no login.",
+      "password": "Password",
+      "passwordKept": "Leave empty to keep the saved password.",
+      "senderAddress": "Sender address",
+      "senderName": "Sender name",
+      "senderNameHelp": "For example \"AgFieldHub Hof Meier\". Optional.",
+      "save": "Save",
+      "cancel": "Cancel"
     }
   },
   "reset": {

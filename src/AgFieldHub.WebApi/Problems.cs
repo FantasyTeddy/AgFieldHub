@@ -24,6 +24,12 @@ public enum ProblemCode
     /// <summary>AgFieldHub is set up already: an admin account exists (ACC-01).</summary>
     AlreadySetUp,
 
+    /// <summary>The email settings are incomplete: a server, a port from 1 to 65535 and a valid sender address are needed.</summary>
+    InvalidEmailSettings,
+
+    /// <summary>Sending a mail failed; <c>Detail</c> has the mail server's reason (ACC-05).</summary>
+    EmailFailed,
+
     /// <summary>Accounts are created by invitation only on this server (ACC-02).</summary>
     RegistrationClosed,
 
@@ -82,13 +88,20 @@ public enum ProblemCode
     TooManyAttempts,
 }
 
-/// <summary>The body of a failed request. <c>RetryAfterSeconds</c> is set for <see cref="ProblemCode.TooManyAttempts"/>.</summary>
-public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null);
+/// <summary>
+/// The body of a failed request. <c>RetryAfterSeconds</c> is set for <see cref="ProblemCode.TooManyAttempts"/>;
+/// <c>Detail</c> for <see cref="ProblemCode.EmailFailed"/>: the mail server's reason, which is technical and not translated.
+/// </summary>
+public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null, string? Detail = null);
 
 internal static class Problems
 {
     public static JsonHttpResult<ApiError> Create(int statusCode, ProblemCode code) =>
         TypedResults.Json(new ApiError(code), statusCode: statusCode);
+
+    /// <summary>502: the mail server refused or could not be reached; the reason is passed on for the admin.</summary>
+    public static JsonHttpResult<ApiError> EmailFailed(Core.Ports.EmailException exception) =>
+        TypedResults.Json(new ApiError(ProblemCode.EmailFailed, Detail: exception.Message), statusCode: StatusCodes.Status502BadGateway);
 
     /// <summary>429 with the waiting time, also in the Retry-After header.</summary>
     public static JsonHttpResult<ApiError> TooManyAttempts(HttpContext context, TimeSpan wait)

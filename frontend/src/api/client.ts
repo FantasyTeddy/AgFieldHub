@@ -13,16 +13,20 @@ export class ApiProblem extends Error {
   readonly status: number;
   /** For TooManyAttempts: how many seconds to wait before trying again. */
   readonly retryAfterSeconds: number | undefined;
+  /** For EmailFailed: the mail server's reason, which is technical and not translated. */
+  readonly detail: string | undefined;
 
   constructor(
     status: number,
     code: ProblemCode | "Unexpected",
     retryAfterSeconds?: number,
+    detail?: string,
   ) {
     super(`The request failed with status ${status} (${code}).`);
     this.status = status;
     this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.detail = detail;
   }
 }
 
@@ -84,6 +88,8 @@ const problemCodes: Record<ProblemCode, true> = {
   AlreadySetUp: true,
   LastAdmin: true,
   RegistrationClosed: true,
+  InvalidEmailSettings: true,
+  EmailFailed: true,
   OwnAccount: true,
   InvalidLink: true,
   InvalidRequest: true,
@@ -141,5 +147,17 @@ function problemOf(result: { error?: unknown; response: Response }) {
     typeof result.error.retryAfterSeconds === "number"
       ? result.error.retryAfterSeconds
       : undefined;
-  return new ApiProblem(result.response.status, code, retryAfterSeconds);
+  const detail =
+    typeof result.error === "object" &&
+    result.error !== null &&
+    "detail" in result.error &&
+    typeof result.error.detail === "string"
+      ? result.error.detail
+      : undefined;
+  return new ApiProblem(
+    result.response.status,
+    code,
+    retryAfterSeconds,
+    detail,
+  );
 }

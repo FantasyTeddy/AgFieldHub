@@ -73,6 +73,43 @@ export const settingsQuery = queryOptions({
   queryFn: async () => unwrap(await api.GET("/app/api/admin/settings")),
 });
 
+export type EmailSettings = components["schemas"]["EmailSettingsRequest"];
+
+function useRefreshSettings() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
+}
+
+/** Sets up or changes email (ACC-05). */
+export function useSaveEmail() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: async (settings: EmailSettings) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/email", { body: settings }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useClearEmail() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: async () =>
+      ensureOk(await api.DELETE("/app/api/admin/settings/email")),
+    onSuccess: refresh,
+  });
+}
+
+/** Sends a test mail to the admin. */
+export function useTestEmail() {
+  return useMutation({
+    mutationFn: async () =>
+      ensureOk(await api.POST("/app/api/admin/settings/email/test")),
+  });
+}
+
 /** Opens or closes sign-up (ACC-02). */
 export function useSetRegistration() {
   const queryClient = useQueryClient();

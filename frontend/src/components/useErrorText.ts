@@ -11,7 +11,9 @@ export function useErrorText(): (error: unknown) => string {
     error instanceof ApiProblem
       ? error.code === "TooManyAttempts"
         ? t("errors.TooManyAttempts", { count: error.retryAfterSeconds ?? 1 })
-        : t(`errors.${error.code}`)
+        : error.code === "EmailFailed"
+          ? t("errors.EmailFailed", { detail: error.detail ?? "" })
+          : t(`errors.${error.code}`)
       : error instanceof TypeError
         ? t("errors.network")
         : t("errors.Unexpected");

@@ -2113,6 +2113,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/settings/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/settings/email/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/settings/registration": {
         parameters: {
             query?: never;
@@ -2259,11 +2373,15 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
-        /** @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts. */
+        /**
+         * @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;
+         *     `Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated.
+         */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
             /** Format: int32 */
             retryAfterSeconds?: null | number;
+            detail?: null | string;
         };
         BoundaryInfo: {
             outer: components["schemas"]["PointInfo"][];
@@ -2369,6 +2487,27 @@ export interface components {
         EmailChangeRequest: {
             email: string;
             currentPassword: string;
+        };
+        EmailSettingsInfo: {
+            host: string;
+            /** Format: int32 */
+            port: number;
+            security: components["schemas"]["SmtpSecurity"];
+            user: null | string;
+            passwordSet: boolean;
+            senderAddress: string;
+            senderName: null | string;
+        };
+        /** @description The email settings to save. A null password keeps the stored one; an empty one removes it. */
+        EmailSettingsRequest: {
+            host: null | string;
+            /** Format: int32 */
+            port: number;
+            security: components["schemas"]["SmtpSecurity"];
+            user: null | string;
+            password: null | string;
+            senderAddress: null | string;
+            senderName: null | string;
         };
         /** @description How many fields were removed; fields restored meanwhile are left out. */
         EmptiedTrashInfo: {
@@ -2614,7 +2753,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "WrongSetupCode" | "AlreadySetUp" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         RegistrationRequest: {
             email: string;
             password: string;
@@ -2653,10 +2792,11 @@ export interface components {
             /** Format: date-time */
             trashedAt: string;
         };
-        /** @description The server settings. Email is set up in a later part of milestone M4; until then it is not. */
+        /** @description The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one. */
         ServerSettingsInfo: {
             registrationOpen: boolean;
             emailConfigured: boolean;
+            email: null | components["schemas"]["EmailSettingsInfo"];
         };
         /**
          * @description The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin
@@ -2675,6 +2815,11 @@ export interface components {
             password: string;
             code: null | string;
         };
+        /**
+         * @description How the connection to the SMTP server is encrypted.
+         * @enum {unknown}
+         */
+        SmtpSecurity: "StartTls" | "Tls" | "None";
         /**
          * @description Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is
          *     null also if the device was removed. All fields are null if the deletion is not known.

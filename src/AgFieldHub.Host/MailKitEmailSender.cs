@@ -1,0 +1,48 @@
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Ports;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+
+namespace AgFieldHub.Host;
+
+/// <summary>Sends mail with MailKit (MIT), the library Microsoft recommends for SMTP.</summary>
+internal sealed class MailKitEmailSender : IEmailSender
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    public async Task SendAsync(SmtpConnection connection, EmailMessage message, CancellationToken cancellationToken)
+    {
+        var mail = new MimeMessage();
+        mail.From.Add(new MailboxAddress(connection.SenderName ?? "AgFieldHub", connection.SenderAddress));
+        mail.To.Add(MailboxAddress.Parse(message.To));
+        mail.Subject = message.Subject;
+        mail.Body = new TextPart("plain") { Text = message.Body };
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(Timeout);
+        using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
+        try
+        {
+            await client.ConnectAsync(connection.Host, connection.Port, connection.Security switch
+            {
+                SmtpSecurity.Tls => SecureSocketOptions.SslOnConnect,
+                SmtpSecurity.None => SecureSocketOptions.None,
+                _ => SecureSocketOptions.StartTls,
+            }, timeout.Token);
+            if (connection.User is not null)
+            {
+                await client.AuthenticateAsync(connection.User, connection.Password ?? string.Empty, timeout.Token);
+            }
+
+            await client.SendAsync(mail, timeout.Token);
+            await client.DisconnectAsync(quit: true, timeout.Token);
+        }
+        catch (Exception exception) when (exception is MailKit.CommandException or MailKit.ProtocolException
+            or System.Net.Sockets.SocketException or IOException or AuthenticationException or SslHandshakeException
+            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            throw new EmailException(exception is OperationCanceledException ? "The mail server did not answer within 30 seconds." : exception.Message, exception);
+        }
+    }
+}

@@ -49,6 +49,7 @@ import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
+import { EmailSettingsSection } from "./EmailSettings.tsx";
 
 /** What an admin can do with another account: the role, a reset link, disabling (ACC-03, ACC-05, ACC-07). */
 function UserActions({ user }: { user: AdminUser }) {
@@ -477,6 +478,9 @@ function ServerTab() {
           </Text>
         )}
       </Stack>
+      <div className={classes.section}>
+        <EmailSettingsSection current={settings.email ?? null} />
+      </div>
     </Panel>
   );
 }

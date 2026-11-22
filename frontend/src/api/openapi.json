@@ -1804,6 +1804,80 @@
         }
       }
     },
+    "/app/api/admin/settings/email": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/app/api/admin/settings/email/test": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/admin/settings/registration": {
       "put": {
         "tags": [
@@ -2066,9 +2140,15 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts."
+        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated."
       },
       "BoundaryInfo": {
         "required": [
@@ -2410,6 +2490,100 @@
           }
         },
         "description": "A new email address, confirmed with the current password."
+      },
+      "EmailSettingsInfo": {
+        "required": [
+          "host",
+          "port",
+          "security",
+          "user",
+          "passwordSet",
+          "senderAddress",
+          "senderName"
+        ],
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "security": {
+            "$ref": "#/components/schemas/SmtpSecurity"
+          },
+          "user": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "passwordSet": {
+            "type": "boolean"
+          },
+          "senderAddress": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "EmailSettingsRequest": {
+        "required": [
+          "host",
+          "port",
+          "security",
+          "user",
+          "password",
+          "senderAddress",
+          "senderName"
+        ],
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "security": {
+            "$ref": "#/components/schemas/SmtpSecurity"
+          },
+          "user": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "senderAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "senderName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The email settings to save. A null password keeps the stored one; an empty one removes it."
       },
       "EmptiedTrashInfo": {
         "required": [
@@ -3163,6 +3337,8 @@
           "AccountDisabled",
           "WrongSetupCode",
           "AlreadySetUp",
+          "InvalidEmailSettings",
+          "EmailFailed",
           "RegistrationClosed",
           "LastAdmin",
           "OwnAccount",
@@ -3298,7 +3474,8 @@
       "ServerSettingsInfo": {
         "required": [
           "registrationOpen",
-          "emailConfigured"
+          "emailConfigured",
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -3307,9 +3484,19 @@
           },
           "emailConfigured": {
             "type": "boolean"
+          },
+          "email": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EmailSettingsInfo"
+              }
+            ]
           }
         },
-        "description": "The server settings. Email is set up in a later part of milestone M4; until then it is not."
+        "description": "The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one."
       },
       "SessionInfo": {
         "required": [
@@ -3364,6 +3551,14 @@
           }
         },
         "description": "The admin account to create. The code is needed only from another computer than the server."
+      },
+      "SmtpSecurity": {
+        "enum": [
+          "StartTls",
+          "Tls",
+          "None"
+        ],
+        "description": "How the connection to the SMTP server is encrypted."
       },
       "TrashDeletionInfo": {
         "required": [

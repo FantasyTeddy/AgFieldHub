@@ -1,0 +1,174 @@
+using System.Net;
+using AgFieldHub.Core.Operations;
+using AgFieldHub.Storage;
+using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AgFieldHub.Host.Tests.WebApi;
+
+/// <summary>Setting up email in the admin area, with a test mail (ACC-05, ACC-07).</summary>
+[Requirement("ACC-05")]
+public sealed class EmailSettingsTests : IAsyncLifetime
+{
+    private const string SmtpPassword = "the password at the mail server";
+
+    private readonly AgFieldHubFactory _factory = new();
+    private readonly FakeSmtpServer _smtp = new();
+    private TestUser _adminUser = null!;
+    private WebClient _admin = null!;
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _adminUser = await _factory.AddUserAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountAdministration>().SetAdminAsync(_adminUser.Id, true, Cancellation);
+        }
+
+        _admin = await _factory.CreateLoggedInClientAsync(_adminUser);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _admin.Dispose();
+        await _smtp.DisposeAsync();
+        await _factory.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_test_mail_reaches_the_admin_through_the_configured_server_with_its_login()
+    {
+        await SaveAsync(SmtpPassword);
+
+        using var response = await _admin.PostAsync("/app/api/admin/settings/email/test", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var mail = Assert.Single(_smtp.Mails);
+        Assert.Equal([_adminUser.Email], mail.To);
+        Assert.Equal("hub@example.com", mail.From);
+        Assert.Equal("AgFieldHub test email", mail.Subject);
+        Assert.Contains("http://localhost", mail.Text, StringComparison.Ordinal);
+        Assert.Equal(("hub-user", SmtpPassword), Assert.Single(_smtp.Logins));
+    }
+
+    [Fact]
+    public async Task The_settings_are_shown_without_the_password_which_is_stored_encrypted()
+    {
+        await SaveAsync(SmtpPassword);
+
+        using var response = await _admin.GetAsync("/app/api/admin/settings");
+        var text = await response.Content.ReadAsStringAsync(Cancellation);
+        var settings = (await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).Email!;
+
+        Assert.DoesNotContain(SmtpPassword, text, StringComparison.Ordinal);
+        Assert.True(settings.PasswordSet);
+        Assert.Equal("127.0.0.1", settings.Host);
+        Assert.Equal("None", settings.Security);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().ServerSettings.SingleAsync(Cancellation);
+        Assert.NotNull(stored.SmtpPasswordProtected);
+        Assert.DoesNotContain(SmtpPassword, stored.SmtpPasswordProtected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Saving_without_a_password_keeps_the_stored_one()
+    {
+        await SaveAsync(SmtpPassword);
+        await SaveAsync(password: null, senderName: "Hof Meier");
+
+        (await _admin.PostAsync("/app/api/admin/settings/email/test", null)).Dispose();
+
+        Assert.Equal(("hub-user", SmtpPassword), Assert.Single(_smtp.Logins));
+        Assert.Equal("Hof Meier", (await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).Email!.SenderName);
+    }
+
+    [Fact]
+    public async Task A_refusing_mail_server_is_reported_with_its_reason()
+    {
+        await SaveAsync(SmtpPassword);
+        _smtp.RefuseRecipients = "550 5.1.1 Mailbox unknown";
+
+        using var response = await _admin.PostAsync("/app/api/admin/settings/email/test", null);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!;
+        Assert.Equal("EmailFailed", error.Code);
+        Assert.Contains("Mailbox unknown", error.Detail, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("", 25, "hub@example.com")]
+    [InlineData("127.0.0.1", 0, "hub@example.com")]
+    [InlineData("127.0.0.1", 25, "not an address")]
+    public async Task Incomplete_settings_are_refused(string host, int port, string sender)
+    {
+        using var response = await _admin.PutAsync("/app/api/admin/settings/email", new
+        {
+            host,
+            port,
+            security = "None",
+            user = (string?)null,
+            password = (string?)null,
+            senderAddress = sender,
+            senderName = (string?)null,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False((await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).EmailConfigured);
+    }
+
+    [Fact]
+    public async Task Switched_off_email_is_not_set_up_and_sends_nothing()
+    {
+        await SaveAsync(SmtpPassword);
+
+        (await _admin.DeleteAsync("/app/api/admin/settings/email")).Dispose();
+        using var response = await _admin.PostAsync("/app/api/admin/settings/email/test", null);
+
+        Assert.False((await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).EmailConfigured);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(_smtp.Mails);
+    }
+
+    [Fact]
+    [Requirement("ACC-03")]
+    public async Task Only_admins_set_up_email()
+    {
+        var user = await _factory.AddUserAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+
+        using var response = await browser.PutAsync("/app/api/admin/settings/email", new
+        {
+            host = "127.0.0.1",
+            port = _smtp.Port,
+            security = "None",
+            senderAddress = "hub@example.com",
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private async Task SaveAsync(string? password, string? senderName = null)
+    {
+        using var response = await _admin.PutAsync("/app/api/admin/settings/email", new
+        {
+            host = "127.0.0.1",
+            port = _smtp.Port,
+            security = "None",
+            user = "hub-user",
+            password,
+            senderAddress = "hub@example.com",
+            senderName,
+        });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    private sealed record SettingsDto(bool RegistrationOpen, bool EmailConfigured, EmailDto? Email);
+
+    private sealed record EmailDto(string Host, int Port, string Security, string? User, bool PasswordSet, string SenderAddress, string? SenderName);
+
+    private sealed record ErrorDto(string Code, string? Detail);
+}
