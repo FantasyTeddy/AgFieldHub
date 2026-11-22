@@ -83,6 +83,7 @@ export function LoginPage() {
                   <div>
                     <Button
                       variant="default"
+                      loading={login.isPending}
                       onClick={() =>
                         login.mutate({ email, password, cancelDeletion: true })
                       }

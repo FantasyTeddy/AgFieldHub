@@ -60,9 +60,15 @@ internal static class AccountEndpoints
             }
 
             var (result, dueAt) = await deletion.ScheduleAsync(userId, context.RequestAborted);
-            if (result == RoleChangeResult.LastAdmin)
+            switch (result)
             {
-                return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
+                case RoleChangeResult.LastAdmin:
+                    return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
+                case RoleChangeResult.NotFound:
+                    return TypedResults.NotFound();
+                // Asked for twice at the same moment, for example in two tabs: the first one counts.
+                case RoleChangeResult.Unchanged:
+                    return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
             }
 
             await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time);

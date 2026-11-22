@@ -34,21 +34,35 @@ public sealed class AccountDeletion(IAccountStore accounts, ISessionStore sessio
         return await accounts.SetDeletionAsync(id, dueAt: null, cancellationToken);
     }
 
-    /// <summary>Deletes the accounts whose period has passed: part of the daily run. Returns how many.</summary>
-    public async Task<int> DeleteDueAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Deletes the accounts whose period has passed: part of the daily run. An account that cannot be deleted is reported
+    /// and tried again with the next run; the others are deleted all the same.
+    /// </summary>
+    public async Task<AccountDeletionRun> DeleteDueAsync(CancellationToken cancellationToken)
     {
         var deleted = 0;
+        var failed = new List<(Guid, Exception)>();
         foreach (var id in await accounts.ListDueForDeletionAsync(time.GetUtcNow(), cancellationToken))
         {
             // One account at a time under the write lock, checked again: a deletion may have been cancelled meanwhile.
             using var writing = await writeLock.AcquireAsync(cancellationToken);
-            if ((await accounts.ListDueForDeletionAsync(time.GetUtcNow(), cancellationToken)).Contains(id))
+            try
             {
-                await accounts.DeleteAccountAsync(id, cancellationToken);
-                deleted++;
+                if ((await accounts.ListDueForDeletionAsync(time.GetUtcNow(), cancellationToken)).Contains(id))
+                {
+                    await accounts.DeleteAccountAsync(id, cancellationToken);
+                    deleted++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                failed.Add((id, exception));
             }
         }
 
-        return deleted;
+        return new AccountDeletionRun(deleted, failed);
     }
 }
+
+/// <summary>What a daily run deleted, and which accounts could not be deleted, with the reason.</summary>
+public sealed record AccountDeletionRun(int Deleted, IReadOnlyList<(Guid Id, Exception Error)> Failed);

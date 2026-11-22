@@ -84,7 +84,12 @@ internal static class SessionEndpoints
                     return Problems.DeletionScheduled(dueAt);
                 }
 
-                await deletion.CancelAsync(scheduled.Id, context.RequestAborted);
+                // Deleted by the daily run in the meantime: there is no account to log in to any more.
+                if (await deletion.CancelAsync(scheduled.Id, context.RequestAborted) == RoleChangeResult.NotFound)
+                {
+                    return Problems.Create(StatusCodes.Status401Unauthorized, ProblemCode.InvalidLogin);
+                }
+
                 check = check with { Result = PasswordCheckResult.Success };
             }
 

@@ -47,7 +47,10 @@ public interface IAccountStore
     Task<AccountCreation> CreateAsync(
         string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
 
-    /// <summary>Whether the password is the account's, whatever the state of the account.</summary>
+    /// <summary>
+    /// Whether the password is the account's. A wrong one counts towards the lockout of the account, and a locked account is
+    /// refused (NFR-10).
+    /// </summary>
     Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken);
 
     /// <summary>

@@ -41,9 +41,11 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         await users.ResetAccessFailedCountAsync(user);
 
         // Only someone who knows the password learns that the account is disabled or not confirmed yet.
+        // An unconfirmed account is said to be unconfirmed before anything else: cancelling its deletion at login must not
+        // log in to an address nobody confirmed (review of M4 part 3).
         return user.DisabledAt is not null ? new PasswordCheck(PasswordCheckResult.Disabled)
-            : user.DeletionDueAt is { } due ? new PasswordCheck(PasswordCheckResult.DeletionScheduled, user.ToAccount(), due)
             : user.ConfirmationPending ? new PasswordCheck(PasswordCheckResult.NotConfirmed)
+            : user.DeletionDueAt is { } due ? new PasswordCheck(PasswordCheckResult.DeletionScheduled, user.ToAccount(), due)
             : new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
     }
 
@@ -324,7 +326,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     }
 
     public async Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken) =>
-        await users.FindByIdAsync(id.ToString()) is { } user && await users.CheckPasswordAsync(user, password);
+        // As for changing the email address or password: a locked account is refused, and a wrong password counts.
+        (await CheckCurrentPasswordAsync(id, password)).User is not null;
 
     public async Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken)
     {

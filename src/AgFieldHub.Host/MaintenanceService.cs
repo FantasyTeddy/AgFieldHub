@@ -54,8 +54,12 @@ internal sealed partial class MaintenanceService(
         try
         {
             await using var scope = services.CreateAsyncScope();
-            var accounts = await scope.ServiceProvider.GetRequiredService<AccountDeletion>().DeleteDueAsync(cancellationToken);
-            LogAccounts(logger, accounts);
+            var run = await scope.ServiceProvider.GetRequiredService<AccountDeletion>().DeleteDueAsync(cancellationToken);
+            LogAccounts(logger, run.Deleted);
+            foreach (var (id, error) in run.Failed)
+            {
+                LogAccountFailed(logger, error, id);
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -86,6 +90,9 @@ internal sealed partial class MaintenanceService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} accounts whose deletion was due.")]
     private static partial void LogAccounts(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The account {Id} could not be deleted. It is tried again with the next run.")]
+    private static partial void LogAccountFailed(ILogger logger, Exception exception, Guid id);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The deletion of accounts that were due failed. It is tried again with the next run.")]
     private static partial void LogAccountsFailed(ILogger logger, Exception exception);

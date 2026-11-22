@@ -144,24 +144,49 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         Assert.Single(await browser.GetJsonAsync<object[]>("/app/api/fields"));
     }
 
+    /// <summary>
+    /// An account with everything an account can have: two devices, a field in conflict, a pair marked as not the same field,
+    /// a field in the trash; and another account, which keeps all of its own.
+    /// </summary>
     [Fact]
     public async Task After_seven_days_the_account_and_all_its_data_are_gone_and_others_stay()
     {
-        var (user, _) = await UserWithFieldAsync();
+        var (user, first) = await UserWithFieldAsync();
+        var second = await _factory.AddDeviceAsync(user.Id, "Second tractor");
+        var firstClient = _factory.CreateClient(first);
+        var secondClient = _factory.CreateClient(second);
+        var north = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, north, AgShareUploads.Field("North", east: 5_000));
+        (await secondClient.GetAsync($"/api/fields/{north}", Cancellation)).Dispose();
+        _factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, north, AgShareUploads.Field("North", side: 120, east: 5_000));
+        await AgShareUploads.PatchBoundaryAsync(secondClient, north, AgShareUploads.Field("North", side: 150, east: 5_000));
+        await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East", east: 10_000));
+        await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East copy", east: 10_050));
+        var gone = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, gone, AgShareUploads.Field("Gone", east: 20_000));
+        (await firstClient.DeleteAsync($"/api/fields/{gone}", Cancellation)).Dispose();
         var (other, _) = await UserWithFieldAsync();
         using (var browser = await _factory.CreateLoggedInClientAsync(user))
         {
+            var pair = Assert.Single((await browser.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+            (await browser.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null)).Dispose();
+            Assert.NotEmpty((await browser.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Conflicts);
             (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
         }
 
+        List<Guid> ownFields;
         List<string?> ownOriginals;
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            ownOriginals = await db.Versions
-                .Where(version => db.Fields.Any(field => field.Id == version.FieldId && field.UserId == user.Id))
-                .Select(version => version.OriginalHash)
-                .ToListAsync(Cancellation);
+            ownFields = await db.Fields.Where(field => field.UserId == user.Id).Select(field => field.Id).ToListAsync(Cancellation);
+            ownOriginals = await db.Versions.Where(version => ownFields.Contains(version.FieldId))
+                .Select(version => version.OriginalHash).ToListAsync(Cancellation);
+            Assert.Equal(5, ownFields.Count);
+            Assert.True(await db.Conflicts.AnyAsync(conflict => ownFields.Contains(conflict.FieldId), Cancellation));
+            Assert.True(await db.DismissedDuplicates.AnyAsync(row => row.UserId == user.Id, Cancellation));
+            Assert.True(await db.DeviceBases.AnyAsync(deviceBase => ownFields.Contains(deviceBase.FieldId), Cancellation));
         }
 
         Assert.NotEmpty(ownOriginals);
@@ -174,13 +199,19 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await DailyRunAsync();
 
         Assert.Null(await FindUserAsync(user.Email));
+        var devices = new[] { first.DeviceId, second.DeviceId };
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
             Assert.False(await db.Fields.AnyAsync(field => field.UserId == user.Id, Cancellation));
+            Assert.False(await db.Versions.AnyAsync(version => ownFields.Contains(version.FieldId), Cancellation));
+            Assert.False(await db.Receipts.AnyAsync(receipt => ownFields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId), Cancellation));
+            Assert.False(await db.DeviceBases.AnyAsync(row => ownFields.Contains(row.FieldId) || devices.Contains(row.DeviceId), Cancellation));
+            Assert.False(await db.Conflicts.AnyAsync(conflict => ownFields.Contains(conflict.FieldId), Cancellation));
+            Assert.False(await db.DismissedDuplicates.AnyAsync(row => row.UserId == user.Id, Cancellation));
+            Assert.False(await db.Activities.AnyAsync(activity => activity.UserId == user.Id, Cancellation));
             Assert.False(await db.Devices.AnyAsync(device => device.UserId == user.Id, Cancellation));
             Assert.False(await db.Sessions.AnyAsync(session => session.UserId == user.Id, Cancellation));
-            Assert.False(await db.Activities.AnyAsync(activity => activity.UserId == user.Id, Cancellation));
 
             // The other account keeps its field, and the original files still referred to stay; the rest are cleaned up.
             Assert.True(await db.Fields.AnyAsync(field => field.UserId == other.Id, Cancellation));
@@ -193,9 +224,82 @@ public sealed class AccountDeletionTests : IAsyncLifetime
             Assert.DoesNotContain(originals, ownOriginals.Contains);
         }
 
-        // The address can be used again.
-        using var login = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
-        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+        // The address is free again: an admin can invite it.
+        using var invited = await _admin.PostAsync("/app/api/admin/invitations", new { email = user.Email });
+        Assert.Equal(HttpStatusCode.OK, invited.StatusCode);
+    }
+
+    /// <summary>
+    /// An unconfirmed account stays unconfirmed: cancelling its deletion at login does not log in to an address nobody
+    /// confirmed (review of M4 part 3).
+    /// </summary>
+    [Fact]
+    [Requirement("ACC-02")]
+    public async Task Cancelling_the_deletion_of_an_unconfirmed_account_does_not_log_in()
+    {
+        Guid id;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var creation = await scope.ServiceProvider.GetRequiredService<AgFieldHub.Core.Ports.IAccountStore>()
+                .CreateAsync("squatter@example.com", AgFieldHubFactory.Password, isAdmin: false, Cancellation, confirmationPending: true);
+            id = creation.Account!.Id;
+        }
+
+        (await _admin.PostAsync($"/app/api/admin/users/{id}/deletion", null)).Dispose();
+        using var browser = _factory.CreateWebClient();
+        await browser.OpenAsync();
+
+        using var response = await browser.PostAsync(
+            "/app/api/session", new { email = "squatter@example.com", password = AgFieldHubFactory.Password, cancelDeletion = true });
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "EmailNotConfirmed");
+        Assert.Null((await browser.OpenAsync()).Account);
+        Assert.NotNull((await UserAsync("squatter@example.com")).DeletionDueAt);
+    }
+
+    /// <summary>The password check of the deletion respects the lockout, as for the other changes (NFR-10).</summary>
+    [Fact]
+    [Requirement("NFR-10")]
+    public async Task A_locked_account_cannot_ask_for_its_deletion()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<AgFieldHubUser>>();
+            await users.SetLockoutEndDateAsync((await users.FindByIdAsync(user.Id.ToString()))!, DateTimeOffset.UtcNow.AddMinutes(5));
+        }
+
+        using var response = await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
+
+        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "WrongPassword");
+        Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
+    }
+
+    /// <summary>An account that cannot be deleted is tried again later; the others are deleted all the same.</summary>
+    [Fact]
+    public async Task One_account_that_cannot_be_deleted_does_not_keep_the_others()
+    {
+        var (stuck, _) = await UserWithFieldAsync();
+        var (user, _) = await UserWithFieldAsync();
+        foreach (var id in new[] { stuck.Id, user.Id })
+        {
+            (await _admin.PostAsync($"/app/api/admin/users/{id}/deletion", null)).Dispose();
+        }
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            // A database that refuses to delete one of them, whatever the reason.
+            var sql = "CREATE TRIGGER refuse BEFORE DELETE ON AspNetUsers WHEN old.Email = '" + stuck.Email
+                + "' BEGIN SELECT RAISE(ABORT, 'refused'); END";
+            await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Database.ExecuteSqlRawAsync(sql, Cancellation);
+        }
+
+        _factory.Clock.Advance(TimeSpan.FromDays(8));
+        await DailyRunAsync();
+
+        Assert.Null(await FindUserAsync(user.Email));
+        Assert.NotNull(await FindUserAsync(stuck.Email));
     }
 
     [Fact]
@@ -345,6 +449,10 @@ public sealed class AccountDeletionTests : IAsyncLifetime
     }
 
     private sealed record DeletionDto(DateTimeOffset DueAt);
+
+    private sealed record PairDto(Guid FieldId, Guid OtherFieldId);
+
+    private sealed record DashboardDto(PairDto[] PossibleDuplicates, object[] Conflicts);
 
     private sealed record ErrorDto(string Code, string? Detail);
 

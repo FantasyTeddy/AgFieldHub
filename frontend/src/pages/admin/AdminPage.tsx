@@ -532,7 +532,6 @@ function UsersTab() {
   );
 }
 
-/** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
 /** How long log files are kept (NFR-12): they contain IP addresses. */
 function LogRetentionSection({ current }: { current: number }) {
   const { t } = useTranslation();
@@ -633,6 +632,7 @@ function ServerAddressSection({ current }: { current: string }) {
   );
 }
 
+/** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
 function ServerTab() {
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
