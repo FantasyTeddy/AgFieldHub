@@ -82,6 +82,20 @@ function useRefreshSettings() {
     queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
 }
 
+/** Changes how long log files are kept (NFR-12). */
+export function useSetLogRetention() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: async (days: number) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/log-retention", {
+          body: { days },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
 /** Changes the server address, which links in mails lead to (ACC-05). */
 export function useSetServerAddress() {
   const refresh = useRefreshSettings();

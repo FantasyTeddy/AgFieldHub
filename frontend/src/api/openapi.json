@@ -2011,6 +2011,38 @@
         }
       }
     },
+    "/app/api/admin/settings/log-retention": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogRetentionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/admin/settings/server-address": {
       "put": {
         "tags": [
@@ -3550,6 +3582,18 @@
           }
         }
       },
+      "LogRetentionRequest": {
+        "required": [
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "NewDeviceInfo": {
         "required": [
           "device",
@@ -3786,6 +3830,7 @@
           "InvalidLogin",
           "AccountDisabled",
           "EmailNotConfirmed",
+          "InvalidLogRetention",
           "InvalidServerAddress",
           "WrongSetupCode",
           "AlreadySetUp",
@@ -3988,7 +4033,8 @@
           "registrationOpen",
           "emailConfigured",
           "email",
-          "serverAddress"
+          "serverAddress",
+          "logRetentionDays"
         ],
         "type": "object",
         "properties": {
@@ -4013,6 +4059,10 @@
               "null",
               "string"
             ]
+          },
+          "logRetentionDays": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "description": "The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one."

@@ -30,6 +30,7 @@ function server(
           emailConfigured: false,
           email: null,
           serverAddress: stored,
+          logRetentionDays: 7,
         },
       };
     }

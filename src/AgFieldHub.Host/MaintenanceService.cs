@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using AgFieldHub.Storage.Maintenance;
 
@@ -54,6 +55,8 @@ internal sealed partial class MaintenanceService(
             await using var scope = services.CreateAsyncScope();
             var removed = await scope.ServiceProvider.GetRequiredService<OriginalCleanup>().RunAsync(cancellationToken);
             LogCleanup(logger, removed);
+            var logFiles = await scope.ServiceProvider.GetRequiredService<LogRetention>().CleanUpAsync(cancellationToken);
+            LogLogFiles(logger, logFiles);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -68,6 +71,9 @@ internal sealed partial class MaintenanceService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} original files that nothing refers to.")]
     private static partial void LogCleanup(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} log files older than the retention period.")]
+    private static partial void LogLogFiles(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The cleanup of original files failed.")]
     private static partial void LogCleanupFailed(ILogger logger, Exception exception);

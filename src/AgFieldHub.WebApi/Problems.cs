@@ -21,6 +21,9 @@ public enum ProblemCode
     /// <summary>The email address and password are right, but the address of the new account is not confirmed yet (ACC-02).</summary>
     EmailNotConfirmed,
 
+    /// <summary>The log retention is outside 1 to 30 days (NFR-12).</summary>
+    InvalidLogRetention,
+
     /// <summary>The server address is not an http or https address without query or fragment.</summary>
     InvalidServerAddress,
 

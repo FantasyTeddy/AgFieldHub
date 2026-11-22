@@ -87,6 +87,14 @@ internal static class AgFieldHubApplication
         services.AddScoped<ServerAddress>();
         services.AddSingleton<IEmailSender, MailKitEmailSender>();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddSingleton<ILogFiles, LogFiles>();
+        services.AddScoped<LogRetention>();
+        if (!IsOpenApiGeneration)
+        {
+            // The log files (NFR-12), next to the console; the "Logging" settings decide what both receive.
+            services.AddSingleton<ILoggerProvider>(provider => LogFiles.CreateProvider(provider.GetRequiredService<DataFolder>()));
+        }
+
         services.AddSingleton<BackupRunner>();
         services.AddSingleton<IBackups>(provider => provider.GetRequiredService<BackupRunner>());
         services.AddSingleton(provider => new ServerInfo(

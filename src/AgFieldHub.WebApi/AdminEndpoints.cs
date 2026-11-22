@@ -134,6 +134,14 @@ internal static class AdminEndpoints
         admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
             TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
 
+        // How long log files are kept (NFR-12): 1 to 30 days. Older files are deleted at once.
+        admin.MapPut("/settings/log-retention", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            LogRetentionRequest request, HttpContext context, LogRetention retention) =>
+            await retention.SetDaysAsync(request.Days, context.RequestAborted)
+                ? TypedResults.NoContent()
+                : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLogRetention))
+            .ProducesProblems(StatusCodes.Status400BadRequest);
+
         admin.MapPut("/settings/server-address", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
             ServerAddressRequest request, HttpContext context, ServerAddress address) =>
             await address.SetAsync(request.Address, context.RequestAborted)
@@ -307,7 +315,8 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
 }
 
 /// <summary>The server settings. The SMTP password is never sent back; <c>PasswordSet</c> says whether there is one.</summary>
-public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress)
+public sealed record ServerSettingsInfo(
+    bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress, int LogRetentionDays)
 {
     internal static ServerSettingsInfo From(ServerSettings settings) => new(
         settings.RegistrationOpen,
@@ -317,8 +326,11 @@ public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigu
                 settings.SmtpHost!, settings.SmtpPort, settings.SmtpSecurity, settings.SmtpUser, settings.SmtpPasswordProtected is not null,
                 settings.SenderAddress!, settings.SenderName)
             : null,
-        settings.ServerAddress);
+        settings.ServerAddress,
+        settings.LogRetentionDays);
 }
+
+public sealed record LogRetentionRequest(int Days);
 
 public sealed record ServerAddressRequest(string? Address);
 

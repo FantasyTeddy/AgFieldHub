@@ -16,6 +16,11 @@ public sealed class ServerSettings
     /// </summary>
     public string? ServerAddress { get; set; }
 
+    /// <summary>
+    /// How many days log files are kept (NFR-12): they contain IP addresses. From 1 to 30; 7 by default.
+    /// </summary>
+    public int LogRetentionDays { get; set; } = 7;
+
     /// <summary>Whether anyone can sign up. By default, accounts are created by invitation only (ACC-02).</summary>
     public bool RegistrationOpen { get; set; }
 

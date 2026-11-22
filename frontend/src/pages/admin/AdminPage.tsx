@@ -2,6 +2,7 @@ import {
   Badge,
   Button,
   Group,
+  NumberInput,
   Pagination,
   Radio,
   Stack,
@@ -39,6 +40,7 @@ import {
   useInvite,
   useRenewInvitation,
   useSetRegistration,
+  useSetLogRetention,
   useSetServerAddress,
   type InvitationInfo,
   type NewInvitation,
@@ -491,6 +493,57 @@ function UsersTab() {
 }
 
 /** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
+/** How long log files are kept (NFR-12): they contain IP addresses. */
+function LogRetentionSection({ current }: { current: number }) {
+  const { t } = useTranslation();
+  const [days, setDays] = useState<number | string>(current);
+  const save = useSetLogRetention();
+  const errorText = useErrorText();
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate(typeof days === "number" ? days : Number.NaN);
+  }
+  return (
+    <form onSubmit={submit} noValidate>
+      <Stack gap="sm">
+        <Title order={3}>{t("admin.server.logs.title")}</Title>
+        <NumberInput
+          label={t("admin.server.logs.label")}
+          description={t("admin.server.logs.help")}
+          suffix={` ${t("admin.server.logs.days")}`}
+          min={1}
+          max={30}
+          allowDecimal={false}
+          allowNegative={false}
+          clampBehavior="none"
+          value={days}
+          onChange={(value) => {
+            setDays(value);
+            save.reset();
+          }}
+          error={save.error ? errorText(save.error) : undefined}
+          maw={480}
+        />
+        <Group gap="sm">
+          <Button
+            type="submit"
+            variant="default"
+            loading={save.isPending}
+            disabled={days === current}
+          >
+            {t("admin.server.logs.save")}
+          </Button>
+          {save.isSuccess && (
+            <Text size="sm" component="output">
+              {t("admin.server.logs.saved")}
+            </Text>
+          )}
+        </Group>
+      </Stack>
+    </form>
+  );
+}
+
 /** The address links in mails lead to (ACC-05): taken from the admin's browser, and changeable here. */
 function ServerAddressSection({ current }: { current: string }) {
   const { t } = useTranslation();
@@ -578,6 +631,9 @@ function ServerTab() {
       </div>
       <div className={classes.section}>
         <EmailSettingsSection current={settings.email ?? null} />
+      </div>
+      <div className={classes.section}>
+        <LogRetentionSection current={settings.logRetentionDays} />
       </div>
     </Panel>
   );

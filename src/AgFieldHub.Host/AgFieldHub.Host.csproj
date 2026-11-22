@@ -4,6 +4,8 @@
     <!-- Sends invitations and password reset links when email is set up (ACC-05). -->
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="System.CommandLine" />
     <!-- Writes the OpenAPI description of the web API during the build (ADR-0017, ADR-0034). Not part of the program. -->
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />

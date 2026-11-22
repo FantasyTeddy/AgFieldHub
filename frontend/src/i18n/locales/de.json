@@ -438,7 +438,8 @@
     "InvalidEmailSettings": "Geben Sie den SMTP-Server, einen Port von 1 bis 65535 und eine gültige Absenderadresse ein.",
     "EmailFailed": "Die E-Mail konnte nicht gesendet werden: {{detail}}",
     "EmailNotConfirmed": "Die Adresse dieses Kontos ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die AgFieldHub Ihnen gesendet hat.",
-    "InvalidServerAddress": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt, ohne ? oder #."
+    "InvalidServerAddress": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt, ohne ? oder #.",
+    "InvalidLogRetention": "Wählen Sie 1 bis 30 Tage."
   },
   "map": {
     "roleDescription": "Karte"
@@ -562,6 +563,14 @@
         "label": "Adresse",
         "help": "Links in E-Mails führen hierher. Es ist die Adresse, mit der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.ch.",
         "save": "Adresse speichern",
+        "saved": "Gespeichert."
+      },
+      "logs": {
+        "title": "Protokolldateien",
+        "label": "Protokolldateien aufbewahren für",
+        "days": "Tage",
+        "help": "Protokolldateien enthalten die IP-Adressen von Besuchern und Geräten. Ältere Dateien werden gelöscht.",
+        "save": "Dauer speichern",
         "saved": "Gespeichert."
       }
     },

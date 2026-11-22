@@ -288,7 +288,7 @@ Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and 
 
 ### 6.5 Logging
 
-Logs are written to the console and, with Serilog, to rolling files in the data folder. Files older than the configured retention (1 to 30 days, default 7) are deleted.
+Logs are written to the console and, with Serilog, to one file per day in `logs/` in the data folder (`agfieldhub-20261122.log`; a large day continues in `agfieldhub-20261122_001.log`). The "Logging" settings decide what both receive. Log files contain IP addresses, so files of days before the retention period are deleted (NFR-12): the admin sets it on the Server tab, from 1 to 30 days, 7 by default, today included. They are deleted by the daily run and when the period is changed.
 
 ## 7. Testing
 
