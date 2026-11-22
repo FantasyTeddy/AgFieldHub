@@ -20,7 +20,8 @@
     "title": "Log in",
     "email": "Email address",
     "password": "Password",
-    "submit": "Log in"
+    "submit": "Log in",
+    "signUp": "Create an account"
   },
   "setup": {
     "title": "Set up AgFieldHub",
@@ -429,7 +430,8 @@
     "PasswordTooCommon": "This password is too common. Choose another one, for example a sentence of several words.",
     "LastAdmin": "At least one admin must remain. Make another user admin first.",
     "OwnAccount": "You cannot disable your own account or remove your own admin role.",
-    "InvalidLink": "This link has expired or was already used. Ask for a new one."
+    "InvalidLink": "This link has expired or was already used. Ask for a new one.",
+    "RegistrationClosed": "Accounts on this server are created by invitation only. Ask the person who runs the server."
   },
   "map": {
     "roleDescription": "Map"
@@ -477,7 +479,8 @@
     "title": "Administration",
     "intro": "Accounts and the server. You see the accounts of other users, never their fields.",
     "tabs": {
-      "users": "Users"
+      "users": "Users",
+      "server": "Server"
     },
     "users": {
       "title": "Users",
@@ -528,6 +531,14 @@
       "newLink": "New link",
       "cancel": "Cancel invitation",
       "invitedTitle": "Invitation for {{email}}"
+    },
+    "server": {
+      "title": "Server",
+      "accounts": "New accounts",
+      "invitationOnly": "Only by invitation",
+      "open": "Anyone can sign up",
+      "openHelp": "The login page offers to create an account. Choose this only if everyone who can reach the server may have an account.",
+      "unchecked": "Email is not set up, so the addresses of new accounts are not checked."
     }
   },
   "reset": {
@@ -545,5 +556,14 @@
     "submit": "Create account",
     "toLogin": "Go to the login page",
     "rules": "At least 12 characters. A sentence of several words is easy to remember."
+  },
+  "signUp": {
+    "title": "Create an account",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Create account",
+    "haveAccount": "Already have an account? Log in",
+    "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server."
   }
 }

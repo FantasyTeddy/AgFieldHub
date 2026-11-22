@@ -100,6 +100,17 @@ internal static class AdminEndpoints
             Guid id, HttpContext context, Invitations invitations) =>
             await invitations.CancelAsync(id, context.RequestAborted) ? TypedResults.NoContent() : TypedResults.NotFound());
 
+        // The server settings of the admin area (ACC-07, ADR-0019).
+        admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, Registration registration) =>
+            TypedResults.Ok(new ServerSettingsInfo(await registration.IsOpenAsync(context.RequestAborted), EmailConfigured: false)));
+
+        admin.MapPut("/settings/registration", async Task<NoContent> (
+            RegistrationSetting request, HttpContext context, Registration registration) =>
+        {
+            await registration.SetOpenAsync(request.Open, context.RequestAborted);
+            return TypedResults.NoContent();
+        });
+
         // Without email, the admin passes the link on (ACC-05). It is shown once; a new one can be made at any time.
         admin.MapPost("/users/{id:guid}/password-reset-link", async Task<Results<Ok<LinkInfo>, NotFound>> (
             Guid id, HttpContext context, IAccountStore accounts, TimeProvider time) =>
@@ -160,6 +171,12 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
     /// <summary>Accounts per page (user's choice, M4).</summary>
     public const int Size = 25;
 }
+
+/// <summary>The server settings. Email is set up in a later part of milestone M4; until then it is not.</summary>
+public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured);
+
+/// <summary>Whether anyone can sign up (ACC-02).</summary>
+public sealed record RegistrationSetting(bool Open);
 
 public sealed record DisabledRequest(bool Disabled);
 

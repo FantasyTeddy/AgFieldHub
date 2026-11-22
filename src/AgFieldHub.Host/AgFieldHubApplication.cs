@@ -81,6 +81,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<AccountAdministration>();
         services.AddScoped<ServerSetup>();
         services.AddScoped<Invitations>();
+        services.AddScoped<Registration>();
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
         services.AddScoped<FieldUserOperations>();

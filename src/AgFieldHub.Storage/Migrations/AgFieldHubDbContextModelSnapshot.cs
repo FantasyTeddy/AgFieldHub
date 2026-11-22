@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122064302_Invitations";
+    public override string LastMigrationId => "20261122072555_ServerSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -450,6 +450,19 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FieldId", "ReceivedAt");
 
                 b.ToTable("Receipts");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.ServerSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("RegistrationOpen")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("Id");
+
+                b.ToTable("ServerSettings");
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Session", b =>

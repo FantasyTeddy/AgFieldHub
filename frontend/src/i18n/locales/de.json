@@ -20,7 +20,8 @@
     "title": "Anmelden",
     "email": "E-Mail-Adresse",
     "password": "Passwort",
-    "submit": "Anmelden"
+    "submit": "Anmelden",
+    "signUp": "Konto erstellen"
   },
   "setup": {
     "title": "AgFieldHub einrichten",
@@ -429,7 +430,8 @@
     "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel einen Satz aus mehreren Wörtern.",
     "LastAdmin": "Mindestens ein Admin muss bleiben. Machen Sie zuerst einen anderen Benutzer zum Admin.",
     "OwnAccount": "Sie können Ihr eigenes Konto nicht deaktivieren und sich die Admin-Rolle nicht selbst entziehen.",
-    "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen."
+    "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen.",
+    "RegistrationClosed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet."
   },
   "map": {
     "roleDescription": "Karte"
@@ -477,7 +479,8 @@
     "title": "Administration",
     "intro": "Konten und Server. Sie sehen die Konten anderer Benutzer, nie deren Felder.",
     "tabs": {
-      "users": "Benutzer"
+      "users": "Benutzer",
+      "server": "Server"
     },
     "users": {
       "title": "Benutzer",
@@ -528,6 +531,14 @@
       "newLink": "Neuer Link",
       "cancel": "Einladung zurückziehen",
       "invitedTitle": "Einladung für {{email}}"
+    },
+    "server": {
+      "title": "Server",
+      "accounts": "Neue Konten",
+      "invitationOnly": "Nur mit Einladung",
+      "open": "Alle können sich registrieren",
+      "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
+      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft."
     }
   },
   "reset": {
@@ -545,5 +556,14 @@
     "submit": "Konto erstellen",
     "toLogin": "Zur Anmeldung",
     "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken."
+  },
+  "signUp": {
+    "title": "Konto erstellen",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "submit": "Konto erstellen",
+    "haveAccount": "Sie haben schon ein Konto? Anmelden",
+    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet."
   }
 }

@@ -3,6 +3,7 @@ import {
   Button,
   Group,
   Pagination,
+  Radio,
   Stack,
   Tabs,
   Text,
@@ -16,7 +17,11 @@ import {
   IconUser,
   IconUserPlus,
 } from "@tabler/icons-react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Loading } from "../../components/Loading.tsx";
 import { useId, useState, type FormEvent } from "react";
@@ -24,10 +29,12 @@ import { useTranslation } from "react-i18next";
 import {
   adminUsersQuery,
   invitationsQuery,
+  settingsQuery,
   useCancelInvitation,
   useCreateResetLink,
   useInvite,
   useRenewInvitation,
+  useSetRegistration,
   type InvitationInfo,
   type NewInvitation,
   useSetAdmin,
@@ -436,6 +443,44 @@ function UsersTab() {
   );
 }
 
+/** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
+function ServerTab() {
+  const { t } = useTranslation();
+  const { data: settings } = useSuspenseQuery(settingsQuery);
+  const setRegistration = useSetRegistration();
+  return (
+    <Panel title={t("admin.server.title")}>
+      <Stack gap="sm" p="md">
+        <ErrorAlert error={setRegistration.error} />
+        <Radio.Group
+          label={t("admin.server.accounts")}
+          value={settings.registrationOpen ? "open" : "invitation"}
+          onChange={(value) => setRegistration.mutate(value === "open")}
+        >
+          <Stack gap="xs" mt="xs">
+            <Radio
+              value="invitation"
+              label={t("admin.server.invitationOnly")}
+              disabled={setRegistration.isPending}
+            />
+            <Radio
+              value="open"
+              label={t("admin.server.open")}
+              description={t("admin.server.openHelp")}
+              disabled={setRegistration.isPending}
+            />
+          </Stack>
+        </Radio.Group>
+        {settings.registrationOpen && !settings.emailConfigured && (
+          <Text size="sm" c="dimmed">
+            {t("admin.server.unchecked")}
+          </Text>
+        )}
+      </Stack>
+    </Panel>
+  );
+}
+
 /**
  * The admin area (ACC-07), in tabs (user's choice, M4). Admins see accounts and the server, never other users' fields
  * (ACC-03).
@@ -447,9 +492,13 @@ export function AdminPage() {
       <Tabs defaultValue="users" keepMounted={false}>
         <Tabs.List mb="lg">
           <Tabs.Tab value="users">{t("admin.tabs.users")}</Tabs.Tab>
+          <Tabs.Tab value="server">{t("admin.tabs.server")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="users">
           <UsersTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="server">
+          <ServerTab />
         </Tabs.Panel>
       </Tabs>
     </Page>

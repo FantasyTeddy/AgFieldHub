@@ -1,4 +1,5 @@
 import {
+  Anchor,
   Button,
   Center,
   Group,
@@ -12,13 +13,15 @@ import {
 import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useLogin } from "../api/session.ts";
+import { Link } from "react-router";
+import { useLogin, useRegistrationOpen } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
 export function LoginPage() {
   const { t } = useTranslation();
   const login = useLogin();
+  const registrationOpen = useRegistrationOpen();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const title = t("login.title");
@@ -68,6 +71,11 @@ export function LoginPage() {
             <Button type="submit" loading={login.isPending}>
               {t("login.submit")}
             </Button>
+            {registrationOpen && (
+              <Anchor component={Link} to="/sign-up" size="sm" ta="center">
+                {t("login.signUp")}
+              </Anchor>
+            )}
           </Stack>
         </form>
       </Paper>

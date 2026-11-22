@@ -219,6 +219,65 @@
         }
       }
     },
+    "/app/api/registration": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/invitation/lookup": {
       "post": {
         "tags": [
@@ -1716,6 +1775,47 @@
         }
       }
     },
+    "/app/api/admin/settings": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerSettingsInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/admin/settings/registration": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/app/api/admin/users/{id}/password-reset-link": {
       "post": {
         "tags": [
@@ -3053,6 +3153,7 @@
           "AccountDisabled",
           "WrongSetupCode",
           "AlreadySetUp",
+          "RegistrationClosed",
           "LastAdmin",
           "OwnAccount",
           "InvalidLink",
@@ -3073,6 +3174,33 @@
           "TooManyAttempts"
         ],
         "description": "Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010)."
+      },
+      "RegistrationRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "RegistrationSetting": {
+        "required": [
+          "open"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "description": "Whether anyone can sign up (ACC-02)."
       },
       "ResolvedInfo": {
         "required": [
@@ -3157,11 +3285,28 @@
         },
         "description": "A trash entry the user saw: the field and when it was deleted."
       },
+      "ServerSettingsInfo": {
+        "required": [
+          "registrationOpen",
+          "emailConfigured"
+        ],
+        "type": "object",
+        "properties": {
+          "registrationOpen": {
+            "type": "boolean"
+          },
+          "emailConfigured": {
+            "type": "boolean"
+          }
+        },
+        "description": "The server settings. Email is set up in a later part of milestone M4; until then it is not."
+      },
       "SessionInfo": {
         "required": [
           "account",
           "setupRequired",
-          "setupCodeRequired"
+          "setupCodeRequired",
+          "registrationOpen"
         ],
         "type": "object",
         "properties": {
@@ -3180,9 +3325,12 @@
           },
           "setupCodeRequired": {
             "type": "boolean"
+          },
+          "registrationOpen": {
+            "type": "boolean"
           }
         },
-        "description": "The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin\naccount instead of a login, with the set-up code unless the request comes from the server itself (ACC-01)."
+        "description": "The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin\naccount instead of a login, with the set-up code unless the request comes from the server itself (ACC-01). While\nsign-up is open, the login page offers it (ACC-02)."
       },
       "SetupRequest": {
         "required": [

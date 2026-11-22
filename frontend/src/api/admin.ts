@@ -67,6 +67,27 @@ export function useCancelInvitation(id: string) {
   });
 }
 
+/** The server settings of the admin area (ACC-07). */
+export const settingsQuery = queryOptions({
+  queryKey: ["admin", "settings"],
+  queryFn: async () => unwrap(await api.GET("/app/api/admin/settings")),
+});
+
+/** Opens or closes sign-up (ACC-02). */
+export function useSetRegistration() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (open: boolean) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/registration", {
+          body: { open },
+        }),
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey }),
+  });
+}
+
 /** A page of the accounts whose address contains the search, newest first, for the admin area (ACC-07). */
 export function adminUsersQuery(search: string, page: number) {
   return queryOptions({

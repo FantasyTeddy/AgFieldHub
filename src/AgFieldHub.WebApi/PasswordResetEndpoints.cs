@@ -44,7 +44,7 @@ internal static class PasswordResetEndpoints
                         principal,
                         new AuthenticationProperties { IsPersistent = true });
                     Antiforgery.IssueToken(context, principal);
-                    return TypedResults.Ok(new SessionInfo(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false));
+                    return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: PasswordResetResult.Disabled }:
                     return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.AccountDisabled);
                 case { Result: PasswordResetResult.PasswordTooShort }:

@@ -24,6 +24,9 @@ public enum ProblemCode
     /// <summary>AgFieldHub is set up already: an admin account exists (ACC-01).</summary>
     AlreadySetUp,
 
+    /// <summary>Accounts are created by invitation only on this server (ACC-02).</summary>
+    RegistrationClosed,
+
     /// <summary>The change would leave the server without an active admin (ACC-03).</summary>
     LastAdmin,
 

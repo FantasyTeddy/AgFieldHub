@@ -18,6 +18,7 @@ public static class WebApiEndpoints
         api.MapSetupEndpoints();
         api.MapPasswordResetEndpoints();
         api.MapInvitationEndpoints();
+        api.MapRegistrationEndpoints();
 
         // Everything else requires a login.
         var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);

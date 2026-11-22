@@ -83,6 +83,7 @@ const problemCodes: Record<ProblemCode, true> = {
   WrongSetupCode: true,
   AlreadySetUp: true,
   LastAdmin: true,
+  RegistrationClosed: true,
   OwnAccount: true,
   InvalidLink: true,
   InvalidRequest: true,

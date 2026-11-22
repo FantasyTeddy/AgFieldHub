@@ -43,7 +43,7 @@ internal static class InvitationEndpoints
                         principal,
                         new AuthenticationProperties { IsPersistent = true });
                     Antiforgery.IssueToken(context, principal);
-                    return TypedResults.Ok(new SessionInfo(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false));
+                    return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: AccountCreationResult.EmailTaken }:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken);
                 case { Result: AccountCreationResult.PasswordTooCommon }:

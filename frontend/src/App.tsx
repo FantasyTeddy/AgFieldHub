@@ -8,6 +8,7 @@ import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { InvitationPage } from "./pages/InvitationPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
+import { SignUpPage } from "./pages/SignUpPage.tsx";
 import { SetupPage } from "./pages/SetupPage.tsx";
 import { AdminPage } from "./pages/admin/AdminPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -97,6 +98,7 @@ export function App() {
       {/* Reached from a link, without login. */}
       <Route path="reset-password" element={<ResetPasswordPage />} />
       <Route path="invitation" element={<InvitationPage />} />
+      <Route path="sign-up" element={<SignUpPage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

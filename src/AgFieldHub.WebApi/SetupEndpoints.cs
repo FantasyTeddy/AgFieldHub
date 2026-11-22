@@ -39,7 +39,7 @@ internal static class SetupEndpoints
                         principal,
                         new AuthenticationProperties { IsPersistent = true });
                     Antiforgery.IssueToken(context, principal);
-                    return TypedResults.Ok(new SessionInfo(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false));
+                    return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: SetupResult.WrongCode }:
                     throttle.RecordFailure(source);
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongSetupCode);

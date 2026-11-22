@@ -30,6 +30,7 @@ export function withAccount(account: AccountInfo | null) {
   return (session: SessionInfo | undefined): SessionInfo => ({
     setupRequired: false,
     setupCodeRequired: false,
+    registrationOpen: false,
     ...session,
     account,
   });
@@ -38,6 +39,11 @@ export function withAccount(account: AccountInfo | null) {
 /** The logged-in user, or null. */
 export function useAccount(): AccountInfo | null {
   return useSuspenseQuery(sessionQuery).data.account;
+}
+
+/** Whether anyone can sign up on this server (ACC-02). */
+export function useRegistrationOpen(): boolean {
+  return useSuspenseQuery(sessionQuery).data.registrationOpen;
 }
 
 /** Whether AgFieldHub still needs its admin account, and whether this browser needs the set-up code for it (ACC-01). */
@@ -121,6 +127,26 @@ export function useLogout() {
         predicate: (query) => query.queryKey[0] !== "session",
       });
       queryClient.setQueryData(sessionQuery.queryKey, withAccount(null));
+      // The login page shows whether sign-up is open, which only a fresh session tells.
+      void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+    },
+  });
+}
+
+/** Signs up without an invitation, while the admin allows it, and logs in (ACC-02). */
+export function useSignUp() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (signUp: { email: string; password: string }) => {
+      // Opened directly, the page may not have its antiforgery token yet.
+      await queryClient.fetchQuery(sessionQuery);
+      return unwrap(await api.POST("/app/api/registration", { body: signUp }));
+    },
+    onSuccess: (session) => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "session",
+      });
+      queryClient.setQueryData(sessionQuery.queryKey, session);
     },
   });
 }
