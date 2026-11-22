@@ -76,4 +76,70 @@ test.describe("email (ACC-05)", () => {
     const mail = await smtp.mailTo(admin.email);
     expect(mail.raw).toContain(server.url);
   });
+
+  test("an invitation goes out by email, and its link creates the account", async ({
+    page,
+    browser,
+    texts,
+    locale,
+  }) => {
+    await logInAsAdmin(page, server, texts);
+    await page.goto(`${server.url}/admin`);
+    await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
+    await page.getByRole("button", { name: texts.admin.email.setUp }).click();
+    await page
+      .getByRole("textbox", { name: texts.admin.email.host })
+      .fill("127.0.0.1");
+    await page
+      .getByRole("textbox", { name: texts.admin.email.port })
+      .fill(String(smtpPort));
+    await page
+      .getByRole("combobox", { name: texts.admin.email.security })
+      .click();
+    await page.getByRole("option", { name: texts.admin.email.None }).click();
+    await page
+      .getByRole("textbox", { name: texts.admin.email.senderAddress })
+      .fill("hub@example.com");
+    await page.getByRole("button", { name: texts.admin.email.save }).click();
+    await expect(
+      page.getByRole("button", { name: texts.admin.email.test }),
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: texts.admin.tabs.users }).click();
+    await page
+      .getByRole("button", { name: texts.admin.invitations.invite })
+      .click();
+    await page
+      .getByRole("textbox", { name: texts.admin.invitations.email })
+      .fill("lea@example.com");
+    await page
+      .getByRole("button", { name: texts.admin.invitations.create })
+      .click();
+    await expect(
+      page.getByText(
+        texts.admin.link.sent
+          .replace("{{what}}", texts.admin.link.invitationSent)
+          .replace("{{email}}", "lea@example.com"),
+      ),
+    ).toBeVisible();
+
+    // Long lines of a mail may be wrapped with "=" at the end (quoted-printable).
+    const raw = (await smtp.mailTo("lea@example.com")).raw.replace(/=\n/g, "");
+    const link = raw.match(/http:\/\/[^\s]+\/invitation#token=[\w-]+/)?.[0];
+    expect(link).toBeDefined();
+
+    const context = await browser.newContext({ locale });
+    const invited = await context.newPage();
+    await invited.goto(link!);
+    await invited
+      .getByRole("textbox", { name: texts.invitation.password, exact: true })
+      .fill("the password of the invited farmer");
+    await invited
+      .getByRole("button", { name: texts.invitation.submit })
+      .click();
+    await expect(
+      invited.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
+    await context.close();
+  });
 });

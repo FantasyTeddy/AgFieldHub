@@ -260,6 +260,75 @@ describe("invitations (ACC-05)", () => {
   });
 });
 
+describe("invitations by email (ACC-05)", () => {
+  it("says an invitation was sent, and shows a link only on request", async () => {
+    const requests = fakeServer((request) => {
+      if (
+        request.path === "/app/api/admin/invitations" &&
+        request.method === "POST"
+      ) {
+        return {
+          body: {
+            invitation: { ...invitation, email: "new@example.com" },
+            link: null,
+            sent: true,
+            sendError: null,
+          },
+        };
+      }
+      if (request.path.endsWith("/renew")) {
+        return {
+          body: {
+            invitation: { ...invitation, email: "new@example.com" },
+            link: "http://localhost/invitation#token=shown",
+            sent: false,
+            sendError: null,
+          },
+        };
+      }
+      if (request.path === "/app/api/admin/invitations") {
+        return { body: [] };
+      }
+      if (request.path === "/app/api/admin/users") {
+        return { body: { users, page: 1, pageSize: 25, total: users.length } };
+      }
+      if (request.path === "/app/api/admin/settings") {
+        return {
+          body: { registrationOpen: false, emailConfigured: true, email: null },
+        };
+      }
+      return { body: { account: admin } };
+    });
+    renderAt("/admin", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Invite user" }),
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Email address/ }),
+      "new@example.com",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create invitation" }),
+    );
+
+    const card = await screen.findByRole("region", {
+      name: "Invitation for new@example.com",
+    });
+    expect(card).toHaveTextContent("Invitation sent to new@example.com.");
+    expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Show link instead" }),
+    );
+    expect(
+      await within(card).findByRole("textbox", { name: "Link" }),
+    ).toHaveValue("http://localhost/invitation#token=shown");
+    expect(requests.some((request) => request.query === "?send=false")).toBe(
+      true,
+    );
+  });
+});
+
 describe("invitation page (ACC-02)", () => {
   it("shows the invited address and creates the account", async () => {
     let account: object | null = null;

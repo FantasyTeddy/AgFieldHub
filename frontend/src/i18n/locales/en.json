@@ -521,7 +521,12 @@
       "valid": "It works once, until {{time}}.",
       "qr": "QR code of the link",
       "close": "Close",
-      "invitationNotSent": "Email is not set up on this server, so the invitation was not sent. Give this link to {{email}}, for example in a message, or let them scan the code."
+      "invitationNotSent": "Email is not set up on this server, so the invitation was not sent. Give this link to {{email}}, for example in a message, or let them scan the code.",
+      "sent": "{{what}} sent to {{email}}.",
+      "showLink": "Show link instead",
+      "invitationSent": "Invitation",
+      "resetSent": "Password reset link",
+      "sendFailed": "The mail could not be sent ({{reason}}). Give this link to {{email}} instead, for example in a message, or let them scan the code."
     },
     "invitations": {
       "invite": "Invite user",
@@ -532,7 +537,9 @@
       "expired": "Link expired",
       "newLink": "New link",
       "cancel": "Cancel invitation",
-      "invitedTitle": "Invitation for {{email}}"
+      "invitedTitle": "Invitation for {{email}}",
+      "sendAgain": "Send again",
+      "showLink": "Show link"
     },
     "server": {
       "title": "Server",

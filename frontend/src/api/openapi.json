@@ -1740,6 +1740,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "send",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1913,6 +1920,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "send",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -3104,19 +3118,33 @@
       "LinkInfo": {
         "required": [
           "link",
-          "expiresAt"
+          "expiresAt",
+          "sent",
+          "sendError"
         ],
         "type": "object",
         "properties": {
           "link": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "sendError": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "A link to pass on, and until when it works."
+        "description": "A link and until when it works. With email set up it is sent and not returned (`Sent`); otherwise the link is\nreturned to pass on, with the mail server's reason in `SendError` if sending failed."
       },
       "LoginRequest": {
         "required": [
@@ -3152,7 +3180,9 @@
       "NewInvitation": {
         "required": [
           "invitation",
-          "link"
+          "link",
+          "sent",
+          "sendError"
         ],
         "type": "object",
         "properties": {
@@ -3160,10 +3190,22 @@
             "$ref": "#/components/schemas/InvitationInfo"
           },
           "link": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "sendError": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "A new invitation or a new link for one, with the link that is shown once."
+        "description": "A new invitation or a new link for one: sent, or with the link that is shown once (see LinkInfo)."
       },
       "OpenConflictInfo": {
         "required": [

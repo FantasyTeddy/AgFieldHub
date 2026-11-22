@@ -41,13 +41,14 @@ export function useInvite() {
   });
 }
 
+/** A new link for an invitation: sent again with email set up, or shown with send set to false. */
 export function useRenewInvitation(id: string) {
   const refresh = useRefreshInvitations();
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (send: boolean) =>
       unwrap(
         await api.POST("/app/api/admin/invitations/{id}/renew", {
-          params: { path: { id } },
+          params: { path: { id }, query: { send } },
         }),
       ),
     onSuccess: refresh,
@@ -171,12 +172,13 @@ export function useSetAdmin(id: string) {
   });
 }
 
+/** A password reset link: sent with email set up, or shown with send set to false. */
 export function useCreateResetLink(id: string) {
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (send: boolean) =>
       unwrap(
         await api.POST("/app/api/admin/users/{id}/password-reset-link", {
-          params: { path: { id } },
+          params: { path: { id }, query: { send } },
         }),
       ),
   });

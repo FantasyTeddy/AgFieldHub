@@ -2003,7 +2003,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    send?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -2275,7 +2277,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    send?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -2673,11 +2677,16 @@ export interface components {
         InvitationTokenRequest: {
             token: string;
         };
-        /** @description A link to pass on, and until when it works. */
+        /**
+         * @description A link and until when it works. With email set up it is sent and not returned (`Sent`); otherwise the link is
+         *     returned to pass on, with the mail server's reason in `SendError` if sending failed.
+         */
         LinkInfo: {
-            link: string;
+            link: null | string;
             /** Format: date-time */
             expiresAt: string;
+            sent: boolean;
+            sendError: null | string;
         };
         LoginRequest: {
             email: string;
@@ -2688,10 +2697,12 @@ export interface components {
             device: components["schemas"]["DeviceInfo"];
             apiKey: string;
         };
-        /** @description A new invitation or a new link for one, with the link that is shown once. */
+        /** @description A new invitation or a new link for one: sent, or with the link that is shown once (see LinkInfo). */
         NewInvitation: {
             invitation: components["schemas"]["InvitationInfo"];
-            link: string;
+            link: null | string;
+            sent: boolean;
+            sendError: null | string;
         };
         /** @description An open conflict, for the count in the navigation of every page (UI-03). */
         OpenConflictInfo: {

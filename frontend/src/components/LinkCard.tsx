@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Stack, Text, Title } from "@mantine/core";
-import { IconInfoCircle } from "@tabler/icons-react";
+import { IconCheck, IconInfoCircle } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { LinkInfo } from "../api/admin.ts";
 import { useFormat } from "../i18n/format.ts";
@@ -7,19 +7,28 @@ import { CopyableValue } from "../pages/devices/KeyDisplay.tsx";
 import { QrCode } from "./QrCode.tsx";
 
 /**
- * A link to pass on to someone, with a copy button and a QR code, as made when email is not set up (ACC-05). It is shown
- * once; a new one can be made at any time.
+ * An invitation or reset link (ACC-05). With email set up it was sent, and "Show link instead" makes a new one to pass on;
+ * otherwise, or when sending failed, the link is shown once with a copy button and a QR code.
  */
 export function LinkCard({
   title,
+  what,
+  recipient,
   notice,
   link,
+  showingLink,
+  onShowLink,
   onClose,
 }: {
   title: string;
-  /** Why the link is shown and what to do with it. */
+  /** What was sent, for "… sent to …": an invitation or a reset link. */
+  what: string;
+  recipient: string;
+  /** Why the link is shown without email, and what to do with it. */
   notice: string;
   link: LinkInfo;
+  showingLink: boolean;
+  onShowLink: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -39,18 +48,54 @@ export function LinkCard({
           {t("admin.link.close")}
         </Button>
       </Group>
-      <Alert variant="light" color="blue" icon={<IconInfoCircle aria-hidden />}>
-        {notice}
-      </Alert>
-      <Group align="flex-start" gap="md">
-        <Stack gap={4} style={{ flex: "1 1 240px", minWidth: 0 }}>
-          <CopyableValue label={t("admin.link.label")} value={link.link} />
-          <Text size="sm" c="dimmed">
-            {t("admin.link.valid", { time: format.dateTime(link.expiresAt) })}
-          </Text>
-        </Stack>
-        <QrCode value={link.link} label={t("admin.link.qr")} />
-      </Group>
+      {link.sent ? (
+        <>
+          <Alert variant="light" color="green" icon={<IconCheck aria-hidden />}>
+            {t("admin.link.sent", { what, email: recipient })}
+          </Alert>
+          <Group>
+            <Button
+              variant="default"
+              size="compact-sm"
+              loading={showingLink}
+              onClick={onShowLink}
+            >
+              {t("admin.link.showLink")}
+            </Button>
+          </Group>
+        </>
+      ) : (
+        <>
+          <Alert
+            variant="light"
+            color={link.sendError ? "orange" : "blue"}
+            icon={<IconInfoCircle aria-hidden />}
+          >
+            {link.sendError
+              ? t("admin.link.sendFailed", {
+                  reason: link.sendError,
+                  email: recipient,
+                })
+              : notice}
+          </Alert>
+          {link.link && (
+            <Group align="flex-start" gap="md">
+              <Stack gap={4} style={{ flex: "1 1 240px", minWidth: 0 }}>
+                <CopyableValue
+                  label={t("admin.link.label")}
+                  value={link.link}
+                />
+                <Text size="sm" c="dimmed">
+                  {t("admin.link.valid", {
+                    time: format.dateTime(link.expiresAt),
+                  })}
+                </Text>
+              </Stack>
+              <QrCode value={link.link} label={t("admin.link.qr")} />
+            </Group>
+          )}
+        </>
+      )}
     </Stack>
   );
 }

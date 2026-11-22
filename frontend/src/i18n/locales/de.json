@@ -521,7 +521,12 @@
       "valid": "Er funktioniert einmal, bis {{time}}.",
       "qr": "QR-Code des Links",
       "close": "Schließen",
-      "invitationNotSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde die Einladung nicht versendet. Geben Sie den Link an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen."
+      "invitationNotSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde die Einladung nicht versendet. Geben Sie den Link an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
+      "sent": "{{what}} an {{email}} gesendet.",
+      "showLink": "Stattdessen Link anzeigen",
+      "invitationSent": "Einladung",
+      "resetSent": "Link zum Zurücksetzen des Passworts",
+      "sendFailed": "Die E-Mail konnte nicht gesendet werden ({{reason}}). Geben Sie den Link stattdessen an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen."
     },
     "invitations": {
       "invite": "Benutzer einladen",
@@ -532,7 +537,9 @@
       "expired": "Link abgelaufen",
       "newLink": "Neuer Link",
       "cancel": "Einladung zurückziehen",
-      "invitedTitle": "Einladung für {{email}}"
+      "invitedTitle": "Einladung für {{email}}",
+      "sendAgain": "Erneut senden",
+      "showLink": "Link anzeigen"
     },
     "server": {
       "title": "Server",

@@ -69,8 +69,11 @@ internal static class AdminEndpoints
             return TypedResults.Ok(list.Select(invitation => InvitationInfo.From(invitation, now)).ToArray());
         });
 
+        // With email set up, the invitation is sent (ACC-05); otherwise, or with send=false ("Show link instead"), the link
+        // is returned to pass on. A failed mail returns the link too, with the mail server's reason.
         admin.MapPost("/invitations", async Task<Results<Ok<NewInvitation>, JsonHttpResult<ApiError>>> (
-            InvitationRequest request, HttpContext context, Invitations invitations, TimeProvider time) =>
+            InvitationRequest request, HttpContext context, Invitations invitations, EmailSetup email, IAccountStore accounts,
+            TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email))
             {
@@ -80,8 +83,8 @@ internal static class AdminEndpoints
             var outcome = await invitations.InviteAsync(request.Email, WebApiUser.GetUserId(context), context.RequestAborted);
             return outcome switch
             {
-                { Result: InvitationResult.Invited, Invitation: { } invitation, Token: { } token } => TypedResults.Ok(new NewInvitation(
-                    InvitationInfo.From(invitation, time.GetUtcNow()), InvitationLink(context, token))),
+                { Result: InvitationResult.Invited, Invitation: { } invitation, Token: { } token } =>
+                    TypedResults.Ok(await DeliverInvitationAsync(context, invitation, token, send: true, email, accounts, time)),
                 { Result: InvitationResult.EmailTaken } => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken),
                 _ => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail),
             };
@@ -89,11 +92,12 @@ internal static class AdminEndpoints
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
 
         admin.MapPost("/invitations/{id:guid}/renew", async Task<Results<Ok<NewInvitation>, NotFound>> (
-            Guid id, HttpContext context, Invitations invitations, TimeProvider time) =>
+            Guid id, HttpContext context, Invitations invitations, EmailSetup email, IAccountStore accounts, TimeProvider time,
+            bool? send) =>
         {
             var outcome = await invitations.RenewAsync(id, context.RequestAborted);
             return outcome is { Invitation: { } invitation, Token: { } token }
-                ? TypedResults.Ok(new NewInvitation(InvitationInfo.From(invitation, time.GetUtcNow()), InvitationLink(context, token)))
+                ? TypedResults.Ok(await DeliverInvitationAsync(context, invitation, token, send ?? true, email, accounts, time))
                 : TypedResults.NotFound();
         });
 
@@ -146,14 +150,68 @@ internal static class AdminEndpoints
         });
 
         // Without email, the admin passes the link on (ACC-05). It is shown once; a new one can be made at any time.
+        // As invitations: sent with email set up, unless send=false; otherwise the link is returned.
         admin.MapPost("/users/{id:guid}/password-reset-link", async Task<Results<Ok<LinkInfo>, NotFound>> (
-            Guid id, HttpContext context, IAccountStore accounts, TimeProvider time) =>
+            Guid id, HttpContext context, IAccountStore accounts, EmailSetup email, TimeProvider time, bool? send) =>
         {
-            var now = time.GetUtcNow();
-            return await accounts.CreatePasswordResetTokenAsync(id, context.RequestAborted) is { } token
-                ? TypedResults.Ok(new LinkInfo(PasswordResetLink(context, id, token), now + IAccountStore.PasswordResetLifetime))
-                : TypedResults.NotFound();
+            if (await accounts.FindAsync(id, context.RequestAborted) is not { } account
+                || await accounts.CreatePasswordResetTokenAsync(id, context.RequestAborted) is not { } token)
+            {
+                return TypedResults.NotFound();
+            }
+
+            var expires = time.GetUtcNow() + IAccountStore.PasswordResetLifetime;
+            var link = PasswordResetLink(context, id, token);
+            if (send ?? true)
+            {
+                var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+                var message = EmailTexts.PasswordResetMail(
+                    account.Email, Origin(context), link, expires, time.LocalTimeZone, account.Language ?? admin?.Language);
+                try
+                {
+                    if (await email.SendAsync(message, context.RequestAborted))
+                    {
+                        return TypedResults.Ok(new LinkInfo(null, expires, Sent: true, SendError: null));
+                    }
+                }
+                catch (EmailException exception)
+                {
+                    return TypedResults.Ok(new LinkInfo(link, expires, Sent: false, SendError: exception.Message));
+                }
+            }
+
+            return TypedResults.Ok(new LinkInfo(link, expires, Sent: false, SendError: null));
         });
+    }
+
+    /// <summary>
+    /// Sends an invitation with email set up, unless <paramref name="send"/> is false. Returns the link when it was not sent,
+    /// so that the admin passes it on; a sent link is not returned, as the mail has it.
+    /// </summary>
+    private static async Task<NewInvitation> DeliverInvitationAsync(
+        HttpContext context, Invitation invitation, string token, bool send, EmailSetup email, IAccountStore accounts, TimeProvider time)
+    {
+        var info = InvitationInfo.From(invitation, time.GetUtcNow());
+        var link = InvitationLink(context, token);
+        if (send)
+        {
+            var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+            var message = EmailTexts.InvitationMail(
+                invitation.Email, admin?.Email ?? "AgFieldHub", Origin(context), link, invitation.ExpiresAt, time.LocalTimeZone, admin?.Language);
+            try
+            {
+                if (await email.SendAsync(message, context.RequestAborted))
+                {
+                    return new NewInvitation(info, null, Sent: true, SendError: null);
+                }
+            }
+            catch (EmailException exception)
+            {
+                return new NewInvitation(info, link, Sent: false, SendError: exception.Message);
+            }
+        }
+
+        return new NewInvitation(info, link, Sent: false, SendError: null);
     }
 
     /// <summary>
@@ -233,8 +291,11 @@ public sealed record DisabledRequest(bool Disabled);
 
 public sealed record AdminRoleRequest(bool IsAdmin);
 
-/// <summary>A link to pass on, and until when it works.</summary>
-public sealed record LinkInfo(string Link, DateTimeOffset ExpiresAt);
+/// <summary>
+/// A link and until when it works. With email set up it is sent and not returned (<c>Sent</c>); otherwise the link is
+/// returned to pass on, with the mail server's reason in <c>SendError</c> if sending failed.
+/// </summary>
+public sealed record LinkInfo(string? Link, DateTimeOffset ExpiresAt, bool Sent, string? SendError);
 
 /// <summary>An invitation in the admin area. An expired one can be given a new link or be cancelled.</summary>
 public sealed record InvitationInfo(Guid Id, string Email, DateTimeOffset ExpiresAt, bool Expired)
@@ -245,5 +306,5 @@ public sealed record InvitationInfo(Guid Id, string Email, DateTimeOffset Expire
 
 public sealed record InvitationRequest(string Email);
 
-/// <summary>A new invitation or a new link for one, with the link that is shown once.</summary>
-public sealed record NewInvitation(InvitationInfo Invitation, string Link);
+/// <summary>A new invitation or a new link for one: sent, or with the link that is shown once (see <see cref="LinkInfo"/>).</summary>
+public sealed record NewInvitation(InvitationInfo Invitation, string? Link, bool Sent, string? SendError);

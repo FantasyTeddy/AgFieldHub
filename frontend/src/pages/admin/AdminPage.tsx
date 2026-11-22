@@ -83,8 +83,8 @@ function UserActions({ user }: { user: AdminUser }) {
         {!user.disabledAt && (
           <Button
             variant="default"
-            loading={createLink.isPending}
-            onClick={() => createLink.mutate(undefined, { onSuccess: setLink })}
+            loading={createLink.isPending && link === null}
+            onClick={() => createLink.mutate(true, { onSuccess: setLink })}
           >
             {t("admin.users.resetLink")}
           </Button>
@@ -116,8 +116,12 @@ function UserActions({ user }: { user: AdminUser }) {
       {link && (
         <LinkCard
           title={t("admin.link.resetTitle", { email: user.email })}
+          what={t("admin.link.resetSent")}
+          recipient={user.email}
           notice={t("admin.link.notSent", { email: user.email })}
           link={link}
+          showingLink={createLink.isPending}
+          onShowLink={() => createLink.mutate(false, { onSuccess: setLink })}
           onClose={() => setLink(null)}
         />
       )}
@@ -197,24 +201,33 @@ function UserRow({
   );
 }
 
-/** The link of a new invitation, or a new link for one, shown once. */
+/** A new invitation, or a new link for one: sent, or shown once to pass on. */
 function InvitationLink({
   invitation,
+  onChange,
   onClose,
 }: {
   invitation: NewInvitation;
+  onChange: (invitation: NewInvitation) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const renew = useRenewInvitation(invitation.invitation.id);
   const email = invitation.invitation.email;
   return (
     <LinkCard
       title={t("admin.invitations.invitedTitle", { email })}
+      what={t("admin.link.invitationSent")}
+      recipient={email}
       notice={t("admin.link.invitationNotSent", { email })}
       link={{
         link: invitation.link,
         expiresAt: invitation.invitation.expiresAt,
+        sent: invitation.sent,
+        sendError: invitation.sendError,
       }}
+      showingLink={renew.isPending}
+      onShowLink={() => renew.mutate(false, { onSuccess: onChange })}
       onClose={onClose}
     />
   );
@@ -264,18 +277,25 @@ function InviteForm({
   );
 }
 
-/** An open invitation, with a new link or cancelling it. */
+/**
+ * An open invitation: sent again or shown as a link with email set up, a new link to pass on without; or cancelled.
+ */
 function InvitationRow({
   invitation,
+  emailConfigured,
   onNewLink,
 }: {
   invitation: InvitationInfo;
+  emailConfigured: boolean;
   onNewLink: (invitation: NewInvitation) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
   const renew = useRenewInvitation(invitation.id);
   const cancel = useCancelInvitation(invitation.id);
+  const linkLabel = emailConfigured
+    ? t("admin.invitations.showLink")
+    : t("admin.invitations.newLink");
   return (
     <li className={classes.invitation}>
       <ThemeIcon
@@ -305,14 +325,25 @@ function InvitationRow({
         <ErrorAlert error={renew.error ?? cancel.error} />
       </span>
       <Group gap={4} className={classes.actions}>
+        {emailConfigured && (
+          <Button
+            variant="subtle"
+            size="compact-sm"
+            loading={renew.isPending && renew.variables}
+            onClick={() => renew.mutate(true, { onSuccess: onNewLink })}
+            aria-label={`${t("admin.invitations.sendAgain")}: ${invitation.email}`}
+          >
+            {t("admin.invitations.sendAgain")}
+          </Button>
+        )}
         <Button
           variant="subtle"
           size="compact-sm"
-          loading={renew.isPending}
-          onClick={() => renew.mutate(undefined, { onSuccess: onNewLink })}
-          aria-label={`${t("admin.invitations.newLink")}: ${invitation.email}`}
+          loading={renew.isPending && !renew.variables}
+          onClick={() => renew.mutate(false, { onSuccess: onNewLink })}
+          aria-label={`${linkLabel}: ${invitation.email}`}
         >
-          {t("admin.invitations.newLink")}
+          {linkLabel}
         </Button>
         <Button
           variant="subtle"
@@ -346,6 +377,7 @@ function UsersTab() {
     ...invitationsQuery(query),
     placeholderData: keepPreviousData,
   });
+  const settings = useQuery(settingsQuery);
   const [open, setOpen] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [link, setLink] = useState<NewInvitation | null>(null);
@@ -374,6 +406,7 @@ function UsersTab() {
               {link && (
                 <InvitationLink
                   invitation={link}
+                  onChange={setLink}
                   onClose={() => setLink(null)}
                 />
               )}
@@ -405,6 +438,7 @@ function UsersTab() {
               <InvitationRow
                 key={invitation.id}
                 invitation={invitation}
+                emailConfigured={settings.data?.emailConfigured ?? false}
                 onNewLink={setLink}
               />
             ))}
