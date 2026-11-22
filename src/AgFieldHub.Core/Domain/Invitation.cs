@@ -28,8 +28,11 @@ public sealed class Invitation
 
     public required DateTimeOffset ExpiresAt { get; set; }
 
-    /// <summary>The admin who made it.</summary>
-    public required Guid CreatedBy { get; init; }
+    /// <summary>
+    /// The admin who made it; null once that admin's account is deleted. The invitation stays valid (user's choice after the
+    /// review of M4 part 3).
+    /// </summary>
+    public required Guid? CreatedBy { get; set; }
 
     /// <summary>A new token: 32 random bytes, written for use in an address.</summary>
     public static string NewToken()

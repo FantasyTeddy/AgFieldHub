@@ -84,7 +84,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             // stores its normalised addresses.
             invitation.Property(i => i.NormalizedEmail).HasMaxLength(256);
             invitation.HasIndex(i => i.NormalizedEmail).IsUnique();
-            invitation.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(i => i.CreatedBy).OnDelete(DeleteBehavior.Cascade);
+            // An invitation outlives the admin who made it (ACC-09).
+            invitation.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(i => i.CreatedBy).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<Session>(session =>

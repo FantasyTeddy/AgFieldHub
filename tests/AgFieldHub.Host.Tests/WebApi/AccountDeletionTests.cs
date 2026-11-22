@@ -229,6 +229,44 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, invited.StatusCode);
     }
 
+    /// <summary>Open invitations of a deleted admin stay valid (user's choice after the review of M4 part 3).</summary>
+    [Fact]
+    [Requirement("ACC-05")]
+    public async Task Invitations_of_a_deleted_admin_stay_valid()
+    {
+        var other = await _factory.AddUserAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountAdministration>().SetAdminAsync(other.Id, true, Cancellation);
+        }
+
+        using (var otherAdmin = await _factory.CreateLoggedInClientAsync(other))
+        {
+            (await otherAdmin.PostAsync("/app/api/admin/invitations", new { email = "lea@example.com" })).Dispose();
+        }
+
+        // An invitation lasts as long as a deletion takes; it outlives its admin when another admin renews it meanwhile.
+        (await _admin.PostAsync($"/app/api/admin/users/{other.Id}/deletion", null)).Dispose();
+        _factory.Clock.Advance(TimeSpan.FromDays(6));
+        var invitation = Assert.Single(await _admin.GetJsonAsync<InvitationDto[]>("/app/api/admin/invitations"));
+        string link;
+        using (var renewed = await _admin.PostAsync($"/app/api/admin/invitations/{invitation.Id}/renew?send=false", null))
+        {
+            link = (await renewed.Content.ReadFromJsonAsync<NewInvitationDto>(WebClient.Json, Cancellation))!.Link;
+        }
+
+        _factory.Clock.Advance(TimeSpan.FromDays(1) + TimeSpan.FromMinutes(1));
+        await DailyRunAsync();
+        Assert.Null(await FindUserAsync(other.Email));
+
+        Assert.Equal("lea@example.com", Assert.Single(await _admin.GetJsonAsync<InvitationDto[]>("/app/api/admin/invitations")).Email);
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        var token = link[(link.IndexOf("#token=", StringComparison.Ordinal) + "#token=".Length)..];
+        using var accepted = await visitor.PostAsync("/app/api/invitation/accept", new { token, password = "the password of the invited farmer" });
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
     /// <summary>
     /// An unconfirmed account stays unconfirmed: cancelling its deletion at login does not log in to an address nobody
     /// confirmed (review of M4 part 3).
@@ -451,6 +489,10 @@ public sealed class AccountDeletionTests : IAsyncLifetime
     private sealed record DeletionDto(DateTimeOffset DueAt);
 
     private sealed record PairDto(Guid FieldId, Guid OtherFieldId);
+
+    private sealed record InvitationDto(Guid Id, string Email);
+
+    private sealed record NewInvitationDto(string Link);
 
     private sealed record DashboardDto(PairDto[] PossibleDuplicates, object[] Conflicts);
 

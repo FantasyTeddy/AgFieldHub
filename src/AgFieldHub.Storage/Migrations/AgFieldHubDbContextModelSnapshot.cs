@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122123151_AccountDeletion";
+    public override string LastMigrationId => "20261122132349_InvitationsOutliveTheirAdmin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -329,7 +329,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("CreatedAt")
                     .HasColumnType("INTEGER");
 
-                b.Property<Guid>("CreatedBy")
+                b.Property<Guid?>("CreatedBy")
                     .HasColumnType("TEXT");
 
                 b.Property<string>("Email")
@@ -872,8 +872,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
                     .WithMany()
                     .HasForeignKey("CreatedBy")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Receipt", b =>
