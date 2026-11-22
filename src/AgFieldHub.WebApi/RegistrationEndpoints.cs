@@ -49,6 +49,11 @@ internal static class RegistrationEndpoints
                 case { Result: AccountCreationResult.Created, Account: { } account }:
                     await SignInAsync(context, account);
                     return TypedResults.Ok(new RegistrationResult(SessionInfo.LoggedIn(account), ConfirmationSent: false));
+                case { Result: AccountCreationResult.EmailTaken } when signUp.ConfirmationPending:
+                    // With email set up, the same answer as for a new address; the owner gets a mail instead (review of M4
+                    // part 2). Without email, sign-up cannot hide it: there is no other way to tell the visitor.
+                    await SendAccountExistsAsync(context, request.Email, request.Language, accounts, mailer);
+                    return TypedResults.Ok(new RegistrationResult(null, ConfirmationSent: true));
                 case { Result: AccountCreationResult.EmailTaken }:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken);
                 case { Result: AccountCreationResult.InvalidEmail }:
@@ -134,6 +139,17 @@ internal static class RegistrationEndpoints
         })
             .WithTags("Session")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
+    }
+
+    /// <summary>Tells the owner of an address that someone tried to sign up with it; after the answer, from the queue.</summary>
+    private static async Task SendAccountExistsAsync(
+        HttpContext context, string email, string? language, IAccountStore accounts, IBackgroundMailer mailer)
+    {
+        if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(context.RequestAborted) is { } server
+            && await accounts.FindByEmailAsync(email, context.RequestAborted) is { Disabled: false, Account: var account })
+        {
+            mailer.Enqueue(EmailTexts.AccountExistsMail(account.Email, server, account.Language ?? language));
+        }
     }
 
     private static async Task SignInAsync(HttpContext context, Account account)

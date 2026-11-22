@@ -44,6 +44,21 @@ public static class EmailTexts
             "Bestätigen Sie Ihr AgFieldHub-Konto",
             "Bei AgFieldHub unter {server} wurde ein Konto mit der Adresse {email} erstellt. Öffnen Sie diesen Link, um die Adresse zu bestätigen und das Konto zu nutzen:\n\n{link}\n\nDer Link funktioniert bis {expires}. Wenn Sie das Konto nicht erstellt haben, können Sie diese E-Mail ignorieren; ohne Bestätigung kann das Konto nicht genutzt werden."));
 
+    private static readonly Translated AccountExists = new(
+        new(
+            "Your AgFieldHub account",
+            "Someone tried to create an account at AgFieldHub at {server} with your address {email}. You already have an account there.\n\nIf that was you, log in at {server}. If you do not know your password any more, use \"Forgot your password?\" on the login page.\n\nIf it was not you, you can ignore this email; nothing has changed."),
+        new(
+            "Ihr AgFieldHub-Konto",
+            "Jemand wollte bei AgFieldHub unter {server} ein Konto mit Ihrer Adresse {email} erstellen. Sie haben dort bereits ein Konto.\n\nFalls Sie das waren, melden Sie sich unter {server} an. Wenn Sie Ihr Passwort nicht mehr wissen, nutzen Sie «Passwort vergessen?» auf der Anmeldeseite.\n\nFalls nicht, können Sie diese E-Mail ignorieren; es hat sich nichts geändert."));
+
+    /// <summary>
+    /// A sign-up with an address that has an account (ACC-02): its owner is told instead of the visitor, so that sign-up does
+    /// not show which addresses have an account.
+    /// </summary>
+    public static EmailMessage AccountExistsMail(string to, string server, string? language) =>
+        Compose(AccountExists, to, language, ("server", server), ("email", to));
+
     /// <summary>The confirmation of a signed-up address (ACC-02), in the language of the sign-up page.</summary>
     public static EmailMessage ConfirmationMail(
         string to, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>

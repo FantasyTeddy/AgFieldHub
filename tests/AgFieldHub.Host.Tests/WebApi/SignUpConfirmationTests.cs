@@ -308,6 +308,35 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
+    /// <summary>
+    /// Signing up with an address that has an account gets the same answer as with a new one; the owner gets a mail in their
+    /// language instead. So sign-up does not show which addresses have an account (review of M4 part 2).
+    /// </summary>
+    [Fact]
+    public async Task A_taken_address_gets_the_same_answer_and_its_owner_a_mail()
+    {
+        await SetUpEmailAsync();
+        var owner = await _factory.AddUserAsync();
+        using (var ownerBrowser = await _factory.CreateLoggedInClientAsync(owner))
+        {
+            (await ownerBrowser.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        }
+
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        using var response = await visitor.PostAsync("/app/api/registration", new { email = owner.Email.ToUpperInvariant(), password = Password, language = "en" });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var result = (await response.Content.ReadFromJsonAsync<RegistrationResultDto>(WebClient.Json, Cancellation))!;
+        Assert.True(result.ConfirmationSent);
+        Assert.Null(result.Session);
+        var mail = await MailToAsync(owner.Email);
+        Assert.Equal("Ihr AgFieldHub-Konto", mail.Subject);
+        Assert.DoesNotContain("#", mail.Text, StringComparison.Ordinal);
+        using var login = await visitor.LoginAsync(owner.Email, Password);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
     [Fact]
     public async Task Without_email_the_new_account_is_logged_in_at_once()
     {
