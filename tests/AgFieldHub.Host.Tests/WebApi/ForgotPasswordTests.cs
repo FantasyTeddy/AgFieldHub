@@ -50,6 +50,27 @@ public sealed class ForgotPasswordTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_answer_does_not_wait_for_the_mail()
+    {
+        // Waiting for the mail server would make the answer slower for addresses with an account, which would tell them
+        // apart. The mail server holds back the mail; the answer must come anyway.
+        await SetUpEmailAsync();
+        var user = await _factory.AddUserAsync();
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        _smtp.Hold();
+
+        using var response = await visitor
+            .PostAsync("/app/api/password-reset/request", new { email = user.Email, language = "en" })
+            .WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(_smtp.Mails);
+        _smtp.Release();
+        await MailToAsync(user.Email);
+    }
+
+    [Fact]
     public async Task Unknown_and_disabled_addresses_get_the_same_answer_and_no_mail()
     {
         await SetUpEmailAsync();

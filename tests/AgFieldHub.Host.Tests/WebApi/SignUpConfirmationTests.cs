@@ -195,6 +195,32 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_answer_to_a_request_for_the_link_does_not_wait_for_the_mail()
+    {
+        // As for a forgotten password: a slower answer would tell that an account waits for its confirmation.
+        await SetUpEmailAsync();
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        await SignUpAsync(visitor, "en");
+        await MailToAsync(Email);
+        _smtp.Hold();
+
+        using var response = await visitor
+            .PostAsync("/app/api/registration/confirmation", new { email = Email, language = "en" })
+            .WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Single(_smtp.Mails);
+        _smtp.Release();
+        for (var attempt = 0; attempt < 100 && _smtp.Mails.Count < 2; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Cancellation);
+        }
+
+        Assert.Equal(2, _smtp.Mails.Count);
+    }
+
+    [Fact]
     [Requirement("NFR-10")]
     public async Task Many_requests_for_the_link_from_one_address_are_slowed_down()
     {

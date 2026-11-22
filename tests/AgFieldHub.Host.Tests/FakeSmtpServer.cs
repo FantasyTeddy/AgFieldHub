@@ -28,6 +28,17 @@ public sealed class FakeSmtpServer : IAsyncDisposable
     /// <summary>The user names and passwords of logins (AUTH PLAIN).</summary>
     public ConcurrentQueue<(string User, string Password)> Logins { get; } = new();
 
+    private TaskCompletionSource _greeting = Completed();
+
+    /// <summary>
+    /// Holds back the greeting of new connections until <see cref="Release"/>, like a mail server that is slow to answer:
+    /// a sender that waits for it stays stuck until then.
+    /// </summary>
+    public void Hold() => _greeting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Lets held connections and all later ones go on.</summary>
+    public void Release() => _greeting.TrySetResult();
+
     /// <summary>While set, recipients are refused with this reply, as a mail server does for an unknown mailbox.</summary>
     public string? RefuseRecipients { get; set; }
 
@@ -52,6 +63,15 @@ public sealed class FakeSmtpServer : IAsyncDisposable
     private async Task ServeAsync(TcpClient client)
     {
         using var _ = client;
+        try
+        {
+            await _greeting.Task.WaitAsync(_stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
         var stream = client.GetStream();
         using var reader = new StreamReader(stream, Encoding.ASCII);
         await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
@@ -109,6 +129,13 @@ public sealed class FakeSmtpServer : IAsyncDisposable
                     break;
             }
         }
+    }
+
+    private static TaskCompletionSource Completed()
+    {
+        var completed = new TaskCompletionSource();
+        completed.SetResult();
+        return completed;
     }
 
     public async ValueTask DisposeAsync()
