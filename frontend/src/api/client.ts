@@ -84,6 +84,7 @@ const problemCodes: Record<ProblemCode, true> = {
   Antiforgery: true,
   InvalidLogin: true,
   AccountDisabled: true,
+  EmailNotConfirmed: true,
   WrongSetupCode: true,
   AlreadySetUp: true,
   LastAdmin: true,

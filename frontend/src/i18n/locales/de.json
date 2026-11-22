@@ -22,7 +22,9 @@
     "password": "Passwort",
     "submit": "Anmelden",
     "signUp": "Konto erstellen",
-    "forgot": "Passwort vergessen?"
+    "forgot": "Passwort vergessen?",
+    "resend": "Link erneut senden",
+    "resent": "Falls das Konto noch auf seine Bestätigung wartet, ist ein neuer Link unterwegs."
   },
   "setup": {
     "title": "AgFieldHub einrichten",
@@ -434,7 +436,8 @@
     "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen.",
     "RegistrationClosed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
     "InvalidEmailSettings": "Geben Sie den SMTP-Server, einen Port von 1 bis 65535 und eine gültige Absenderadresse ein.",
-    "EmailFailed": "Die E-Mail konnte nicht gesendet werden: {{detail}}"
+    "EmailFailed": "Die E-Mail konnte nicht gesendet werden: {{detail}}",
+    "EmailNotConfirmed": "Die Adresse dieses Kontos ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die AgFieldHub Ihnen gesendet hat."
   },
   "map": {
     "roleDescription": "Karte"
@@ -513,7 +516,8 @@
       "pages": "Seiten der Benutzerliste",
       "previous": "Vorherige Seite",
       "next": "Nächste Seite",
-      "page": "Seite {{page}}"
+      "page": "Seite {{page}}",
+      "notConfirmed": "Nicht bestätigt"
     },
     "link": {
       "resetTitle": "Link für ein neues Passwort für {{email}}",
@@ -602,7 +606,8 @@
     "submit": "Konto erstellen",
     "haveAccount": "Sie haben schon ein Konto? Anmelden",
     "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
-    "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet."
+    "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
+    "checkMail": "Fast fertig: AgFieldHub hat einen Link an {{email}} gesendet. Öffnen Sie ihn, um die Adresse zu bestätigen und Ihr Konto zu nutzen."
   },
   "forgot": {
     "title": "Passwort vergessen",
@@ -611,5 +616,10 @@
     "submit": "Link senden",
     "sent": "Falls ein Konto mit dieser Adresse besteht, ist ein Link zum Festlegen eines neuen Passworts unterwegs. Prüfen Sie Ihren Posteingang und auch den Spam-Ordner.",
     "back": "Zurück zur Anmeldung"
+  },
+  "confirm": {
+    "title": "Konto bestätigen",
+    "working": "Die Adresse wird bestätigt …",
+    "toLogin": "Zur Anmeldung"
   }
 }

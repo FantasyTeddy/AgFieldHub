@@ -216,12 +216,13 @@ The first admin account is created as described in requirement ACC-01. AgFieldHu
 - A request comes from the server itself if it comes from the loopback address and has no forwarding header (`X-Forwarded-For`, `Forwarded`, or `X-Original-For` left by the trusted-proxy handling). Behind a reverse proxy, even on the same computer, the code is therefore always needed.
 - With `AgFieldHub:Admin:Email` and `AgFieldHub:Admin:Password` in the configuration, the admin account is created at start. If they are incomplete or not accepted, the start stops with the reason.
 
-### 5.4 Invitation and password reset links
+### 5.4 Invitation, password reset and confirmation links
 
 - An invitation is for one email address and works once, for 7 days. Only a hash of its token is stored, like API keys; the link exists in readable form only when it is made. Inviting an address again or making a new link replaces the earlier link.
 - A password reset link is an ASP.NET Core Identity token: valid for 24 hours, and bound to the password, so it stops working once the password has changed.
+- With email set up, a sign-up waits for its address to be confirmed (ACC-02). The confirmation link is an ASP.NET Core Identity token as well, valid for 24 hours. Before the confirmation, the right password gets the answer that the address is not confirmed; this is not counted as a failed login. A lost link can be sent again; that request gets the same answer for every address and is slowed down per client address. A new password set through a reset link confirms the address too, since that link also came by mail.
 - Without email, the admin area shows a link once, with a copy button and a QR code (ACC-05); a new one can be made at any time.
-- In both links the token follows `#`. Browsers never send that part to a server, so it does not end up in the log of a reverse proxy; the page sends the token in the body of its request.
+- In all these links the token follows `#`. Browsers never send that part to a server, so it does not end up in the log of a reverse proxy; the page sends the token in the body of its request.
 
 ## 6. Operation
 

@@ -27,5 +27,11 @@ public sealed class AgFieldHubUser : IdentityUser<Guid>
     /// </summary>
     public DateTimeOffset? DisabledAt { get; set; }
 
+    /// <summary>
+    /// The account signed up while email was set up, and its address is not confirmed yet (ACC-02): it cannot log in until
+    /// the link of the confirmation mail, or of a password reset, has been opened.
+    /// </summary>
+    public bool ConfirmationPending { get; set; }
+
     public Account ToAccount() => new(Id, Email ?? string.Empty, Language, UnitSystem, ColorScheme, IsAdmin);
 }

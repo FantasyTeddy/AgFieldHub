@@ -1,4 +1,5 @@
 import {
+  Alert,
   Anchor,
   Button,
   Center,
@@ -10,7 +11,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconPlant2 } from "@tabler/icons-react";
+import { IconMailCheck, IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
@@ -19,7 +20,7 @@ import { ErrorAlert } from "../components/ErrorText.tsx";
 
 /** Signing up without an invitation, while the admin allows it (ACC-02). */
 export function SignUpPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const open = useRegistrationOpen();
   const signUp = useSignUp();
@@ -35,8 +36,14 @@ export function SignUpPage() {
   function submit(event: FormEvent) {
     event.preventDefault();
     signUp.mutate(
-      { email, password },
-      { onSuccess: () => void navigate("/", { replace: true }) },
+      { email, password, language: i18n.language },
+      {
+        onSuccess: (result) => {
+          if (result.session) {
+            void navigate("/", { replace: true });
+          }
+        },
+      },
     );
   }
 
@@ -56,7 +63,15 @@ export function SignUpPage() {
               </Text>
             </Group>
             <Title order={1}>{title}</Title>
-            {open ? (
+            {signUp.data?.confirmationSent ? (
+              <Alert
+                variant="light"
+                color="green"
+                icon={<IconMailCheck aria-hidden />}
+              >
+                {t("signUp.checkMail", { email })}
+              </Alert>
+            ) : open ? (
               <>
                 <ErrorAlert error={signUp.error} />
                 <TextInput

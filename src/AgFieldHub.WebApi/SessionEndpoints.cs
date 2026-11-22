@@ -58,7 +58,7 @@ internal static class SessionEndpoints
                 check = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password, context.RequestAborted);
                 // The right password of a disabled account is no guess: counted, it would soon hide the reason behind
                 // "too many attempts" (ACC-07).
-                failed = check.Result is not (PasswordCheckResult.Success or PasswordCheckResult.Disabled);
+                failed = check.Result is not (PasswordCheckResult.Success or PasswordCheckResult.Disabled or PasswordCheckResult.NotConfirmed);
             }
             finally
             {
@@ -68,6 +68,11 @@ internal static class SessionEndpoints
             if (check.Result == PasswordCheckResult.Disabled)
             {
                 return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.AccountDisabled);
+            }
+
+            if (check.Result == PasswordCheckResult.NotConfirmed)
+            {
+                return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.EmailNotConfirmed);
             }
 
             if (check is not { Result: PasswordCheckResult.Success, Account: { } account })

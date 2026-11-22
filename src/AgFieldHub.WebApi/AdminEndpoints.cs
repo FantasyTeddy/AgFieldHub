@@ -31,7 +31,8 @@ internal static class AdminEndpoints
                 CreatedAt(account.Id),
                 account.Devices,
                 account.Fields,
-                account.Id == you)).ToArray(), number, AdminUserPage.Size, total));
+                account.Id == you,
+                account.ConfirmationPending)).ToArray(), number, AdminUserPage.Size, total));
         });
 
         admin.MapPut("/users/{id:guid}/disabled", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
@@ -255,7 +256,8 @@ internal static class AdminEndpoints
 /// (ACC-03). <c>IsYou</c> marks the admin's own account, which cannot be disabled here.
 /// </summary>
 public sealed record AdminUser(
-    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou);
+    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou,
+    bool ConfirmationPending);
 
 /// <summary>A page of the account list and the number of all matching accounts.</summary>
 public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, int Total)

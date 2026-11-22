@@ -31,7 +31,7 @@ describe("sign-up (ACC-02)", () => {
     const requests = fakeServer((request) => {
       if (request.path === "/app/api/registration") {
         session = { account: { ...testAccount, email: "new@example.com" } };
-        return { body: session };
+        return { body: { session, confirmationSent: false } };
       }
       if (request.path === "/app/api/fields") {
         return { body: [] };
@@ -64,7 +64,41 @@ describe("sign-up (ACC-02)", () => {
     ).toEqual({
       email: "new@example.com",
       password: "a long and uncommon password",
+      language: "en",
     });
+  });
+
+  it("with email set up, asks to open the link of the mail instead of logging in", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/registration"
+        ? { body: { session: null, confirmationSent: true } }
+        : { body: { account: null, registrationOpen: true } },
+    );
+    renderAt("/sign-up", <App />);
+
+    await userEvent.type(
+      await screen.findByLabelText(/Email address/),
+      "new@example.com",
+    );
+    await userEvent.type(
+      screen.getByLabelText(/^Password/),
+      "a long and uncommon password",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create account" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Almost done: AgFieldHub sent a link to new@example.com. Open it to confirm the address and use your account.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create account" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Create an account" }),
+    ).toBeInTheDocument();
   });
 
   it("says when accounts are by invitation only", async () => {

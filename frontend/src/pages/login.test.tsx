@@ -52,6 +52,54 @@ describe("login", () => {
     );
   });
 
+  it("says that the address is not confirmed yet and sends the link again (ACC-02)", async () => {
+    const requests = fakeServer((request) => {
+      if (request.path === "/app/api/session" && request.method === "POST") {
+        return { status: 403, body: { code: "EmailNotConfirmed" } };
+      }
+      if (request.path === "/app/api/registration/confirmation") {
+        return { status: 204 };
+      }
+      return { body: { account: null } };
+    });
+    renderAt("/", <App />);
+
+    await submitLogin();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you.",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Send the link again" }),
+    );
+    expect(
+      await screen.findByText(
+        "If the account still waits for its confirmation, a new link is on its way.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      requests.find(
+        (request) => request.path === "/app/api/registration/confirmation",
+      )?.body,
+    ).toEqual({ email: testAccount.email, language: "en" });
+  });
+
+  it("offers to send the link again only for an unconfirmed address", async () => {
+    fakeServer((request) =>
+      request.method === "POST"
+        ? { status: 403, body: { code: "AccountDisabled" } }
+        : { body: { account: null } },
+    );
+    renderAt("/", <App />);
+
+    await submitLogin();
+
+    await screen.findByRole("alert");
+    expect(
+      screen.queryByRole("button", { name: "Send the link again" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("logs in with a new antiforgery token when the old one belonged to an ended session", async () => {
     let posts = 0;
     let account: typeof testAccount | null = null;

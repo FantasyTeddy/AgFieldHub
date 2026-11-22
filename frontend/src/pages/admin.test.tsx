@@ -21,6 +21,7 @@ const users = [
     devices: 1,
     fields: 3,
     isYou: true,
+    confirmationPending: false,
   },
   {
     id: "0195a1b2-0000-7000-8000-000000000002",
@@ -31,6 +32,18 @@ const users = [
     devices: 2,
     fields: 14,
     isYou: false,
+    confirmationPending: false,
+  },
+  {
+    id: "0195a1b2-0000-7000-8000-000000000003",
+    email: "carla@example.com",
+    isAdmin: false,
+    disabledAt: null,
+    createdAt: "2026-11-20T10:00:00Z",
+    devices: 0,
+    fields: 0,
+    isYou: false,
+    confirmationPending: true,
   },
 ];
 
@@ -107,6 +120,18 @@ describe("admin area (ACC-07)", () => {
     expect(
       within(list).getByText("2 devices · 14 fields", { exact: false }),
     ).toBeInTheDocument();
+  });
+
+  it("marks accounts whose address is not confirmed yet (ACC-02)", async () => {
+    server(admin);
+    renderAt("/admin", <App />);
+    const list = await screen.findByRole("list", { name: "Users" });
+    const rows = await within(list).findAllByRole("listitem");
+
+    const carla = rows.find((row) => row.textContent?.includes("carla@"));
+    const beat = rows.find((row) => row.textContent?.includes("beat@"));
+    expect(carla).toHaveTextContent("Not confirmed");
+    expect(beat).not.toHaveTextContent("Not confirmed");
   });
 
   it("disables another user after asking", async () => {

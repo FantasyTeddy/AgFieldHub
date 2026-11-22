@@ -36,6 +36,20 @@ public static class EmailTexts
             "Neues Passwort für AgFieldHub",
             "Öffnen Sie diesen Link, um ein neues Passwort für Ihr AgFieldHub-Konto {email} unter {server} festzulegen:\n\n{link}\n\nDer Link funktioniert einmal, bis {expires}. Wenn Sie ihn nicht angefordert haben, können Sie diese E-Mail ignorieren; Ihr Passwort bleibt, wie es ist."));
 
+    private static readonly Translated Confirmation = new(
+        new(
+            "Confirm your AgFieldHub account",
+            "An account with the address {email} was created at AgFieldHub at {server}. Open this link to confirm the address and use the account:\n\n{link}\n\nThe link works until {expires}. If you did not create the account, you can ignore this email; without the confirmation, the account cannot be used."),
+        new(
+            "Bestätigen Sie Ihr AgFieldHub-Konto",
+            "Bei AgFieldHub unter {server} wurde ein Konto mit der Adresse {email} erstellt. Öffnen Sie diesen Link, um die Adresse zu bestätigen und das Konto zu nutzen:\n\n{link}\n\nDer Link funktioniert bis {expires}. Wenn Sie das Konto nicht erstellt haben, können Sie diese E-Mail ignorieren; ohne Bestätigung kann das Konto nicht genutzt werden."));
+
+    /// <summary>The confirmation of a signed-up address (ACC-02), in the language of the sign-up page.</summary>
+    public static EmailMessage ConfirmationMail(
+        string to, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>
+        Compose(Confirmation, to, language, ("server", server), ("email", to), ("link", link),
+            ("expires", FormatTime(expires, timeZone, language)));
+
     /// <summary>An invitation (ACC-05), in the language of the inviting admin: the invited person has none yet.</summary>
     public static EmailMessage InvitationMail(
         string to, string inviter, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>

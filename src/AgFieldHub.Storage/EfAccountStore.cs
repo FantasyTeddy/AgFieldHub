@@ -40,10 +40,10 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
 
         await users.ResetAccessFailedCountAsync(user);
 
-        // Only someone who knows the password learns that the account is disabled.
-        return user.DisabledAt is null
-            ? new PasswordCheck(PasswordCheckResult.Success, user.ToAccount())
-            : new PasswordCheck(PasswordCheckResult.Disabled);
+        // Only someone who knows the password learns that the account is disabled or not confirmed yet.
+        return user.DisabledAt is not null ? new PasswordCheck(PasswordCheckResult.Disabled)
+            : user.ConfirmationPending ? new PasswordCheck(PasswordCheckResult.NotConfirmed)
+            : new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
     }
 
     /// <summary>
@@ -176,9 +176,17 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     public Task<bool> AdminExistsAsync(CancellationToken cancellationToken) =>
         users.Users.AnyAsync(user => user.IsAdmin, cancellationToken);
 
-    public async Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<AccountCreation> CreateAsync(
+        string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false)
     {
-        var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = email, Email = email, IsAdmin = isAdmin };
+        var user = new AgFieldHubUser
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = email,
+            Email = email,
+            IsAdmin = isAdmin,
+            ConfirmationPending = confirmationPending,
+        };
         var result = await users.CreateAsync(user, password);
         if (result.Succeeded)
         {
@@ -225,7 +233,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                 user.IsAdmin,
                 user.DisabledAt,
                 db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
-                db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null)))
+                db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null),
+                user.ConfirmationPending))
             .ToListAsync(cancellationToken);
         return (accounts, total);
     }
@@ -257,10 +266,34 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                 : throw Unexpected(result));
         }
 
-        // Someone who can set a new password need not wait for a lockout of wrong guesses to end.
+        // Someone who can set a new password need not wait for a lockout of wrong guesses to end. The link came by mail, so
+        // the address is confirmed too.
         await users.ResetAccessFailedCountAsync(user);
         await users.SetLockoutEndDateAsync(user, null);
+        if (user.ConfirmationPending)
+        {
+            user.ConfirmationPending = false;
+            await users.UpdateAsync(user);
+        }
         return new PasswordReset(PasswordResetResult.Reset, user.ToAccount());
+    }
+
+    public async Task<string?> CreateConfirmationTokenAsync(Guid id, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync(id.ToString()) is { ConfirmationPending: true } user
+            ? await users.GenerateEmailConfirmationTokenAsync(user)
+            : null;
+
+    public async Task<Account?> ConfirmAsync(Guid id, string token, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { ConfirmationPending: true, DisabledAt: null } user
+            || !(await users.ConfirmEmailAsync(user, token)).Succeeded)
+        {
+            return null;
+        }
+
+        user.ConfirmationPending = false;
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded ? user.ToAccount() : throw Unexpected(result);
     }
 
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>

@@ -180,6 +180,11 @@ function UserRow({
                   {t("admin.users.disabled")}
                 </Badge>
               )}
+              {user.confirmationPending && (
+                <Badge variant="light" color="orange" component="span">
+                  {t("admin.users.notConfirmed")}
+                </Badge>
+              )}
             </span>
             <span className={classes.status}>
               {t("admin.users.since", { date: format.date(user.createdAt) })}

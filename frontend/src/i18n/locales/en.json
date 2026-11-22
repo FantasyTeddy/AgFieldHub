@@ -22,7 +22,9 @@
     "password": "Password",
     "submit": "Log in",
     "signUp": "Create an account",
-    "forgot": "Forgot your password?"
+    "forgot": "Forgot your password?",
+    "resend": "Send the link again",
+    "resent": "If the account still waits for its confirmation, a new link is on its way."
   },
   "setup": {
     "title": "Set up AgFieldHub",
@@ -434,7 +436,8 @@
     "InvalidLink": "This link has expired or was already used. Ask for a new one.",
     "RegistrationClosed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
     "InvalidEmailSettings": "Enter the SMTP server, a port from 1 to 65535 and a valid sender address.",
-    "EmailFailed": "The mail could not be sent: {{detail}}"
+    "EmailFailed": "The mail could not be sent: {{detail}}",
+    "EmailNotConfirmed": "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you."
   },
   "map": {
     "roleDescription": "Map"
@@ -513,7 +516,8 @@
       "pages": "Pages of the user list",
       "previous": "Previous page",
       "next": "Next page",
-      "page": "Page {{page}}"
+      "page": "Page {{page}}",
+      "notConfirmed": "Not confirmed"
     },
     "link": {
       "resetTitle": "Password reset link for {{email}}",
@@ -602,7 +606,8 @@
     "submit": "Create account",
     "haveAccount": "Already have an account? Log in",
     "rules": "At least 12 characters. A sentence of several words is easy to remember.",
-    "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server."
+    "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
+    "checkMail": "Almost done: AgFieldHub sent a link to {{email}}. Open it to confirm the address and use your account."
   },
   "forgot": {
     "title": "Forgotten password",
@@ -611,5 +616,10 @@
     "submit": "Send link",
     "sent": "If an account with this address exists, a link to set a new password is on its way. Check your inbox, and your spam folder too.",
     "back": "Back to the login"
+  },
+  "confirm": {
+    "title": "Confirm your account",
+    "working": "Confirming the address…",
+    "toLogin": "Go to the login page"
   }
 }

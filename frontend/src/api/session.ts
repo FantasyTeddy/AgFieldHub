@@ -153,21 +153,56 @@ export function useLogout() {
   });
 }
 
-/** Signs up without an invitation, while the admin allows it, and logs in (ACC-02). */
+/**
+ * Signs up without an invitation, while the admin allows it (ACC-02): logged in at once, or, with email set up, after the
+ * address is confirmed with the link of a mail.
+ */
 export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (signUp: { email: string; password: string }) => {
+    mutationFn: async (signUp: {
+      email: string;
+      password: string;
+      language: string;
+    }) => {
       // Opened directly, the page may not have its antiforgery token yet.
       await queryClient.fetchQuery(sessionQuery);
       return unwrap(await api.POST("/app/api/registration", { body: signUp }));
     },
+    onSuccess: (result) => {
+      if (result.session) {
+        queryClient.removeQueries({
+          predicate: (query) => query.queryKey[0] !== "session",
+        });
+        queryClient.setQueryData(sessionQuery.queryKey, result.session);
+      }
+    },
+  });
+}
+
+/** Confirms the address with the link of the confirmation mail, and logs in (ACC-02). */
+export function useConfirmAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (confirm: { userId: string; token: string }) => {
+      await queryClient.fetchQuery(sessionQuery);
+      return unwrap(
+        await api.POST("/app/api/registration/confirm", { body: confirm }),
+      );
+    },
     onSuccess: (session) => {
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "session",
-      });
       queryClient.setQueryData(sessionQuery.queryKey, session);
     },
+  });
+}
+
+/** Sends the confirmation mail again. The answer is the same whether an account waits for one or not. */
+export function useResendConfirmation() {
+  return useMutation({
+    mutationFn: async (request: { email: string; language: string }) =>
+      ensureOk(
+        await api.POST("/app/api/registration/confirmation", { body: request }),
+      ),
   });
 }
 

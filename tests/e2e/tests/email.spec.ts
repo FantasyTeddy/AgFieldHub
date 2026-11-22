@@ -209,4 +209,62 @@ test.describe("email (ACC-05)", () => {
     ).toBeVisible();
     await context.close();
   });
+
+  test("a signed-up address is confirmed with a link by email (ACC-02)", async ({
+    page,
+    browser,
+    texts,
+    locale,
+  }) => {
+    await logInAsAdmin(page, server, texts);
+    await setUpEmail(page, server, texts, smtpPort);
+    const open = page.getByRole("radio", { name: texts.admin.server.open });
+    await open.click();
+    await expect(open).toBeChecked();
+
+    const email = "new.farmer@example.com";
+    const password = "the password of the new farmer";
+    const context = await browser.newContext({ locale });
+    const visitor = await context.newPage();
+    await visitor.goto(`${server.url}/sign-up`);
+    await expect(
+      visitor.getByRole("heading", { level: 1, name: texts.signUp.title }),
+    ).toBeVisible();
+    await visitor
+      .getByRole("textbox", { name: texts.signUp.email })
+      .fill(email);
+    await visitor
+      .getByRole("textbox", { name: texts.signUp.password, exact: true })
+      .fill(password);
+    await visitor.getByRole("button", { name: texts.signUp.submit }).click();
+    await expect(
+      visitor.getByText(texts.signUp.checkMail.replace("{{email}}", email)),
+    ).toBeVisible();
+
+    // Before the confirmation, the right password is refused with the reason, and the link can be sent again.
+    await visitor.goto(server.url);
+    await visitor
+      .getByRole("textbox", { name: texts.login.email, exact: true })
+      .fill(email);
+    await visitor
+      .getByRole("textbox", { name: texts.login.password, exact: true })
+      .fill(password);
+    await visitor.getByRole("button", { name: texts.login.submit }).click();
+    await expect(visitor.getByRole("alert")).toHaveText(
+      texts.errors.EmailNotConfirmed,
+    );
+    await visitor.getByRole("button", { name: texts.login.resend }).click();
+    await expect(visitor.getByText(texts.login.resent)).toBeVisible();
+
+    const raw = (await smtp.mailTo(email)).raw.replace(/=\n/g, "");
+    const link = raw
+      .match(/http:\/\/\S+\/confirm-email#\S+/)?.[0]
+      ?.replace(/=3D/g, "=");
+    expect(link).toBeDefined();
+    await visitor.goto(link!);
+    await expect(
+      visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
+    await context.close();
+  });
 });

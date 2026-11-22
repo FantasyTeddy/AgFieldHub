@@ -14,17 +14,23 @@ import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ApiProblem } from "../api/client.ts";
 import {
   useLogin,
   usePasswordResetByEmail,
   useRegistrationOpen,
+  useResendConfirmation,
 } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
 export function LoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const login = useLogin();
+  const resend = useResendConfirmation();
+  const notConfirmed =
+    login.error instanceof ApiProblem &&
+    login.error.code === "EmailNotConfirmed";
   const registrationOpen = useRegistrationOpen();
   const passwordResetByEmail = usePasswordResetByEmail();
   const [email, setEmail] = useState("");
@@ -58,6 +64,20 @@ export function LoginPage() {
             </Group>
             <Title order={1}>{title}</Title>
             <ErrorAlert error={login.error} />
+            {notConfirmed &&
+              (resend.isSuccess ? (
+                <Text size="sm">{t("login.resent")}</Text>
+              ) : (
+                <Button
+                  variant="default"
+                  loading={resend.isPending}
+                  onClick={() =>
+                    resend.mutate({ email, language: i18n.language })
+                  }
+                >
+                  {t("login.resend")}
+                </Button>
+              ))}
             <TextInput
               label={t("login.email")}
               type="email"

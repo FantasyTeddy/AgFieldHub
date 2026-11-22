@@ -282,7 +282,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionInfo"
+                  "$ref": "#/components/schemas/RegistrationResult"
                 }
               }
             }
@@ -309,6 +309,87 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/registration/confirm": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/registration/confirmation": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmationMailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
@@ -2112,7 +2193,8 @@
           "createdAt",
           "devices",
           "fields",
-          "isYou"
+          "isYou",
+          "confirmationPending"
         ],
         "type": "object",
         "properties": {
@@ -2146,6 +2228,9 @@
             "format": "int32"
           },
           "isYou": {
+            "type": "boolean"
+          },
+          "confirmationPending": {
             "type": "boolean"
           }
         },
@@ -2255,6 +2340,40 @@
           }
         },
         "description": "The entries \"Confirm all\" confirms or dismisses: the ones the user saw."
+      },
+      "ConfirmationMailRequest": {
+        "required": [
+          "email",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConfirmationRequest": {
+        "required": [
+          "userId",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
       },
       "ConfirmedAllInfo": {
         "required": [
@@ -3438,6 +3557,7 @@
           "Antiforgery",
           "InvalidLogin",
           "AccountDisabled",
+          "EmailNotConfirmed",
           "WrongSetupCode",
           "AlreadySetUp",
           "InvalidEmailSettings",
@@ -3476,8 +3596,38 @@
           },
           "password": {
             "type": "string"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
-        }
+        },
+        "description": "A sign-up, with the language of the page for the confirmation mail."
+      },
+      "RegistrationResult": {
+        "required": [
+          "session",
+          "confirmationSent"
+        ],
+        "type": "object",
+        "properties": {
+          "session": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SessionInfo"
+              }
+            ]
+          },
+          "confirmationSent": {
+            "type": "boolean"
+          }
+        },
+        "description": "Logged in at once, or a confirmation mail was sent first (with email set up)."
       },
       "RegistrationSetting": {
         "required": [

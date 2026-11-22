@@ -40,8 +40,18 @@ public interface IAccountStore
     /// <summary>Whether any account is an admin. Until one is, AgFieldHub is not set up (ACC-01).</summary>
     Task<bool> AdminExistsAsync(CancellationToken cancellationToken);
 
-    /// <summary>Creates an account. The password must meet the password rules (ADR-0018).</summary>
-    Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken);
+    /// <summary>
+    /// Creates an account. The password must meet the password rules (ADR-0018). With
+    /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed.
+    /// </summary>
+    Task<AccountCreation> CreateAsync(
+        string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
+
+    /// <summary>A token for the link that confirms the address of a new account; null if there is no such account.</summary>
+    Task<string?> CreateConfirmationTokenAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Confirms the address with a token of the confirmation link. Null if the link does not work.</summary>
+    Task<Account?> ConfirmAsync(Guid id, string token, CancellationToken cancellationToken);
 
     /// <summary>The account with this address, regardless of letter case, and whether it is disabled.</summary>
     Task<(Account Account, bool Disabled)?> FindByEmailAsync(string email, CancellationToken cancellationToken);
@@ -72,7 +82,8 @@ public interface IAccountStore
 /// <summary>
 /// An account as the admin area lists it: the number of its fields and devices, never the fields themselves (ACC-03).
 /// </summary>
-public sealed record AccountSummary(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields);
+public sealed record AccountSummary(
+    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false);
 
 /// <summary>The result of a password reset; <c>Account</c> is set when the password was changed.</summary>
 public sealed record PasswordReset(PasswordResetResult Result, Account? Account = null);
@@ -156,6 +167,9 @@ public enum PasswordCheckResult
 
     /// <summary>The password is right, but an admin disabled the account (ACC-07).</summary>
     Disabled,
+
+    /// <summary>The password is right, but the address of the new account is not confirmed yet (ACC-02).</summary>
+    NotConfirmed,
 }
 
 /// <summary>The result of a password check. <see cref="Account"/> is set only on success.</summary>

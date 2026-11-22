@@ -18,6 +18,9 @@ public enum ProblemCode
     /// <summary>The email address and password are right, but an admin disabled the account (ACC-07).</summary>
     AccountDisabled,
 
+    /// <summary>The email address and password are right, but the address of the new account is not confirmed yet (ACC-02).</summary>
+    EmailNotConfirmed,
+
     /// <summary>The set-up code is missing or wrong (ACC-01).</summary>
     WrongSetupCode,
 
