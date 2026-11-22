@@ -23,14 +23,17 @@ export interface ReceivedRequest {
 /**
  * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
  *
- * Every page asks for the open conflicts for the count in its navigation (UI-03). The fake server answers that itself, with the given
- * conflicts, so that handlers need not know about it.
+ * Every page asks what needs attention, for the bell in its header (UI-03). The fake server answers that itself, with the given
+ * conflicts and other entries, so that handlers need not know about it.
  */
 export function fakeServer(
   handler: (
     request: ReceivedRequest,
   ) => FakeResponse | undefined | Promise<FakeResponse | undefined>,
-  { conflicts = [] }: { conflicts?: unknown[] } = {},
+  {
+    conflicts = [],
+    attention = {},
+  }: { conflicts?: unknown[]; attention?: object } = {},
 ) {
   const requests: ReceivedRequest[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
@@ -45,8 +48,16 @@ export function fakeServer(
     requests.push(request);
     // A handler may answer later, for example to test what a page shows while it waits.
     const response =
-      request.method === "GET" && request.path === "/app/api/conflicts"
-        ? { body: conflicts }
+      request.method === "GET" && request.path === "/app/api/attention"
+        ? {
+            body: {
+              conflicts,
+              openEntries: [],
+              possibleDuplicates: [],
+              backups: null,
+              ...attention,
+            },
+          }
         : ((await handler(request)) ?? { status: 404 });
     const status = response.status ?? 200;
     return new Response(

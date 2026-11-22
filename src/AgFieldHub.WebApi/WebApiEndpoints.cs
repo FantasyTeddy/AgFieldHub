@@ -30,6 +30,7 @@ public static class WebApiEndpoints
         authorised.MapEntryEndpoints();
         authorised.MapTrashEndpoints();
         authorised.MapDashboardEndpoints();
+        authorised.MapAttentionEndpoints();
         authorised.MapAdminEndpoints();
 
         return app;

@@ -29,14 +29,23 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   await second.patchBoundary(id, fieldUpload("North", { side: 150 }));
   const conflicting = await first.eastEdge(id);
 
-  // Every page counts the open conflict at "Fields" in the navigation (UI-03); the field list leads to the field, and
-  // the field page to the resolution.
+  // The bell of every page counts the open conflict and leads to its resolution (UI-03).
   await page.goto("/devices");
-  const navigation = page.getByRole("navigation", { name: texts.nav.label });
-  await navigation
-    .getByRole("link", {
-      name: `${texts.nav.fields} ${texts.nav.openConflicts_one}`,
+  await page
+    .getByRole("button", {
+      name: texts.bell.count_one.replace("{{count}}", "1"),
     })
+    .click();
+  const bell = page.getByRole("dialog", { name: texts.bell.label });
+  await expect(
+    bell.getByRole("link", { name: new RegExp(`^North`) }),
+  ).toHaveAttribute("href", /^\/fields\/[^/]+\/conflicts\/[^/]+$/);
+  await page.keyboard.press("Escape");
+
+  // The field list leads to the field, and the field page to the resolution.
+  await page
+    .getByRole("navigation", { name: texts.nav.label })
+    .getByRole("link", { name: texts.nav.fields })
     .click();
   await page.getByRole("link", { name: "North", exact: true }).click();
   await page
@@ -92,9 +101,9 @@ test("a conflict is counted on every page and resolved per part, and devices dow
     page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)),
   ).toBeVisible();
 
-  // The count is gone from the navigation.
+  // The count is gone from the bell.
   await expect(
-    navigation.getByRole("link", { name: texts.nav.fields, exact: true }),
+    page.getByRole("button", { name: texts.bell.label, exact: true }),
   ).toBeVisible();
 
   // The devices' next download has the chosen, smaller boundary.

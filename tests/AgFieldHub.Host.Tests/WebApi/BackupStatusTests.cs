@@ -123,6 +123,22 @@ public sealed class BackupStatusTests : IAsyncLifetime
     }
 
     [Fact]
+    [Requirement("UI-03")]
+    public async Task The_bell_shows_admins_a_backup_problem_and_other_users_nothing()
+    {
+        Assert.Null((await _admin.GetJsonAsync<AttentionDto>("/app/api/attention")).Backups);
+        await File.WriteAllTextAsync(BackupsFolder, "a file where the backup folder should be", Cancellation);
+        await BackUpNowAsync();
+
+        var shown = (await _admin.GetJsonAsync<AttentionDto>("/app/api/attention")).Backups;
+        Assert.Equal("Failed", shown?.Problem);
+        Assert.Equal(1, shown?.FailuresInARow);
+
+        using var user = await _factory.CreateLoggedInClientAsync(await _factory.AddUserAsync());
+        Assert.Null((await user.GetJsonAsync<AttentionDto>("/app/api/attention")).Backups);
+    }
+
+    [Fact]
     public async Task About_shows_the_version_and_the_data_folder()
     {
         var about = await _admin.GetJsonAsync<AboutDto>("/app/api/admin/about");
@@ -196,4 +212,6 @@ public sealed class BackupStatusTests : IAsyncLifetime
         int OldAfterDays);
 
     private sealed record AboutDto(string Version, string DataFolder);
+
+    private sealed record AttentionDto(BackupStatusDto? Backups);
 }

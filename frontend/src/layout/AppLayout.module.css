@@ -64,6 +64,7 @@
 .account {
   display: flex;
   align-items: center;
+  gap: 4px;
   margin-left: auto;
   min-width: 0;
 }
@@ -108,9 +109,6 @@
 }
 
 /* A light ring keeps the red count apart from the green. */
-.topCount {
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
-}
 
 .main:focus {
   outline: none;
@@ -147,8 +145,3 @@
 }
 
 /* The count of open conflicts sits on the upper right of the icon. */
-.bottomCount {
-  position: absolute;
-  top: 6px;
-  left: calc(50% + 4px);
-}

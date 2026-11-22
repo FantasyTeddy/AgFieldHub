@@ -1166,6 +1166,25 @@
         }
       }
     },
+    "/app/api/attention": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/fields/{id}/conflicts": {
       "get": {
         "tags": [
@@ -2338,6 +2357,46 @@
           }
         },
         "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated."
+      },
+      "AttentionInfo": {
+        "required": [
+          "conflicts",
+          "openEntries",
+          "possibleDuplicates",
+          "backups"
+        ],
+        "type": "object",
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenConflictInfo"
+            }
+          },
+          "openEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenEntriesInfo"
+            }
+          },
+          "possibleDuplicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateInfo"
+            }
+          },
+          "backups": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BackupStatusInfo"
+              }
+            ]
+          }
+        },
+        "description": "What needs attention: the same as on the dashboard, and for admins a problem of the backups."
       },
       "BackupProblem": {
         "enum": [

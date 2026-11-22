@@ -27,6 +27,7 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { Loading } from "../../components/Loading.tsx";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 import {
   adminUsersQuery,
   invitationsQuery,
@@ -534,9 +535,20 @@ function ServerTab() {
 export function AdminPage() {
   const { t } = useTranslation();
   const backupProblem = useBackupProblem();
+  // The tab is part of the address, so that the bell can lead to the backups.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") ?? "users";
   return (
     <Page title={t("admin.title")} description={t("admin.intro")}>
-      <Tabs defaultValue="users" keepMounted={false}>
+      <Tabs
+        value={tab}
+        onChange={(value) =>
+          setParams(value && value !== "users" ? { tab: value } : {}, {
+            replace: true,
+          })
+        }
+        keepMounted={false}
+      >
         <Tabs.List mb="lg">
           <Tabs.Tab value="users">{t("admin.tabs.users")}</Tabs.Tab>
           <Tabs.Tab

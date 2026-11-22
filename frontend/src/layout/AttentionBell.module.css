@@ -1,0 +1,107 @@
+/* The bell lies on the green header, like the account menu: white, with a light hover. */
+.target,
+.target:hover {
+  color: #fff;
+}
+
+.target {
+  background: transparent;
+}
+
+.target:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* The count stands out from the green header with a thin white ring. */
+.indicator :global(.mantine-Indicator-indicator) {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
+  font-weight: 700;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid
+    var(--app-border, var(--mantine-color-default-border));
+}
+
+.list {
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  padding-bottom: var(--mantine-spacing-xs);
+}
+
+.group {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mantine-color-dimmed);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  padding: 8px var(--mantine-spacing-md) 8px
+    calc(var(--mantine-spacing-md) - 3px);
+  border-left: 3px solid var(--tone);
+  color: inherit;
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.item[data-tone="red"] {
+  --tone: var(--mantine-color-red-filled);
+}
+
+.item[data-tone="amber"] {
+  --tone: var(--mantine-color-orange-filled);
+}
+
+.item[data-tone="grey"] {
+  --tone: var(--mantine-color-gray-5);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  font-weight: 650;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.action {
+  flex: none;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-anchor);
+}

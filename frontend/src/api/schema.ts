@@ -1395,6 +1395,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttentionInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/fields/{id}/conflicts": {
         parameters: {
             query?: never;
@@ -2632,6 +2667,13 @@ export interface components {
             /** Format: int32 */
             retryAfterSeconds?: null | number;
             detail?: null | string;
+        };
+        /** @description What needs attention: the same as on the dashboard, and for admins a problem of the backups. */
+        AttentionInfo: {
+            conflicts: components["schemas"]["OpenConflictInfo"][];
+            openEntries: components["schemas"]["OpenEntriesInfo"][];
+            possibleDuplicates: components["schemas"]["DuplicateInfo"][];
+            backups: null | components["schemas"]["BackupStatusInfo"];
         };
         /**
          * @description What is wrong with the backups.

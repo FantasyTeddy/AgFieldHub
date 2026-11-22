@@ -98,6 +98,13 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         Assert.Equal(["Second tractor", "Tractor"], dashboard.Devices.Select(device => device.Name));
         Assert.All(dashboard.Devices, device => Assert.NotNull(device.LastSeenAt));
         Assert.DoesNotContain(dashboard.Activity, activity => activity.FieldName == "Foreign");
+
+        // The bell in the header lists the same (UI-03); a user who is not an admin sees no server problems.
+        var attention = await client.GetJsonAsync<AttentionDto>("/app/api/attention");
+        Assert.Equal(dashboard.Conflicts, attention.Conflicts);
+        Assert.Equal(dashboard.PossibleDuplicates, attention.PossibleDuplicates);
+        Assert.Equal(dashboard.OpenEntries, attention.OpenEntries);
+        Assert.Null(attention.Backups);
     }
 
     /// <summary>
@@ -264,6 +271,8 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
     private sealed record DashboardDeviceDto(string Name, DateTimeOffset? LastSeenAt);
 
     private sealed record ActivityDto(DateTimeOffset Time, string Kind, string FieldName, Guid? DeviceId, string? DeviceName, int? VersionNumber);
+
+    private sealed record AttentionDto(ConflictDto[] Conflicts, EntriesDto[] OpenEntries, DuplicateDto[] PossibleDuplicates, object? Backups);
 
     private sealed record DashboardDto(
         int FieldCount,

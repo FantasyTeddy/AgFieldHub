@@ -115,7 +115,7 @@ function serverWithConflict(
 }
 
 describe("conflicts", () => {
-  it("counts the open conflicts at Fields in the navigation of every page (UI-03)", async () => {
+  it("counts the open conflicts in the bell of every page (UI-03)", async () => {
     fakeServer(() => ({ body: { account: testAccount } }), {
       conflicts: [
         { conflictId: "c1", fieldId, fieldName: "North", createdAt: "" },
@@ -130,14 +130,11 @@ describe("conflicts", () => {
 
     renderAt("/settings", <App />);
 
-    const navigation = await screen.findByRole("navigation", {
-      name: "Main navigation",
-    });
     expect(
-      await within(navigation).findByRole("link", {
-        name: "Fields 2 open conflicts",
+      await screen.findByRole("button", {
+        name: "Needs your attention: 2 things",
       }),
-    ).toHaveAttribute("href", "/fields");
+    ).toBeInTheDocument();
     // Shown on every page, so not announced as an alert on each page load.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -149,6 +146,9 @@ describe("conflicts", () => {
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Needs your attention" }),
     ).toBeInTheDocument();
     const navigation = screen.getByRole("navigation", {
       name: "Main navigation",

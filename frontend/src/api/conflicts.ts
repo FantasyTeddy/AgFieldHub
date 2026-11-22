@@ -12,13 +12,6 @@ export type ConflictVariant = components["schemas"]["ConflictVariantInfo"];
 export type ConflictPart = components["schemas"]["ConflictPartInfo"];
 export type ConflictChoice = components["schemas"]["ConflictChoice"];
 
-/** The open conflicts of all fields, for the count in the navigation of every page (UI-03). Asked again regularly (ADR-0017). */
-export const openConflictsQuery = queryOptions({
-  queryKey: ["conflicts"],
-  queryFn: async () => unwrap(await api.GET("/app/api/conflicts")),
-  refetchInterval: 15_000,
-});
-
 /** The open conflicts of a field with both variants (CON-04). Below the field's key, so that field changes refresh it. */
 export function fieldConflictsQuery(fieldId: string) {
   return queryOptions({

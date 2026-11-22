@@ -1,11 +1,4 @@
-import {
-  AppShell,
-  Badge,
-  Group,
-  Text,
-  UnstyledButton,
-  VisuallyHidden,
-} from "@mantine/core";
+import { AppShell, Group, Text, UnstyledButton } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import {
   IconLayoutDashboard,
@@ -14,13 +7,12 @@ import {
   IconTractor,
   type Icon,
 } from "@tabler/icons-react";
-import { useQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { openConflictsQuery } from "../api/conflicts.ts";
+import { AttentionBell } from "./AttentionBell.tsx";
 import classes from "./AppLayout.module.css";
 
 interface NavigationItem {
@@ -35,43 +27,6 @@ const navigation: NavigationItem[] = [
   { path: "/fields", label: "nav.fields", icon: IconMap2 },
   { path: "/devices", label: "nav.devices", icon: IconTractor },
 ];
-
-/**
- * The number of open conflicts, shown at "Fields" on every page (UI-03). Asked again regularly, so that a new conflict
- * shows without reloading.
- */
-function useOpenConflictCount(): number {
-  return useQuery(openConflictsQuery).data?.length ?? 0;
-}
-
-/** The count of open conflicts at an item: shown as a badge, read out as words. */
-function ConflictCount({
-  item,
-  className,
-}: {
-  item: NavigationItem;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  const count = useOpenConflictCount();
-  if (item.path !== "/fields" || count === 0) {
-    return null;
-  }
-  return (
-    <>
-      <Badge
-        color="red.9"
-        size="sm"
-        circle={count < 10}
-        className={className}
-        aria-hidden
-      >
-        {count}
-      </Badge>
-      <VisuallyHidden>{t("nav.openConflicts", { count })}</VisuallyHidden>
-    </>
-  );
-}
 
 /** Whether the current page belongs to the navigation item. */
 function useIsActive(path: string): boolean {
@@ -91,7 +46,6 @@ function TopItem({ item }: { item: NavigationItem }) {
     >
       <item.icon size={20} aria-hidden />
       <span>{t(item.label)}</span>
-      <ConflictCount item={item} className={classes.topCount} />
     </UnstyledButton>
   );
 }
@@ -111,8 +65,6 @@ function BottomItem({ item }: { item: NavigationItem }) {
       <Text size="xs" component="span" className={classes.bottomLabel}>
         {t(item.label)}
       </Text>
-      {/* After the label, so that it is read after it; it is placed on the icon. */}
-      <ConflictCount item={item} className={classes.bottomCount} />
     </UnstyledButton>
   );
 }
@@ -159,6 +111,7 @@ export function AppLayout() {
             </nav>
           )}
           <div className={classes.account}>
+            <AttentionBell />
             <AccountMenu phone={phone} />
           </div>
         </div>
