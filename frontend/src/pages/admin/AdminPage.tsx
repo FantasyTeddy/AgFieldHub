@@ -173,6 +173,8 @@ function UserRow({
               {t("admin.users.since", { date: format.date(user.createdAt) })}
               {" · "}
               {t("admin.users.devices", { count: user.devices })}
+              {" · "}
+              {t("admin.users.fields", { count: user.fields })}
             </span>
           </span>
           <IconChevronDown size={18} aria-hidden className={classes.chevron} />

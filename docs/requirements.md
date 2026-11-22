@@ -289,9 +289,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - By default, accounts are created only by invitation.
   - Open registration can be enabled by the admin.
   - Acceptance: with the default setting, sign-up without an invitation is not possible.
-- **ACC-03: Roles** (agreed; discovery)
+- **ACC-03: Roles** (agreed; discovery; amended 2026-11-22)
   - The roles are admin and user.
-  - Admins manage accounts, and have no view of other users' field data in the web interface.
+  - Admins manage accounts, and have no view of other users' field data in the web interface. The admin area shows only the number of an account's fields and devices.
   - Acceptance: an admin cannot open another user's fields.
 - **ACC-04: Login** (agreed; discovery, ADR-0018; amended 2026-11-15)
   - Users log in with their email address and password.

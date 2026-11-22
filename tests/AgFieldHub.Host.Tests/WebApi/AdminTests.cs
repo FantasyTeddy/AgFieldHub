@@ -54,11 +54,16 @@ public sealed class AdminTests : IAsyncLifetime
 
     [Fact]
     [Requirement("ACC-03")]
-    public async Task The_list_shows_accounts_and_their_devices_but_nothing_of_their_fields()
+    public async Task The_list_shows_the_number_of_devices_and_fields_but_nothing_of_the_fields_themselves()
     {
         var device = await _factory.AddUserWithDeviceAsync();
         using var client = _factory.CreateClient(device);
         await AgShareUploads.FullUploadAsync(client, _factory.Clock, Guid.NewGuid(), AgShareUploads.Field("Secret field", 100));
+
+        // A field in the trash is not counted.
+        var trashed = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(client, _factory.Clock, trashed, AgShareUploads.Field("Old field", 80, east: 5_000));
+        (await client.DeleteAsync($"/api/fields/{trashed}", Cancellation)).Dispose();
         var (admin, browser) = await AdminAsync();
         using var _ = browser;
 
@@ -69,6 +74,7 @@ public sealed class AdminTests : IAsyncLifetime
         Assert.DoesNotContain("Secret field", text, StringComparison.Ordinal);
         var owner = Assert.Single(users, user => user.Id == device.UserId);
         Assert.Equal(1, owner.Devices);
+        Assert.Equal(1, owner.Fields);
         Assert.False(owner.IsAdmin);
         Assert.False(owner.IsYou);
         Assert.True(Assert.Single(users, user => user.Id == admin.Id).IsYou);
@@ -76,12 +82,12 @@ public sealed class AdminTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_list_comes_in_pages_of_50_newest_first_and_can_be_searched()
+    public async Task The_list_comes_in_pages_of_25_newest_first_and_can_be_searched()
     {
         var (_, browser) = await AdminAsync();
         using var _ = browser;
         var created = new List<TestUser>();
-        for (var i = 0; i < 55; i++)
+        for (var i = 0; i < 30; i++)
         {
             created.Add(await _factory.AddUserAsync());
         }
@@ -89,8 +95,8 @@ public sealed class AdminTests : IAsyncLifetime
         var first = await browser.GetJsonAsync<AdminUserPageDto>("/app/api/admin/users");
         var second = await browser.GetJsonAsync<AdminUserPageDto>("/app/api/admin/users?page=2");
 
-        Assert.Equal(56, first.Total);
-        Assert.Equal(50, first.Users.Length);
+        Assert.Equal(31, first.Total);
+        Assert.Equal(25, first.Users.Length);
         Assert.Equal(6, second.Users.Length);
         Assert.Equal(created[^1].Id, first.Users[0].Id);
         Assert.Empty(first.Users.Select(user => user.Id).Intersect(second.Users.Select(user => user.Id)));
@@ -270,7 +276,7 @@ public sealed class AdminTests : IAsyncLifetime
         return new { userId = Guid.Parse(query["user"]!), token = query["token"], password };
     }
 
-    private sealed record AdminUserDto(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, bool IsYou);
+    private sealed record AdminUserDto(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou);
 
     private sealed record LinkDto(string Link, DateTimeOffset ExpiresAt);
 

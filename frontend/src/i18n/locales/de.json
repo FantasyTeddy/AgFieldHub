@@ -487,6 +487,8 @@
       "since": "Konto seit {{date}}",
       "devices_one": "{{count}} Gerät",
       "devices_other": "{{count}} Geräte",
+      "fields_one": "{{count}} Feld",
+      "fields_other": "{{count}} Felder",
       "own": "Dies ist Ihr eigenes Konto. E-Mail-Adresse und Passwort ändern Sie in den Einstellungen.",
       "makeAdmin": "Zum Admin machen",
       "removeAdmin": "Admin-Rolle entziehen",

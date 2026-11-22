@@ -221,7 +221,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                 user.Email ?? string.Empty,
                 user.IsAdmin,
                 user.DisabledAt,
-                db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null)))
+                db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
+                db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null)))
             .ToListAsync(cancellationToken);
         return (accounts, total);
     }

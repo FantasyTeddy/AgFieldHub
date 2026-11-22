@@ -1871,6 +1871,7 @@
           "disabledAt",
           "createdAt",
           "devices",
+          "fields",
           "isYou"
         ],
         "type": "object",
@@ -1900,11 +1901,15 @@
             "type": "integer",
             "format": "int32"
           },
+          "fields": {
+            "type": "integer",
+            "format": "int32"
+          },
           "isYou": {
             "type": "boolean"
           }
         },
-        "description": "An account in the admin area. `IsYou` marks the admin's own account, which cannot be disabled here."
+        "description": "An account in the admin area: the number of its fields (not in the trash) and devices, never the fields themselves\n(ACC-03). `IsYou` marks the admin's own account, which cannot be disabled here."
       },
       "AdminUserPage": {
         "required": [

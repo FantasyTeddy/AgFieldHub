@@ -16,7 +16,7 @@ internal static class AdminEndpoints
     {
         var admin = api.MapGroup("/admin").WithTags("Admin").RequireAuthorization(WebApiServiceCollectionExtensions.AdminPolicy);
 
-        // A page of accounts, newest first; the search finds addresses that contain it (user's choice, M4).
+        // A page of 25 accounts, newest first; the search finds addresses that contain it (user's choices, M4).
         admin.MapGet("/users", async Task<Ok<AdminUserPage>> (HttpContext context, IAccountStore accounts, string? search, int? page) =>
         {
             var you = WebApiUser.GetUserId(context);
@@ -29,6 +29,7 @@ internal static class AdminEndpoints
                 account.DisabledAt,
                 CreatedAt(account.Id),
                 account.Devices,
+                account.Fields,
                 account.Id == you)).ToArray(), number, AdminUserPage.Size, total));
         });
 
@@ -146,15 +147,18 @@ internal static class AdminEndpoints
     };
 }
 
-/// <summary>An account in the admin area. <c>IsYou</c> marks the admin's own account, which cannot be disabled here.</summary>
+/// <summary>
+/// An account in the admin area: the number of its fields (not in the trash) and devices, never the fields themselves
+/// (ACC-03). <c>IsYou</c> marks the admin's own account, which cannot be disabled here.
+/// </summary>
 public sealed record AdminUser(
-    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, bool IsYou);
+    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou);
 
 /// <summary>A page of the account list and the number of all matching accounts.</summary>
 public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, int Total)
 {
-    /// <summary>Accounts per page.</summary>
-    public const int Size = 50;
+    /// <summary>Accounts per page (user's choice, M4).</summary>
+    public const int Size = 25;
 }
 
 public sealed record DisabledRequest(bool Disabled);

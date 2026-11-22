@@ -2083,7 +2083,10 @@ export interface components {
         AdminRoleRequest: {
             isAdmin: boolean;
         };
-        /** @description An account in the admin area. `IsYou` marks the admin's own account, which cannot be disabled here. */
+        /**
+         * @description An account in the admin area: the number of its fields (not in the trash) and devices, never the fields themselves
+         *     (ACC-03). `IsYou` marks the admin's own account, which cannot be disabled here.
+         */
         AdminUser: {
             /** Format: uuid */
             id: string;
@@ -2095,6 +2098,8 @@ export interface components {
             createdAt: string;
             /** Format: int32 */
             devices: number;
+            /** Format: int32 */
+            fields: number;
             isYou: boolean;
         };
         /** @description A page of the account list and the number of all matching accounts. */

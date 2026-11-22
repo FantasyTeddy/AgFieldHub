@@ -19,6 +19,7 @@ const users = [
     disabledAt: null,
     createdAt: "2026-03-01T10:00:00Z",
     devices: 1,
+    fields: 3,
     isYou: true,
   },
   {
@@ -28,6 +29,7 @@ const users = [
     disabledAt: null,
     createdAt: "2026-04-02T10:00:00Z",
     devices: 2,
+    fields: 14,
     isYou: false,
   },
 ];
@@ -103,7 +105,7 @@ describe("admin area (ACC-07)", () => {
     const list = screen.getByRole("list", { name: "Users" });
     expect(within(list).getByText("beat@example.com")).toBeInTheDocument();
     expect(
-      within(list).getByText("2 devices", { exact: false }),
+      within(list).getByText("2 devices · 14 fields", { exact: false }),
     ).toBeInTheDocument();
   });
 

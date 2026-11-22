@@ -487,6 +487,8 @@
       "since": "Account since {{date}}",
       "devices_one": "{{count}} device",
       "devices_other": "{{count}} devices",
+      "fields_one": "{{count}} field",
+      "fields_other": "{{count}} fields",
       "own": "This is your own account. Change your email address and password in the settings.",
       "makeAdmin": "Make admin",
       "removeAdmin": "Remove admin role",

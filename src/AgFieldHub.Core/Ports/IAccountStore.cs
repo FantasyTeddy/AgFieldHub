@@ -66,8 +66,10 @@ public interface IAccountStore
     static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromHours(24);
 }
 
-/// <summary>An account as the admin area lists it: no fields, as admins do not see other users' data (ACC-03).</summary>
-public sealed record AccountSummary(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices);
+/// <summary>
+/// An account as the admin area lists it: the number of its fields and devices, never the fields themselves (ACC-03).
+/// </summary>
+public sealed record AccountSummary(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields);
 
 /// <summary>The result of a password reset; <c>Account</c> is set when the password was changed.</summary>
 public sealed record PasswordReset(PasswordResetResult Result, Account? Account = null);
