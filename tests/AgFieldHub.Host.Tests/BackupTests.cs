@@ -206,20 +206,33 @@ public sealed class BackupTests : IAsyncLifetime
         var device = await _source.AddUserWithDeviceAsync();
         using var client = _source.CreateClient(device);
         using var uploading = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        var uploaded = 0;
         var uploads = Task.Run(async () =>
         {
             for (var i = 0; !uploading.IsCancellationRequested; i++)
             {
                 await AgShareUploads.FullUploadAsync(client, _source.Clock, Guid.NewGuid(), AgShareUploads.Field($"Field {i}", 50 + i));
+                Interlocked.Increment(ref uploaded);
             }
         }, Cancellation);
-        await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+
+        // The backup starts once uploads are under way, however long the first ones take, and uploads go on until after it.
+        while (Volatile.Read(ref uploaded) < 3)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Cancellation);
+        }
 
         string backup;
+        int before;
         try
         {
+            before = Volatile.Read(ref uploaded);
             backup = await BackupAsync();
-            await Task.Delay(TimeSpan.FromMilliseconds(300), Cancellation);
+            var after = Volatile.Read(ref uploaded);
+            while (Volatile.Read(ref uploaded) < after + 2)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20), Cancellation);
+            }
         }
         finally
         {
@@ -248,7 +261,7 @@ public sealed class BackupTests : IAsyncLifetime
             count++;
         }
 
-        Assert.True(count > 0);
+        Assert.True(count >= before, $"{count} originals in the backup, {before} uploads before it.");
     }
 
     [Fact]
