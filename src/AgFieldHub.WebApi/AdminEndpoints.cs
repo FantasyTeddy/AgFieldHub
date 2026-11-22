@@ -16,18 +16,20 @@ internal static class AdminEndpoints
     {
         var admin = api.MapGroup("/admin").WithTags("Admin").RequireAuthorization(WebApiServiceCollectionExtensions.AdminPolicy);
 
-        admin.MapGet("/users", async Task<Ok<AdminUser[]>> (HttpContext context, IAccountStore accounts) =>
+        // A page of accounts, newest first; the search finds addresses that contain it (user's choice, M4).
+        admin.MapGet("/users", async Task<Ok<AdminUserPage>> (HttpContext context, IAccountStore accounts, string? search, int? page) =>
         {
             var you = WebApiUser.GetUserId(context);
-            var list = await accounts.ListAsync(context.RequestAborted);
-            return TypedResults.Ok(list.Select(account => new AdminUser(
+            var number = Math.Max(page ?? 1, 1);
+            var (list, total) = await accounts.ListAsync(search, (number - 1) * AdminUserPage.Size, AdminUserPage.Size, context.RequestAborted);
+            return TypedResults.Ok(new AdminUserPage(list.Select(account => new AdminUser(
                 account.Id,
                 account.Email,
                 account.IsAdmin,
                 account.DisabledAt,
                 CreatedAt(account.Id),
                 account.Devices,
-                account.Id == you)).ToArray());
+                account.Id == you)).ToArray(), number, AdminUserPage.Size, total));
         });
 
         admin.MapPut("/users/{id:guid}/disabled", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
@@ -57,6 +59,46 @@ internal static class AdminEndpoints
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
 
+        admin.MapGet("/invitations", async Task<Ok<InvitationInfo[]>> (
+            HttpContext context, Invitations invitations, TimeProvider time, string? search) =>
+        {
+            var now = time.GetUtcNow();
+            var list = await invitations.ListAsync(search, context.RequestAborted);
+            return TypedResults.Ok(list.Select(invitation => InvitationInfo.From(invitation, now)).ToArray());
+        });
+
+        admin.MapPost("/invitations", async Task<Results<Ok<NewInvitation>, JsonHttpResult<ApiError>>> (
+            InvitationRequest request, HttpContext context, Invitations invitations, TimeProvider time) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Email))
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail);
+            }
+
+            var outcome = await invitations.InviteAsync(request.Email, WebApiUser.GetUserId(context), context.RequestAborted);
+            return outcome switch
+            {
+                { Result: InvitationResult.Invited, Invitation: { } invitation, Token: { } token } => TypedResults.Ok(new NewInvitation(
+                    InvitationInfo.From(invitation, time.GetUtcNow()), InvitationLink(context, token))),
+                { Result: InvitationResult.EmailTaken } => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken),
+                _ => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail),
+            };
+        })
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+
+        admin.MapPost("/invitations/{id:guid}/renew", async Task<Results<Ok<NewInvitation>, NotFound>> (
+            Guid id, HttpContext context, Invitations invitations, TimeProvider time) =>
+        {
+            var outcome = await invitations.RenewAsync(id, context.RequestAborted);
+            return outcome is { Invitation: { } invitation, Token: { } token }
+                ? TypedResults.Ok(new NewInvitation(InvitationInfo.From(invitation, time.GetUtcNow()), InvitationLink(context, token)))
+                : TypedResults.NotFound();
+        });
+
+        admin.MapDelete("/invitations/{id:guid}", async Task<Results<NoContent, NotFound>> (
+            Guid id, HttpContext context, Invitations invitations) =>
+            await invitations.CancelAsync(id, context.RequestAborted) ? TypedResults.NoContent() : TypedResults.NotFound());
+
         // Without email, the admin passes the link on (ACC-05). It is shown once; a new one can be made at any time.
         admin.MapPost("/users/{id:guid}/password-reset-link", async Task<Results<Ok<LinkInfo>, NotFound>> (
             Guid id, HttpContext context, IAccountStore accounts, TimeProvider time) =>
@@ -68,9 +110,15 @@ internal static class AdminEndpoints
         });
     }
 
-    /// <summary>The address of the page that sets a new password. The token is encoded for use in an address.</summary>
+    /// <summary>
+    /// The address of the page that sets a new password. The account and the token follow "#": browsers never send that
+    /// part to a server, so it does not end up in the log of a reverse proxy. The page sends them in its request instead.
+    /// </summary>
     internal static string PasswordResetLink(HttpContext context, Guid id, string token) =>
-        $"{Origin(context)}/reset-password?user={id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+        $"{Origin(context)}/reset-password#user={id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+
+    /// <summary>The address of the page that accepts an invitation, with the token after "#" as for reset links.</summary>
+    internal static string InvitationLink(HttpContext context, string token) => $"{Origin(context)}/invitation#token={token}";
 
     /// <summary>The address of this server as the browser sees it; behind a trusted reverse proxy, the public one.</summary>
     internal static string Origin(HttpContext context) =>
@@ -102,9 +150,28 @@ internal static class AdminEndpoints
 public sealed record AdminUser(
     Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, bool IsYou);
 
+/// <summary>A page of the account list and the number of all matching accounts.</summary>
+public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, int Total)
+{
+    /// <summary>Accounts per page.</summary>
+    public const int Size = 50;
+}
+
 public sealed record DisabledRequest(bool Disabled);
 
 public sealed record AdminRoleRequest(bool IsAdmin);
 
 /// <summary>A link to pass on, and until when it works.</summary>
 public sealed record LinkInfo(string Link, DateTimeOffset ExpiresAt);
+
+/// <summary>An invitation in the admin area. An expired one can be given a new link or be cancelled.</summary>
+public sealed record InvitationInfo(Guid Id, string Email, DateTimeOffset ExpiresAt, bool Expired)
+{
+    internal static InvitationInfo From(Core.Domain.Invitation invitation, DateTimeOffset now) =>
+        new(invitation.Id, invitation.Email, invitation.ExpiresAt, invitation.ExpiresAt <= now);
+}
+
+public sealed record InvitationRequest(string Email);
+
+/// <summary>A new invitation or a new link for one, with the link that is shown once.</summary>
+public sealed record NewInvitation(InvitationInfo Invitation, string Link);

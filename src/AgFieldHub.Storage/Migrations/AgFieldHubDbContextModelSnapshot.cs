@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261121185515_AdminRoleAndDisabledAccounts";
+    public override string LastMigrationId => "20261122064302_Invitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -318,6 +318,48 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Versions");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Invitation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("NormalizedEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedBy");
+
+                b.HasIndex("NormalizedEmail")
+                    .IsUnique();
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.ToTable("Invitations");
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Original", b =>
@@ -775,6 +817,15 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("OriginalHash")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Invitation", b =>
+            {
+                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Receipt", b =>

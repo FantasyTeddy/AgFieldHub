@@ -1,6 +1,7 @@
 import {
   queryOptions,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, unwrap, ensureOk } from "./client.ts";
@@ -9,17 +10,79 @@ import { sessionQuery, withAccount } from "./session.ts";
 
 export type AdminUser = components["schemas"]["AdminUser"];
 export type LinkInfo = components["schemas"]["LinkInfo"];
+export type InvitationInfo = components["schemas"]["InvitationInfo"];
+export type NewInvitation = components["schemas"]["NewInvitation"];
 
-/** The accounts of the server, for the admin area (ACC-07). */
-export const adminUsersQuery = queryOptions({
-  queryKey: ["admin", "users"],
-  queryFn: async () => unwrap(await api.GET("/app/api/admin/users")),
-});
+/** Open invitations whose address contains the search, for the admin area (ACC-05). */
+export function invitationsQuery(search: string) {
+  return queryOptions({
+    queryKey: ["admin", "invitations", search],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/admin/invitations", {
+          params: { query: { search } },
+        }),
+      ),
+  });
+}
+
+function useRefreshInvitations() {
+  const queryClient = useQueryClient();
+  // An accepted or new invitation changes the accounts too.
+  return () => queryClient.invalidateQueries({ queryKey: ["admin"] });
+}
+
+export function useInvite() {
+  const refresh = useRefreshInvitations();
+  return useMutation({
+    mutationFn: async (email: string) =>
+      unwrap(await api.POST("/app/api/admin/invitations", { body: { email } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRenewInvitation(id: string) {
+  const refresh = useRefreshInvitations();
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/app/api/admin/invitations/{id}/renew", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useCancelInvitation(id: string) {
+  const refresh = useRefreshInvitations();
+  return useMutation({
+    mutationFn: async () =>
+      ensureOk(
+        await api.DELETE("/app/api/admin/invitations/{id}", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+/** A page of the accounts whose address contains the search, newest first, for the admin area (ACC-07). */
+export function adminUsersQuery(search: string, page: number) {
+  return queryOptions({
+    queryKey: ["admin", "users", search, page],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/admin/users", {
+          params: { query: { search, page } },
+        }),
+      ),
+  });
+}
 
 function useRefreshUsers() {
   const queryClient = useQueryClient();
-  return () =>
-    queryClient.invalidateQueries({ queryKey: adminUsersQuery.queryKey });
+  return () => queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
 }
 
 export function useSetDisabled(id: string) {
@@ -58,6 +121,40 @@ export function useCreateResetLink(id: string) {
           params: { path: { id } },
         }),
       ),
+  });
+}
+
+/** The address of an invitation, to show before the account is created. */
+export function useInvitationLookup(token: string | null) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ["invitation", token],
+    enabled: token !== null,
+    retry: false,
+    queryFn: async () => {
+      // A page opened from a link has to fetch the session first, for the antiforgery token.
+      await queryClient.fetchQuery(sessionQuery);
+      return unwrap(
+        await api.POST("/app/api/invitation/lookup", {
+          body: { token: token ?? "" },
+        }),
+      );
+    },
+  });
+}
+
+/** Creates the account of an invitation and logs in (ACC-02). */
+export function useAcceptInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (accept: { token: string; password: string }) =>
+      unwrap(await api.POST("/app/api/invitation/accept", { body: accept })),
+    onSuccess: (session) => {
+      queryClient.setQueryData(
+        sessionQuery.queryKey,
+        withAccount(session.account),
+      );
+    },
   });
 }
 

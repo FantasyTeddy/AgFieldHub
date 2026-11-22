@@ -38,6 +38,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<Session> Sessions => Set<Session>();
 
+    public DbSet<Invitation> Invitations => Set<Invitation>();
+
     private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
         (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
         list => list == null ? 0 : list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
@@ -61,6 +63,19 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             user.Property(u => u.Language).HasMaxLength(16);
             user.Property(u => u.UnitSystem).HasConversion<string>().HasMaxLength(16);
             user.Property(u => u.ColorScheme).HasConversion<string>().HasMaxLength(16);
+        });
+
+        builder.Entity<Invitation>(invitation =>
+        {
+            invitation.HasKey(i => i.Id);
+            invitation.Property(i => i.Email).HasMaxLength(256);
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+
+            // One invitation per address, regardless of letter case: the column is the address in upper case, as Identity
+            // stores its normalised addresses.
+            invitation.Property(i => i.NormalizedEmail).HasMaxLength(256);
+            invitation.HasIndex(i => i.NormalizedEmail).IsUnique();
+            invitation.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(i => i.CreatedBy).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Session>(session =>

@@ -43,8 +43,15 @@ public interface IAccountStore
     /// <summary>Creates an account. The password must meet the password rules (ADR-0018).</summary>
     Task<AccountCreation> CreateAsync(string email, string password, bool isAdmin, CancellationToken cancellationToken);
 
-    /// <summary>All accounts, for the admin area (ACC-07), in the order they were created.</summary>
-    Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>Whether an account has this address, regardless of letter case.</summary>
+    Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A page of accounts for the admin area (ACC-07), newest first, with the number of all that match. The search finds
+    /// addresses that contain it, regardless of letter case.
+    /// </summary>
+    Task<(IReadOnlyList<AccountSummary> Accounts, int Total)> ListAsync(
+        string? search, int skip, int take, CancellationToken cancellationToken);
 
     /// <summary>
     /// A token for a password reset link (ACC-05). It is valid for <see cref="PasswordResetLifetime"/> and ends when the

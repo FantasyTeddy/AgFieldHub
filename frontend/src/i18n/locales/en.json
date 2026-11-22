@@ -498,7 +498,14 @@
       "disableHighlight": "Nothing is deleted.",
       "disableDetails": "You can enable the account again at any time; all fields and devices are kept.",
       "enable": "Enable",
-      "disabledNote": "This account is disabled. Its user cannot log in, and its devices are refused."
+      "disabledNote": "This account is disabled. Its user cannot log in, and its devices are refused.",
+      "search": "Search by email address",
+      "noMatch": "No account or invitation matches.",
+      "invited": "Invited",
+      "pages": "Pages of the user list",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {{page}}"
     },
     "link": {
       "resetTitle": "Password reset link for {{email}}",
@@ -506,7 +513,19 @@
       "notSent": "Email is not set up on this server, so the link was not sent. Give it to {{email}}, for example in a message, or let them scan the code.",
       "valid": "It works once, until {{time}}.",
       "qr": "QR code of the link",
-      "close": "Close"
+      "close": "Close",
+      "invitationNotSent": "Email is not set up on this server, so the invitation was not sent. Give this link to {{email}}, for example in a message, or let them scan the code."
+    },
+    "invitations": {
+      "invite": "Invite user",
+      "email": "Email address",
+      "create": "Create invitation",
+      "help": "The invited person chooses a password and gets an account with this address. The link works once, for 7 days.",
+      "validUntil": "Link valid until {{date}}",
+      "expired": "Link expired",
+      "newLink": "New link",
+      "cancel": "Cancel invitation",
+      "invitedTitle": "Invitation for {{email}}"
     }
   },
   "reset": {
@@ -515,5 +534,14 @@
     "rules": "At least 12 characters. A sentence of several words is easy to remember.",
     "submit": "Set password",
     "missing": "This link is incomplete. Ask for a new one."
+  },
+  "invitation": {
+    "title": "Create your account",
+    "intro": "You were invited to AgFieldHub. Your account gets this email address:",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Create account",
+    "toLogin": "Go to the login page",
+    "rules": "At least 12 characters. A sentence of several words is easy to remember."
   }
 }

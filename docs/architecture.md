@@ -216,6 +216,13 @@ The first admin account is created as described in requirement ACC-01. AgFieldHu
 - A request comes from the server itself if it comes from the loopback address and has no forwarding header (`X-Forwarded-For`, `Forwarded`, or `X-Original-For` left by the trusted-proxy handling). Behind a reverse proxy, even on the same computer, the code is therefore always needed.
 - With `AgFieldHub:Admin:Email` and `AgFieldHub:Admin:Password` in the configuration, the admin account is created at start. If they are incomplete or not accepted, the start stops with the reason.
 
+### 5.4 Invitation and password reset links
+
+- An invitation is for one email address and works once, for 7 days. Only a hash of its token is stored, like API keys; the link exists in readable form only when it is made. Inviting an address again or making a new link replaces the earlier link.
+- A password reset link is an ASP.NET Core Identity token: valid for 24 hours, and bound to the password, so it stops working once the password has changed.
+- Without email, the admin area shows a link once, with a copy button and a QR code (ACC-05); a new one can be made at any time.
+- In both links the token follows `#`. Browsers never send that part to a server, so it does not end up in the log of a reverse proxy; the page sends the token in the body of its request.
+
 ## 6. Operation
 
 Decisions are recorded in [ADR-0019](adr/0019-configuration-backups-and-logging.md).

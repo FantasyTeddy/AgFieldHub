@@ -14,6 +14,8 @@ export interface FakeResponse {
 export interface ReceivedRequest {
   method: string;
   path: string;
+  /** The query string, for example "?page=2". */
+  query: string;
   body: unknown;
   headers: Headers;
 }
@@ -36,6 +38,7 @@ export function fakeServer(
     const request: ReceivedRequest = {
       method: input.method,
       path: new URL(input.url).pathname,
+      query: new URL(input.url).search,
       body: text.length > 0 ? (JSON.parse(text) as unknown) : undefined,
       headers: input.headers,
     };

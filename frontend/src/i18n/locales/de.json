@@ -498,7 +498,14 @@
       "disableHighlight": "Es wird nichts gelöscht.",
       "disableDetails": "Sie können das Konto jederzeit wieder aktivieren; alle Felder und Geräte bleiben erhalten.",
       "enable": "Aktivieren",
-      "disabledNote": "Dieses Konto ist deaktiviert. Sein Benutzer kann sich nicht anmelden, und seine Geräte werden abgewiesen."
+      "disabledNote": "Dieses Konto ist deaktiviert. Sein Benutzer kann sich nicht anmelden, und seine Geräte werden abgewiesen.",
+      "search": "Nach E-Mail-Adresse suchen",
+      "noMatch": "Kein Konto und keine Einladung passt.",
+      "invited": "Eingeladen",
+      "pages": "Seiten der Benutzerliste",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite",
+      "page": "Seite {{page}}"
     },
     "link": {
       "resetTitle": "Link für ein neues Passwort für {{email}}",
@@ -506,7 +513,19 @@
       "notSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde der Link nicht versendet. Geben Sie ihn an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
       "valid": "Er funktioniert einmal, bis {{time}}.",
       "qr": "QR-Code des Links",
-      "close": "Schließen"
+      "close": "Schließen",
+      "invitationNotSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde die Einladung nicht versendet. Geben Sie den Link an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen."
+    },
+    "invitations": {
+      "invite": "Benutzer einladen",
+      "email": "E-Mail-Adresse",
+      "create": "Einladung erstellen",
+      "help": "Die eingeladene Person wählt ein Passwort und erhält ein Konto mit dieser Adresse. Der Link funktioniert einmal, 7 Tage lang.",
+      "validUntil": "Link gültig bis {{date}}",
+      "expired": "Link abgelaufen",
+      "newLink": "Neuer Link",
+      "cancel": "Einladung zurückziehen",
+      "invitedTitle": "Einladung für {{email}}"
     }
   },
   "reset": {
@@ -515,5 +534,14 @@
     "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
     "submit": "Passwort festlegen",
     "missing": "Dieser Link ist unvollständig. Bitten Sie um einen neuen."
+  },
+  "invitation": {
+    "title": "Konto erstellen",
+    "intro": "Sie wurden zu AgFieldHub eingeladen. Ihr Konto erhält diese E-Mail-Adresse:",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "submit": "Konto erstellen",
+    "toLogin": "Zur Anmeldung",
+    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken."
   }
 }

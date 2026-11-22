@@ -198,9 +198,24 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                             : throw Unexpected(result));
     }
 
-    public async Task<IReadOnlyList<AccountSummary>> ListAsync(CancellationToken cancellationToken) =>
-        await db.Users.AsNoTracking()
-            .OrderBy(user => user.Id)
+    public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
+        await users.FindByEmailAsync(email) is not null;
+
+    public async Task<(IReadOnlyList<AccountSummary> Accounts, int Total)> ListAsync(
+        string? search, int skip, int take, CancellationToken cancellationToken)
+    {
+        var matching = db.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalized = search.Trim().ToUpperInvariant();
+            matching = matching.Where(user => user.NormalizedEmail!.Contains(normalized));
+        }
+
+        var total = await matching.CountAsync(cancellationToken);
+        var accounts = await matching
+            .OrderByDescending(user => user.Id)
+            .Skip(skip)
+            .Take(take)
             .Select(user => new AccountSummary(
                 user.Id,
                 user.Email ?? string.Empty,
@@ -208,6 +223,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                 user.DisabledAt,
                 db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null)))
             .ToListAsync(cancellationToken);
+        return (accounts, total);
+    }
 
     public async Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken) =>
         await users.FindByIdAsync(id.ToString()) is { } user ? await users.GeneratePasswordResetTokenAsync(user) : null;

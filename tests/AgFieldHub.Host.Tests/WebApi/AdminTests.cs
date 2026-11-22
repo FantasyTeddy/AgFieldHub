@@ -64,7 +64,7 @@ public sealed class AdminTests : IAsyncLifetime
 
         using var response = await browser.GetAsync("/app/api/admin/users");
         var text = await response.Content.ReadAsStringAsync(Cancellation);
-        var users = JsonSerializer.Deserialize<AdminUserDto[]>(text, WebClient.Json)!;
+        var users = JsonSerializer.Deserialize<AdminUserPageDto>(text, WebClient.Json)!.Users;
 
         Assert.DoesNotContain("Secret field", text, StringComparison.Ordinal);
         var owner = Assert.Single(users, user => user.Id == device.UserId);
@@ -73,6 +73,33 @@ public sealed class AdminTests : IAsyncLifetime
         Assert.False(owner.IsYou);
         Assert.True(Assert.Single(users, user => user.Id == admin.Id).IsYou);
         Assert.InRange(owner.CreatedAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
+    [Fact]
+    public async Task The_list_comes_in_pages_of_50_newest_first_and_can_be_searched()
+    {
+        var (_, browser) = await AdminAsync();
+        using var _ = browser;
+        var created = new List<TestUser>();
+        for (var i = 0; i < 55; i++)
+        {
+            created.Add(await _factory.AddUserAsync());
+        }
+
+        var first = await browser.GetJsonAsync<AdminUserPageDto>("/app/api/admin/users");
+        var second = await browser.GetJsonAsync<AdminUserPageDto>("/app/api/admin/users?page=2");
+
+        Assert.Equal(56, first.Total);
+        Assert.Equal(50, first.Users.Length);
+        Assert.Equal(6, second.Users.Length);
+        Assert.Equal(created[^1].Id, first.Users[0].Id);
+        Assert.Empty(first.Users.Select(user => user.Id).Intersect(second.Users.Select(user => user.Id)));
+
+        // Part of an address, in any letter case.
+        var wanted = created[17].Email;
+        var found = await browser.GetJsonAsync<AdminUserPageDto>($"/app/api/admin/users?search={Uri.EscapeDataString(wanted[..12].ToUpperInvariant())}");
+        Assert.Equal(1, found.Total);
+        Assert.Equal(wanted, Assert.Single(found.Users).Email);
     }
 
     [Fact]
@@ -145,7 +172,8 @@ public sealed class AdminTests : IAsyncLifetime
         using var _ = browser;
 
         var link = await ResetLinkAsync(browser, user.Id);
-        Assert.StartsWith($"http://localhost/reset-password?user={user.Id}&token=", link.Link, StringComparison.Ordinal);
+        // The token follows "#", which browsers do not send to a server: no log of a reverse proxy holds it.
+        Assert.StartsWith($"http://localhost/reset-password#user={user.Id}&token=", link.Link, StringComparison.Ordinal);
         Assert.Equal(TimeSpan.FromHours(24), link.ExpiresAt - _factory.Clock.GetUtcNow());
 
         using var visitor = _factory.CreateWebClient();
@@ -226,7 +254,7 @@ public sealed class AdminTests : IAsyncLifetime
     }
 
     private static async Task<AdminUserDto[]> UsersAsync(WebClient browser) =>
-        await browser.GetJsonAsync<AdminUserDto[]>("/app/api/admin/users");
+        (await browser.GetJsonAsync<AdminUserPageDto>("/app/api/admin/users")).Users;
 
     private static async Task<LinkDto> ResetLinkAsync(WebClient browser, Guid userId)
     {
@@ -238,11 +266,13 @@ public sealed class AdminTests : IAsyncLifetime
     /// <summary>The request the reset page sends: the account and the token from the link, and the new password.</summary>
     private static object Request(LinkDto link, string password)
     {
-        var query = System.Web.HttpUtility.ParseQueryString(new Uri(link.Link).Query);
+        var query = System.Web.HttpUtility.ParseQueryString(new Uri(link.Link).Fragment.TrimStart('#'));
         return new { userId = Guid.Parse(query["user"]!), token = query["token"], password };
     }
 
     private sealed record AdminUserDto(Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, bool IsYou);
 
     private sealed record LinkDto(string Link, DateTimeOffset ExpiresAt);
+
+    private sealed record AdminUserPageDto(AdminUserDto[] Users, int Page, int PageSize, int Total);
 }

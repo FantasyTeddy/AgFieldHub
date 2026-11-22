@@ -18,6 +18,19 @@ async function logInAsAdmin(page: Page, texts: Texts) {
   ).toBeVisible();
 }
 
+/**
+ * The row of an account or invitation: the list comes in pages, so the address is searched first (other tests add accounts
+ * all the time).
+ */
+async function findRow(page: Page, texts: Texts, email: string) {
+  await page
+    .getByRole("searchbox", { name: texts.admin.users.search })
+    .fill(email);
+  const list = page.getByRole("list", { name: texts.admin.users.title });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  return list.getByRole("listitem");
+}
+
 /** The admin from the configuration of the end-to-end server (playwright.config.ts). */
 const admin: User = {
   email: "admin@example.com",
@@ -41,8 +54,9 @@ test.describe("admin area (ACC-07)", () => {
       page.getByRole("heading", { level: 1, name: texts.admin.title }),
     ).toBeVisible();
 
-    await page
-      .getByRole("list", { name: texts.admin.users.title })
+    await (
+      await findRow(page, texts, user.email)
+    )
       .getByRole("button", { name: new RegExp(user.email) })
       .click();
     await page
@@ -84,9 +98,9 @@ test.describe("admin area (ACC-07)", () => {
   }) => {
     await logInAsAdmin(page, texts);
     await page.goto("/admin");
-    const row = page
-      .getByRole("list", { name: texts.admin.users.title })
-      .getByRole("button", { name: new RegExp(user.email) });
+    const row = (await findRow(page, texts, user.email)).getByRole("button", {
+      name: new RegExp(user.email),
+    });
     await row.click();
     await page
       .getByRole("button", { name: texts.admin.users.disable, exact: true })
@@ -117,5 +131,58 @@ test.describe("admin area (ACC-07)", () => {
       }),
     ).toBeVisible();
     await context.close();
+  });
+
+  test("an invited person creates an account with the invited address (ACC-02, ACC-05)", async ({
+    page,
+    browser,
+    texts,
+    locale,
+  }) => {
+    const email = `invited-${crypto.randomUUID()}@example.com`;
+    await logInAsAdmin(page, texts);
+    await page.goto("/admin");
+    await page
+      .getByRole("button", { name: texts.admin.invitations.invite })
+      .click();
+    await page
+      .getByRole("textbox", { name: texts.admin.invitations.email })
+      .fill(email);
+    await page
+      .getByRole("button", { name: texts.admin.invitations.create })
+      .click();
+    const card = page.getByRole("region", {
+      name: texts.admin.invitations.invitedTitle.replace("{{email}}", email),
+    });
+    const link = await card
+      .getByRole("textbox", { name: texts.admin.link.label })
+      .inputValue();
+    expect(link).toContain("/invitation#token=");
+    await expect(await findRow(page, texts, email)).toContainText(
+      texts.admin.users.invited,
+    );
+
+    const context = await userBrowser(browser, locale);
+    const invited = await context.newPage();
+    await invited.goto(link);
+    await expect(invited.getByText(email, { exact: true })).toBeVisible();
+    await invited
+      .getByRole("textbox", { name: texts.invitation.password, exact: true })
+      .fill("the password of the invited farmer");
+    await invited
+      .getByRole("button", { name: texts.invitation.submit })
+      .click();
+    await expect(
+      invited.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    ).toBeVisible();
+    await context.close();
+
+    // Before, the invitation is listed at the top; afterwards the account, and the invitation is used up.
+    await page.reload();
+    const row = await findRow(page, texts, email);
+    await expect(row).not.toContainText(texts.admin.users.invited);
+    await expect(
+      row.getByRole("button", { name: new RegExp(email) }),
+    ).toBeVisible();
   });
 });

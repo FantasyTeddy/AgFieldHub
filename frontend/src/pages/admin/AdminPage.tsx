@@ -2,18 +2,34 @@ import {
   Badge,
   Button,
   Group,
+  Pagination,
   Stack,
   Tabs,
   Text,
+  TextInput,
   ThemeIcon,
 } from "@mantine/core";
-import { IconChevronDown, IconUser } from "@tabler/icons-react";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import {
+  IconChevronDown,
+  IconMailForward,
+  IconSearch,
+  IconUser,
+  IconUserPlus,
+} from "@tabler/icons-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useDebouncedValue } from "@mantine/hooks";
+import { Loading } from "../../components/Loading.tsx";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   adminUsersQuery,
+  invitationsQuery,
+  useCancelInvitation,
   useCreateResetLink,
+  useInvite,
+  useRenewInvitation,
+  type InvitationInfo,
+  type NewInvitation,
   useSetAdmin,
   useSetDisabled,
   type AdminUser,
@@ -92,7 +108,7 @@ function UserActions({ user }: { user: AdminUser }) {
       {link && (
         <LinkCard
           title={t("admin.link.resetTitle", { email: user.email })}
-          recipient={user.email}
+          notice={t("admin.link.notSent", { email: user.email })}
           link={link}
           onClose={() => setLink(null)}
         />
@@ -171,23 +187,250 @@ function UserRow({
   );
 }
 
+/** The link of a new invitation, or a new link for one, shown once. */
+function InvitationLink({
+  invitation,
+  onClose,
+}: {
+  invitation: NewInvitation;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const email = invitation.invitation.email;
+  return (
+    <LinkCard
+      title={t("admin.invitations.invitedTitle", { email })}
+      notice={t("admin.link.invitationNotSent", { email })}
+      link={{
+        link: invitation.link,
+        expiresAt: invitation.invitation.expiresAt,
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** The form to invite someone by email address (ACC-02, ACC-05). */
+function InviteForm({
+  onInvited,
+}: {
+  onInvited: (invitation: NewInvitation) => void;
+}) {
+  const { t } = useTranslation();
+  const invite = useInvite();
+  const [email, setEmail] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    invite.mutate(email, {
+      onSuccess: (invitation) => {
+        setEmail("");
+        onInvited(invitation);
+      },
+    });
+  }
+  return (
+    <form onSubmit={submit} noValidate>
+      <Stack gap="xs">
+        <ErrorAlert error={invite.error} />
+        <Group align="end" gap="xs">
+          <TextInput
+            label={t("admin.invitations.email")}
+            type="email"
+            autoComplete="off"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+            style={{ flex: "1 1 240px" }}
+          />
+          <Button type="submit" loading={invite.isPending}>
+            {t("admin.invitations.create")}
+          </Button>
+        </Group>
+        <Text size="sm" c="dimmed">
+          {t("admin.invitations.help")}
+        </Text>
+      </Stack>
+    </form>
+  );
+}
+
+/** An open invitation, with a new link or cancelling it. */
+function InvitationRow({
+  invitation,
+  onNewLink,
+}: {
+  invitation: InvitationInfo;
+  onNewLink: (invitation: NewInvitation) => void;
+}) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const renew = useRenewInvitation(invitation.id);
+  const cancel = useCancelInvitation(invitation.id);
+  return (
+    <li className={classes.invitation}>
+      <ThemeIcon
+        variant="light"
+        color={invitation.expired ? "gray" : "blue"}
+        size={40}
+        radius="sm"
+        component="span"
+        aria-hidden
+      >
+        <IconMailForward size={22} />
+      </ThemeIcon>
+      <span className={classes.labels}>
+        <span className={classes.email}>
+          {invitation.email}
+          <Badge variant="light" color="blue" component="span">
+            {t("admin.users.invited")}
+          </Badge>
+        </span>
+        <span className={classes.status}>
+          {invitation.expired
+            ? t("admin.invitations.expired")
+            : t("admin.invitations.validUntil", {
+                date: format.dateTime(invitation.expiresAt),
+              })}
+        </span>
+        <ErrorAlert error={renew.error ?? cancel.error} />
+      </span>
+      <Group gap={4} className={classes.actions}>
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          loading={renew.isPending}
+          onClick={() => renew.mutate(undefined, { onSuccess: onNewLink })}
+          aria-label={`${t("admin.invitations.newLink")}: ${invitation.email}`}
+        >
+          {t("admin.invitations.newLink")}
+        </Button>
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          color="red"
+          loading={cancel.isPending}
+          onClick={() => cancel.mutate()}
+          aria-label={`${t("admin.invitations.cancel")}: ${invitation.email}`}
+        >
+          {t("admin.invitations.cancel")}
+        </Button>
+      </Group>
+    </li>
+  );
+}
+
+/**
+ * The accounts and open invitations, searched by address and in pages (user's choices, M4). Open invitations come first,
+ * below the invitation form, so that a new one appears where it was made.
+ */
 function UsersTab() {
   const { t } = useTranslation();
-  const { data: users } = useSuspenseQuery(adminUsersQuery);
+  const [search, setSearch] = useState("");
+  const [query] = useDebouncedValue(search.trim(), 300);
+  const [page, setPage] = useState(1);
+  const users = useQuery({
+    ...adminUsersQuery(query, page),
+    placeholderData: keepPreviousData,
+  });
+  const invitations = useQuery({
+    ...invitationsQuery(query),
+    placeholderData: keepPreviousData,
+  });
   const [open, setOpen] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [link, setLink] = useState<NewInvitation | null>(null);
+  const shownInvitations = page === 1 ? (invitations.data ?? []) : [];
+  const pages = users.data
+    ? Math.max(1, Math.ceil(users.data.total / users.data.pageSize))
+    : 1;
   return (
-    <Panel title={t("admin.users.title")}>
-      <ul className={classes.list} aria-label={t("admin.users.title")}>
-        {users.map((user) => (
-          <UserRow
-            key={user.id}
-            user={user}
-            open={open === user.id}
-            onToggle={() => setOpen(open === user.id ? null : user.id)}
+    <Stack gap="lg">
+      <Panel
+        title={t("admin.users.title")}
+        action={
+          <Button
+            leftSection={<IconUserPlus size={18} aria-hidden />}
+            onClick={() => setInviting(!inviting)}
+            aria-expanded={inviting}
+          >
+            {t("admin.invitations.invite")}
+          </Button>
+        }
+      >
+        {(inviting || link) && (
+          <div className={classes.invite}>
+            <Stack gap="md">
+              {inviting && <InviteForm onInvited={setLink} />}
+              {link && (
+                <InvitationLink
+                  invitation={link}
+                  onClose={() => setLink(null)}
+                />
+              )}
+            </Stack>
+          </div>
+        )}
+        <div className={classes.search}>
+          <TextInput
+            label={t("admin.users.search")}
+            type="search"
+            leftSection={<IconSearch size={16} aria-hidden />}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value);
+              setPage(1);
+            }}
           />
-        ))}
-      </ul>
-    </Panel>
+        </div>
+        <ErrorAlert error={users.error ?? invitations.error} />
+        {users.data === undefined ? (
+          <Loading />
+        ) : users.data.total === 0 && shownInvitations.length === 0 ? (
+          <Text p="md" c="dimmed">
+            {t("admin.users.noMatch")}
+          </Text>
+        ) : (
+          <ul className={classes.list} aria-label={t("admin.users.title")}>
+            {shownInvitations.map((invitation) => (
+              <InvitationRow
+                key={invitation.id}
+                invitation={invitation}
+                onNewLink={setLink}
+              />
+            ))}
+            {users.data.users.map((user) => (
+              <UserRow
+                key={user.id}
+                user={user}
+                open={open === user.id}
+                onToggle={() => setOpen(open === user.id ? null : user.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {pages > 1 && (
+          <Group justify="center" p="md" className={classes.pages}>
+            <Pagination
+              total={pages}
+              value={page}
+              onChange={setPage}
+              size="sm"
+              aria-label={t("admin.users.pages")}
+              getControlProps={(control) =>
+                control === "previous"
+                  ? { "aria-label": t("admin.users.previous") }
+                  : control === "next"
+                    ? { "aria-label": t("admin.users.next") }
+                    : {}
+              }
+              getItemProps={(item) => ({
+                "aria-label": t("admin.users.page", { page: item }),
+              })}
+            />
+          </Group>
+        )}
+      </Panel>
+    </Stack>
   );
 }
 

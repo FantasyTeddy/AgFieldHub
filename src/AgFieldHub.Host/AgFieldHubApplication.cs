@@ -80,6 +80,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<DeviceOperations>();
         services.AddScoped<AccountAdministration>();
         services.AddScoped<ServerSetup>();
+        services.AddScoped<Invitations>();
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
         services.AddScoped<FieldUserOperations>();

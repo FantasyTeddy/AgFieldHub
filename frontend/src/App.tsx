@@ -6,6 +6,7 @@ import { AccountContext, useAccount, useSetupState } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { InvitationPage } from "./pages/InvitationPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { SetupPage } from "./pages/SetupPage.tsx";
 import { AdminPage } from "./pages/admin/AdminPage.tsx";
@@ -95,6 +96,7 @@ export function App() {
     <Routes>
       {/* Reached from a link, without login. */}
       <Route path="reset-password" element={<ResetPasswordPage />} />
+      <Route path="invitation" element={<InvitationPage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

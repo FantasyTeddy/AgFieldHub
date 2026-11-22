@@ -12,12 +12,13 @@ import { QrCode } from "./QrCode.tsx";
  */
 export function LinkCard({
   title,
-  recipient,
+  notice,
   link,
   onClose,
 }: {
   title: string;
-  recipient: string;
+  /** Why the link is shown and what to do with it. */
+  notice: string;
   link: LinkInfo;
   onClose: () => void;
 }) {
@@ -39,7 +40,7 @@ export function LinkCard({
         </Button>
       </Group>
       <Alert variant="light" color="blue" icon={<IconInfoCircle aria-hidden />}>
-        {t("admin.link.notSent", { email: recipient })}
+        {notice}
       </Alert>
       <Group align="flex-start" gap="md">
         <Stack gap={4} style={{ flex: "1 1 240px", minWidth: 0 }}>

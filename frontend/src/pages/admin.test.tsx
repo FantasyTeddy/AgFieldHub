@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
 import {
   emptyDashboard,
@@ -32,20 +32,37 @@ const users = [
   },
 ];
 
+const invitation = {
+  id: "0195a1b2-0000-7000-8000-000000000009",
+  email: "lea@example.com",
+  expiresAt: "2026-11-28T10:00:00Z",
+  expired: false,
+};
+
 function server(account: typeof testAccount) {
   return fakeServer((request) => {
     if (request.path === "/app/api/admin/users") {
-      return { body: users };
+      return { body: { users, page: 1, pageSize: 50, total: users.length } };
+    }
+    if (request.path === "/app/api/admin/invitations") {
+      return request.method === "POST"
+        ? {
+            body: {
+              invitation: { ...invitation, email: "new@example.com" },
+              link: "http://localhost/invitation#token=new",
+            },
+          }
+        : { body: [invitation] };
     }
     if (request.path.endsWith("/password-reset-link")) {
       return {
         body: {
-          link: "http://localhost/reset-password?user=x&token=abc",
+          link: "http://localhost/reset-password#user=x&token=abc",
           expiresAt: "2026-11-22T10:00:00Z",
         },
       };
     }
-    if (request.method === "PUT") {
+    if (request.method === "PUT" || request.method === "DELETE") {
       return { status: 204 };
     }
     if (request.path === "/app/api/fields") {
@@ -124,7 +141,7 @@ describe("admin area (ACC-07)", () => {
       name: "Password reset link for beat@example.com",
     });
     expect(within(card).getByRole("textbox", { name: "Link" })).toHaveValue(
-      "http://localhost/reset-password?user=x&token=abc",
+      "http://localhost/reset-password#user=x&token=abc",
     );
     expect(
       within(card).getByRole("img", { name: "QR code of the link" }),
@@ -148,6 +165,161 @@ describe("admin area (ACC-07)", () => {
   });
 });
 
+describe("user list with many accounts", () => {
+  it("searches on the server and has pages", async () => {
+    const requests = fakeServer((request) => {
+      if (request.path === "/app/api/admin/users") {
+        return { body: { users, page: 1, pageSize: 50, total: 120 } };
+      }
+      if (request.path === "/app/api/admin/invitations") {
+        return { body: [] };
+      }
+      return { body: { account: admin } };
+    });
+    renderAt("/admin", <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Page 2" }),
+    );
+    await userEvent.type(
+      screen.getByRole("searchbox", { name: "Search by email address" }),
+      "beat",
+    );
+
+    await vi.waitFor(() =>
+      expect(
+        requests.some(
+          (request) =>
+            request.path === "/app/api/admin/users" &&
+            request.query === "?search=beat&page=1",
+        ),
+      ).toBe(true),
+    );
+    expect(
+      requests.some((request) => request.query === "?search=&page=2"),
+    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Page 3" })).toBeInTheDocument();
+  });
+});
+
+describe("invitations (ACC-05)", () => {
+  it("invites an address and shows the link with a QR code", async () => {
+    const requests = server(admin);
+    renderAt("/admin", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Invite user" }),
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Email address/ }),
+      "new@example.com",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create invitation" }),
+    );
+
+    const card = await screen.findByRole("region", {
+      name: "Invitation for new@example.com",
+    });
+    expect(within(card).getByRole("textbox", { name: "Link" })).toHaveValue(
+      "http://localhost/invitation#token=new",
+    );
+    expect(card).toHaveTextContent("the invitation was not sent");
+    expect(
+      requests.find(
+        (request) =>
+          request.method === "POST" &&
+          request.path === "/app/api/admin/invitations",
+      )?.body,
+    ).toEqual({ email: "new@example.com" });
+  });
+
+  it("lists open invitations first, with a new link and cancelling", async () => {
+    const requests = server(admin);
+    renderAt("/admin", <App />);
+    const list = await screen.findByRole("list", { name: "Users" });
+    const rows = await within(list).findAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("lea@example.com");
+    expect(rows[0]).toHaveTextContent("Invited");
+
+    await userEvent.click(
+      within(list).getByRole("button", {
+        name: "Cancel invitation: lea@example.com",
+      }),
+    );
+
+    await screen.findByRole("list", { name: "Users" });
+    expect(
+      requests.some(
+        (request) =>
+          request.method === "DELETE" &&
+          request.path === `/app/api/admin/invitations/${invitation.id}`,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("invitation page (ACC-02)", () => {
+  it("shows the invited address and creates the account", async () => {
+    let account: object | null = null;
+    const requests = fakeServer((request) => {
+      if (request.path === "/app/api/invitation/lookup") {
+        return {
+          body: { email: "lea@example.com", expiresAt: "2026-11-28T10:00:00Z" },
+        };
+      }
+      if (request.path === "/app/api/invitation/accept") {
+        account = { ...testAccount, email: "lea@example.com" };
+        return {
+          body: { account, setupRequired: false, setupCodeRequired: false },
+        };
+      }
+      if (request.path === "/app/api/fields") {
+        return { body: [] };
+      }
+      if (request.path === "/app/api/dashboard") {
+        return { body: emptyDashboard };
+      }
+      return { body: { account } };
+    });
+    renderAt("/invitation#token=abc", <App />);
+
+    expect(await screen.findByText("lea@example.com")).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText(/^Password/),
+      "a long and uncommon password",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create account" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+    ).toBeInTheDocument();
+    expect(
+      requests.find((request) => request.path === "/app/api/invitation/accept")
+        ?.body,
+    ).toEqual({ token: "abc", password: "a long and uncommon password" });
+    // The session was fetched before the lookup, for the antiforgery token.
+    const order = requests.map((request) => request.path);
+    expect(order.indexOf("/app/api/session")).toBeLessThan(
+      order.indexOf("/app/api/invitation/lookup"),
+    );
+  });
+
+  it("says when the link does not work", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/invitation/lookup"
+        ? { status: 400, body: { code: "InvalidLink" } }
+        : { body: { account: null } },
+    );
+    renderAt("/invitation#token=old", <App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This link has expired or was already used.",
+    );
+  });
+});
+
 describe("password reset page (ACC-05)", () => {
   it("sets the new password and opens the dashboard", async () => {
     let account: object | null = null;
@@ -166,7 +338,7 @@ describe("password reset page (ACC-05)", () => {
       }
       return { body: { account } };
     });
-    renderAt("/reset-password?user=u1&token=t1", <App />);
+    renderAt("/reset-password#user=u1&token=t1", <App />);
 
     await userEvent.type(
       await screen.findByLabelText(/New password/),
@@ -189,7 +361,7 @@ describe("password reset page (ACC-05)", () => {
 
   it("says when the link is incomplete", async () => {
     fakeServer(() => ({ body: { account: null } }));
-    renderAt("/reset-password?user=u1", <App />);
+    renderAt("/reset-password#user=u1", <App />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This link is incomplete. Ask for a new one.",

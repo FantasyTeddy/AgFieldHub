@@ -11,14 +11,17 @@ import {
 import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useResetPassword } from "../api/admin.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 
-/** Sets a new password with a reset link (ACC-05), and logs in. The link holds the account and a one-time token. */
+/**
+ * Sets a new password with a reset link (ACC-05), and logs in. The link holds the account and a one-time token after "#",
+ * which the browser never sends to a server; the page sends them in its request.
+ */
 export function ResetPasswordPage() {
   const { t } = useTranslation();
-  const [search] = useSearchParams();
+  const search = new URLSearchParams(useLocation().hash.slice(1));
   const navigate = useNavigate();
   const reset = useResetPassword();
   const [password, setPassword] = useState("");
