@@ -112,6 +112,25 @@ describe("the attention bell (UI-03)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says when it could not ask the server, rather than that nothing needs attention", async () => {
+    fakeServer(
+      (request) =>
+        request.path === "/app/api/attention"
+          ? { status: 500 }
+          : { body: { account: testAccount } },
+      // The fake server answers the bell itself unless told otherwise.
+      { attentionFails: true },
+    );
+    renderAt("/settings", <App />);
+
+    const list = await openBell("Needs your attention");
+
+    expect(await within(list).findByRole("alert")).toBeInTheDocument();
+    expect(
+      within(list).queryByText("Nothing needs your attention."),
+    ).not.toBeInTheDocument();
+  });
+
   it("says when nothing needs attention", async () => {
     fakeServer(() => ({ body: { account: testAccount } }));
     renderAt("/settings", <App />);

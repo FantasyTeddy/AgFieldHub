@@ -187,7 +187,7 @@ internal static class AdminEndpoints
             Guid id, HttpContext context, IAccountStore accounts, EmailSetup email, TimeProvider time, bool? send) =>
         {
             if (await accounts.FindAsync(id, context.RequestAborted) is not { } account
-                || await accounts.CreatePasswordResetTokenAsync(id, context.RequestAborted) is not { } token)
+                || await accounts.CreatePasswordResetTokenAsync(id, context.RequestAborted, replaceEarlier: true) is not { } token)
             {
                 return TypedResults.NotFound();
             }

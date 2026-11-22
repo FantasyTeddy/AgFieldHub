@@ -33,7 +33,12 @@ export function fakeServer(
   {
     conflicts = [],
     attention = {},
-  }: { conflicts?: unknown[]; attention?: object } = {},
+    attentionFails = false,
+  }: {
+    conflicts?: unknown[];
+    attention?: object;
+    attentionFails?: boolean;
+  } = {},
 ) {
   const requests: ReceivedRequest[] = [];
   vi.stubGlobal("fetch", async (input: Request) => {
@@ -48,7 +53,9 @@ export function fakeServer(
     requests.push(request);
     // A handler may answer later, for example to test what a page shows while it waits.
     const response =
-      request.method === "GET" && request.path === "/app/api/attention"
+      request.method === "GET" &&
+      request.path === "/app/api/attention" &&
+      !attentionFails
         ? {
             body: {
               conflicts,

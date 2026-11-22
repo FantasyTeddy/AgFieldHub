@@ -85,6 +85,34 @@ public sealed class EmailSettingsTests : IAsyncLifetime
         Assert.Equal("Hof Meier", (await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).Email!.SenderName);
     }
 
+    /// <summary>
+    /// The stored password stays only for the same server and user: whoever changes the server must enter it again, so it
+    /// cannot be sent to another server (review of M4 part 2).
+    /// </summary>
+    [Theory]
+    [InlineData("another.host.example", "hub-user", false)]
+    [InlineData("127.0.0.1", "another-user", false)]
+    [InlineData("127.0.0.1", "hub-user", true)]
+    public async Task A_changed_server_or_user_needs_the_password_again(string host, string user, bool kept)
+    {
+        await SaveAsync(SmtpPassword);
+
+        using (var response = await _admin.PutAsync("/app/api/admin/settings/email", new
+        {
+            host,
+            port = _smtp.Port + 1,
+            security = "None",
+            user,
+            password = (string?)null,
+            senderAddress = "hub@example.com",
+        }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        Assert.Equal(kept, (await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).Email!.PasswordSet);
+    }
+
     [Fact]
     public async Task A_refusing_mail_server_is_reported_with_its_reason()
     {

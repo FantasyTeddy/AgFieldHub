@@ -23,14 +23,25 @@ internal static class SetupEndpoints
 
             // Wrong codes are slowed down per address, like invalid API keys (NFR-10).
             var source = FailureThrottle.Source("setup", context.Connection.RemoteIpAddress);
-            if (throttle.WaitingTime(source) is { } wait)
+            if (throttle.BeginAttempt(source) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
 
-            var outcome = await setup.SetUpAsync(
-                request.Email, request.Password, request.Code, AdminEndpoints.Origin(context),
-                context.RequestAborted);
+            SetupOutcome outcome;
+            var failed = true;
+            try
+            {
+                outcome = await setup.SetUpAsync(
+                    request.Email, request.Password, request.Code, AdminEndpoints.Origin(context),
+                    context.RequestAborted);
+                failed = outcome.Result == SetupResult.WrongCode;
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed);
+            }
+
             switch (outcome)
             {
                 case { Result: SetupResult.SetUp, Account: { } account }:
@@ -42,7 +53,6 @@ internal static class SetupEndpoints
                     Antiforgery.IssueToken(context, principal);
                     return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: SetupResult.WrongCode }:
-                    throttle.RecordFailure(source);
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongSetupCode);
                 case { Result: SetupResult.AlreadySetUp }:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.AlreadySetUp);

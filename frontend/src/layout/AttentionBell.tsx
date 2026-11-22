@@ -13,6 +13,8 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { attentionQuery, type Attention } from "../api/attention.ts";
+import { ErrorAlert } from "../components/ErrorText.tsx";
+import { Loading } from "../components/Loading.tsx";
 import { useFormat } from "../i18n/format.ts";
 import classes from "./AttentionBell.module.css";
 
@@ -145,7 +147,7 @@ export function AttentionBell() {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
   const headingId = useId();
-  const { data } = useQuery(attentionQuery);
+  const { data, error } = useQuery(attentionQuery);
   const groups = useGroups(data);
   const items = groups.flatMap((group) => group.items);
   const count = items.length;
@@ -203,7 +205,12 @@ export function AttentionBell() {
             {t("bell.showAll")}
           </Anchor>
         </div>
-        {count === 0 ? (
+        {data === undefined ? (
+          // Not known yet, or the server could not be asked: never "nothing needs attention" then.
+          <div className={classes.error}>
+            {error ? <ErrorAlert error={error} /> : <Loading />}
+          </div>
+        ) : count === 0 ? (
           <Stack align="center" gap="xs" p="lg">
             <ThemeIcon color="green" variant="light" radius="xl" size="lg">
               <IconCheck size={20} aria-hidden />

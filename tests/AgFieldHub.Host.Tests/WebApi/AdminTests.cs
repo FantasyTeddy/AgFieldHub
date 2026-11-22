@@ -205,6 +205,29 @@ public sealed class AdminTests : IAsyncLifetime
         Assert.Equal("InvalidLink", (await second.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
     }
 
+    /// <summary>A new link replaces the earlier one, as for invitations (review of M4 part 2).</summary>
+    [Fact]
+    [Requirement("ACC-05")]
+    public async Task A_new_reset_link_ends_the_earlier_one()
+    {
+        var user = await _factory.AddUserAsync();
+        var (_, browser) = await AdminAsync();
+        using var _ = browser;
+        var earlier = await ResetLinkAsync(browser, user.Id);
+        var later = await ResetLinkAsync(browser, user.Id);
+
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        using (var old = await visitor.PostAsync("/app/api/password-reset", Request(earlier, "a new and uncommon password")))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, old.StatusCode);
+            Assert.Equal("InvalidLink", (await old.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
+        }
+
+        using var current = await visitor.PostAsync("/app/api/password-reset", Request(later, "a new and uncommon password"));
+        Assert.Equal(HttpStatusCode.OK, current.StatusCode);
+    }
+
     [Theory]
     [Requirement("ACC-05")]
     [InlineData("short", "PasswordTooShort")]

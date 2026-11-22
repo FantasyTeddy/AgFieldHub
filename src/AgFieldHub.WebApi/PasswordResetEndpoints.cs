@@ -27,29 +27,41 @@ internal static class PasswordResetEndpoints
             }
 
             // Every request counts per address, so that mails cannot be sent in bulk (NFR-10).
+            // The attempt starts before the work, so that requests sent in parallel cannot all pass before one is counted.
             var source = FailureThrottle.Source("password-reset", context.Connection.RemoteIpAddress);
-            if (throttle.WaitingTime(source) is { } wait)
+            if (throttle.BeginAttempt(source) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
 
-            throttle.RecordFailure(source);
-            // Only the stored address: the Host header of this anonymous request could lead the link to another site.
-            if ((await email.GetAsync(context.RequestAborted)).EmailConfigured
-                && await address.GetAsync(context.RequestAborted) is { } server
-                && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account }
-                && await accounts.CreatePasswordResetTokenAsync(account.Id, context.RequestAborted) is { } token)
+            try
             {
-                mailer.Enqueue(EmailTexts.PasswordResetMail(
-                    account.Email,
-                    server,
-                    AdminEndpoints.PasswordResetLink(server, account.Id, token),
-                    time.GetUtcNow() + IAccountStore.PasswordResetLifetime,
-                    time.LocalTimeZone,
-                    account.Language ?? request.Language));
+                await SendResetLinkAsync();
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed: true);
             }
 
             return TypedResults.NoContent();
+
+            async Task SendResetLinkAsync()
+            {
+                // Only the stored address: the Host header of this anonymous request could lead the link to another site.
+                if ((await email.GetAsync(context.RequestAborted)).EmailConfigured
+                    && await address.GetAsync(context.RequestAborted) is { } server
+                    && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account }
+                    && await accounts.CreatePasswordResetTokenAsync(account.Id, context.RequestAborted) is { } token)
+                {
+                    mailer.Enqueue(EmailTexts.PasswordResetMail(
+                        account.Email,
+                        server,
+                        AdminEndpoints.PasswordResetLink(server, account.Id, token),
+                        time.GetUtcNow() + IAccountStore.PasswordResetLifetime,
+                        time.LocalTimeZone,
+                        account.Language ?? request.Language));
+                }
+            }
         })
             .WithTags("Session")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);

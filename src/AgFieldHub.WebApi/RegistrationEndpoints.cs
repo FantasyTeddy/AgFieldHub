@@ -28,19 +28,28 @@ internal static class RegistrationEndpoints
 
             // Every attempt counts per address, as a successful one too: after a few, the address waits longer each time
             // (NFR-10). This slows down creating many accounts, and finding out which addresses have one.
+            // The attempt starts before the work, so that requests sent in parallel cannot all pass before one is counted.
             var source = FailureThrottle.Source("registration", context.Connection.RemoteIpAddress);
-            if (throttle.WaitingTime(source) is { } wait)
+            if (throttle.BeginAttempt(source) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
 
-            var signUp = await registration.SignUpAsync(request.Email, request.Password, context.RequestAborted);
+            SignUp? signUp;
+            try
+            {
+                signUp = await registration.SignUpAsync(request.Email, request.Password, context.RequestAborted);
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed: true);
+            }
+
             if (signUp is null)
             {
                 return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.RegistrationClosed);
             }
 
-            throttle.RecordFailure(source);
             switch (signUp.Creation)
             {
                 case { Result: AccountCreationResult.Created, Account: { } account } when signUp.ConfirmationPending:
@@ -123,16 +132,22 @@ internal static class RegistrationEndpoints
             FailureThrottle throttle, TimeProvider time) =>
         {
             var source = FailureThrottle.Source("confirmation", context.Connection.RemoteIpAddress);
-            if (throttle.WaitingTime(source) is { } wait)
+            if (throttle.BeginAttempt(source) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
 
-            throttle.RecordFailure(source);
-            if (!string.IsNullOrWhiteSpace(request.Email)
-                && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account })
+            try
             {
-                await SendConfirmationAsync(context, account, request.Language, accounts, mailer, time);
+                if (!string.IsNullOrWhiteSpace(request.Email)
+                    && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account })
+                {
+                    await SendConfirmationAsync(context, account, request.Language, accounts, mailer, time);
+                }
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed: true);
             }
 
             return TypedResults.NoContent();

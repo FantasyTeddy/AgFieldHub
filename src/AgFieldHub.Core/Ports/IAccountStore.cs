@@ -73,7 +73,7 @@ public interface IAccountStore
     /// A token for a password reset link (ACC-05). It is valid for <see cref="PasswordResetLifetime"/> and ends when the
     /// password changes, so it can be used once. Null if the account does not exist.
     /// </summary>
-    Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken);
+    Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken, bool replaceEarlier = false);
 
     /// <summary>Sets a new password with a token from <see cref="CreatePasswordResetTokenAsync"/>, and lifts a lockout.</summary>
     Task<PasswordReset> ResetPasswordAsync(Guid id, string token, string newPassword, CancellationToken cancellationToken);

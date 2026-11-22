@@ -130,6 +130,25 @@ public sealed class RegistrationTests : IAsyncLifetime
         await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
     }
 
+    /// <summary>Requests sent in parallel do not all pass before the first is counted (review of M4 part 2).</summary>
+    [Fact]
+    [Requirement("NFR-10")]
+    public async Task Sign_ups_sent_in_parallel_are_slowed_down_too()
+    {
+        await SetOpenAsync(true);
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 12).Select(i =>
+            visitor.PostAsync("/app/api/registration", new { email = $"parallel{i}@example.com", password = Password })));
+
+        Assert.InRange(responses.Count(response => response.StatusCode == HttpStatusCode.OK), 1, FailureThrottle.FreeFailures + 1);
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+    }
+
     [Fact]
     [Requirement("ACC-03")]
     public async Task Only_admins_open_sign_up()

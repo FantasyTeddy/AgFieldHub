@@ -239,8 +239,21 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return (accounts, total);
     }
 
-    public async Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken) =>
-        await users.FindByIdAsync(id.ToString()) is { } user ? await users.GeneratePasswordResetTokenAsync(user) : null;
+    public async Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken, bool replaceEarlier = false)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { } user)
+        {
+            return null;
+        }
+
+        // A new security stamp ends the links made before; sessions do not depend on it.
+        if (replaceEarlier && !(await users.UpdateSecurityStampAsync(user)).Succeeded)
+        {
+            throw new InvalidOperationException("The earlier reset links could not be ended.");
+        }
+
+        return await users.GeneratePasswordResetTokenAsync(user);
+    }
 
     public async Task<PasswordReset> ResetPasswordAsync(Guid id, string token, string newPassword, CancellationToken cancellationToken)
     {
