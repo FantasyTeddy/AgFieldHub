@@ -431,9 +431,10 @@ Several requirements in this document support data protection laws such as the G
   - Apart from the optional update check and configured email, the server makes no outgoing connections.
   - The operator documentation states that map images are loaded by the user's browser from the configured map provider (by default OpenStreetMap).
   - Acceptance: with the update check switched off and no email configured, the server makes no outgoing connections.
-- **NFR-12: Log retention** (agreed; discovery)
+- **NFR-12: Log retention** (agreed; discovery; amended 2026-11-22)
   - Logs that contain IP addresses are deleted after a retention period that the operator can set between 1 and 30 days. The default is 7 days.
-  - Acceptance: an automated test shows that log entries older than the configured period are removed, and that values outside 1 to 30 days are rejected.
+  - Logs are kept in one file per day and deleted by whole days: with 7 days, the files of today and the 6 days before are kept, so the oldest entries may be up to about a day older than the period before the daily run removes them (user's choice).
+  - Acceptance: an automated test shows that the files of days before the configured period are removed, and that values outside 1 to 30 days are rejected.
 - **NFR-13: No third-party resources** (agreed; discovery)
   - Fonts, icons and scripts are delivered by AgFieldHub itself and never loaded from other servers. Map images are the only exception (NFR-11).
   - Acceptance: with the map hidden, the web interface makes no requests to other servers.

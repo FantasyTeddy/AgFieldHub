@@ -93,7 +93,7 @@ internal static class AgFieldHubApplication
         if (!IsOpenApiGeneration)
         {
             // The log files (NFR-12), next to the console; the "Logging" settings decide what both receive.
-            services.AddSingleton<ILoggerProvider>(provider => LogFiles.CreateProvider(provider.GetRequiredService<DataFolder>()));
+            services.AddSingleton<ILoggerProvider, LogFileProvider>();
         }
 
         services.AddSingleton<BackupRunner>();

@@ -3,6 +3,7 @@ using System.Net;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
@@ -38,10 +39,14 @@ public sealed class LogRetentionTests : IAsyncLifetime
     [Fact]
     public async Task The_server_writes_its_log_into_a_file_of_the_day()
     {
+        await using var server = new AgFieldHubFactory { WriteLogFiles = true };
         // The first start logs the set-up code; any request will do to make sure the server has started.
-        await _admin.OpenAsync();
+        using (var browser = server.CreateWebClient())
+        {
+            await browser.OpenAsync();
+        }
 
-        var file = Assert.Single(Directory.GetFiles(LogsFolder, "agfieldhub-*.log"));
+        var file = Assert.Single(Directory.GetFiles(Path.Combine(server.DataFolderPath, "logs"), "agfieldhub-*.log"));
         Assert.Matches(@"agfieldhub-\d{8}\.log$", file);
         await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
@@ -99,6 +104,31 @@ public sealed class LogRetentionTests : IAsyncLifetime
         Assert.True(File.Exists(files[0]));
     }
 
+    /// <summary>Log files hold IP addresses: they are deleted even when the cleanup of original files fails.</summary>
+    [Fact]
+    public async Task A_failing_file_cleanup_does_not_keep_the_log_files()
+    {
+        var files = CreateDays(-30, 0);
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            // An original that nothing refers to, which the database refuses to delete, whatever the reason.
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            var hash = new string('b', 64);
+            await db.Database.ExecuteSqlAsync($"INSERT INTO Originals (Hash, Format, Size) VALUES ({hash}, 'AgShare', 1)", Cancellation);
+            await db.Database.ExecuteSqlRawAsync(
+                "CREATE TRIGGER refuse BEFORE DELETE ON Originals BEGIN SELECT RAISE(ABORT, 'refused'); END", Cancellation);
+        }
+
+        var service = new MaintenanceService(
+            _factory.Services, _factory.Services.GetRequiredService<DataFolder>(), _factory.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MaintenanceService>.Instance);
+
+        await service.RunAsync(Cancellation);
+
+        Assert.False(File.Exists(files[-30]));
+        Assert.True(File.Exists(files[0]));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(31)]
@@ -142,14 +172,15 @@ public sealed class LogRetentionTests : IAsyncLifetime
             .AddDays(offset)
             .ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 
-    /// <summary>Log files of the given days. Today's may be the server's own file, which is kept open.</summary>
+    /// <summary>Log files of the given days, as the server writes them.</summary>
     private Dictionary<int, string> CreateDays(params int[] offsets)
     {
         Directory.CreateDirectory(LogsFolder);
         var files = new Dictionary<int, string>();
         foreach (var offset in offsets)
         {
-            var path = Path.Combine(LogsFolder, $"agfieldhub-{Day(offset)}-test.log");
+            // Named as Serilog names them.
+            var path = Path.Combine(LogsFolder, $"agfieldhub-{Day(offset)}.log");
             File.WriteAllText(path, "a log line");
             files[offset] = path;
         }

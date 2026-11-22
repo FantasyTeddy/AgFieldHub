@@ -18,7 +18,9 @@ internal sealed partial class LogFiles(DataFolder dataFolder, TimeProvider time,
     public static string Folder(DataFolder dataFolder) => Path.Combine(dataFolder.Path, "logs");
 
     /// <summary>The logging provider that writes the files. Older files are deleted by <see cref="DeleteOlderThan"/>.</summary>
-    public static ILoggerProvider CreateProvider(DataFolder dataFolder) =>
+    public static ILoggerProvider CreateProvider(DataFolder dataFolder) => new LogFileProvider(dataFolder);
+
+    internal static SerilogLoggerProvider CreateSerilogProvider(DataFolder dataFolder) =>
         new SerilogLoggerProvider(
             new LoggerConfiguration()
                 // What is logged is decided by the "Logging" settings, as for the console.
@@ -57,7 +59,7 @@ internal sealed partial class LogFiles(DataFolder dataFolder, TimeProvider time,
                     File.Delete(path);
                     deleted++;
                 }
-                catch (IOException exception)
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
                     LogNotDeleted(logger, exception, path);
                 }
@@ -69,4 +71,14 @@ internal sealed partial class LogFiles(DataFolder dataFolder, TimeProvider time,
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The old log file {Path} could not be deleted; it is tried again tomorrow.")]
     private static partial void LogNotDeleted(Microsoft.Extensions.Logging.ILogger logger, Exception exception, string path);
+}
+
+/// <summary>Writes the log files (architecture 6.5); a type of its own among the logging providers.</summary>
+internal sealed class LogFileProvider(DataFolder dataFolder) : ILoggerProvider
+{
+    private readonly SerilogLoggerProvider _inner = LogFiles.CreateSerilogProvider(dataFolder);
+
+    public Microsoft.Extensions.Logging.ILogger CreateLogger(string categoryName) => _inner.CreateLogger(categoryName);
+
+    public void Dispose() => _inner.Dispose();
 }

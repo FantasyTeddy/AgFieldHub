@@ -35,6 +35,12 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// </summary>
     public bool RunMaintenance { get; init; }
 
+    /// <summary>
+    /// Whether the server writes log files. Off by default: a test that moves the clock ahead would otherwise delete the
+    /// file the server is writing today.
+    /// </summary>
+    public bool WriteLogFiles { get; init; }
+
     /// <summary>Replaces services of the server for a test.</summary>
     public Action<IServiceCollection>? TestServices { get; init; }
 
@@ -56,6 +62,11 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
             if (!RunMaintenance)
             {
                 services.Remove(services.Single(service => service.ImplementationType == typeof(MaintenanceService)));
+            }
+
+            if (!WriteLogFiles)
+            {
+                services.Remove(services.Single(service => service.ImplementationType == typeof(LogFileProvider)));
             }
 
             if (ConnectionAddress is not null)

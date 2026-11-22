@@ -71,12 +71,22 @@ internal sealed partial class MaintenanceService(
             await using var scope = services.CreateAsyncScope();
             var removed = await scope.ServiceProvider.GetRequiredService<OriginalCleanup>().RunAsync(cancellationToken);
             LogCleanup(logger, removed);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogCleanupFailed(logger, exception);
+        }
+
+        // On its own: log files hold IP addresses, so they are deleted even when the file cleanup fails (NFR-12).
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
             var logFiles = await scope.ServiceProvider.GetRequiredService<LogRetention>().CleanUpAsync(cancellationToken);
             LogLogFiles(logger, logFiles);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            LogCleanupFailed(logger, exception);
+            LogLogFilesFailed(logger, exception);
         }
 
         return succeeded;
@@ -99,6 +109,9 @@ internal sealed partial class MaintenanceService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} log files older than the retention period.")]
     private static partial void LogLogFiles(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The deletion of old log files failed. It is tried again with the next run.")]
+    private static partial void LogLogFilesFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The cleanup of original files failed.")]
     private static partial void LogCleanupFailed(ILogger logger, Exception exception);
