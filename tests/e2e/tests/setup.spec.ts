@@ -30,7 +30,7 @@ test.describe("first start (ACC-01)", () => {
     // No forwarding header: the browser is on the same computer as the server.
     test.use({ extraHTTPHeaders: {} });
 
-    test("the admin account is created without a code and can log in later", async ({
+    test("the code is needed here too, and the admin can log in later", async ({
       page,
       texts,
     }) => {
@@ -39,10 +39,19 @@ test.describe("first start (ACC-01)", () => {
       await expect(
         page.getByRole("heading", { level: 1, name: texts.setup.title }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("textbox", { name: texts.setup.code }),
-      ).toHaveCount(0);
       await fillAdmin(page, texts);
+      await page.getByRole("button", { name: texts.setup.submit }).click();
+      await expect(page.getByRole("alert")).toHaveText(
+        texts.errors.WrongSetupCode,
+      );
+      await page
+        .getByRole("textbox", { name: texts.setup.code })
+        .fill(
+          readFileSync(
+            join(server.dataFolder, "setup-code.txt"),
+            "utf8",
+          ).trim(),
+        );
       await page.getByRole("button", { name: texts.setup.submit }).click();
 
       await expect(

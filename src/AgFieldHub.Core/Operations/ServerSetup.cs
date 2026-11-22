@@ -12,11 +12,12 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
     public Task<bool> IsRequiredAsync(CancellationToken cancellationToken) => IsRequiredCoreAsync(cancellationToken);
 
     /// <summary>
-    /// Creates the admin account from the web interface. From the server itself no code is needed; from another computer,
-    /// the set-up code is. The address of the server as the admin's browser sees it is stored for links in mails.
+    /// Creates the admin account from the web interface, with the set-up code. The code is needed from every computer, the
+    /// server itself too: behind a reverse proxy, every request may come from the server (user's choice after the review of
+    /// M4 part 2). The address of the server as the admin's browser sees it is stored for links in mails.
     /// </summary>
     public async Task<SetupOutcome> SetUpAsync(
-        string email, string password, string? code, bool fromServerItself, string serverAddress, CancellationToken cancellationToken)
+        string email, string password, string? code, string serverAddress, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         if (!await IsRequiredCoreAsync(cancellationToken))
@@ -24,7 +25,7 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
             return new SetupOutcome(SetupResult.AlreadySetUp);
         }
 
-        if (!fromServerItself && !setupCode.Matches(code))
+        if (!setupCode.Matches(code))
         {
             return new SetupOutcome(SetupResult.WrongCode);
         }

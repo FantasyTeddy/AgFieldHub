@@ -3205,7 +3205,6 @@ export interface components {
         SessionInfo: {
             account: null | components["schemas"]["AccountInfo"];
             setupRequired: boolean;
-            setupCodeRequired: boolean;
             registrationOpen: boolean;
             passwordResetByEmail: boolean;
         };

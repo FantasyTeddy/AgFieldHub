@@ -13,13 +13,12 @@ const notSetUp = { account: null, setupRequired: true };
 
 describe("first start (ACC-01)", () => {
   it("asks for the admin account and the set-up code instead of a login, and then shows the dashboard", async () => {
-    let session: object = { ...notSetUp, setupCodeRequired: true };
+    let session: object = notSetUp;
     const requests = fakeServer((request) => {
       if (request.path === "/app/api/setup") {
         session = {
           account: { ...testAccount, isAdmin: true },
           setupRequired: false,
-          setupCodeRequired: false,
         };
         return { body: session };
       }
@@ -69,21 +68,11 @@ describe("first start (ACC-01)", () => {
     });
   });
 
-  it("does not ask for the code on the server itself", async () => {
-    fakeServer(() => ({ body: { ...notSetUp, setupCodeRequired: false } }));
-    renderAt("/", <App />);
-
-    expect(
-      await screen.findByRole("button", { name: "Create admin account" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Set-up code/)).not.toBeInTheDocument();
-  });
-
   it("says when the code is wrong", async () => {
     fakeServer((request) =>
       request.method === "POST"
         ? { status: 400, body: { code: "WrongSetupCode" } }
-        : { body: { ...notSetUp, setupCodeRequired: true } },
+        : { body: notSetUp },
     );
     renderAt("/", <App />);
 

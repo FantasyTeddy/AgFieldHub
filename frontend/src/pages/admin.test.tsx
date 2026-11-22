@@ -366,7 +366,7 @@ describe("invitation page (ACC-02)", () => {
       if (request.path === "/app/api/invitation/accept") {
         account = { ...testAccount, email: "lea@example.com" };
         return {
-          body: { account, setupRequired: false, setupCodeRequired: false },
+          body: { account, setupRequired: false },
         };
       }
       if (request.path === "/app/api/fields") {
@@ -423,7 +423,7 @@ describe("password reset page (ACC-05)", () => {
       if (request.path === "/app/api/password-reset") {
         account = testAccount;
         return {
-          body: { account, setupRequired: false, setupCodeRequired: false },
+          body: { account, setupRequired: false },
         };
       }
       if (request.path === "/app/api/fields") {

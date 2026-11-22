@@ -2,7 +2,7 @@ import { useMantineColorScheme } from "@mantine/core";
 import { lazy, useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
-import { AccountContext, useAccount, useSetupState } from "./api/session.ts";
+import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
@@ -79,11 +79,11 @@ function useColorScheme(scheme: ColorScheme | undefined) {
  */
 function RequireLogin() {
   const account = useAccount();
-  const setup = useSetupState();
+  const setupRequired = useSetupRequired();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
-  if (setup.required) {
-    return <SetupPage codeRequired={setup.codeRequired} />;
+  if (setupRequired) {
+    return <SetupPage />;
   }
   return account === null ? (
     <LoginPage />

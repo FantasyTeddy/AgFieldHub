@@ -29,7 +29,6 @@ export const sessionQuery = queryOptions({
 export function withAccount(account: AccountInfo | null) {
   return (session: SessionInfo | undefined): SessionInfo => ({
     setupRequired: false,
-    setupCodeRequired: false,
     registrationOpen: false,
     passwordResetByEmail: false,
     ...session,
@@ -66,11 +65,9 @@ export function useRegistrationOpen(): boolean {
   return useSuspenseQuery(sessionQuery).data.registrationOpen;
 }
 
-/** Whether AgFieldHub still needs its admin account, and whether this browser needs the set-up code for it (ACC-01). */
-export function useSetupState(): { required: boolean; codeRequired: boolean } {
-  const { setupRequired, setupCodeRequired } =
-    useSuspenseQuery(sessionQuery).data;
-  return { required: setupRequired, codeRequired: setupCodeRequired };
+/** Whether AgFieldHub still needs its admin account (ACC-01). */
+export function useSetupRequired(): boolean {
+  return useSuspenseQuery(sessionQuery).data.setupRequired;
 }
 
 /** Creates the admin account on the first start and logs in with it (ACC-01). */

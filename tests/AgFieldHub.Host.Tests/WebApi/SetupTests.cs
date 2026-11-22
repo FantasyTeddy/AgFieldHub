@@ -17,18 +17,25 @@ public sealed class SetupTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// The code is needed from the server itself too: a reverse proxy without forwarding headers makes every visitor look
+    /// like the server (review of M4 part 2).
+    /// </summary>
     [Fact]
-    public async Task From_the_server_itself_the_admin_account_is_created_without_a_code()
+    public async Task Even_from_the_server_itself_the_code_is_needed()
     {
         await using var server = new AgFieldHubFactory { ConnectionAddress = Loopback };
         using var browser = server.CreateWebClient();
 
         var before = await browser.OpenAsync();
         Assert.True(before.SetupRequired);
-        Assert.False(before.SetupCodeRequired);
         Assert.Null(before.Account);
+        using (var without = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password }))
+        {
+            await AssertProblemAsync(without, HttpStatusCode.BadRequest, "WrongSetupCode");
+        }
 
-        using var response = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password });
+        using var response = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = await CodeAsync(server) });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var after = await browser.OpenAsync();
@@ -45,8 +52,8 @@ public sealed class SetupTests
     {
         await using var server = new AgFieldHubFactory { ConnectionAddress = OtherComputer };
         using var browser = server.CreateWebClient();
-        Assert.True((await browser.OpenAsync()).SetupCodeRequired);
-        var code = (await File.ReadAllTextAsync(CodeFile(server), Cancellation)).Trim();
+        await browser.OpenAsync();
+        var code = await CodeAsync(server);
         Assert.Matches("^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$", code);
 
         using (var without = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password }))
@@ -66,44 +73,6 @@ public sealed class SetupTests
     }
 
     private sealed record ServerAddressDto(string? ServerAddress);
-
-    [Fact]
-    public async Task Behind_a_reverse_proxy_on_the_server_the_code_is_needed()
-    {
-        // Untrusted proxy: the header stays. Trusted proxy: the client address replaces the proxy's.
-        await using var untrusted = new AgFieldHubFactory { ConnectionAddress = Loopback };
-        await using var trusted = new AgFieldHubFactory
-        {
-            ConnectionAddress = Loopback,
-            Settings = { ["AgFieldHub:TrustedProxies:0"] = "127.0.0.1" },
-        };
-
-        foreach (var server in new[] { untrusted, trusted })
-        {
-            using var browser = server.CreateWebClient();
-            browser.ForwardedFor = "203.0.113.5";
-            Assert.True((await browser.OpenAsync()).SetupCodeRequired);
-            using var response = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password });
-            await AssertProblemAsync(response, HttpStatusCode.BadRequest, "WrongSetupCode");
-        }
-    }
-
-    [Fact]
-    public async Task A_client_claiming_to_be_the_server_through_a_trusted_proxy_still_needs_the_code()
-    {
-        // A proxy that passes the header on as the client sent it: the client address becomes the loopback address.
-        await using var server = new AgFieldHubFactory
-        {
-            ConnectionAddress = Loopback,
-            Settings = { ["AgFieldHub:TrustedProxies:0"] = "127.0.0.1" },
-        };
-        using var browser = server.CreateWebClient();
-        browser.ForwardedFor = "127.0.0.1";
-
-        Assert.True((await browser.OpenAsync()).SetupCodeRequired);
-        using var response = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password });
-        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "WrongSetupCode");
-    }
 
     [Fact]
     public async Task Wrong_codes_are_slowed_down()
@@ -129,7 +98,7 @@ public sealed class SetupTests
         await using var server = new AgFieldHubFactory { ConnectionAddress = Loopback };
         using var first = server.CreateWebClient();
         await first.OpenAsync();
-        (await first.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password })).Dispose();
+        (await first.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = await CodeAsync(server) })).Dispose();
 
         using var second = server.CreateWebClient();
         await second.OpenAsync();
@@ -149,10 +118,11 @@ public sealed class SetupTests
         using var browser = server.CreateWebClient();
         await browser.OpenAsync();
 
-        using var response = await browser.PostAsync("/app/api/setup", new { email, password });
+        using var response = await browser.PostAsync("/app/api/setup", new { email, password, code = await CodeAsync(server) });
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, code);
         Assert.True((await browser.OpenAsync()).SetupRequired);
+        Assert.True(File.Exists(CodeFile(server)));
     }
 
     [Fact]
@@ -209,6 +179,9 @@ public sealed class SetupTests
     }
 
     private static string CodeFile(AgFieldHubFactory server) => Path.Combine(server.DataFolderPath, "setup-code.txt");
+
+    private static async Task<string> CodeAsync(AgFieldHubFactory server) =>
+        (await File.ReadAllTextAsync(CodeFile(server), Cancellation)).Trim();
 
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
     {

@@ -97,7 +97,7 @@ public sealed class WebClient : IDisposable
 }
 
 public sealed record SessionInfoDto(
-    AccountDto? Account, bool SetupRequired = false, bool SetupCodeRequired = false, bool RegistrationOpen = false, bool PasswordResetByEmail = false);
+    AccountDto? Account, bool SetupRequired = false, bool RegistrationOpen = false, bool PasswordResetByEmail = false);
 
 public sealed record AccountDto(Guid Id, string Email, string? Language, string UnitSystem, string ColorScheme, bool IsAdmin = false);
 

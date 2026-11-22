@@ -33,7 +33,7 @@
     "password": "Password",
     "passwordRules": "At least 12 characters. A sentence of several words is easy to remember.",
     "code": "Set-up code",
-    "codeHelp": "AgFieldHub shows the code when it starts: in its console window and log, and in the file setup-code.txt in its data folder. On the server itself, no code is needed.",
+    "codeHelp": "AgFieldHub shows the code when it starts: in its console window and log, and in the file setup-code.txt in its data folder.",
     "submit": "Create admin account"
   },
   "dashboard": {

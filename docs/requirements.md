@@ -276,9 +276,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.8 Accounts and administration (ACC)
 
-- **ACC-01: First start** (agreed; discovery)
+- **ACC-01: First start** (agreed; discovery; amended 2026-11-22)
   - On first start, the admin account is created in the web interface.
-  - From the server itself, no code is required. From another device, a one-time set-up code is required. The code is shown:
+  - A one-time set-up code is required, also on the server itself: behind a reverse proxy, every request may come from the server. The code is shown:
     - in the console,
     - in the log,
     - in a file in the data folder, which is deleted after set-up,

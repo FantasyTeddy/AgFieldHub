@@ -4003,7 +4003,6 @@
         "required": [
           "account",
           "setupRequired",
-          "setupCodeRequired",
           "registrationOpen",
           "passwordResetByEmail"
         ],
@@ -4020,9 +4019,6 @@
             ]
           },
           "setupRequired": {
-            "type": "boolean"
-          },
-          "setupCodeRequired": {
             "type": "boolean"
           },
           "registrationOpen": {

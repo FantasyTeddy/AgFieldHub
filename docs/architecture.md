@@ -213,7 +213,7 @@ Decisions are recorded in [ADR-0018](adr/0018-authentication-and-secrets.md).
 The first admin account is created as described in requirement ACC-01. AgFieldHub is set up once an admin account exists; until then, the web interface shows the set-up page instead of the login.
 
 - The one-time set-up code is generated randomly at first start and kept in `setup-code.txt` until set-up, so that it stays the same across restarts. It is shown in the console and the log at every start, accepted once, and then deleted. Wrong codes are slowed down per address.
-- A request comes from the server itself if it comes from the loopback address and has no forwarding header (`X-Forwarded-For`, `Forwarded`, or `X-Original-For` left by the trusted-proxy handling). Behind a reverse proxy, even on the same computer, the code is therefore always needed.
+- The code is needed on the server itself too. A reverse proxy on the same computer that adds no forwarding header makes every visitor look like the server itself, so no request can be trusted for its address.
 - With `AgFieldHub:Admin:Email` and `AgFieldHub:Admin:Password` in the configuration, the admin account is created at start. If they are incomplete or not accepted, the start stops with the reason.
 
 ### 5.4 Invitation, password reset and confirmation links

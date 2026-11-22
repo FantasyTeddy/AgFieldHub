@@ -33,7 +33,7 @@
     "password": "Passwort",
     "passwordRules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
     "code": "Einrichtungscode",
-    "codeHelp": "AgFieldHub zeigt den Code beim Start an: im Konsolenfenster und im Protokoll sowie in der Datei setup-code.txt im Datenordner. Auf dem Server selbst ist kein Code nötig.",
+    "codeHelp": "AgFieldHub zeigt den Code beim Start an: im Konsolenfenster und im Protokoll sowie in der Datei setup-code.txt im Datenordner.",
     "submit": "Administratorkonto erstellen"
   },
   "dashboard": {

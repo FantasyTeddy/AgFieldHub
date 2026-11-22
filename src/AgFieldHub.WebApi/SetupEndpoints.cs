@@ -29,7 +29,7 @@ internal static class SetupEndpoints
             }
 
             var outcome = await setup.SetUpAsync(
-                request.Email, request.Password, request.Code, ServerItself.IsRequestFrom(context), AdminEndpoints.Origin(context),
+                request.Email, request.Password, request.Code, AdminEndpoints.Origin(context),
                 context.RequestAborted);
             switch (outcome)
             {
@@ -64,19 +64,3 @@ internal static class SetupEndpoints
 
 /// <summary>The admin account to create. The code is needed only from another computer than the server.</summary>
 public sealed record SetupRequest(string Email, string Password, string? Code);
-
-/// <summary>Whether a request comes from the server itself (ACC-01).</summary>
-public static class ServerItself
-{
-    /// <summary>
-    /// A request from the loopback address without any forwarding header. Behind a reverse proxy, even one on the same
-    /// computer, every request comes from the loopback address; the headers show that it was forwarded, so the code is
-    /// needed then. The trusted-proxy handling replaces the client address and moves the header to X-Original-For.
-    /// </summary>
-    public static bool IsRequestFrom(HttpContext context) =>
-        context.Connection.RemoteIpAddress is { } address
-        && System.Net.IPAddress.IsLoopback(address)
-        && !context.Request.Headers.ContainsKey("X-Forwarded-For")
-        && !context.Request.Headers.ContainsKey("X-Original-For")
-        && !context.Request.Headers.ContainsKey("Forwarded");
-}

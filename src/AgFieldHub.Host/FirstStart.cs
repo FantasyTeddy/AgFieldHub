@@ -66,7 +66,7 @@ internal sealed partial class FirstStart(IServiceProvider services, IConfigurati
 
     [LoggerMessage(
         Level = LogLevel.Warning,
-        Message = "AgFieldHub is not set up yet. Open the web interface in a browser to create the admin account. On another computer, it asks for the set-up code {Code}, which is also in the file {File}.")]
+        Message = "AgFieldHub is not set up yet. Open the web interface in a browser to create the admin account. It asks for the set-up code {Code}, which is also in the file {File}.")]
     private static partial void LogNotSetUp(ILogger logger, string code, string file);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Created the admin account {Email} from the configuration.")]

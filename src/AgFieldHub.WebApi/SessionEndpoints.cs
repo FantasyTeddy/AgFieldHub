@@ -30,7 +30,6 @@ internal static class SessionEndpoints
             return TypedResults.Ok(new SessionInfo(
                 account is null ? null : AccountInfo.From(account),
                 setupRequired,
-                SetupCodeRequired: setupRequired && !ServerItself.IsRequestFrom(context),
                 RegistrationOpen: await registration.IsOpenAsync(context.RequestAborted),
                 PasswordResetByEmail: (await email.GetAsync(context.RequestAborted)).EmailConfigured));
         });
@@ -111,11 +110,11 @@ public sealed record LoginRequest(string Email, string Password);
 /// sign-up is open, the login page offers it (ACC-02); with email set up, a link for a forgotten password (ACC-05).
 /// </summary>
 public sealed record SessionInfo(
-    AccountInfo? Account, bool SetupRequired, bool SetupCodeRequired, bool RegistrationOpen, bool PasswordResetByEmail)
+    AccountInfo? Account, bool SetupRequired, bool RegistrationOpen, bool PasswordResetByEmail)
 {
     /// <summary>The answer to a login, sign-up or set-up. Whether sign-up is open matters only before a login.</summary>
     public static SessionInfo LoggedIn(Account account) =>
-        new(AccountInfo.From(account), SetupRequired: false, SetupCodeRequired: false, RegistrationOpen: false, PasswordResetByEmail: false);
+        new(AccountInfo.From(account), SetupRequired: false, RegistrationOpen: false, PasswordResetByEmail: false);
 }
 
 /// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07).</summary>

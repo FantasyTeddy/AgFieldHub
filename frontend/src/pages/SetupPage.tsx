@@ -16,10 +16,10 @@ import { useSetUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 
 /**
- * The first start (ACC-01): creates the admin account. Shown at any address until AgFieldHub is set up. The set-up code is
- * asked for only when the browser is not on the server itself.
+ * The first start (ACC-01): creates the admin account with the set-up code. Shown at any address until AgFieldHub is set
+ * up.
  */
-export function SetupPage({ codeRequired }: { codeRequired: boolean }) {
+export function SetupPage() {
   const { t } = useTranslation();
   const setUp = useSetUp();
   const [email, setEmail] = useState("");
@@ -34,7 +34,7 @@ export function SetupPage({ codeRequired }: { codeRequired: boolean }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setUp.mutate({ email, password, code: codeRequired ? code : null });
+    setUp.mutate({ email, password, code });
   }
 
   return (
@@ -71,17 +71,15 @@ export function SetupPage({ codeRequired }: { codeRequired: boolean }) {
               value={password}
               onChange={(event) => setPassword(event.currentTarget.value)}
             />
-            {codeRequired && (
-              <TextInput
-                label={t("setup.code")}
-                description={t("setup.codeHelp")}
-                autoComplete="off"
-                spellCheck={false}
-                required
-                value={code}
-                onChange={(event) => setCode(event.currentTarget.value)}
-              />
-            )}
+            <TextInput
+              label={t("setup.code")}
+              description={t("setup.codeHelp")}
+              autoComplete="off"
+              spellCheck={false}
+              required
+              value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+            />
             <Button type="submit" loading={setUp.isPending}>
               {t("setup.submit")}
             </Button>
