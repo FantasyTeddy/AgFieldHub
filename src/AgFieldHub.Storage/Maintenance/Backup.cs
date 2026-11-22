@@ -168,6 +168,17 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
         {
             from.Open();
             to.Open();
+
+            // Microsoft.Data.Sqlite waits for locks only within its commands; the online backup is no command, so without a
+            // busy timeout it fails at once when another connection holds a lock for a moment, as the server's writes and
+            // checkpoints do ("database is locked", found by a backup during uploads).
+            foreach (var connection in new[] { from, to })
+            {
+                using var timeout = connection.CreateCommand();
+                timeout.CommandText = $"PRAGMA busy_timeout = {(int)BusyTimeout.TotalMilliseconds};";
+                timeout.ExecuteNonQuery();
+            }
+
             from.BackupDatabase(to);
             using var command = to.CreateCommand();
             command.CommandText = "PRAGMA journal_mode=DELETE;";
@@ -176,6 +187,9 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
 
         File.Move(temporary, destination, overwrite: true);
     }
+
+    /// <summary>How long the database copy waits for a lock held by another connection.</summary>
+    internal static readonly TimeSpan BusyTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The ending of the temporary file of <see cref="CopyDatabase"/>.</summary>
     internal const string CopySuffix = ".copying";

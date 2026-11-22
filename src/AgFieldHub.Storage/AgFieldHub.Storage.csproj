@@ -15,4 +15,8 @@
     <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgFieldHub.Storage.Tests" />
+  </ItemGroup>
+
 </Project>
