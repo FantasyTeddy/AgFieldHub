@@ -29,7 +29,8 @@ internal static class SetupEndpoints
             }
 
             var outcome = await setup.SetUpAsync(
-                request.Email, request.Password, request.Code, ServerItself.IsRequestFrom(context), context.RequestAborted);
+                request.Email, request.Password, request.Code, ServerItself.IsRequestFrom(context), AdminEndpoints.Origin(context),
+                context.RequestAborted);
             switch (outcome)
             {
                 case { Result: SetupResult.SetUp, Account: { } account }:

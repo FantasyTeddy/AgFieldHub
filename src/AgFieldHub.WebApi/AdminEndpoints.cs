@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.WebApi;
 
@@ -16,6 +17,15 @@ internal static class AdminEndpoints
     public static void MapAdminEndpoints(this RouteGroupBuilder api)
     {
         var admin = api.MapGroup("/admin").WithTags("Admin").RequireAuthorization(WebApiServiceCollectionExtensions.AdminPolicy);
+
+        // An installation from before the server address, or one set up from the configuration, takes it from the first
+        // admin who opens the admin area: an admin's browser shows the right address.
+        admin.AddEndpointFilter(async (invocation, next) =>
+        {
+            var context = invocation.HttpContext;
+            await context.RequestServices.GetRequiredService<ServerAddress>().GetOrStoreAsync(Origin(context), context.RequestAborted);
+            return await next(invocation);
+        });
 
         // A page of 25 accounts, newest first; the search finds addresses that contain it (user's choices, M4).
         admin.MapGet("/users", async Task<Ok<AdminUserPage>> (HttpContext context, IAccountStore accounts, string? search, int? page) =>
@@ -124,6 +134,13 @@ internal static class AdminEndpoints
         admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
             TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
 
+        admin.MapPut("/settings/server-address", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            ServerAddressRequest request, HttpContext context, ServerAddress address) =>
+            await address.SetAsync(request.Address, context.RequestAborted)
+                ? TypedResults.NoContent()
+                : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidServerAddress))
+            .ProducesProblems(StatusCodes.Status400BadRequest);
+
         // Email (ACC-05): the SMTP server, switched off, and a test mail to the admin.
         admin.MapPut("/settings/email", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
             EmailSettingsRequest request, HttpContext context, EmailSetup email) =>
@@ -146,7 +163,7 @@ internal static class AdminEndpoints
             var admin = (await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted))!;
             try
             {
-                return await email.SendAsync(EmailTexts.TestMail(admin.Email, Origin(context), admin.Language), context.RequestAborted)
+                return await email.SendAsync(EmailTexts.TestMail(admin.Email, await ServerAsync(context), admin.Language), context.RequestAborted)
                     ? TypedResults.NoContent()
                     : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmailSettings);
             }
@@ -176,12 +193,13 @@ internal static class AdminEndpoints
             }
 
             var expires = time.GetUtcNow() + IAccountStore.PasswordResetLifetime;
-            var link = PasswordResetLink(context, id, token);
+            var server = await ServerAsync(context);
+            var link = PasswordResetLink(server, id, token);
             if (send ?? true)
             {
                 var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
                 var message = EmailTexts.PasswordResetMail(
-                    account.Email, Origin(context), link, expires, time.LocalTimeZone, account.Language ?? admin?.Language);
+                    account.Email, server, link, expires, time.LocalTimeZone, account.Language ?? admin?.Language);
                 try
                 {
                     if (await email.SendAsync(message, context.RequestAborted))
@@ -207,12 +225,13 @@ internal static class AdminEndpoints
         HttpContext context, Invitation invitation, string token, bool send, EmailSetup email, IAccountStore accounts, TimeProvider time)
     {
         var info = InvitationInfo.From(invitation, time.GetUtcNow());
-        var link = InvitationLink(context, token);
+        var server = await ServerAsync(context);
+        var link = InvitationLink(server, token);
         if (send)
         {
             var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
             var message = EmailTexts.InvitationMail(
-                invitation.Email, admin?.Email ?? "AgFieldHub", Origin(context), link, invitation.ExpiresAt, time.LocalTimeZone, admin?.Language);
+                invitation.Email, admin?.Email ?? "AgFieldHub", server, link, invitation.ExpiresAt, time.LocalTimeZone, admin?.Language);
             try
             {
                 if (await email.SendAsync(message, context.RequestAborted))
@@ -233,13 +252,20 @@ internal static class AdminEndpoints
     /// The address of the page that sets a new password. The account and the token follow "#": browsers never send that
     /// part to a server, so it does not end up in the log of a reverse proxy. The page sends them in its request instead.
     /// </summary>
-    internal static string PasswordResetLink(HttpContext context, Guid id, string token) =>
-        $"{Origin(context)}/reset-password#user={id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+    /// <summary>The server address for links made in the admin area: stored, or taken from the admin's request first.</summary>
+    private static Task<string> ServerAsync(HttpContext context) =>
+        context.RequestServices.GetRequiredService<ServerAddress>().GetOrStoreAsync(Origin(context), context.RequestAborted);
+
+    internal static string PasswordResetLink(string server, Guid id, string token) =>
+        $"{server}/reset-password#user={id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
 
     /// <summary>The address of the page that accepts an invitation, with the token after "#" as for reset links.</summary>
-    internal static string InvitationLink(HttpContext context, string token) => $"{Origin(context)}/invitation#token={token}";
+    internal static string InvitationLink(string server, string token) => $"{server}/invitation#token={token}";
 
-    /// <summary>The address of this server as the browser sees it; behind a trusted reverse proxy, the public one.</summary>
+    /// <summary>
+    /// The address of this server as the browser sees it; behind a trusted reverse proxy, the public one. Its Host header is
+    /// chosen by the client, so it is used only for admins and at set-up; mails use <see cref="ServerAddress"/>.
+    /// </summary>
     internal static string Origin(HttpContext context) =>
         $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}";
 
@@ -281,7 +307,7 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
 }
 
 /// <summary>The server settings. The SMTP password is never sent back; <c>PasswordSet</c> says whether there is one.</summary>
-public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email)
+public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress)
 {
     internal static ServerSettingsInfo From(ServerSettings settings) => new(
         settings.RegistrationOpen,
@@ -290,8 +316,11 @@ public sealed record ServerSettingsInfo(bool RegistrationOpen, bool EmailConfigu
             ? new EmailSettingsInfo(
                 settings.SmtpHost!, settings.SmtpPort, settings.SmtpSecurity, settings.SmtpUser, settings.SmtpPasswordProtected is not null,
                 settings.SenderAddress!, settings.SenderName)
-            : null);
+            : null,
+        settings.ServerAddress);
 }
+
+public sealed record ServerAddressRequest(string? Address);
 
 public sealed record EmailSettingsInfo(
     string Host, int Port, SmtpSecurity Security, string? User, bool PasswordSet, string SenderAddress, string? SenderName);

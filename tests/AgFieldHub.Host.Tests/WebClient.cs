@@ -31,6 +31,9 @@ public sealed class WebClient : IDisposable
     /// <summary>The client address a reverse proxy would report, sent as X-Forwarded-For.</summary>
     public string? ForwardedFor { get; set; }
 
+    /// <summary>A Host header of the client's choice, as anyone can send it.</summary>
+    public string? Host { get; set; }
+
     /// <summary>A token to send instead of the one from the cookie.</summary>
     public string? AntiforgeryTokenOverride { get; set; }
 
@@ -58,6 +61,11 @@ public sealed class WebClient : IDisposable
         if (SendAntiforgeryToken && token is not null)
         {
             request.Headers.Add("X-XSRF-TOKEN", token);
+        }
+
+        if (Host is not null)
+        {
+            request.Headers.Host = Host;
         }
 
         if (ForwardedFor is not null)

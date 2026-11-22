@@ -46,7 +46,9 @@ async function setUpEmail(
   await page
     .getByRole("textbox", { name: texts.admin.email.senderAddress })
     .fill("hub@example.com");
-  await page.getByRole("button", { name: texts.admin.email.save }).click();
+  await page
+    .getByRole("button", { name: texts.admin.email.save, exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: texts.admin.email.test }),
   ).toBeVisible();
@@ -94,7 +96,9 @@ test.describe("email (ACC-05)", () => {
     await page
       .getByRole("textbox", { name: texts.admin.email.senderAddress })
       .fill("hub@example.com");
-    await page.getByRole("button", { name: texts.admin.email.save }).click();
+    await page
+      .getByRole("button", { name: texts.admin.email.save, exact: true })
+      .click();
 
     await page.getByRole("button", { name: texts.admin.email.test }).click();
     await expect(
@@ -129,7 +133,9 @@ test.describe("email (ACC-05)", () => {
     await page
       .getByRole("textbox", { name: texts.admin.email.senderAddress })
       .fill("hub@example.com");
-    await page.getByRole("button", { name: texts.admin.email.save }).click();
+    await page
+      .getByRole("button", { name: texts.admin.email.save, exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: texts.admin.email.test }),
     ).toBeVisible();

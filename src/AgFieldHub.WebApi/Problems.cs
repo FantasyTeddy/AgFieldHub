@@ -21,6 +21,9 @@ public enum ProblemCode
     /// <summary>The email address and password are right, but the address of the new account is not confirmed yet (ACC-02).</summary>
     EmailNotConfirmed,
 
+    /// <summary>The server address is not an http or https address without query or fragment.</summary>
+    InvalidServerAddress,
+
     /// <summary>The set-up code is missing or wrong (ACC-01).</summary>
     WrongSetupCode,
 

@@ -437,7 +437,8 @@
     "RegistrationClosed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
     "InvalidEmailSettings": "Geben Sie den SMTP-Server, einen Port von 1 bis 65535 und eine gültige Absenderadresse ein.",
     "EmailFailed": "Die E-Mail konnte nicht gesendet werden: {{detail}}",
-    "EmailNotConfirmed": "Die Adresse dieses Kontos ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die AgFieldHub Ihnen gesendet hat."
+    "EmailNotConfirmed": "Die Adresse dieses Kontos ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die AgFieldHub Ihnen gesendet hat.",
+    "InvalidServerAddress": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt, ohne ? oder #."
   },
   "map": {
     "roleDescription": "Karte"
@@ -555,7 +556,14 @@
       "invitationOnly": "Nur mit Einladung",
       "open": "Alle können sich registrieren",
       "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
-      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft."
+      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft.",
+      "address": {
+        "title": "Serveradresse",
+        "label": "Adresse",
+        "help": "Links in E-Mails führen hierher. Es ist die Adresse, mit der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.ch.",
+        "save": "Adresse speichern",
+        "saved": "Gespeichert."
+      }
     },
     "email": {
       "title": "E-Mail",

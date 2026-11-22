@@ -84,6 +84,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<Invitations>();
         services.AddScoped<Registration>();
         services.AddScoped<EmailSetup>();
+        services.AddScoped<ServerAddress>();
         services.AddSingleton<IEmailSender, MailKitEmailSender>();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<BackupRunner>();

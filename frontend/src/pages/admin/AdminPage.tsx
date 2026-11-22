@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   ThemeIcon,
+  Title,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -38,6 +39,7 @@ import {
   useInvite,
   useRenewInvitation,
   useSetRegistration,
+  useSetServerAddress,
   type InvitationInfo,
   type NewInvitation,
   useSetAdmin,
@@ -47,6 +49,7 @@ import {
 } from "../../api/admin.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { useErrorText } from "../../components/useErrorText.ts";
 import { LinkCard } from "../../components/LinkCard.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
@@ -488,6 +491,55 @@ function UsersTab() {
 }
 
 /** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
+/** The address links in mails lead to (ACC-05): taken from the admin's browser, and changeable here. */
+function ServerAddressSection({ current }: { current: string }) {
+  const { t } = useTranslation();
+  const [address, setAddress] = useState(current);
+  const save = useSetServerAddress();
+  const errorText = useErrorText();
+  const id = useId();
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    save.mutate(address);
+  }
+  return (
+    <form onSubmit={submit} noValidate>
+      <Stack gap="sm">
+        <Title order={3}>{t("admin.server.address.title")}</Title>
+        <TextInput
+          label={t("admin.server.address.label")}
+          description={t("admin.server.address.help")}
+          value={address}
+          onChange={(event) => {
+            setAddress(event.currentTarget.value);
+            save.reset();
+          }}
+          error={save.error ? errorText(save.error) : undefined}
+          type="url"
+          autoComplete="url"
+          id={id}
+          maw={480}
+        />
+        <Group gap="sm">
+          <Button
+            type="submit"
+            variant="default"
+            loading={save.isPending}
+            disabled={address.trim() === current}
+          >
+            {t("admin.server.address.save")}
+          </Button>
+          {save.isSuccess && (
+            <Text size="sm" component="output">
+              {t("admin.server.address.saved")}
+            </Text>
+          )}
+        </Group>
+      </Stack>
+    </form>
+  );
+}
+
 function ServerTab() {
   const { t } = useTranslation();
   const { data: settings } = useSuspenseQuery(settingsQuery);
@@ -521,6 +573,9 @@ function ServerTab() {
           </Text>
         )}
       </Stack>
+      <div className={classes.section}>
+        <ServerAddressSection current={settings.serverAddress ?? ""} />
+      </div>
       <div className={classes.section}>
         <EmailSettingsSection current={settings.email ?? null} />
       </div>

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.WebApi;
 
@@ -122,18 +123,22 @@ internal static class RegistrationEndpoints
         Antiforgery.IssueToken(context, principal);
     }
 
-    /// <summary>Sends the confirmation mail, if the account still waits for one; after the answer, from the queue.</summary>
+    /// <summary>
+    /// Sends the confirmation mail, if the account still waits for one; after the answer, from the queue. The link uses only
+    /// the stored server address: the Host header of this anonymous request could lead it to another site.
+    /// </summary>
     private static async Task SendConfirmationAsync(
         HttpContext context, Account account, string? language, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time)
     {
-        if (await accounts.CreateConfirmationTokenAsync(account.Id, context.RequestAborted) is not { } token)
+        if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(context.RequestAborted) is not { } server
+            || await accounts.CreateConfirmationTokenAsync(account.Id, context.RequestAborted) is not { } token)
         {
             return;
         }
 
-        var link = $"{AdminEndpoints.Origin(context)}/confirm-email#user={account.Id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+        var link = $"{server}/confirm-email#user={account.Id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
         mailer.Enqueue(EmailTexts.ConfirmationMail(
-            account.Email, AdminEndpoints.Origin(context), link, time.GetUtcNow() + IAccountStore.PasswordResetLifetime, time.LocalTimeZone,
+            account.Email, server, link, time.GetUtcNow() + IAccountStore.PasswordResetLifetime, time.LocalTimeZone,
             account.Language ?? language));
     }
 }

@@ -82,6 +82,20 @@ function useRefreshSettings() {
     queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey });
 }
 
+/** Changes the server address, which links in mails lead to (ACC-05). */
+export function useSetServerAddress() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: async (address: string) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/server-address", {
+          body: { address },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
 /** Sets up or changes email (ACC-05). */
 export function useSaveEmail() {
   const refresh = useRefreshSettings();

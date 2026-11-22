@@ -7,16 +7,16 @@ namespace AgFieldHub.Core.Operations;
 /// The first start (ACC-01): until an admin exists, AgFieldHub is not set up, and the admin account is created in the web
 /// interface or from the configuration.
 /// </summary>
-public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCode, WriteLock writeLock)
+public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCode, ISettingsStore settings, WriteLock writeLock)
 {
     public Task<bool> IsRequiredAsync(CancellationToken cancellationToken) => IsRequiredCoreAsync(cancellationToken);
 
     /// <summary>
     /// Creates the admin account from the web interface. From the server itself no code is needed; from another computer,
-    /// the set-up code is.
+    /// the set-up code is. The address of the server as the admin's browser sees it is stored for links in mails.
     /// </summary>
     public async Task<SetupOutcome> SetUpAsync(
-        string email, string password, string? code, bool fromServerItself, CancellationToken cancellationToken)
+        string email, string password, string? code, bool fromServerItself, string serverAddress, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         if (!await IsRequiredCoreAsync(cancellationToken))
@@ -29,7 +29,15 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
             return new SetupOutcome(SetupResult.WrongCode);
         }
 
-        return await CreateAdminAsync(email, password, cancellationToken);
+        var outcome = await CreateAdminAsync(email, password, cancellationToken);
+        if (outcome.Result == SetupResult.SetUp && ServerAddress.Normalize(serverAddress) is { } address)
+        {
+            var current = await settings.GetAsync(cancellationToken);
+            current.ServerAddress = address;
+            await settings.SaveAsync(current, cancellationToken);
+        }
+
+        return outcome;
     }
 
     /// <summary>Creates the admin account from the configuration, for an automated installation. No code is needed.</summary>

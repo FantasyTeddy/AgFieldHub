@@ -55,10 +55,17 @@ public sealed class SetupTests
         }
 
         var entered = spelling == "exact" ? code : code.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
+        browser.Host = "hub.example.ch";
         using var with = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = entered });
         Assert.Equal(HttpStatusCode.OK, with.StatusCode);
         Assert.True((await browser.OpenAsync()).Account!.IsAdmin);
+
+        // The address the admin set up with is the server address for links in mails (ACC-05).
+        browser.Host = "another.name";
+        Assert.Equal("http://hub.example.ch", (await browser.GetJsonAsync<ServerAddressDto>("/app/api/admin/settings")).ServerAddress);
     }
+
+    private sealed record ServerAddressDto(string? ServerAddress);
 
     [Fact]
     public async Task Behind_a_reverse_proxy_on_the_server_the_code_is_needed()

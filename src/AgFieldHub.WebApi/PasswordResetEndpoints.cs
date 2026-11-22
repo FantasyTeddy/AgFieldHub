@@ -19,7 +19,7 @@ internal static class PasswordResetEndpoints
         // The answer is the same in every case and comes before the mail is sent, so that it tells nothing about accounts.
         api.MapPost("/password-reset/request", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
             PasswordResetMailRequest request, HttpContext context, IAccountStore accounts, EmailSetup email,
-            IBackgroundMailer mailer, FailureThrottle throttle, TimeProvider time) =>
+            IBackgroundMailer mailer, FailureThrottle throttle, TimeProvider time, ServerAddress address) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email))
             {
@@ -34,14 +34,16 @@ internal static class PasswordResetEndpoints
             }
 
             throttle.RecordFailure(source);
+            // Only the stored address: the Host header of this anonymous request could lead the link to another site.
             if ((await email.GetAsync(context.RequestAborted)).EmailConfigured
+                && await address.GetAsync(context.RequestAborted) is { } server
                 && await accounts.FindByEmailAsync(request.Email, context.RequestAborted) is { Disabled: false, Account: var account }
                 && await accounts.CreatePasswordResetTokenAsync(account.Id, context.RequestAborted) is { } token)
             {
                 mailer.Enqueue(EmailTexts.PasswordResetMail(
                     account.Email,
-                    AdminEndpoints.Origin(context),
-                    AdminEndpoints.PasswordResetLink(context, account.Id, token),
+                    server,
+                    AdminEndpoints.PasswordResetLink(server, account.Id, token),
                     time.GetUtcNow() + IAccountStore.PasswordResetLifetime,
                     time.LocalTimeZone,
                     account.Language ?? request.Language));
