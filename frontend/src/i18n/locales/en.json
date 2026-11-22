@@ -654,8 +654,11 @@
   },
   "confirm": {
     "title": "Confirm your account",
-    "working": "Confirming the address…",
-    "toLogin": "Go to the login page"
+    "toLogin": "Go to the login page",
+    "intro": "Enter the password you chose when you created the account.",
+    "password": "Password",
+    "submit": "Confirm and log in",
+    "wrongPassword": "This is not the password chosen when the account was created. If you did not create it yourself, you can take the address over with \"Forgot your password?\" on the login page."
   },
   "bell": {
     "label": "Needs your attention",

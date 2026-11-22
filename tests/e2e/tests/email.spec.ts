@@ -268,6 +268,10 @@ test.describe("email (ACC-05)", () => {
       ?.replace(/=3D/g, "=");
     expect(link).toBeDefined();
     await visitor.goto(link!);
+    await visitor
+      .getByRole("textbox", { name: texts.confirm.password, exact: true })
+      .fill(password);
+    await visitor.getByRole("button", { name: texts.confirm.submit }).click();
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
     ).toBeVisible();

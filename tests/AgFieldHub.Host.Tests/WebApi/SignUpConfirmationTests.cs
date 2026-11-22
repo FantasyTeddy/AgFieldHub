@@ -100,7 +100,7 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
 
         using var browser = _factory.CreateWebClient();
         await browser.OpenAsync();
-        using (var confirmed = await browser.PostAsync("/app/api/registration/confirm", link))
+        using (var confirmed = await browser.PostAsync("/app/api/registration/confirm", link.With(Password)))
         {
             Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
         }
@@ -114,8 +114,56 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
 
         using var again = _factory.CreateWebClient();
         await again.OpenAsync();
-        using var second = await again.PostAsync("/app/api/registration/confirm", link);
+        using var second = await again.PostAsync("/app/api/registration/confirm", link.With(Password));
         await AssertProblemAsync(second, HttpStatusCode.BadRequest, "InvalidLink");
+    }
+
+    /// <summary>
+    /// Whoever opens the link must know the password chosen at sign-up, so the owner of an address someone else signed up
+    /// with is not logged in to that account (review of M4 part 2).
+    /// </summary>
+    [Fact]
+    public async Task The_link_needs_the_password_chosen_at_sign_up()
+    {
+        await SetUpEmailAsync();
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        await SignUpAsync(visitor, "en");
+        var link = LinkOf(await MailToAsync(Email));
+
+        using var owner = _factory.CreateWebClient();
+        await owner.OpenAsync();
+        using (var wrong = await owner.PostAsync("/app/api/registration/confirm", link.With("the owner's own password")))
+        {
+            await AssertProblemAsync(wrong, HttpStatusCode.BadRequest, "WrongPassword");
+        }
+
+        Assert.Null((await owner.OpenAsync()).Account);
+        Assert.True(Assert.Single(await UsersAsync(), user => user.Email == Email).ConfirmationPending);
+
+        // The link still works for whoever signed up.
+        using var right = await owner.PostAsync("/app/api/registration/confirm", link.With(Password));
+        Assert.Equal(HttpStatusCode.OK, right.StatusCode);
+    }
+
+    [Fact]
+    [Requirement("NFR-10")]
+    public async Task Wrong_passwords_at_the_link_are_slowed_down()
+    {
+        await SetUpEmailAsync();
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        await SignUpAsync(visitor, "en");
+        var link = LinkOf(await MailToAsync(Email));
+
+        for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
+        {
+            using var wrong = await visitor.PostAsync("/app/api/registration/confirm", link.With($"guess number {i} of a password"));
+            await AssertProblemAsync(wrong, HttpStatusCode.BadRequest, "WrongPassword");
+        }
+
+        using var slowed = await visitor.PostAsync("/app/api/registration/confirm", link.With(Password));
+        await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
     }
 
     [Theory]
@@ -136,7 +184,7 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
             _ => link with { UserId = Guid.CreateVersion7() },
         };
 
-        using var response = await visitor.PostAsync("/app/api/registration/confirm", request);
+        using var response = await visitor.PostAsync("/app/api/registration/confirm", request.With(Password));
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "InvalidLink");
         Assert.Null((await visitor.OpenAsync()).Account);
@@ -157,7 +205,7 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<AccountAdministration>().DisableAsync(link.UserId, Cancellation);
         }
 
-        using var response = await visitor.PostAsync("/app/api/registration/confirm", link);
+        using var response = await visitor.PostAsync("/app/api/registration/confirm", link.With(Password));
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, "InvalidLink");
     }
@@ -330,7 +378,11 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
         Assert.Equal(code, (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
     }
 
-    private sealed record ConfirmationDto(Guid UserId, string Token);
+    private sealed record ConfirmationDto(Guid UserId, string Token)
+    {
+        /// <summary>The request of the confirmation page: the link's account and token, and the password typed in.</summary>
+        public object With(string password) => new { UserId, Token, password };
+    }
 
     private sealed record RegistrationResultDto(SessionDto? Session, bool ConfirmationSent);
 

@@ -50,8 +50,11 @@ public interface IAccountStore
     /// <summary>A token for the link that confirms the address of a new account; null if there is no such account.</summary>
     Task<string?> CreateConfirmationTokenAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>Confirms the address with a token of the confirmation link. Null if the link does not work.</summary>
-    Task<Account?> ConfirmAsync(Guid id, string token, CancellationToken cancellationToken);
+    /// <summary>
+    /// Confirms the address with a token of the confirmation link and the password chosen at sign-up: only whoever signed up
+    /// knows it, so the owner of an address someone else signed up with cannot be logged in to that account.
+    /// </summary>
+    Task<Confirmation> ConfirmAsync(Guid id, string token, string password, CancellationToken cancellationToken);
 
     /// <summary>The account with this address, regardless of letter case, and whether it is disabled.</summary>
     Task<(Account Account, bool Disabled)?> FindByEmailAsync(string email, CancellationToken cancellationToken);
@@ -174,3 +177,17 @@ public enum PasswordCheckResult
 
 /// <summary>The result of a password check. <see cref="Account"/> is set only on success.</summary>
 public sealed record PasswordCheck(PasswordCheckResult Result, Account? Account = null);
+
+/// <summary>The result of a confirmation: the account once confirmed.</summary>
+public sealed record Confirmation(ConfirmationResult Result, Account? Account = null);
+
+public enum ConfirmationResult
+{
+    Confirmed,
+
+    /// <summary>The link has expired, was used already, or belongs to no account that waits for it.</summary>
+    InvalidLink,
+
+    /// <summary>The link works, but the password is not the one chosen at sign-up.</summary>
+    WrongPassword,
+}

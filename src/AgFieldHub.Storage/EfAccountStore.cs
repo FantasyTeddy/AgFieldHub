@@ -283,17 +283,28 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             ? await users.GenerateEmailConfirmationTokenAsync(user)
             : null;
 
-    public async Task<Account?> ConfirmAsync(Guid id, string token, CancellationToken cancellationToken)
+    public async Task<Confirmation> ConfirmAsync(Guid id, string token, string password, CancellationToken cancellationToken)
     {
+        // The link first, so that a wrong password tells nothing about a link that does not work.
         if (await users.FindByIdAsync(id.ToString()) is not { ConfirmationPending: true, DisabledAt: null } user
-            || !(await users.ConfirmEmailAsync(user, token)).Succeeded)
+            || !await users.VerifyUserTokenAsync(user, users.Options.Tokens.EmailConfirmationTokenProvider, UserManager<AgFieldHubUser>.ConfirmEmailTokenPurpose, token))
         {
-            return null;
+            return new Confirmation(ConfirmationResult.InvalidLink);
+        }
+
+        if (!await users.CheckPasswordAsync(user, password))
+        {
+            return new Confirmation(ConfirmationResult.WrongPassword);
+        }
+
+        if (!(await users.ConfirmEmailAsync(user, token)).Succeeded)
+        {
+            return new Confirmation(ConfirmationResult.InvalidLink);
         }
 
         user.ConfirmationPending = false;
         var result = await users.UpdateAsync(user);
-        return result.Succeeded ? user.ToAccount() : throw Unexpected(result);
+        return result.Succeeded ? new Confirmation(ConfirmationResult.Confirmed, user.ToAccount()) : throw Unexpected(result);
     }
 
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>

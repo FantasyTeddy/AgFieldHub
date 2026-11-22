@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
 import {
@@ -10,8 +11,15 @@ import {
 
 const userId = "0195a1b2-0000-7000-8000-000000000003";
 
+async function confirmWith(password: string) {
+  await userEvent.type(await screen.findByLabelText(/^Password/), password);
+  await userEvent.click(
+    screen.getByRole("button", { name: "Confirm and log in" }),
+  );
+}
+
 describe("confirming a signed-up address (ACC-02)", () => {
-  it("confirms with the account and token after # and opens the dashboard", async () => {
+  it("confirms with the account and token after # and the password chosen at sign-up, and opens the dashboard", async () => {
     let account: typeof testAccount | null = null;
     const requests = fakeServer((request) => {
       if (request.path === "/app/api/registration/confirm") {
@@ -29,13 +37,46 @@ describe("confirming a signed-up address (ACC-02)", () => {
     renderAt(`/confirm-email#user=${userId}&token=abc-123`, <App />);
 
     expect(
+      await screen.findByText(
+        "Enter the password you chose when you created the account.",
+      ),
+    ).toBeInTheDocument();
+    // Nothing is confirmed before the password is entered.
+    expect(
+      requests.some(
+        (request) => request.path === "/app/api/registration/confirm",
+      ),
+    ).toBe(false);
+
+    await confirmWith("the password of the new farmer");
+
+    expect(
       await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
     ).toBeInTheDocument();
     const confirms = requests.filter(
       (request) => request.path === "/app/api/registration/confirm",
     );
     expect(confirms).toHaveLength(1);
-    expect(confirms[0].body).toEqual({ userId, token: "abc-123" });
+    expect(confirms[0].body).toEqual({
+      userId,
+      token: "abc-123",
+      password: "the password of the new farmer",
+    });
+  });
+
+  it("explains a wrong password, and how the owner of the address takes it over", async () => {
+    fakeServer((request) =>
+      request.path === "/app/api/registration/confirm"
+        ? { status: 400, body: { code: "WrongPassword" } }
+        : { body: { account: null } },
+    );
+    renderAt(`/confirm-email#user=${userId}&token=abc-123`, <App />);
+
+    await confirmWith("someone else's password");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      'This is not the password chosen when the account was created. If you did not create it yourself, you can take the address over with "Forgot your password?" on the login page.',
+    );
   });
 
   it("says when the link does not work", async () => {
@@ -45,6 +86,8 @@ describe("confirming a signed-up address (ACC-02)", () => {
         : { body: { account: null } },
     );
     renderAt(`/confirm-email#user=${userId}&token=used`, <App />);
+
+    await confirmWith("the password of the new farmer");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This link has expired or was already used.",

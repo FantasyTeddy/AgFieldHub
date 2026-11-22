@@ -63,9 +63,11 @@ internal static class RegistrationEndpoints
             .ProducesProblems(
                 StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
-        // The link of the confirmation mail: confirms the address and logs in.
+        // The link of the confirmation mail, with the password chosen at sign-up: confirms the address and logs in. Only
+        // whoever signed up knows the password, so the owner of an address someone else signed up with is not logged in to
+        // that account (review of M4 part 2). Wrong passwords are slowed down per address (NFR-10).
         api.MapPost("/registration/confirm", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            ConfirmationRequest request, HttpContext context, IAccountStore accounts) =>
+            ConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
         {
             string token;
             try
@@ -77,16 +79,37 @@ internal static class RegistrationEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
             }
 
-            if (await accounts.ConfirmAsync(request.UserId, token, context.RequestAborted) is not { } account)
+            var source = FailureThrottle.Source("confirm", context.Connection.RemoteIpAddress);
+            if (throttle.BeginAttempt(source) is { } wait)
             {
-                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
+                return Problems.TooManyAttempts(context, wait);
             }
 
-            await SignInAsync(context, account);
-            return TypedResults.Ok(SessionInfo.LoggedIn(account));
+            Confirmation confirmation;
+            var failed = true;
+            try
+            {
+                confirmation = await accounts.ConfirmAsync(request.UserId, token, request.Password ?? string.Empty, context.RequestAborted);
+                failed = confirmation.Result == ConfirmationResult.WrongPassword;
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed);
+            }
+
+            switch (confirmation)
+            {
+                case { Result: ConfirmationResult.Confirmed, Account: { } account }:
+                    await SignInAsync(context, account);
+                    return TypedResults.Ok(SessionInfo.LoggedIn(account));
+                case { Result: ConfirmationResult.WrongPassword }:
+                    return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword);
+                default:
+                    return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
+            }
         })
             .WithTags("Session")
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
 
         // A lost confirmation mail is sent again. As for a forgotten password, the answer is the same in every case, and
         // requests are slowed down per address.
@@ -149,6 +172,7 @@ public sealed record RegistrationRequest(string Email, string Password, string? 
 /// <summary>Logged in at once, or a confirmation mail was sent first (with email set up).</summary>
 public sealed record RegistrationResult(SessionInfo? Session, bool ConfirmationSent);
 
-public sealed record ConfirmationRequest(Guid UserId, string Token);
+/// <summary>The account and token of the confirmation link, and the password chosen at sign-up.</summary>
+public sealed record ConfirmationRequest(Guid UserId, string Token, string? Password);
 
 public sealed record ConfirmationMailRequest(string Email, string? Language);

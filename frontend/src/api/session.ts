@@ -181,7 +181,11 @@ export function useSignUp() {
 export function useConfirmAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (confirm: { userId: string; token: string }) => {
+    mutationFn: async (confirm: {
+      userId: string;
+      token: string;
+      password: string;
+    }) => {
       await queryClient.fetchQuery(sessionQuery);
       return unwrap(
         await api.POST("/app/api/registration/confirm", { body: confirm }),

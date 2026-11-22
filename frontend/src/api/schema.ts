@@ -417,6 +417,15 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -2762,10 +2771,12 @@ export interface components {
             email: string;
             language: null | string;
         };
+        /** @description The account and token of the confirmation link, and the password chosen at sign-up. */
         ConfirmationRequest: {
             /** Format: uuid */
             userId: string;
             token: string;
+            password: null | string;
         };
         /** @description How many entries were handled; entries handled meanwhile are left out. */
         ConfirmedAllInfo: {

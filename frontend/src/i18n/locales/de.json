@@ -654,8 +654,11 @@
   },
   "confirm": {
     "title": "Konto bestätigen",
-    "working": "Die Adresse wird bestätigt …",
-    "toLogin": "Zur Anmeldung"
+    "toLogin": "Zur Anmeldung",
+    "intro": "Geben Sie das Passwort ein, das Sie beim Erstellen des Kontos gewählt haben.",
+    "password": "Passwort",
+    "submit": "Bestätigen und anmelden",
+    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, können Sie die Adresse mit «Passwort vergessen?» auf der Anmeldeseite übernehmen."
   },
   "bell": {
     "label": "Braucht Ihre Aufmerksamkeit",
