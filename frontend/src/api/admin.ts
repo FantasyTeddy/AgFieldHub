@@ -243,3 +243,34 @@ export function useResetPassword() {
     },
   });
 }
+
+export type BackupStatus = components["schemas"]["BackupStatusInfo"];
+
+/** The state of the backups (OPS-03). Asked again every few seconds while a backup is being made. */
+export const backupsQuery = queryOptions({
+  queryKey: ["admin", "backups"],
+  queryFn: async () => unwrap(await api.GET("/app/api/admin/backups")),
+  refetchInterval: (query) => (query.state.data?.running ? 2000 : false),
+});
+
+/** "Back up now": starts a backup in the background. */
+/** Whether the backups need the admin's attention: the mark on the Backups tab (M4). */
+export function useBackupProblem() {
+  const { data } = useQuery(backupsQuery);
+  return data !== undefined && data.problem !== "None";
+}
+
+export function useBackUpNow() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => ensureOk(await api.POST("/app/api/admin/backups")),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: backupsQuery.queryKey }),
+  });
+}
+
+export const aboutQuery = queryOptions({
+  queryKey: ["admin", "about"],
+  queryFn: async () => unwrap(await api.GET("/app/api/admin/about")),
+  staleTime: Infinity,
+});

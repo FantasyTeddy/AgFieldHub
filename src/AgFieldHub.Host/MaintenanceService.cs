@@ -43,17 +43,10 @@ internal sealed partial class MaintenanceService(
     /// <summary>One run: a backup with the retention policy, then the cleanup. Returns whether the backup succeeded.</summary>
     internal async Task<bool> RunAsync(CancellationToken cancellationToken)
     {
-        var succeeded = false;
-        try
+        var succeeded = await services.GetRequiredService<BackupRunner>().RunAsync(cancellationToken);
+        if (!succeeded)
         {
-            var path = await services.GetRequiredService<BackupWriter>()
-                .WriteAsync(dataFolder.BackupsFolder, applyRetention: true, cancellationToken);
-            LogBackup(logger, path);
-            succeeded = true;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogBackupFailed(logger, exception, dataFolder.BackupsFolder);
+            LogRetry(logger);
         }
 
         try
@@ -70,11 +63,8 @@ internal sealed partial class MaintenanceService(
         return succeeded;
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Created the backup: {Path}")]
-    private static partial void LogBackup(ILogger logger, string path);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "The backup into {Folder} failed. It is tried again in an hour.")]
-    private static partial void LogBackupFailed(ILogger logger, Exception exception, string folder);
+    [LoggerMessage(Level = LogLevel.Information, Message = "The daily backup is tried again in an hour.")]
+    private static partial void LogRetry(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} original files that nothing refers to.")]
     private static partial void LogCleanup(ILogger logger, int count);

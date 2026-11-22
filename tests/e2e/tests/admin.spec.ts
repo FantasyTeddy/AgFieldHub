@@ -185,4 +185,24 @@ test.describe("admin area (ACC-07)", () => {
       row.getByRole("button", { name: new RegExp(email) }),
     ).toBeVisible();
   });
+
+  test("the admin backs up now and sees the backup and the version (OPS-03)", async ({
+    page,
+    texts,
+  }) => {
+    await logInAsAdmin(page, texts);
+    await page.goto("/admin");
+    await page.getByRole("tab", { name: texts.admin.tabs.backups }).click();
+    await page.getByRole("button", { name: texts.admin.backups.now }).click();
+
+    // Other tests may back up at the same time; the state settles on the newest backup.
+    const done = texts.admin.backups.ok.split("{{time}}")[0];
+    await expect(page.getByText(done, { exact: false })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByText(texts.admin.backups.running)).toHaveCount(0);
+
+    await page.getByRole("tab", { name: texts.admin.tabs.about }).click();
+    await expect(page.getByText(/^AgFieldHub \d+\.\d+\.\d+/)).toBeVisible();
+  });
 });

@@ -277,6 +277,8 @@ A backup:
 
 The retention policy keeps the newest backup of each of the last 7 days and of each of the 4 calendar weeks (Monday to Sunday) before the current week; days and weeks are those of the server's time zone. It deletes only files named like AgFieldHub's daily backups. Backups made before an update have their own name and are kept apart: the two newest are kept. Backups are not encrypted. They contain password and key hashes and the keys that protect cookies, so they must be protected like the data folder.
 
+The admin area shows the newest backup, read from the backup folder, and failed backups with their reason (OPS-03). Failures are kept in memory only: after a restart, the next run reports them again. Backups older than 2 days are shown as a problem too. "Back up now" runs in the background, so that a long backup is not cut off by the timeout of a reverse proxy; it follows the same rules as the daily backup and counts as the backup of its day.
+
 Original files are deleted only by the file cleanup task, which removes all files that no version or receipt refers to. Backups and the file cleanup share a lock, so they never run at the same time. Every file referenced by a backup's database copy is therefore included in that backup. The cleanup also holds the write lock, as an upload stores its original's file before the row that records it.
 
 Restoring unpacks a backup into an empty data folder (OPS-04), first into a subfolder and then into place, the database last. AgFieldHub does not start on a folder with an unfinished restore; restoring again starts over. A backup of a newer AgFieldHub is refused; a backup of an older one is migrated on the next start.

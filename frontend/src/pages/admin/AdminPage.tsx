@@ -11,6 +11,7 @@ import {
   ThemeIcon,
 } from "@mantine/core";
 import {
+  IconAlertTriangle,
   IconChevronDown,
   IconMailForward,
   IconSearch,
@@ -30,6 +31,7 @@ import {
   adminUsersQuery,
   invitationsQuery,
   settingsQuery,
+  useBackupProblem,
   useCancelInvitation,
   useCreateResetLink,
   useInvite,
@@ -49,6 +51,7 @@ import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
+import { AboutTab, BackupsTab } from "./BackupsTab.tsx";
 import { EmailSettingsSection } from "./EmailSettings.tsx";
 
 /** What an admin can do with another account: the role, a reset link, disabling (ACC-03, ACC-05, ACC-07). */
@@ -530,18 +533,45 @@ function ServerTab() {
  */
 export function AdminPage() {
   const { t } = useTranslation();
+  const backupProblem = useBackupProblem();
   return (
     <Page title={t("admin.title")} description={t("admin.intro")}>
       <Tabs defaultValue="users" keepMounted={false}>
         <Tabs.List mb="lg">
           <Tabs.Tab value="users">{t("admin.tabs.users")}</Tabs.Tab>
+          <Tabs.Tab
+            value="backups"
+            rightSection={
+              backupProblem && (
+                <>
+                  <IconAlertTriangle
+                    size={16}
+                    aria-hidden
+                    color="var(--mantine-color-orange-filled)"
+                  />
+                  <span className={classes.visuallyHidden}>
+                    {`, ${t("admin.tabs.attention")}`}
+                  </span>
+                </>
+              )
+            }
+          >
+            {t("admin.tabs.backups")}
+          </Tabs.Tab>
           <Tabs.Tab value="server">{t("admin.tabs.server")}</Tabs.Tab>
+          <Tabs.Tab value="about">{t("admin.tabs.about")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="users">
           <UsersTab />
         </Tabs.Panel>
+        <Tabs.Panel value="backups">
+          <BackupsTab />
+        </Tabs.Panel>
         <Tabs.Panel value="server">
           <ServerTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="about">
+          <AboutTab />
         </Tabs.Panel>
       </Tabs>
     </Page>

@@ -2238,6 +2238,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BackupStatusInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ServerInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/settings": {
         parameters: {
             query?: never;
@@ -2545,6 +2632,30 @@ export interface components {
             /** Format: int32 */
             retryAfterSeconds?: null | number;
             detail?: null | string;
+        };
+        /**
+         * @description What is wrong with the backups.
+         * @enum {unknown}
+         */
+        BackupProblem: "None" | "Failed" | "Old";
+        /** @description The state of the backups, with what needs attention (OPS-03). */
+        BackupStatusInfo: {
+            /** Format: date-time */
+            lastBackupAt: null | string;
+            /** Format: int32 */
+            kept: number;
+            /** Format: int64 */
+            totalBytes: number;
+            folder: string;
+            running: boolean;
+            /** Format: date-time */
+            failedAt: null | string;
+            failureReason: null | string;
+            /** Format: int32 */
+            failuresInARow: number;
+            problem: components["schemas"]["BackupProblem"];
+            /** Format: int32 */
+            oldAfterDays: number;
         };
         BoundaryInfo: {
             outer: components["schemas"]["PointInfo"][];
@@ -2982,6 +3093,11 @@ export interface components {
             id: string;
             /** Format: date-time */
             trashedAt: string;
+        };
+        /** @description The version of the program and where its data is, for the About tab of the admin area. */
+        ServerInfo: {
+            version: string;
+            dataFolder: string;
         };
         /** @description The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one. */
         ServerSettingsInfo: {

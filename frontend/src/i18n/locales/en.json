@@ -486,7 +486,10 @@
     "intro": "Accounts and the server. You see the accounts of other users, never their fields.",
     "tabs": {
       "users": "Users",
-      "server": "Server"
+      "server": "Server",
+      "backups": "Backups",
+      "about": "About",
+      "attention": "needs attention"
     },
     "users": {
       "title": "Users",
@@ -581,6 +584,30 @@
       "senderNameHelp": "For example \"AgFieldHub Hof Meier\". Optional.",
       "save": "Save",
       "cancel": "Cancel"
+    },
+    "backups": {
+      "title": "Backups",
+      "now": "Back up now",
+      "running": "Backing up…",
+      "ok": "Last backup {{time}}",
+      "okHelp": "Daily at 03:00, server time. {{count}} backups kept, {{size}} in total.",
+      "none": "No backup yet",
+      "noneHelp": "The first backup is made a minute after the server starts, then daily at 03:00, server time.",
+      "failed_one": "The last backup failed",
+      "failed_other": "The last {{count}} backups failed",
+      "failedHelp": "Last successful backup: {{time}}. Reason: {{reason}}",
+      "failedNever": "There is no successful backup yet. Reason: {{reason}}",
+      "old": "The last backup is older than {{days}} days",
+      "oldHelp": "Last backup: {{time}}. Backups run daily at 03:00 while the server runs. Check that it runs, and its log.",
+      "folder": "Folder",
+      "keptLabel": "Kept",
+      "kept": "7 days, 4 weeks, 2 before updates",
+      "copy": "Copy backups to another place regularly, for example a USB drive. A backup next to the data does not help if the disk fails."
+    },
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "dataFolder": "Data folder"
     }
   },
   "reset": {

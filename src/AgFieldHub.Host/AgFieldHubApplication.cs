@@ -1,5 +1,6 @@
 using System.Net;
 using AgFieldHub.Connectors.AgShare;
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Formats.AgShareJson;
@@ -85,6 +86,10 @@ internal static class AgFieldHubApplication
         services.AddScoped<EmailSetup>();
         services.AddSingleton<IEmailSender, MailKitEmailSender>();
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddSingleton<BackupRunner>();
+        services.AddSingleton<IBackups>(provider => provider.GetRequiredService<BackupRunner>());
+        services.AddSingleton(provider => new ServerInfo(
+            ShortVersion(BackupFile.ProgramVersion), provider.GetRequiredService<DataFolder>().Path));
         services.AddSingleton<BackgroundMailer>();
         services.AddSingleton<IBackgroundMailer>(provider => provider.GetRequiredService<BackgroundMailer>());
         services.AddHostedService(provider => provider.GetRequiredService<BackgroundMailer>());
@@ -194,6 +199,12 @@ internal static class AgFieldHubApplication
     }
 
     /// <summary>The configured data folder, or the folder <c>data</c> next to the program (ADR-0027).</summary>
+    /// <summary>The version with the commit it was built from shortened to 7 characters, as Git shows it.</summary>
+    internal static string ShortVersion(string version) =>
+        version.IndexOf('+', StringComparison.Ordinal) is var plus and >= 0 && version.Length > plus + 8
+            ? version[..(plus + 8)]
+            : version;
+
     private static DataFolder GetDataFolder(IConfiguration configuration)
     {
         var configured = configuration[DataFolderKey];

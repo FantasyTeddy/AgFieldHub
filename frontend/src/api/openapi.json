@@ -1915,6 +1915,54 @@
         }
       }
     },
+    "/app/api/admin/backups": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupStatusInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/app/api/admin/about": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/admin/settings": {
       "get": {
         "tags": [
@@ -2290,6 +2338,77 @@
           }
         },
         "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated."
+      },
+      "BackupProblem": {
+        "enum": [
+          "None",
+          "Failed",
+          "Old"
+        ],
+        "description": "What is wrong with the backups."
+      },
+      "BackupStatusInfo": {
+        "required": [
+          "lastBackupAt",
+          "kept",
+          "totalBytes",
+          "folder",
+          "running",
+          "failedAt",
+          "failureReason",
+          "failuresInARow",
+          "problem",
+          "oldAfterDays"
+        ],
+        "type": "object",
+        "properties": {
+          "lastBackupAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "kept": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "failedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "failureReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failuresInARow": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/BackupProblem"
+          },
+          "oldAfterDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "The state of the backups, with what needs attention (OPS-03)."
       },
       "BoundaryInfo": {
         "required": [
@@ -3723,6 +3842,22 @@
           }
         },
         "description": "A trash entry the user saw: the field and when it was deleted."
+      },
+      "ServerInfo": {
+        "required": [
+          "version",
+          "dataFolder"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "dataFolder": {
+            "type": "string"
+          }
+        },
+        "description": "The version of the program and where its data is, for the About tab of the admin area."
       },
       "ServerSettingsInfo": {
         "required": [

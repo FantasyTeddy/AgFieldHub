@@ -486,7 +486,10 @@
     "intro": "Konten und Server. Sie sehen die Konten anderer Benutzer, nie deren Felder.",
     "tabs": {
       "users": "Benutzer",
-      "server": "Server"
+      "server": "Server",
+      "backups": "Sicherungen",
+      "about": "Info",
+      "attention": "braucht Aufmerksamkeit"
     },
     "users": {
       "title": "Benutzer",
@@ -581,6 +584,30 @@
       "senderNameHelp": "Zum Beispiel „AgFieldHub Hof Meier“. Freiwillig.",
       "save": "Speichern",
       "cancel": "Abbrechen"
+    },
+    "backups": {
+      "title": "Sicherungen",
+      "now": "Jetzt sichern",
+      "running": "Sicherung läuft …",
+      "ok": "Letzte Sicherung {{time}}",
+      "okHelp": "Täglich um 03:00 Uhr, Serverzeit. {{count}} Sicherungen aufbewahrt, zusammen {{size}}.",
+      "none": "Noch keine Sicherung",
+      "noneHelp": "Die erste Sicherung entsteht eine Minute nach dem Start des Servers, dann täglich um 03:00 Uhr, Serverzeit.",
+      "failed_one": "Die letzte Sicherung ist fehlgeschlagen",
+      "failed_other": "Die letzten {{count}} Sicherungen sind fehlgeschlagen",
+      "failedHelp": "Letzte erfolgreiche Sicherung: {{time}}. Grund: {{reason}}",
+      "failedNever": "Es gibt noch keine erfolgreiche Sicherung. Grund: {{reason}}",
+      "old": "Die letzte Sicherung ist älter als {{days}} Tage",
+      "oldHelp": "Letzte Sicherung: {{time}}. Sicherungen laufen täglich um 03:00 Uhr, solange der Server läuft. Prüfen Sie, ob er läuft, und sein Protokoll.",
+      "folder": "Ordner",
+      "keptLabel": "Aufbewahrt",
+      "kept": "7 Tage, 4 Wochen, 2 vor Updates",
+      "copy": "Kopieren Sie Sicherungen regelmässig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt."
+    },
+    "about": {
+      "title": "Info",
+      "version": "Version",
+      "dataFolder": "Datenordner"
     }
   },
   "reset": {

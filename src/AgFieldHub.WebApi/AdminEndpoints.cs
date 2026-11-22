@@ -106,6 +106,20 @@ internal static class AdminEndpoints
             Guid id, HttpContext context, Invitations invitations) =>
             await invitations.CancelAsync(id, context.RequestAborted) ? TypedResults.NoContent() : TypedResults.NotFound());
 
+        // The backups (OPS-03): their state, and "Back up now", which runs in the background so that a long backup does not
+        // end with the timeout of a reverse proxy.
+        admin.MapGet("/backups", Ok<BackupStatusInfo> (IBackups backups, TimeProvider time) =>
+            TypedResults.Ok(BackupStatusInfo.From(backups.GetStatus(), time.GetUtcNow())));
+
+        admin.MapPost("/backups", NoContent (IBackups backups) =>
+        {
+            // If one is being made already, that one is the answer.
+            backups.Start();
+            return TypedResults.NoContent();
+        });
+
+        admin.MapGet("/about", Ok<ServerInfo> (ServerInfo info) => TypedResults.Ok(info));
+
         // The server settings of the admin area (ACC-07, ADR-0019).
         admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
             TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
@@ -310,3 +324,21 @@ public sealed record InvitationRequest(string Email);
 
 /// <summary>A new invitation or a new link for one: sent, or with the link that is shown once (see <see cref="LinkInfo"/>).</summary>
 public sealed record NewInvitation(InvitationInfo Invitation, string? Link, bool Sent, string? SendError);
+
+/// <summary>The state of the backups, with what needs attention (OPS-03).</summary>
+public sealed record BackupStatusInfo(
+    DateTimeOffset? LastBackupAt,
+    int Kept,
+    long TotalBytes,
+    string Folder,
+    bool Running,
+    DateTimeOffset? FailedAt,
+    string? FailureReason,
+    int FailuresInARow,
+    BackupProblem Problem,
+    int OldAfterDays)
+{
+    public static BackupStatusInfo From(BackupStatus status, DateTimeOffset now) => new(
+        status.LastBackupAt, status.Kept, status.TotalBytes, status.Folder, status.Running, status.FailedAt, status.FailureReason,
+        status.FailuresInARow, status.Problem(now), (int)BackupStatus.OldAfter.TotalDays);
+}

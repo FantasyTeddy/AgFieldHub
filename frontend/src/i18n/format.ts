@@ -98,6 +98,7 @@ export function useFormat() {
         new Date(value),
       ),
     day: (value: string | Date) => formatDay(new Date(value), language),
+    bytes: (value: number) => formatBytes(value, language),
   };
 }
 
@@ -111,4 +112,21 @@ export function useMinuteTick() {
     const timer = setInterval(() => setTick((tick) => tick + 1), 60_000);
     return () => clearInterval(timer);
   }, []);
+}
+
+/** A file size in the largest unit that keeps the number at least 1, with one decimal place below 10. */
+export function formatBytes(bytes: number, language: string): string {
+  const sizeUnits = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < sizeUnits.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: sizeUnits[unit],
+    unitDisplay: "short",
+    maximumFractionDigits: unit > 0 && value < 10 ? 1 : 0,
+  }).format(value);
 }

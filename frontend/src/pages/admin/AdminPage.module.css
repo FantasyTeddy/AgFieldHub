@@ -146,3 +146,37 @@
     padding-left: var(--mantine-spacing-md);
   }
 }
+
+/* Facts as label and value: side by side where there is room, the label above the value on phones. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.facts dt {
+  color: var(--mantine-color-dimmed);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+@media (max-width: 36em) {
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .facts dd + dt {
+    margin-top: var(--mantine-spacing-xs);
+  }
+}
+
+/* Long paths and messages break anywhere rather than widen the page. */
+.wrap {
+  overflow-wrap: anywhere;
+}
