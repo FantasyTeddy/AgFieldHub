@@ -14,14 +14,28 @@ internal static class RegistrationEndpoints
     public static void MapRegistrationEndpoints(this RouteGroupBuilder api)
     {
         api.MapPost("/registration", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            RegistrationRequest request, HttpContext context, Registration registration) =>
+            RegistrationRequest request, HttpContext context, Registration registration, FailureThrottle throttle) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) || request.Password is null)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
-            switch (await registration.SignUpAsync(request.Email, request.Password, context.RequestAborted))
+            // Every attempt counts per address, as a successful one too: after a few, the address waits longer each time
+            // (NFR-10). This slows down creating many accounts, and finding out which addresses have one.
+            var source = FailureThrottle.Source("registration", context.Connection.RemoteIpAddress);
+            if (throttle.WaitingTime(source) is { } wait)
+            {
+                return Problems.TooManyAttempts(context, wait);
+            }
+
+            var creation = await registration.SignUpAsync(request.Email, request.Password, context.RequestAborted);
+            if (creation is not null)
+            {
+                throttle.RecordFailure(source);
+            }
+
+            switch (creation)
             {
                 case null:
                     return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.RegistrationClosed);
@@ -44,7 +58,8 @@ internal static class RegistrationEndpoints
             }
         })
             .WithTags("Session")
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
     }
 }
 

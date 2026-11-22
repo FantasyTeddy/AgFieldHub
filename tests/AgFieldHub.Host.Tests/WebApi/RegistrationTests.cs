@@ -111,6 +111,26 @@ public sealed class RegistrationTests : IAsyncLifetime
     }
 
     [Fact]
+    [Requirement("NFR-10")]
+    public async Task Many_sign_ups_from_one_address_are_slowed_down()
+    {
+        await SetOpenAsync(true);
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+
+        // The free attempts, and one more after which the address has to wait; successful ones count too.
+        for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
+        {
+            using var created = await visitor.PostAsync("/app/api/registration", new { email = $"farmer{i}@example.com", password = Password });
+            Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+            await visitor.OpenAsync();
+        }
+
+        using var slowed = await visitor.PostAsync("/app/api/registration", new { email = "one.more@example.com", password = Password });
+        await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
+    }
+
+    [Fact]
     [Requirement("ACC-03")]
     public async Task Only_admins_open_sign_up()
     {
