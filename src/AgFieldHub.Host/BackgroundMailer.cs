@@ -30,7 +30,9 @@ internal sealed partial class BackgroundMailer(IServiceProvider services, ILogge
                 await using var scope = services.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<EmailSetup>().SendAsync(message, stoppingToken);
             }
-            catch (EmailException exception)
+            // Nothing that goes wrong with one mail may end the loop: an exception leaving a background service stops the
+            // whole server.
+            catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {
                 LogFailed(logger, exception);
             }

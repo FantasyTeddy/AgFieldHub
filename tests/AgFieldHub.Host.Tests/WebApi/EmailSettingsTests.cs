@@ -99,6 +99,58 @@ public sealed class EmailSettingsTests : IAsyncLifetime
         Assert.Contains("Mailbox unknown", error.Detail, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Settings the mail server does not support, such as STARTTLS (this one never offers it) or a login at a relay without
+    /// one, are reported with the reason, like any other failure.
+    /// </summary>
+    [Theory]
+    [InlineData("StartTls", null)]
+    [InlineData("None", "hub-user")]
+    public async Task Settings_the_mail_server_does_not_support_are_reported(string security, string? user)
+    {
+        _smtp.OfferLogin = false;
+        await SaveAsync(SmtpPassword, security: security, user: user);
+
+        using var response = await _admin.PostAsync("/app/api/admin/settings/email/test", null);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!;
+        Assert.Equal("EmailFailed", error.Code);
+        Assert.Contains("does not support", error.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>A mail sent after the answer that fails the same way is logged; the server keeps running.</summary>
+    [Fact]
+    public async Task A_failing_mail_after_the_answer_does_not_stop_the_server()
+    {
+        _smtp.OfferLogin = false;
+        await SaveAsync(SmtpPassword, security: "StartTls", user: null);
+        var lifetime = _factory.Services.GetRequiredService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>();
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+
+        using (var response = await visitor.PostAsync("/app/api/password-reset/request", new { email = _adminUser.Email, language = "en" }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        // Then a mail that works: once it has arrived, the failed one was handled before it.
+        await SaveAsync(SmtpPassword, user: null);
+        using (var test = await _admin.PostAsync("/app/api/admin/settings/email/test", null))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, test.StatusCode);
+        }
+
+        (await visitor.PostAsync("/app/api/password-reset/request", new { email = _adminUser.Email, language = "en" })).Dispose();
+        for (var attempt = 0; attempt < 100 && _smtp.Mails.Count < 2; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Cancellation);
+        }
+
+        Assert.Equal(2, _smtp.Mails.Count);
+        Assert.False(lifetime.ApplicationStopping.IsCancellationRequested);
+    }
+
     [Theory]
     [InlineData("", 25, "hub@example.com")]
     [InlineData("127.0.0.1", 0, "hub@example.com")]
@@ -151,14 +203,14 @@ public sealed class EmailSettingsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
-    private async Task SaveAsync(string? password, string? senderName = null)
+    private async Task SaveAsync(string? password, string? senderName = null, string security = "None", string? user = "hub-user")
     {
         using var response = await _admin.PutAsync("/app/api/admin/settings/email", new
         {
             host = "127.0.0.1",
             port = _smtp.Port,
-            security = "None",
-            user = "hub-user",
+            security,
+            user,
             password,
             senderAddress = "hub@example.com",
             senderName,

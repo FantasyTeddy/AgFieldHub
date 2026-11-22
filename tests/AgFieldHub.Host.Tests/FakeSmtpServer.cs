@@ -39,6 +39,9 @@ public sealed class FakeSmtpServer : IAsyncDisposable
     /// <summary>Lets held connections and all later ones go on.</summary>
     public void Release() => _greeting.TrySetResult();
 
+    /// <summary>Whether the server offers a login (AUTH PLAIN). A relay that only accepts mail from its network offers none.</summary>
+    public bool OfferLogin { get; set; } = true;
+
     /// <summary>While set, recipients are refused with this reply, as a mail server does for an unknown mailbox.</summary>
     public string? RefuseRecipients { get; set; }
 
@@ -84,8 +87,16 @@ public sealed class FakeSmtpServer : IAsyncDisposable
             switch (command)
             {
                 case "EHLO":
-                    await writer.WriteLineAsync("250-fake.example");
-                    await writer.WriteLineAsync("250 AUTH PLAIN");
+                    if (OfferLogin)
+                    {
+                        await writer.WriteLineAsync("250-fake.example");
+                        await writer.WriteLineAsync("250 AUTH PLAIN");
+                    }
+                    else
+                    {
+                        await writer.WriteLineAsync("250 fake.example");
+                    }
+
                     break;
                 case "HELO":
                     await writer.WriteLineAsync("250 fake.example");

@@ -38,9 +38,9 @@ internal sealed class MailKitEmailSender : IEmailSender
             await client.SendAsync(mail, timeout.Token);
             await client.DisconnectAsync(quit: true, timeout.Token);
         }
-        catch (Exception exception) when (exception is MailKit.CommandException or MailKit.ProtocolException
-            or System.Net.Sockets.SocketException or IOException or AuthenticationException or SslHandshakeException
-            || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        // Every failure of the mail server or of the settings is reported with its reason. MailKit also throws, for example,
+        // NotSupportedException for STARTTLS or a login the server does not offer. Only the caller's cancellation passes.
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             throw new EmailException(exception is OperationCanceledException ? "The mail server did not answer within 30 seconds." : exception.Message, exception);
         }
