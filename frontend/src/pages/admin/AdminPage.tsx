@@ -45,6 +45,7 @@ import {
   type InvitationInfo,
   type NewInvitation,
   useSetAdmin,
+  useSetDeletion,
   useSetDisabled,
   type AdminUser,
   type LinkInfo,
@@ -65,9 +66,15 @@ function UserActions({ user }: { user: AdminUser }) {
   const { t } = useTranslation();
   const setAdmin = useSetAdmin(user.id);
   const setDisabled = useSetDisabled(user.id);
+  const setDeletion = useSetDeletion(user.id);
   const createLink = useCreateResetLink(user.id);
+  const format = useFormat();
   const [link, setLink] = useState<LinkInfo | null>(null);
-  const error = setAdmin.error ?? setDisabled.error ?? createLink.error;
+  const error =
+    setAdmin.error ??
+    setDisabled.error ??
+    setDeletion.error ??
+    createLink.error;
 
   if (user.isYou) {
     return <Text size="sm">{t("admin.users.own")}</Text>;
@@ -78,6 +85,13 @@ function UserActions({ user }: { user: AdminUser }) {
       <ErrorAlert error={error} />
       {user.disabledAt && (
         <Text size="sm">{t("admin.users.disabledNote")}</Text>
+      )}
+      {user.deletionDueAt && (
+        <Text size="sm">
+          {t("admin.users.deletionNote", {
+            date: format.date(user.deletionDueAt),
+          })}
+        </Text>
       )}
       <Group gap="xs" className={classes.actions}>
         <Button
@@ -114,6 +128,25 @@ function UserActions({ user }: { user: AdminUser }) {
             highlight={{ title: t("admin.users.disableHighlight") }}
             details={t("admin.users.disableDetails")}
             onConfirm={() => setDisabled.mutateAsync(true)}
+          />
+        )}
+        {user.deletionDueAt ? (
+          <Button
+            variant="default"
+            loading={setDeletion.isPending}
+            onClick={() => setDeletion.mutate(false)}
+          >
+            {t("admin.users.cancelDeletion")}
+          </Button>
+        ) : (
+          <ConfirmButton
+            label={t("admin.users.delete")}
+            title={t("admin.users.deleteTitle", { email: user.email })}
+            summary={t("admin.users.deleteSummary")}
+            highlight={{ title: t("admin.users.deleteHighlight") }}
+            details={t("admin.users.deleteDetails")}
+            color="red.9"
+            onConfirm={() => setDeletion.mutateAsync(true)}
           />
         )}
       </Group>
@@ -187,6 +220,13 @@ function UserRow({
               {user.disabledAt && (
                 <Badge variant="light" color="red" component="span">
                   {t("admin.users.disabled")}
+                </Badge>
+              )}
+              {user.deletionDueAt && (
+                <Badge variant="light" color="red" component="span">
+                  {t("admin.users.deletion", {
+                    date: format.date(user.deletionDueAt),
+                  })}
                 </Badge>
               )}
               {user.confirmationPending && (

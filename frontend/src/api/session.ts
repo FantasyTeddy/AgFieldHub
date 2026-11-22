@@ -102,15 +102,21 @@ export function useRequiredAccount(): AccountInfo {
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (login: { email: string; password: string }) => {
+    mutationFn: async (login: {
+      email: string;
+      password: string;
+      /** Cancels the deletion of the account first (ACC-09). */
+      cancelDeletion?: boolean;
+    }) => {
+      const body = { ...login, cancelDeletion: login.cancelDeletion ?? false };
       try {
-        return unwrap(await api.POST("/app/api/session", { body: login }));
+        return unwrap(await api.POST("/app/api/session", { body }));
       } catch (error) {
         // The antiforgery token may still belong to a session that has ended. Fetching the session gives a new one;
         // the login is then tried once more.
         if (error instanceof ApiProblem && error.code === "Antiforgery") {
           await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
-          return unwrap(await api.POST("/app/api/session", { body: login }));
+          return unwrap(await api.POST("/app/api/session", { body }));
         }
         throw error;
       }
@@ -173,6 +179,28 @@ export function useSignUp() {
         });
         queryClient.setQueryData(sessionQuery.queryKey, result.session);
       }
+    },
+  });
+}
+
+/**
+ * Deletes the own account (ACC-09), confirmed with the password: it is locked at once and deleted after 7 days. The session
+ * ends, so the login page follows.
+ */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (currentPassword: string) =>
+      unwrap(
+        await api.POST("/app/api/account/deletion", {
+          body: { currentPassword },
+        }),
+      ),
+    onSuccess: async () => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "session",
+      });
+      await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     },
   });
 }

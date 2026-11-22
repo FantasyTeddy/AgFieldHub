@@ -21,6 +21,12 @@ public enum ProblemCode
     /// <summary>The email address and password are right, but the address of the new account is not confirmed yet (ACC-02).</summary>
     EmailNotConfirmed,
 
+    /// <summary>
+    /// The email address and password are right, but the account is to be deleted; the time follows in the detail, and the
+    /// login can cancel the deletion (ACC-09).
+    /// </summary>
+    DeletionScheduled,
+
     /// <summary>The log retention is outside 1 to 30 days (NFR-12).</summary>
     InvalidLogRetention,
 
@@ -107,6 +113,12 @@ internal static class Problems
 {
     public static JsonHttpResult<ApiError> Create(int statusCode, ProblemCode code) =>
         TypedResults.Json(new ApiError(code), statusCode: statusCode);
+
+    /// <summary>403: the account is to be deleted at the given time (ACC-09).</summary>
+    public static JsonHttpResult<ApiError> DeletionScheduled(DateTimeOffset dueAt) =>
+        TypedResults.Json(
+            new ApiError(ProblemCode.DeletionScheduled, Detail: dueAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)),
+            statusCode: StatusCodes.Status403Forbidden);
 
     /// <summary>502: the mail server refused or could not be reached; the reason is passed on for the admin.</summary>
     public static JsonHttpResult<ApiError> EmailFailed(Core.Ports.EmailException exception) =>

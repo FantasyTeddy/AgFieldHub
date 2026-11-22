@@ -171,6 +171,8 @@ Permanently deleting a field (requirement DEL-03) removes the field with its ver
 
 If a device still holds the field and uploads it later, the upload creates a new field.
 
+Deleting an account (requirement ACC-09) first locks it, like a disabled account: its sessions end, its devices are refused, and only the right password at login learns that it is to be deleted, with the date. Its user can cancel the deletion there and is logged in; an admin can cancel it in the admin area. The last active admin cannot be deleted, and an account that is to be deleted no longer counts as an active admin. After 7 days, the daily run deletes the account with its fields, versions, receipts, conflicts, devices and sessions, in one transaction per account, before the file cleanup of the same run removes the original files that nothing refers to any more. With email set up, the account gets a mail when its deletion is asked for.
+
 ## 4. Web API
 
 Decisions are recorded in [ADR-0017](adr/0017-web-api.md).

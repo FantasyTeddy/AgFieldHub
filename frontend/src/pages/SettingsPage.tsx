@@ -9,17 +9,20 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColorScheme, UnitSystem } from "../api/client.ts";
 import {
   useChangeEmail,
   useChangePassword,
+  useDeleteAccount,
   useRequiredAccount,
   useSetPreferences,
 } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Page } from "../components/Page.tsx";
+import { useFormat } from "../i18n/format.ts";
 import { languages } from "../i18n/i18n.ts";
 
 /** The email address, which is also the login, confirmed with the current password (UI-09). */
@@ -174,6 +177,58 @@ function PasswordForm() {
   );
 }
 
+/** Deleting the own account (ACC-09), confirmed with the password. */
+function DeleteAccountForm() {
+  const { t } = useTranslation();
+  const account = useRequiredAccount();
+  const remove = useDeleteAccount();
+  const format = useFormat();
+  const [password, setPassword] = useState("");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    remove.mutate(password, {
+      // The login page follows; the date stays in view there until the user closes it.
+      onSuccess: (deletion) =>
+        notifications.show({
+          message: t("settings.delete.done", {
+            date: format.date(deletion.dueAt),
+          }),
+          autoClose: false,
+        }),
+    });
+  }
+  return (
+    <Fieldset legend={t("settings.delete.title")}>
+      <form onSubmit={submit}>
+        <Stack>
+          <Text size="sm">{t("settings.delete.help")}</Text>
+          <ErrorAlert error={remove.error} />
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={account.email}
+            readOnly
+            hidden
+          />
+          <PasswordInput
+            label={t("settings.currentPassword")}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+          />
+          <div>
+            <Button type="submit" color="red.9" loading={remove.isPending}>
+              {t("settings.delete.submit")}
+            </Button>
+          </div>
+        </Stack>
+      </form>
+    </Fieldset>
+  );
+}
+
 /** Account settings (UI-09). */
 export function SettingsPage() {
   // Until the user chooses a language, the shown one is the browser's (LANG-01).
@@ -259,6 +314,7 @@ export function SettingsPage() {
           <Stack gap="lg">
             <EmailForm />
             <PasswordForm />
+            <DeleteAccountForm />
           </Stack>
         </Grid.Col>
       </Grid>

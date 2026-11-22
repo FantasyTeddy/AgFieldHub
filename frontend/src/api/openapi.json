@@ -551,6 +551,68 @@
         }
       }
     },
+    "/app/api/account/deletion": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/account/email": {
       "put": {
         "tags": [
@@ -1744,6 +1806,83 @@
         }
       }
     },
+    "/app/api/admin/users/{id}/deletion": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/app/api/admin/users/{id}/admin": {
       "put": {
         "tags": [
@@ -2335,7 +2474,8 @@
           "devices",
           "fields",
           "isYou",
-          "confirmationPending"
+          "confirmationPending",
+          "deletionDueAt"
         ],
         "type": "object",
         "properties": {
@@ -2373,6 +2513,13 @@
           },
           "confirmationPending": {
             "type": "boolean"
+          },
+          "deletionDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         },
         "description": "An account in the admin area: the number of its fields (not in the trash) and devices, never the fields themselves\n(ACC-03). `IsYou` marks the admin's own account, which cannot be disabled here."
@@ -2816,6 +2963,34 @@
           }
         },
         "description": "The dashboard (UI-02). A new account has no devices and no fields; the web interface then shows the device set-up and the\nguide for moving from AgShare."
+      },
+      "DeletionInfo": {
+        "required": [
+          "dueAt"
+        ],
+        "type": "object",
+        "properties": {
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "When an account will be deleted for good."
+      },
+      "DeletionRequest": {
+        "required": [
+          "currentPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The deletion of the own account, confirmed with the password (ACC-09)."
       },
       "DeviceInfo": {
         "required": [
@@ -3579,8 +3754,13 @@
           },
           "password": {
             "type": "string"
+          },
+          "cancelDeletion": {
+            "type": "boolean",
+            "default": false
           }
-        }
+        },
+        "description": "A login. With `CancelDeletion`, the deletion of the account is cancelled first (ACC-09)."
       },
       "LogRetentionRequest": {
         "required": [
@@ -3830,6 +4010,7 @@
           "InvalidLogin",
           "AccountDisabled",
           "EmailNotConfirmed",
+          "DeletionScheduled",
           "InvalidLogRetention",
           "InvalidServerAddress",
           "WrongSetupCode",

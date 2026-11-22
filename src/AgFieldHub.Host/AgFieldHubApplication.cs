@@ -89,6 +89,7 @@ internal static class AgFieldHubApplication
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<ILogFiles, LogFiles>();
         services.AddScoped<LogRetention>();
+        services.AddScoped<AccountDeletion>();
         if (!IsOpenApiGeneration)
         {
             // The log files (NFR-12), next to the console; the "Logging" settings decide what both receive.

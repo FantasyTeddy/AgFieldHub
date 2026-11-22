@@ -649,6 +649,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DeletionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletionInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/account/email": {
         parameters: {
             query?: never;
@@ -2052,6 +2125,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/users/{id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletionInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/users/{id}/admin": {
         parameters: {
             query?: never;
@@ -2748,6 +2909,8 @@ export interface components {
             fields: number;
             isYou: boolean;
             confirmationPending: boolean;
+            /** Format: date-time */
+            deletionDueAt: null | string;
         };
         /** @description A page of the account list and the number of all matching accounts. */
         AdminUserPage: {
@@ -2879,6 +3042,15 @@ export interface components {
             openEntries: components["schemas"]["OpenEntriesInfo"][];
             devices: components["schemas"]["DashboardDeviceInfo"][];
             activity: components["schemas"]["ActivityInfo"][];
+        };
+        /** @description When an account will be deleted for good. */
+        DeletionInfo: {
+            /** Format: date-time */
+            dueAt: string;
+        };
+        /** @description The deletion of the own account, confirmed with the password (ACC-09). */
+        DeletionRequest: {
+            currentPassword: null | string;
         };
         DeviceInfo: {
             /** Format: uuid */
@@ -3112,9 +3284,12 @@ export interface components {
             sent: boolean;
             sendError: null | string;
         };
+        /** @description A login. With `CancelDeletion`, the deletion of the account is cancelled first (ACC-09). */
         LoginRequest: {
             email: string;
             password: string;
+            /** @default false */
+            cancelDeletion: boolean;
         };
         LogRetentionRequest: {
             /** Format: int32 */
@@ -3197,7 +3372,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "InvalidLogRetention" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             email: string;

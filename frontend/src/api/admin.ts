@@ -186,6 +186,26 @@ export function useSetDisabled(id: string) {
   });
 }
 
+/** Schedules the deletion of an account, or cancels it (ACC-09). */
+export function useSetDeletion(id: string) {
+  const refresh = useRefreshUsers();
+  return useMutation({
+    mutationFn: async (deleted: boolean) =>
+      deleted
+        ? ensureOk(
+            await api.POST("/app/api/admin/users/{id}/deletion", {
+              params: { path: { id } },
+            }),
+          )
+        : ensureOk(
+            await api.DELETE("/app/api/admin/users/{id}/deletion", {
+              params: { path: { id } },
+            }),
+          ),
+    onSuccess: refresh,
+  });
+}
+
 export function useSetAdmin(id: string) {
   const refresh = useRefreshUsers();
   return useMutation({

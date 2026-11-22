@@ -92,6 +92,7 @@ const problemCodes: Record<ProblemCode, true> = {
   InvalidEmailSettings: true,
   InvalidServerAddress: true,
   InvalidLogRetention: true,
+  DeletionScheduled: true,
   EmailFailed: true,
   OwnAccount: true,
   InvalidLink: true,

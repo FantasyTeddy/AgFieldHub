@@ -42,6 +42,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
 
         // Only someone who knows the password learns that the account is disabled or not confirmed yet.
         return user.DisabledAt is not null ? new PasswordCheck(PasswordCheckResult.Disabled)
+            : user.DeletionDueAt is { } due ? new PasswordCheck(PasswordCheckResult.DeletionScheduled, user.ToAccount(), due)
             : user.ConfirmationPending ? new PasswordCheck(PasswordCheckResult.NotConfirmed)
             : new PasswordCheck(PasswordCheckResult.Success, user.ToAccount());
     }
@@ -163,7 +164,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             return RoleChangeResult.Unchanged;
         }
 
-        if (!isAdmin && user.DisabledAt is null && !await OtherActiveAdminExistsAsync(id, cancellationToken))
+        if (!isAdmin && user.DisabledAt is null && user.DeletionDueAt is null && !await OtherActiveAdminExistsAsync(id, cancellationToken))
         {
             return RoleChangeResult.LastAdmin;
         }
@@ -207,7 +208,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     }
 
     public async Task<(Account Account, bool Disabled)?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
-        await users.FindByEmailAsync(email.Trim()) is { } user ? (user.ToAccount(), user.DisabledAt is not null) : null;
+        await users.FindByEmailAsync(email.Trim()) is { } user ? (user.ToAccount(), user.DisabledAt is not null || user.DeletionDueAt is not null) : null;
 
     public async Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken) =>
         await users.FindByEmailAsync(email) is not null;
@@ -234,7 +235,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
                 user.DisabledAt,
                 db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
                 db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null),
-                user.ConfirmationPending))
+                user.ConfirmationPending,
+                user.DeletionDueAt))
             .ToListAsync(cancellationToken);
         return (accounts, total);
     }
@@ -263,7 +265,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             return new PasswordReset(PasswordResetResult.InvalidLink);
         }
 
-        if (user.DisabledAt is not null)
+        // An account to be deleted is locked like a disabled one; its user cancels the deletion at login (ACC-09).
+        if (user.DisabledAt is not null || user.DeletionDueAt is not null)
         {
             return new PasswordReset(PasswordResetResult.Disabled);
         }
@@ -299,7 +302,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     public async Task<Confirmation> ConfirmAsync(Guid id, string token, string password, CancellationToken cancellationToken)
     {
         // The link first, so that a wrong password tells nothing about a link that does not work.
-        if (await users.FindByIdAsync(id.ToString()) is not { ConfirmationPending: true, DisabledAt: null } user
+        if (await users.FindByIdAsync(id.ToString()) is not { ConfirmationPending: true, DisabledAt: null, DeletionDueAt: null } user
             || !await users.VerifyUserTokenAsync(user, users.Options.Tokens.EmailConfirmationTokenProvider, UserManager<AgFieldHubUser>.ConfirmEmailTokenPurpose, token))
         {
             return new Confirmation(ConfirmationResult.InvalidLink);
@@ -320,8 +323,60 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return result.Succeeded ? new Confirmation(ConfirmationResult.Confirmed, user.ToAccount()) : throw Unexpected(result);
     }
 
+    public async Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync(id.ToString()) is { } user && await users.CheckPasswordAsync(user, password);
+
+    public async Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync(id.ToString()) is not { } user)
+        {
+            return RoleChangeResult.NotFound;
+        }
+
+        if ((user.DeletionDueAt is null) == (dueAt is null))
+        {
+            return RoleChangeResult.Unchanged;
+        }
+
+        if (dueAt is not null && user.IsAdmin && user.DisabledAt is null && !await OtherActiveAdminExistsAsync(id, cancellationToken))
+        {
+            return RoleChangeResult.LastAdmin;
+        }
+
+        user.DeletionDueAt = dueAt;
+        var result = await users.UpdateAsync(user);
+        return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListDueForDeletionAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+        // Compared in memory: SQLite cannot compare DateTimeOffset values. The few accounts with a deletion are loaded.
+        [.. (await users.Users.Where(user => user.DeletionDueAt != null).Select(user => new { user.Id, user.DeletionDueAt }).ToListAsync(cancellationToken))
+            .Where(user => user.DeletionDueAt <= now)
+            .Select(user => user.Id)];
+
+    public async Task DeleteAccountAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // In the order of the references, in one transaction, as for a field deleted for good (architecture 3.6).
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var fields = db.Fields.Where(field => field.UserId == id).Select(field => field.Id);
+        var devices = db.Devices.Where(device => device.UserId == id).Select(device => device.Id);
+        await db.Activities.Where(activity => activity.UserId == id || fields.Contains(activity.FieldId)).ExecuteDeleteAsync(cancellationToken);
+        await db.DismissedDuplicates.Where(row => row.UserId == id || fields.Contains(row.FieldId) || fields.Contains(row.OtherFieldId))
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Conflicts.Where(conflict => fields.Contains(conflict.FieldId)).ExecuteDeleteAsync(cancellationToken);
+        await db.Receipts.Where(receipt => fields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId)).ExecuteDeleteAsync(cancellationToken);
+        await db.DeviceBases.Where(deviceBase => fields.Contains(deviceBase.FieldId) || devices.Contains(deviceBase.DeviceId))
+            .ExecuteDeleteAsync(cancellationToken);
+        await db.Versions.Where(version => fields.Contains(version.FieldId)).ExecuteDeleteAsync(cancellationToken);
+        await db.Fields.Where(field => field.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Devices.Where(device => device.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Users.Where(user => user.Id == id).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>
-        users.Users.AnyAsync(user => user.Id != id && user.IsAdmin && user.DisabledAt == null, cancellationToken);
+        users.Users.AnyAsync(user => user.Id != id && user.IsAdmin && user.DisabledAt == null && user.DeletionDueAt == null, cancellationToken);
 
     private static HashSet<string> Codes(IdentityResult result) =>
         result.Errors.Select(error => error.Code).ToHashSet(StringComparer.Ordinal);

@@ -1,10 +1,12 @@
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.WebApi;
 
@@ -32,6 +34,43 @@ internal static class AccountEndpoints
             return updated is null ? TypedResults.NotFound() : TypedResults.Ok(AccountInfo.From(updated));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
+
+        // Deleting the own account (ACC-09), after confirming the password: locked at once, deleted after 7 days. The session
+        // ends; logging in again offers to cancel the deletion.
+        account.MapPost("/deletion", async Task<Results<Ok<DeletionInfo>, JsonHttpResult<ApiError>, NotFound>> (
+            DeletionRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle, AccountDeletion deletion,
+            IBackgroundMailer mailer, TimeProvider time) =>
+        {
+            var userId = WebApiUser.GetUserId(context);
+            var (verified, problem) = await WithThrottleAsync(context, accounts, throttle, userId, async () =>
+                await accounts.VerifyPasswordAsync(userId, request.CurrentPassword ?? string.Empty, context.RequestAborted)
+                    ? new AccountChange(AccountChangeResult.Changed)
+                    : new AccountChange(AccountChangeResult.WrongPassword));
+            if (problem is not null)
+            {
+                return problem;
+            }
+
+            switch (verified)
+            {
+                case { Result: AccountChangeResult.WrongPassword }:
+                    return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword);
+                case { Result: AccountChangeResult.NotFound }:
+                    return TypedResults.NotFound();
+            }
+
+            var (result, dueAt) = await deletion.ScheduleAsync(userId, context.RequestAborted);
+            if (result == RoleChangeResult.LastAdmin)
+            {
+                return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
+            }
+
+            await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time);
+            await context.SignOutAsync(WebApiServiceCollectionExtensions.SessionScheme);
+            Antiforgery.IssueToken(context, new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity()));
+            return TypedResults.Ok(new DeletionInfo(dueAt.Value));
+        })
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
         // The email address, which is also the login (UI-09). Other sessions stay (the user's decision).
         account.MapPut("/email", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
@@ -118,6 +157,28 @@ internal static class AccountEndpoints
         finally
         {
             throttle.EndAttempt(address, account.Email, failed);
+        }
+    }
+}
+
+/// <summary>The deletion of the own account, confirmed with the password (ACC-09).</summary>
+public sealed record DeletionRequest(string? CurrentPassword);
+
+/// <summary>When an account will be deleted for good.</summary>
+public sealed record DeletionInfo(DateTimeOffset DueAt);
+
+/// <summary>The mail that tells an account about its deletion (ACC-09, user's choice in M4).</summary>
+internal static class DeletionMails
+{
+    /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's language.</summary>
+    public static async Task SendAsync(
+        HttpContext context, Guid userId, DateTimeOffset dueAt, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time)
+    {
+        if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(context.RequestAborted) is { } server
+            && await accounts.FindAsync(userId, context.RequestAborted) is { } account)
+        {
+            // Without email set up, the queue sends nothing.
+            mailer.Enqueue(EmailTexts.DeletionMail(account.Email, server, dueAt, time.LocalTimeZone, account.Language));
         }
     }
 }

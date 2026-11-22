@@ -50,6 +50,18 @@ internal sealed partial class MaintenanceService(
             LogRetry(logger);
         }
 
+        // Accounts whose deletion is due go first, so that the cleanup that follows removes their original files (ACC-09).
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
+            var accounts = await scope.ServiceProvider.GetRequiredService<AccountDeletion>().DeleteDueAsync(cancellationToken);
+            LogAccounts(logger, accounts);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogAccountsFailed(logger, exception);
+        }
+
         try
         {
             await using var scope = services.CreateAsyncScope();
@@ -71,6 +83,12 @@ internal sealed partial class MaintenanceService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} original files that nothing refers to.")]
     private static partial void LogCleanup(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} accounts whose deletion was due.")]
+    private static partial void LogAccounts(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The deletion of accounts that were due failed. It is tried again with the next run.")]
+    private static partial void LogAccountsFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} log files older than the retention period.")]
     private static partial void LogLogFiles(ILogger logger, int count);

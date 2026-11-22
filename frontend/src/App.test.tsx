@@ -44,6 +44,7 @@ describe("App", () => {
     expect(login.body).toEqual({
       email: testAccount.email,
       password: "a long password",
+      cancelDeletion: false,
     });
     // The antiforgery token from the cookie is sent in a header (ADR-0018).
     expect(login.headers.get("X-XSRF-TOKEN")).toBe("token/value");

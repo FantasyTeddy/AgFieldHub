@@ -47,6 +47,24 @@ public interface IAccountStore
     Task<AccountCreation> CreateAsync(
         string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
 
+    /// <summary>Whether the password is the account's, whatever the state of the account.</summary>
+    Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Schedules the deletion of the account for the given time, or cancels it with null (ACC-09). The last active admin
+    /// cannot be scheduled.
+    /// </summary>
+    Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken);
+
+    /// <summary>The accounts whose deletion is due at the given time.</summary>
+    Task<IReadOnlyList<Guid>> ListDueForDeletionAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the account for good, with its fields, versions, devices and sessions (ACC-09). Their original files are
+    /// removed by the file cleanup, once nothing refers to them.
+    /// </summary>
+    Task DeleteAccountAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>A token for the link that confirms the address of a new account; null if there is no such account.</summary>
     Task<string?> CreateConfirmationTokenAsync(Guid id, CancellationToken cancellationToken);
 
@@ -86,7 +104,8 @@ public interface IAccountStore
 /// An account as the admin area lists it: the number of its fields and devices, never the fields themselves (ACC-03).
 /// </summary>
 public sealed record AccountSummary(
-    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false);
+    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false,
+    DateTimeOffset? DeletionDueAt = null);
 
 /// <summary>The result of a password reset; <c>Account</c> is set when the password was changed.</summary>
 public sealed record PasswordReset(PasswordResetResult Result, Account? Account = null);
@@ -171,12 +190,15 @@ public enum PasswordCheckResult
     /// <summary>The password is right, but an admin disabled the account (ACC-07).</summary>
     Disabled,
 
+    /// <summary>The password is right, but the account is to be deleted; see <see cref="PasswordCheck.DeletionDueAt"/> (ACC-09).</summary>
+    DeletionScheduled,
+
     /// <summary>The password is right, but the address of the new account is not confirmed yet (ACC-02).</summary>
     NotConfirmed,
 }
 
 /// <summary>The result of a password check. <see cref="Account"/> is set only on success.</summary>
-public sealed record PasswordCheck(PasswordCheckResult Result, Account? Account = null);
+public sealed record PasswordCheck(PasswordCheckResult Result, Account? Account = null, DateTimeOffset? DeletionDueAt = null);
 
 /// <summary>The result of a confirmation: the account once confirmed.</summary>
 public sealed record Confirmation(ConfirmationResult Result, Account? Account = null);

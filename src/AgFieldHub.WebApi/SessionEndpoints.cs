@@ -35,7 +35,7 @@ internal static class SessionEndpoints
         });
 
         session.MapPost("", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            LoginRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle) =>
+            LoginRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle, AccountDeletion deletion) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
             {
@@ -57,7 +57,8 @@ internal static class SessionEndpoints
                 check = await accounts.CheckPasswordAsync(request.Email.Trim(), request.Password, context.RequestAborted);
                 // The right password of a disabled account is no guess: counted, it would soon hide the reason behind
                 // "too many attempts" (ACC-07).
-                failed = check.Result is not (PasswordCheckResult.Success or PasswordCheckResult.Disabled or PasswordCheckResult.NotConfirmed);
+                failed = check.Result is not (PasswordCheckResult.Success or PasswordCheckResult.Disabled or PasswordCheckResult.NotConfirmed
+                    or PasswordCheckResult.DeletionScheduled);
             }
             finally
             {
@@ -72,6 +73,19 @@ internal static class SessionEndpoints
             if (check.Result == PasswordCheckResult.NotConfirmed)
             {
                 return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.EmailNotConfirmed);
+            }
+
+            // The account is to be deleted: only with the right password is this said, and only then can the user cancel the
+            // deletion and log in (ACC-09, user's choice in M4).
+            if (check is { Result: PasswordCheckResult.DeletionScheduled, Account: { } scheduled, DeletionDueAt: { } dueAt })
+            {
+                if (!request.CancelDeletion)
+                {
+                    return Problems.DeletionScheduled(dueAt);
+                }
+
+                await deletion.CancelAsync(scheduled.Id, context.RequestAborted);
+                check = check with { Result = PasswordCheckResult.Success };
             }
 
             if (check is not { Result: PasswordCheckResult.Success, Account: { } account })
@@ -102,7 +116,8 @@ internal static class SessionEndpoints
 
 }
 
-public sealed record LoginRequest(string Email, string Password);
+/// <summary>A login. With <c>CancelDeletion</c>, the deletion of the account is cancelled first (ACC-09).</summary>
+public sealed record LoginRequest(string Email, string Password, bool CancelDeletion = false);
 
 /// <summary>
 /// The logged-in user, or null if nobody is logged in. Until AgFieldHub is set up, the web interface asks for the admin

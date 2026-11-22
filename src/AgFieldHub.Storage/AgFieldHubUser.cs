@@ -28,6 +28,12 @@ public sealed class AgFieldHubUser : IdentityUser<Guid>
     public DateTimeOffset? DisabledAt { get; set; }
 
     /// <summary>
+    /// When the account is deleted for good, if its deletion was asked for (ACC-09). Until then it is locked like a disabled
+    /// account, and the deletion can be cancelled.
+    /// </summary>
+    public DateTimeOffset? DeletionDueAt { get; set; }
+
+    /// <summary>
     /// The account signed up while email was set up, and its address is not confirmed yet (ACC-02): it cannot log in until
     /// the link of the confirmation mail, or of a password reset, has been opened.
     /// </summary>

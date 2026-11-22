@@ -1,4 +1,5 @@
 import {
+  Alert,
   Anchor,
   Button,
   Center,
@@ -22,6 +23,7 @@ import {
   useResendConfirmation,
 } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { useFormat } from "../i18n/format.ts";
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
 export function LoginPage() {
@@ -31,6 +33,13 @@ export function LoginPage() {
   const notConfirmed =
     login.error instanceof ApiProblem &&
     login.error.code === "EmailNotConfirmed";
+  // The account is to be deleted: said only after the right password, with the way to keep it (ACC-09).
+  const deletionDueAt =
+    login.error instanceof ApiProblem &&
+    login.error.code === "DeletionScheduled"
+      ? (login.error.detail ?? null)
+      : null;
+  const format = useFormat();
   const registrationOpen = useRegistrationOpen();
   const passwordResetByEmail = usePasswordResetByEmail();
   const [email, setEmail] = useState("");
@@ -63,7 +72,29 @@ export function LoginPage() {
               </Text>
             </Group>
             <Title order={1}>{title}</Title>
-            <ErrorAlert error={login.error} />
+            {deletionDueAt ? (
+              <Alert variant="light" color="orange" role="alert">
+                <Stack gap="sm">
+                  <Text size="sm">
+                    {t("login.deletionScheduled", {
+                      date: format.date(deletionDueAt),
+                    })}
+                  </Text>
+                  <div>
+                    <Button
+                      variant="default"
+                      onClick={() =>
+                        login.mutate({ email, password, cancelDeletion: true })
+                      }
+                    >
+                      {t("login.cancelDeletion")}
+                    </Button>
+                  </div>
+                </Stack>
+              </Alert>
+            ) : (
+              <ErrorAlert error={login.error} />
+            )}
             {notConfirmed &&
               (resend.isSuccess ? (
                 <Text size="sm">{t("login.resent")}</Text>

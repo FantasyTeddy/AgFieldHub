@@ -24,7 +24,9 @@
     "signUp": "Create an account",
     "forgot": "Forgot your password?",
     "resend": "Send the link again",
-    "resent": "If the account still waits for its confirmation, a new link is on its way."
+    "resent": "If the account still waits for its confirmation, a new link is on its way.",
+    "deletionScheduled": "This account will be deleted on {{date}}, with all its fields, versions and devices. To keep it, cancel the deletion.",
+    "cancelDeletion": "Cancel the deletion and log in"
   },
   "setup": {
     "title": "Set up AgFieldHub",
@@ -396,6 +398,12 @@
       "rules": "At least 12 characters. A sentence of several words is easy to remember.",
       "save": "Change password",
       "saved": "Password changed. You were logged out in all other browsers."
+    },
+    "delete": {
+      "title": "Delete account",
+      "help": "Your account is locked at once and deleted after 7 days, with all its fields, versions and devices. Until then you can cancel the deletion by logging in.",
+      "submit": "Delete account",
+      "done": "Your account will be deleted on {{date}}. Until then you can cancel the deletion by logging in."
     }
   },
   "languages": {
@@ -439,7 +447,8 @@
     "EmailFailed": "The mail could not be sent: {{detail}}",
     "EmailNotConfirmed": "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you.",
     "InvalidServerAddress": "Enter an address that starts with http:// or https://, without ? or #.",
-    "InvalidLogRetention": "Choose from 1 to 30 days."
+    "InvalidLogRetention": "Choose from 1 to 30 days.",
+    "DeletionScheduled": "This account is being deleted."
   },
   "map": {
     "roleDescription": "Map"
@@ -522,7 +531,15 @@
       "previous": "Previous page",
       "next": "Next page",
       "page": "Page {{page}}",
-      "notConfirmed": "Not confirmed"
+      "notConfirmed": "Not confirmed",
+      "deletion": "Deleted on {{date}}",
+      "deletionNote": "This account will be deleted on {{date}}. It is locked until then.",
+      "delete": "Delete account",
+      "deleteTitle": "Delete {{email}}?",
+      "deleteSummary": "The account is locked at once and deleted for good after 7 days, with all its fields, versions and devices.",
+      "deleteHighlight": "Until then, you or its user can cancel the deletion.",
+      "deleteDetails": "With email set up, its user gets a mail about it. Data in backups disappears as old backups are deleted.",
+      "cancelDeletion": "Cancel deletion"
     },
     "link": {
       "resetTitle": "Password reset link for {{email}}",

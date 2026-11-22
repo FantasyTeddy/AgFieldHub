@@ -42,7 +42,8 @@ internal static class AdminEndpoints
                 account.Devices,
                 account.Fields,
                 account.Id == you,
-                account.ConfirmationPending)).ToArray(), number, AdminUserPage.Size, total));
+                account.ConfirmationPending,
+                account.DeletionDueAt)).ToArray(), number, AdminUserPage.Size, total));
         });
 
         admin.MapPut("/users/{id:guid}/disabled", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
@@ -59,6 +60,38 @@ internal static class AdminEndpoints
             return ToResult(result);
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+
+        // Deleting an account (ACC-09): locked at once, deleted after 7 days; cancelled until then. An admin's own account is
+        // deleted in the settings, as for its other changes.
+        admin.MapPost("/users/{id:guid}/deletion", async Task<Results<Ok<DeletionInfo>, NotFound, JsonHttpResult<ApiError>>> (
+            Guid id, HttpContext context, AccountDeletion deletion, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time) =>
+        {
+            if (id == WebApiUser.GetUserId(context))
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.OwnAccount);
+            }
+
+            var (result, dueAt) = await deletion.ScheduleAsync(id, context.RequestAborted);
+            switch (result)
+            {
+                case RoleChangeResult.NotFound:
+                    return TypedResults.NotFound();
+                case RoleChangeResult.LastAdmin:
+                    return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
+                case RoleChangeResult.Unchanged:
+                    return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
+            }
+
+            await DeletionMails.SendAsync(context, id, dueAt!.Value, accounts, mailer, time);
+            return TypedResults.Ok(new DeletionInfo(dueAt.Value));
+        })
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+
+        admin.MapDelete("/users/{id:guid}/deletion", async Task<Results<NoContent, NotFound>> (
+            Guid id, HttpContext context, AccountDeletion deletion) =>
+            await deletion.CancelAsync(id, context.RequestAborted) == RoleChangeResult.NotFound
+                ? TypedResults.NotFound()
+                : TypedResults.NoContent());
 
         admin.MapPut("/users/{id:guid}/admin", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, AdminRoleRequest request, HttpContext context, AccountAdministration administration) =>
@@ -305,7 +338,7 @@ internal static class AdminEndpoints
 /// </summary>
 public sealed record AdminUser(
     Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou,
-    bool ConfirmationPending);
+    bool ConfirmationPending, DateTimeOffset? DeletionDueAt);
 
 /// <summary>A page of the account list and the number of all matching accounts.</summary>
 public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, int Total)

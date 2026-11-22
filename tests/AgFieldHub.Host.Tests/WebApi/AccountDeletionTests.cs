@@ -1,0 +1,354 @@
+using System.Net;
+using AgFieldHub.Core.Operations;
+using AgFieldHub.Storage;
+using AgFieldHub.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AgFieldHub.Host.Tests.WebApi;
+
+/// <summary>
+/// Deleting an account (ACC-09): locked at once, deleted for good after 7 days with all its data; cancelled until then by its
+/// user at login or by an admin.
+/// </summary>
+[Requirement("ACC-09")]
+public sealed class AccountDeletionTests : IAsyncLifetime
+{
+    private readonly AgFieldHubFactory _factory = new();
+    private readonly FakeSmtpServer _smtp = new();
+    private TestUser _adminUser = null!;
+    private WebClient _admin = null!;
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        _adminUser = await _factory.AddUserAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountAdministration>().SetAdminAsync(_adminUser.Id, true, Cancellation);
+        }
+
+        _admin = await _factory.CreateLoggedInClientAsync(_adminUser);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _admin.Dispose();
+        await _smtp.DisposeAsync();
+        await _factory.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_user_deletes_their_account_with_the_password_and_it_is_locked_at_once()
+    {
+        var (user, device) = await UserWithFieldAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+
+        using var response = await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var info = (await response.Content.ReadFromJsonAsync<DeletionDto>(WebClient.Json, Cancellation))!;
+        Assert.Equal(_factory.Clock.GetUtcNow() + TimeSpan.FromDays(7), info.DueAt);
+
+        // The session has ended; logging in says when the account will be deleted; its devices are refused.
+        Assert.Null((await browser.OpenAsync()).Account);
+        using (var login = await browser.LoginAsync(user.Email, AgFieldHubFactory.Password))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, login.StatusCode);
+            var error = (await login.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!;
+            Assert.Equal("DeletionScheduled", error.Code);
+            Assert.Equal(info.DueAt, DateTimeOffset.Parse(error.Detail!, System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        using var refused = await _factory.CreateClient(device).GetAsync("/api/fields", Cancellation);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+
+        // A wrong password says nothing about the deletion.
+        using var wrong = await browser.LoginAsync(user.Email, "a wrong password of some length");
+        Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_deletion_ends_the_sessions_of_the_account_in_other_browsers()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        using var otherBrowser = await _factory.CreateLoggedInClientAsync(user);
+
+        (await _admin.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null)).Dispose();
+
+        Assert.Null((await otherBrowser.OpenAsync()).Account);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Sessions
+            .AnyAsync(session => session.UserId == user.Id, Cancellation));
+    }
+
+    /// <summary>A session that is still stored, for example of a login checked at that moment, is refused too.</summary>
+    [Fact]
+    public async Task A_remaining_session_of_an_account_to_be_deleted_is_refused()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            // Only the account is marked, as if its sessions had not been removed yet.
+            await scope.ServiceProvider.GetRequiredService<AgFieldHub.Core.Ports.IAccountStore>()
+                .SetDeletionAsync(user.Id, _factory.Clock.GetUtcNow() + TimeSpan.FromDays(7), Cancellation);
+        }
+
+        Assert.Null((await browser.OpenAsync()).Account);
+    }
+
+    [Fact]
+    public async Task A_wrong_password_deletes_nothing()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+
+        using var response = await browser.PostAsync("/app/api/account/deletion", new { currentPassword = "a wrong password of some length" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("WrongPassword", (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!.Code);
+        Assert.Equal(user.Email, (await browser.OpenAsync()).Account!.Email);
+        Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
+    }
+
+    [Fact]
+    public async Task The_user_cancels_the_deletion_at_login_and_everything_is_as_before()
+    {
+        var (user, device) = await UserWithFieldAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(user);
+        (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
+        await browser.OpenAsync();
+
+        using (var wrong = await browser.PostAsync("/app/api/session", new { email = user.Email, password = "a wrong password of some length", cancelDeletion = true }))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        }
+
+        Assert.NotNull((await UserAsync(user.Email)).DeletionDueAt);
+
+        using (var cancelled = await browser.PostAsync("/app/api/session", new { email = user.Email, password = AgFieldHubFactory.Password, cancelDeletion = true }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        }
+
+        Assert.Equal(user.Email, (await browser.OpenAsync()).Account!.Email);
+        Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
+        using var accepted = await _factory.CreateClient(device).GetAsync("/api/fields", Cancellation);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        // Cancelled within the period, nothing is deleted after it.
+        _factory.Clock.Advance(TimeSpan.FromDays(8));
+        await DailyRunAsync();
+        Assert.Single(await browser.GetJsonAsync<object[]>("/app/api/fields"));
+    }
+
+    [Fact]
+    public async Task After_seven_days_the_account_and_all_its_data_are_gone_and_others_stay()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        var (other, _) = await UserWithFieldAsync();
+        using (var browser = await _factory.CreateLoggedInClientAsync(user))
+        {
+            (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
+        }
+
+        List<string?> ownOriginals;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            ownOriginals = await db.Versions
+                .Where(version => db.Fields.Any(field => field.Id == version.FieldId && field.UserId == user.Id))
+                .Select(version => version.OriginalHash)
+                .ToListAsync(Cancellation);
+        }
+
+        Assert.NotEmpty(ownOriginals);
+
+        _factory.Clock.Advance(TimeSpan.FromDays(7) - TimeSpan.FromMinutes(1));
+        await DailyRunAsync();
+        Assert.NotNull(await FindUserAsync(user.Email));
+
+        _factory.Clock.Advance(TimeSpan.FromMinutes(2));
+        await DailyRunAsync();
+
+        Assert.Null(await FindUserAsync(user.Email));
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            Assert.False(await db.Fields.AnyAsync(field => field.UserId == user.Id, Cancellation));
+            Assert.False(await db.Devices.AnyAsync(device => device.UserId == user.Id, Cancellation));
+            Assert.False(await db.Sessions.AnyAsync(session => session.UserId == user.Id, Cancellation));
+            Assert.False(await db.Activities.AnyAsync(activity => activity.UserId == user.Id, Cancellation));
+
+            // The other account keeps its field, and the original files still referred to stay; the rest are cleaned up.
+            Assert.True(await db.Fields.AnyAsync(field => field.UserId == other.Id, Cancellation));
+            var originals = await db.Originals.Select(original => original.Hash).ToListAsync(Cancellation);
+            var files = Directory.GetFiles(Path.Combine(_factory.DataFolderPath, "originals"), "*", SearchOption.AllDirectories);
+            Assert.Equal(originals.Order(StringComparer.Ordinal), files.Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.NotEmpty(originals);
+
+            // The deleted account's original files are cleaned up in the same run.
+            Assert.DoesNotContain(originals, ownOriginals.Contains);
+        }
+
+        // The address can be used again.
+        using var login = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_admin_deletes_an_account_and_cancels_it_again()
+    {
+        var (user, _) = await UserWithFieldAsync();
+
+        using (var response = await _admin.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null))
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        Assert.Equal(_factory.Clock.GetUtcNow() + TimeSpan.FromDays(7), (await AdminRowAsync(user.Email)).DeletionDueAt);
+        using (var again = await _admin.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        }
+
+        using (var cancel = await _admin.DeleteAsync($"/app/api/admin/users/{user.Id}/deletion"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
+        }
+
+        Assert.Null((await AdminRowAsync(user.Email)).DeletionDueAt);
+        using var login = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+    }
+
+    [Fact]
+    [Requirement("ACC-03")]
+    public async Task The_last_active_admin_cannot_be_deleted()
+    {
+        var other = await _factory.AddUserAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountAdministration>().SetAdminAsync(other.Id, true, Cancellation);
+        }
+
+        // An admin whose deletion is scheduled no longer counts as active.
+        using (var scheduled = await _admin.PostAsync($"/app/api/admin/users/{other.Id}/deletion", null))
+        {
+            Assert.Equal(HttpStatusCode.OK, scheduled.StatusCode);
+        }
+
+        using (var own = await _admin.PostAsync($"/app/api/admin/users/{_adminUser.Id}/deletion", null))
+        {
+            await AssertProblemAsync(own, HttpStatusCode.BadRequest, "OwnAccount");
+        }
+
+        using var last = await _admin.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
+        await AssertProblemAsync(last, HttpStatusCode.Conflict, "LastAdmin");
+        Assert.Null((await UserAsync(_adminUser.Email)).DeletionDueAt);
+    }
+
+    [Fact]
+    [Requirement("ACC-03")]
+    public async Task Only_admins_delete_other_accounts()
+    {
+        var (user, _) = await UserWithFieldAsync();
+        var stranger = await _factory.AddUserAsync();
+        using var browser = await _factory.CreateLoggedInClientAsync(stranger);
+
+        using (var response = await browser.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
+    }
+
+    [Fact]
+    [Requirement("ACC-05")]
+    public async Task With_email_set_up_the_account_is_told_in_its_language()
+    {
+        using (var response = await _admin.PutAsync("/app/api/admin/settings/email", new
+        {
+            host = "127.0.0.1",
+            port = _smtp.Port,
+            security = "None",
+            senderAddress = "hub@example.com",
+        }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        var (user, _) = await UserWithFieldAsync();
+        using (var browser = await _factory.CreateLoggedInClientAsync(user))
+        {
+            (await browser.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        }
+
+        (await _admin.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null)).Dispose();
+
+        var mail = await MailToAsync(user.Email);
+        Assert.Equal("Ihr AgFieldHub-Konto wird gelöscht", mail.Subject);
+        Assert.Contains("http://localhost", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Löschung abbrechen", mail.Text, StringComparison.Ordinal);
+    }
+
+    private async Task<(TestUser User, TestDevice Device)> UserWithFieldAsync()
+    {
+        var user = await _factory.AddUserAsync();
+        var device = await _factory.AddDeviceAsync(user.Id, "Tractor");
+        await AgShareUploads.FullUploadAsync(_factory.CreateClient(device), _factory.Clock, Guid.NewGuid(), AgShareUploads.Field("North of " + user.Email));
+        return (user, device);
+    }
+
+    private async Task DailyRunAsync()
+    {
+        var service = new MaintenanceService(
+            _factory.Services, _factory.Services.GetRequiredService<DataFolder>(), _factory.Clock,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<MaintenanceService>.Instance);
+        await service.RunAsync(Cancellation);
+    }
+
+    private async Task<AgFieldHubUser?> FindUserAsync(string email)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Users.AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Email == email, Cancellation);
+    }
+
+    private async Task<AgFieldHubUser> UserAsync(string email) => (await FindUserAsync(email))!;
+
+    private async Task<AdminUserDto> AdminRowAsync(string email) =>
+        Assert.Single((await _admin.GetJsonAsync<AdminUserPageDto>($"/app/api/admin/users?search={Uri.EscapeDataString(email)}")).Users);
+
+    private async Task<ReceivedMail> MailToAsync(string address)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            if (_smtp.Mails.FirstOrDefault(mail => mail.To.Contains(address)) is { } mail)
+            {
+                return mail;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), Cancellation);
+        }
+
+        throw new InvalidOperationException($"No mail to {address} arrived.");
+    }
+
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(code, (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!.Code);
+    }
+
+    private sealed record DeletionDto(DateTimeOffset DueAt);
+
+    private sealed record ErrorDto(string Code, string? Detail);
+
+    private sealed record AdminUserDto(Guid Id, string Email, DateTimeOffset? DeletionDueAt);
+
+    private sealed record AdminUserPageDto(AdminUserDto[] Users);
+}

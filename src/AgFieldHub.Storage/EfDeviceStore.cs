@@ -10,7 +10,7 @@ public sealed class EfDeviceStore(AgFieldHubDbContext db) : IDeviceStore
     {
         var found = await db.Devices.AsNoTracking()
             .Where(device => device.KeyHash == keyHash)
-            .Select(device => new { Device = device, OwnerDisabled = db.Users.Any(user => user.Id == device.UserId && user.DisabledAt != null) })
+            .Select(device => new { Device = device, OwnerDisabled = db.Users.Any(user => user.Id == device.UserId && (user.DisabledAt != null || user.DeletionDueAt != null)) })
             .SingleOrDefaultAsync(cancellationToken);
         return found is null ? null : (found.Device, found.OwnerDisabled);
     }
