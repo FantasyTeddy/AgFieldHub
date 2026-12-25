@@ -18,3 +18,9 @@ catch (AgFieldHub.Storage.StorageStartException exception)
     await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
     return 1;
 }
+catch (InvalidDataException exception)
+{
+    // A settings file that is not valid JSON; the inner message says where.
+    await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message} {exception.InnerException?.Message}");
+    return 1;
+}

@@ -164,11 +164,21 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
     [InlineData(new[] { "user", "add" }, true)]
     [InlineData(new[] { "device" }, true)]
     [InlineData(new[] { "--help" }, true)]
+    [InlineData(new[] { "--version" }, true)]
     [InlineData(new[] { "--urls", "http://localhost:5000" }, false)]
     [InlineData(new string[0], false)]
     public void Only_command_names_start_a_command(string[] args, bool isCommand)
     {
         Assert.Equal(isCommand, ManagementCommands.IsCommand(args));
+    }
+
+    [Fact]
+    public async Task Version_shows_the_version_and_nothing_else()
+    {
+        var (exitCode, output, _) = await RunAsync("--version");
+
+        Assert.Equal(0, exitCode);
+        Assert.Matches(@"^0\.0\.0-dev(\+[0-9a-f]{7})?\s*$", output);
     }
 
     private async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)

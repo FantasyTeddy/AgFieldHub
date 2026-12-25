@@ -435,6 +435,14 @@
         "resolved": "10.0.13",
         "contentHash": "a+EovgC1fBnwdlQ6cn3j4JFBfKqiFaFvoAhjisOoSvazLAcIznaBzPQP0oYnvccmeXfqUH1KebVZOxSeH6rMaw=="
       },
+      "System.ServiceProcess.ServiceController": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "LMxuRPm8je4An5iV1A6VsLNVOF6XgJ0JeC8kehFilh+q9IC0IdyAut3XxQPgHRXhR1xiIdmbxw0XznIG3y+mBg==",
+        "dependencies": {
+          "System.Diagnostics.EventLog": "11.0.1"
+        }
+      },
       "TngTech.ArchUnitNET": {
         "type": "Transitive",
         "resolved": "0.13.5",
@@ -509,7 +517,7 @@
       "agfieldhub.connectors.agshare": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.core": {
@@ -521,40 +529,42 @@
       "agfieldhub.formats.agsharejson": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.geojson": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.isoxml": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.kml": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.host": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Connectors.AgShare": "[1.0.0, )",
-          "AgFieldHub.Core": "[1.0.0, )",
-          "AgFieldHub.Formats.AgShareJson": "[1.0.0, )",
-          "AgFieldHub.Formats.GeoJson": "[1.0.0, )",
-          "AgFieldHub.Formats.IsoXml": "[1.0.0, )",
-          "AgFieldHub.Formats.Kml": "[1.0.0, )",
-          "AgFieldHub.Storage": "[1.0.0, )",
-          "AgFieldHub.WebApi": "[1.0.0, )",
+          "AgFieldHub.Connectors.AgShare": "[0.0.0-dev, )",
+          "AgFieldHub.Core": "[0.0.0-dev, )",
+          "AgFieldHub.Formats.AgShareJson": "[0.0.0-dev, )",
+          "AgFieldHub.Formats.GeoJson": "[0.0.0-dev, )",
+          "AgFieldHub.Formats.IsoXml": "[0.0.0-dev, )",
+          "AgFieldHub.Formats.Kml": "[0.0.0-dev, )",
+          "AgFieldHub.Storage": "[0.0.0-dev, )",
+          "AgFieldHub.WebApi": "[0.0.0-dev, )",
           "MailKit": "[4.18.2, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Microsoft.Extensions.Hosting.Systemd": "[11.0.1, )",
+          "Microsoft.Extensions.Hosting.WindowsServices": "[11.0.1, )",
           "Serilog.Extensions.Logging": "[10.0.0, )",
           "Serilog.Sinks.File": "[7.0.0, )",
           "System.CommandLine": "[3.0.0, )"
@@ -563,7 +573,7 @@
       "agfieldhub.storage": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )",
+          "AgFieldHub.Core": "[0.0.0-dev, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[11.0.1, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.1, )"
         }
@@ -577,7 +587,7 @@
       "agfieldhub.webapi": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "MailKit": {
@@ -622,6 +632,26 @@
           "Microsoft.Extensions.Logging": "11.0.1",
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.5",
           "SQLitePCLRaw.core": "3.0.5"
+        }
+      },
+      "Microsoft.Extensions.Hosting.Systemd": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "8zbsMIXmXPjXoVNx0BcFt1nq12wR+RyZepvQa5V8iYAl49ZbPSgQMZ4MR5koyXEXTPg0LQpI23ZueI//afrNrw==",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Hosting.WindowsServices": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jSo51P6aT+Ad10MaFiVU+YF3cUlclIJnO7PIRMomWY9l5h0xcsbGkrDk7l3Ux2ext6gE7+ZMMlXESYAjTYSWdQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "11.0.1",
+          "Microsoft.Extensions.Logging.EventLog": "11.0.1",
+          "System.ServiceProcess.ServiceController": "11.0.1"
         }
       },
       "NetTopologySuite": {

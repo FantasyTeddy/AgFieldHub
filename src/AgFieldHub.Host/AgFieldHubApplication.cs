@@ -38,7 +38,17 @@ internal static class AgFieldHubApplication
             ContentRootPath = AppContext.BaseDirectory,
         });
 
+        builder.Configuration.AddSettingsFile(AppContext.BaseDirectory);
+        if (!StartSettings.HasAddress(builder.Configuration))
+        {
+            builder.WebHost.UseUrls(StartSettings.DefaultAddress);
+        }
+
         var services = builder.Services;
+
+        // Only take effect when Windows or systemd starts the program as a service (OPS-01).
+        services.AddWindowsService(options => options.ServiceName = "AgFieldHub");
+        services.AddSystemd();
         services.AddSingleton(provider => GetDataFolder(provider.GetRequiredService<IConfiguration>()));
         services.AddAgFieldHubStorage();
         services.AddHostedService<StorageInitializer>();
@@ -214,13 +224,13 @@ internal static class AgFieldHubApplication
         }
     }
 
-    /// <summary>The configured data folder, or the folder <c>data</c> next to the program (ADR-0027).</summary>
     /// <summary>The version with the commit it was built from shortened to 7 characters, as Git shows it.</summary>
     internal static string ShortVersion(string version) =>
         version.IndexOf('+', StringComparison.Ordinal) is var plus and >= 0 && version.Length > plus + 8
             ? version[..(plus + 8)]
             : version;
 
+    /// <summary>The configured data folder, or the folder <c>data</c> next to the program (ADR-0027).</summary>
     private static DataFolder GetDataFolder(IConfiguration configuration)
     {
         var configured = configuration[DataFolderKey];

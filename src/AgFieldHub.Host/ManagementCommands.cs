@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.CommandLine.Invocation;
 using System.Globalization;
 using System.Security.Cryptography;
 using AgFieldHub.Core.Operations;
@@ -13,10 +14,10 @@ namespace AgFieldHub.Host;
 /// <summary>Management commands of the program, for example <c>AgFieldHub user add &lt;email&gt;</c> (ADR-0027).</summary>
 internal sealed class ManagementCommands(IServiceProvider services, TextWriter output, TextWriter error)
 {
-    private static readonly string[] CommandNames = ["user", "device", "backup", "restore", "--help", "-h", "-?"];
+    private static readonly string[] CommandNames = ["user", "device", "backup", "restore", "--version", "--help", "-h", "-?"];
 
     /// <summary>Commands that work on the data folder as it is: a backup copies it unchanged, a restore needs it empty.</summary>
-    private static readonly string[] CommandsWithoutInitialization = ["backup", "restore"];
+    private static readonly string[] CommandsWithoutInitialization = ["backup", "restore", "--version"];
 
     /// <summary>Whether the arguments start a management command rather than the server.</summary>
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
@@ -53,11 +54,22 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
     private RootCommand CreateRootCommand()
     {
         var root = new RootCommand("AgFieldHub management commands. Without a command, AgFieldHub starts the server.");
+        root.Options.OfType<VersionOption>().Single().Action = new ShowVersion(output);
         root.Subcommands.Add(CreateUserCommand());
         root.Subcommands.Add(CreateDeviceCommand());
         root.Subcommands.Add(CreateBackupCommand());
         root.Subcommands.Add(CreateRestoreCommand());
         return root;
+    }
+
+    /// <summary>Shows the same version as the admin area.</summary>
+    private sealed class ShowVersion(TextWriter output) : SynchronousCommandLineAction
+    {
+        public override int Invoke(ParseResult parseResult)
+        {
+            output.WriteLine(AgFieldHubApplication.ShortVersion(BackupFile.ProgramVersion));
+            return 0;
+        }
     }
 
     private Command CreateUserCommand()

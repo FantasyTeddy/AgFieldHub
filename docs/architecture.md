@@ -261,6 +261,17 @@ The keys must be included in backups. Without them, sessions and open invitation
 | Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
 | Admin area (stored in the database) | Registration, server address and language, email, legal pages, log retention, update check, backup schedule, destination and retention |
 
+The operator's configuration file is `agfieldhub.json`, next to the program. No download contains it, so a new version keeps it, and the management commands read it as the server does. Environment variables and arguments take precedence. For example:
+
+```json
+{
+  "Urls": "http://*:5080",
+  "AgFieldHub": { "DataFolder": "C:\\ProgramData\\AgFieldHub" }
+}
+```
+
+Without a configured address, AgFieldHub listens on `http://localhost:5080`, so only the computer it runs on can reach it.
+
 The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:
 
 1. A tab is for something the admin comes back to, with its own list, state or actions.
