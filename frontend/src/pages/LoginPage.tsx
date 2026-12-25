@@ -26,8 +26,12 @@ import { textFor, useSiteTexts } from "../api/siteTexts.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { useFormat } from "../i18n/format.ts";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
+import classes from "./LoginPage.module.css";
 
-/** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
+/**
+ * Login with email address and password (ACC-04). Shown at any address while nobody is logged in. The operator's welcome
+ * text (ACC-10) is in a green panel beside the form, or below it on narrow screens.
+ */
 export function LoginPage() {
   const { t, i18n } = useTranslation();
   const login = useLogin();
@@ -61,10 +65,15 @@ export function LoginPage() {
 
   return (
     <PublicFrame>
-      <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
-        <form onSubmit={submit} noValidate>
+      <Paper
+        withBorder
+        shadow="sm"
+        className={classes.panel}
+        data-welcome={welcome ? true : undefined}
+      >
+        <form onSubmit={submit} noValidate className={classes.form}>
           <Stack>
-            <Group gap="xs">
+            <Group gap="xs" className={classes.name}>
               <IconPlant2
                 size={28}
                 aria-hidden
@@ -75,10 +84,6 @@ export function LoginPage() {
               </Text>
             </Group>
             <Title order={1}>{title}</Title>
-            {welcome && (
-              // The form neither waits for the text nor depends on it.
-              <OperatorText text={welcome.text} language={welcome.language} />
-            )}
             {deletionDueAt ? (
               <Alert variant="light" color="orange" role="alert">
                 <Stack gap="sm">
@@ -152,6 +157,18 @@ export function LoginPage() {
             )}
           </Stack>
         </form>
+        {welcome && (
+          // After the form, also for screen readers. The form neither waits for the text nor depends on it.
+          <div className={classes.welcome}>
+            <Group gap="xs" className={classes.welcomeName}>
+              <IconPlant2 size={28} aria-hidden />
+              <Text component="span" fw={700} size="lg">
+                {name}
+              </Text>
+            </Group>
+            <OperatorText text={welcome.text} language={welcome.language} />
+          </div>
+        )}
       </Paper>
     </PublicFrame>
   );

@@ -33,7 +33,7 @@ internal static class SetupEndpoints
             try
             {
                 outcome = await setup.SetUpAsync(
-                    request.Email, request.Password, request.Code, AdminEndpoints.Origin(context),
+                    request.Email, request.Password, request.Code, AdminEndpoints.Origin(context), BrowserLanguage.Of(context.Request),
                     context.RequestAborted);
                 failed = outcome.Result == SetupResult.WrongCode;
             }

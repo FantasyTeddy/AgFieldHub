@@ -61,7 +61,7 @@ export function fakeServer(
             body: {
               privacyPolicy: false,
               legalNotice: false,
-              welcome: { en: null, de: null },
+              welcome: { texts: {}, serverLanguage: "en" },
               ...siteTexts,
             },
           }
@@ -100,6 +100,40 @@ export const emptyDashboard = {
   devices: [],
   activity: [],
 };
+
+/**
+ * What the Server tab reads (ACC-07), for tests that look at one part of it: put it before the last answer of a handler, and
+ * answer the part under test yourself.
+ */
+export function serverTabAnswer({
+  path,
+}: ReceivedRequest): FakeResponse | undefined {
+  switch (path) {
+    case "/app/api/admin/settings":
+      return {
+        body: {
+          registrationOpen: false,
+          emailConfigured: false,
+          email: null,
+          serverAddress: "https://hub.example.ch",
+          serverLanguage: "en",
+          logRetentionDays: 7,
+        },
+      };
+    case "/app/api/admin/about":
+      return { body: { version: "1.0.0", dataFolder: "/data" } };
+    case "/app/api/admin/updates":
+      return { body: { enabled: false, updateAvailable: false } };
+    case "/app/api/admin/backups":
+      return { body: { problem: "None" } };
+    case "/app/api/site-texts/Welcome":
+    case "/app/api/site-texts/PrivacyPolicy":
+    case "/app/api/site-texts/LegalNotice":
+      return { body: { texts: {}, serverLanguage: "en" } };
+    default:
+      return undefined;
+  }
+}
 
 export const testAccount = {
   id: "0195a1b2-0000-7000-8000-000000000001",

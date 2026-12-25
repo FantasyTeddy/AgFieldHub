@@ -17,6 +17,12 @@ public sealed class ServerSettings
     public string? ServerAddress { get; set; }
 
     /// <summary>
+    /// The main language of the server, or null until an admin has set it up or opened the admin area. See
+    /// <c>ServerLanguage</c>.
+    /// </summary>
+    public string? ServerLanguage { get; set; }
+
+    /// <summary>
     /// How many days log files are kept (NFR-12): they contain IP addresses. From 1 to 30; 7 by default.
     /// </summary>
     public int LogRetentionDays { get; set; } = 7;

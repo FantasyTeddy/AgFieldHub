@@ -2,6 +2,7 @@ import { ActionIcon, Button, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
+  IconFileText,
   IconLogout,
   IconSettings,
   IconShieldCog,
@@ -10,15 +11,18 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useLogout, useRequiredAccount } from "../api/session.ts";
+import { useSiteTexts } from "../api/siteTexts.ts";
 import { useErrorText } from "../components/useErrorText.ts";
 import classes from "./AccountMenu.module.css";
 
-/** The logged-in user, with the way to the settings and to log out, at the top of every page. */
+/** The logged-in user, with the way to the settings, the legal pages (ACC-10) and to log out, at the top of
+ * every page. */
 export function AccountMenu({ phone }: { phone: boolean }) {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const errorText = useErrorText();
   const logout = useLogout();
+  const texts = useSiteTexts();
 
   function logOut() {
     logout.mutate(undefined, {
@@ -83,6 +87,26 @@ export function AccountMenu({ phone }: { phone: boolean }) {
             {t("account.admin")}
           </Menu.Item>
         )}
+        {(texts?.privacyPolicy || texts?.legalNotice) && <Menu.Divider />}
+        {texts?.privacyPolicy && (
+          <Menu.Item
+            component={Link}
+            to="/privacy"
+            leftSection={<IconFileText size={16} aria-hidden />}
+          >
+            {t("legal.privacy")}
+          </Menu.Item>
+        )}
+        {texts?.legalNotice && (
+          <Menu.Item
+            component={Link}
+            to="/legal-notice"
+            leftSection={<IconFileText size={16} aria-hidden />}
+          >
+            {t("legal.notice")}
+          </Menu.Item>
+        )}
+        {(texts?.privacyPolicy || texts?.legalNotice) && <Menu.Divider />}
         <Menu.Item
           leftSection={<IconLogout size={16} aria-hidden />}
           onClick={logOut}

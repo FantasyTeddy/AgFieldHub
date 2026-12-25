@@ -8,6 +8,7 @@ import { attentionQuery } from "./attention.ts";
 import { api, unwrap, ensureOk } from "./client.ts";
 import type { components } from "./schema.ts";
 import { sessionQuery, withAccount } from "./session.ts";
+import { siteTextsQuery } from "./siteTexts.ts";
 
 export type AdminUser = components["schemas"]["AdminUser"];
 export type LinkInfo = components["schemas"]["LinkInfo"];
@@ -108,6 +109,24 @@ export function useSetServerAddress() {
         }),
       ),
     onSuccess: refresh,
+  });
+}
+
+/** Changes the main language of the server, which also decides which of the operator's texts visitors see. */
+export function useSetServerLanguage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (language: string) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/server-language", {
+          body: { language },
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: settingsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: siteTextsQuery.queryKey }),
+      ]),
   });
 }
 

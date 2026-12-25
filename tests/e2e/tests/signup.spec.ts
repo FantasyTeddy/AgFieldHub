@@ -51,12 +51,15 @@ test.describe("sign-up (ACC-02)", () => {
       page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
     ).toBeVisible();
     await page.goto(`${server.url}/admin`);
-    await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
     // The choice shows once the server has saved it.
-    const open = page.getByRole("radio", { name: texts.admin.server.open });
+    const open = page.getByRole("radio", {
+      name: texts.admin.registration.open,
+    });
     await open.click();
     await expect(open).toBeChecked();
-    await expect(page.getByText(texts.admin.server.unchecked)).toBeVisible();
+    await expect(
+      page.getByText(texts.admin.registration.unchecked),
+    ).toBeVisible();
 
     await visitor.reload();
     await visitor.getByRole("link", { name: texts.login.signUp }).click();

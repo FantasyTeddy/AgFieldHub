@@ -202,7 +202,7 @@ test.describe("admin area (ACC-07)", () => {
     });
     await expect(page.getByText(texts.admin.backups.running)).toHaveCount(0);
 
-    await page.getByRole("tab", { name: texts.admin.tabs.about }).click();
+    await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
     await expect(page.getByText(/^AgFieldHub \d+\.\d+\.\d+/)).toBeVisible();
   });
 });

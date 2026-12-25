@@ -500,9 +500,7 @@
       "users": "Users",
       "server": "Server",
       "backups": "Backups",
-      "about": "About",
-      "attention": "needs attention",
-      "texts": "Texts"
+      "attention": "needs attention"
     },
     "users": {
       "title": "Users",
@@ -572,11 +570,6 @@
     },
     "server": {
       "title": "Server",
-      "accounts": "New accounts",
-      "invitationOnly": "Only by invitation",
-      "open": "Anyone can sign up",
-      "openHelp": "The login page offers to create an account. Choose this only if everyone who can reach the server may have an account.",
-      "unchecked": "Email is not set up, so the addresses of new accounts are not checked.",
       "address": {
         "title": "Server address",
         "label": "Address",
@@ -591,6 +584,16 @@
         "help": "Log files contain the IP addresses of visitors and devices. Older files are deleted.",
         "save": "Save period",
         "saved": "Saved."
+      },
+      "language": {
+        "title": "Server language",
+        "label": "Main language of this server",
+        "help": "Visitors see your texts in this language if theirs is not written. Mails to people whose language is not known, such as invitations, use it too.",
+        "saved": "Server language saved."
+      },
+      "dataFolder": {
+        "title": "Data folder",
+        "help": "Everything AgFieldHub stores is in this folder on the server."
       }
     },
     "email": {
@@ -640,21 +643,24 @@
       "kept": "7 days, 4 weeks, 2 before updates",
       "copy": "Copy backups to another place regularly, for example a USB drive. A backup next to the data does not help if the disk fails."
     },
-    "about": {
-      "title": "About",
-      "version": "Version",
-      "dataFolder": "Data folder"
-    },
     "texts": {
-      "title": "Texts",
-      "empty": "Not filled in, so it is not shown.",
-      "filled": "Filled in: {{languages}}.",
+      "title": "Login page and legal pages",
+      "empty": "Not filled in",
       "edit": "Edit",
       "editOf": "Edit: {{text}}",
       "save": "Save",
+      "back": "Administration",
+      "text": "Text",
       "preview": "Preview",
-      "previewOf": "Preview, {{language}}",
-      "markdown": "Fill in one language or both. If only one is filled in, everyone sees that one. Formatting: ## Heading, **bold**, - list item, [link text](https://example.com).",
+      "write": "Write",
+      "view": "View",
+      "main": "Main",
+      "addLanguage": "Add language",
+      "remove": "Remove {{language}}",
+      "languages": "Languages of the text",
+      "markdown": "Formatting: ## Heading, **bold**, - list item, [link text](https://example.com).",
+      "emptyPreview": "Nothing written yet.",
+      "draft": "These changes are not saved yet.",
       "templateHelp": "The template describes what AgFieldHub stores. Complete the parts in square brackets. It is a starting point, not legal advice.",
       "template": {
         "en": "Insert English template",
@@ -666,14 +672,15 @@
       },
       "privacy": {
         "title": "Privacy policy",
-        "help": "Linked at the bottom of every page, also without login."
+        "help": "Linked on the pages without login, and in the account menu."
       },
       "notice": {
         "title": "Legal notice",
-        "help": "Linked at the bottom of every page, also without login. Some countries require one."
+        "help": "Linked on the pages without login, and in the account menu. Some countries require one."
       }
     },
     "updates": {
+      "title": "Version and updates",
       "available": "Version {{version}} is available",
       "availableHelp": "AgFieldHub does not update itself. Back up before you update.",
       "releases": "Show releases on GitHub",
@@ -686,6 +693,13 @@
       "checked": "Last checked: {{time}}",
       "enable": "Check for updates once a day",
       "enableHelp": "The server asks GitHub for the latest release. GitHub sees the IP address of the server and that it runs AgFieldHub, nothing else."
+    },
+    "registration": {
+      "title": "New accounts",
+      "invitationOnly": "Only by invitation",
+      "open": "Anyone can sign up",
+      "openHelp": "The login page offers to create an account. Choose this only if everyone who can reach the server may have an account.",
+      "unchecked": "Email is not set up, so the addresses of new accounts are not checked."
     }
   },
   "reset": {

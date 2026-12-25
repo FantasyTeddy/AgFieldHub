@@ -34,6 +34,9 @@ public sealed class WebClient : IDisposable
     /// <summary>A Host header of the client's choice, as anyone can send it.</summary>
     public string? Host { get; set; }
 
+    /// <summary>The languages the browser asks for, such as "de-CH, en;q=0.5"; none by default.</summary>
+    public string? AcceptLanguage { get; set; }
+
     /// <summary>A token to send instead of the one from the cookie.</summary>
     public string? AntiforgeryTokenOverride { get; set; }
 
@@ -66,6 +69,11 @@ public sealed class WebClient : IDisposable
         if (Host is not null)
         {
             request.Headers.Host = Host;
+        }
+
+        if (AcceptLanguage is not null)
+        {
+            request.Headers.Add("Accept-Language", AcceptLanguage);
         }
 
         if (ForwardedFor is not null)

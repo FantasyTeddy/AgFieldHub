@@ -63,16 +63,21 @@ public sealed class SetupTests
 
         var entered = spelling == "exact" ? code : code.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
         browser.Host = "hub.example.ch";
+        browser.AcceptLanguage = "fr-CH, de-CH;q=0.9, en;q=0.8";
         using var with = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = entered });
         Assert.Equal(HttpStatusCode.OK, with.StatusCode);
         Assert.True((await browser.OpenAsync()).Account!.IsAdmin);
 
         // The address the admin set up with is the server address for links in mails (ACC-05).
         browser.Host = "another.name";
-        Assert.Equal("http://hub.example.ch", (await browser.GetJsonAsync<ServerAddressDto>("/app/api/admin/settings")).ServerAddress);
+        browser.AcceptLanguage = "en";
+        var settings = await browser.GetJsonAsync<ServerAddressDto>("/app/api/admin/settings");
+        Assert.Equal("http://hub.example.ch", settings.ServerAddress);
+        // And the language of the admin's browser is the main language of the server.
+        Assert.Equal("de", settings.ServerLanguage);
     }
 
-    private sealed record ServerAddressDto(string? ServerAddress);
+    private sealed record ServerAddressDto(string? ServerAddress, string ServerLanguage);
 
     [Fact]
     public async Task Wrong_codes_are_slowed_down()

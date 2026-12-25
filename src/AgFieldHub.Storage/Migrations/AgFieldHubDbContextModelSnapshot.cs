@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225060309_UpdateCheck";
+    public override string LastMigrationId => "20261225070736_ServerLanguage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -470,6 +470,10 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<string>("ServerAddress")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ServerLanguage")
+                    .HasMaxLength(16)
                     .HasColumnType("TEXT");
 
                 b.Property<string>("SmtpHost")

@@ -1,5 +1,6 @@
 import { Text } from "@mantine/core";
 import { Component, lazy, Suspense, type ReactNode } from "react";
+import type { Language } from "../i18n/i18n.ts";
 
 const Markdown = lazy(() => import("./Markdown.tsx"));
 
@@ -31,7 +32,7 @@ export function OperatorText({
 }: {
   text: string;
   /** The language the text is written in, which may differ from the page's. */
-  language: "en" | "de";
+  language: Language;
   /** Links open in a new tab, where leaving the page would lose something. */
   newTab?: boolean;
   /** Shown until the text is there. */

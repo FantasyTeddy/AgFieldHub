@@ -80,15 +80,29 @@ public sealed partial class EmailDeliveryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_invitation_is_written_in_the_inviting_admins_language()
+    public async Task An_invitation_is_written_in_the_language_of_the_server()
     {
-        (await _admin.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        // Not in the language of the admin, which says nothing about the invited person (user's choice, M4).
+        (await _admin.PutAsync("/app/api/account/preferences", new { language = "en", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        (await _admin.PutAsync("/app/api/admin/settings/server-language", new { language = "de" })).Dispose();
 
         await InviteAsync("lea@example.com");
 
         var mail = Assert.Single(_smtp.Mails);
         Assert.Equal("Ihre Einladung zu AgFieldHub", mail.Subject);
         Assert.Contains("Der Link funktioniert einmal", mail.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Mails_to_users_who_chose_no_language_are_in_the_language_of_the_server()
+    {
+        var user = await _factory.AddUserAsync();
+        (await _admin.PutAsync("/app/api/account/preferences", new { language = "en", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        (await _admin.PutAsync("/app/api/admin/settings/server-language", new { language = "de" })).Dispose();
+
+        (await _admin.PostAsync($"/app/api/admin/users/{user.Id}/password-reset-link", null)).Dispose();
+
+        Assert.Equal("Neues Passwort für AgFieldHub", Assert.Single(_smtp.Mails).Subject);
     }
 
     [Fact]

@@ -2,7 +2,12 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
-import { fakeServer, renderAt, testAccount } from "../test/render.tsx";
+import {
+  fakeServer,
+  renderAt,
+  serverTabAnswer,
+  testAccount,
+} from "../test/render.tsx";
 
 const admin = { ...testAccount, isAdmin: true };
 
@@ -42,7 +47,7 @@ function server(
     if (request.path === "/app/api/admin/invitations") {
       return { body: [] };
     }
-    return { body: { account: admin } };
+    return serverTabAnswer(request) ?? { body: { account: admin } };
   });
 }
 

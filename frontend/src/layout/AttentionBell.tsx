@@ -68,7 +68,7 @@ function useGroups(attention: Attention | undefined): Group[] {
       title: t("admin.updates.available", { version: attention.newVersion }),
       text: t("bell.updateText"),
       action: t("bell.look"),
-      to: "/admin?tab=about",
+      to: "/admin?tab=server",
     });
   }
   if (server.length > 0) {

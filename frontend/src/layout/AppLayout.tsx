@@ -10,7 +10,6 @@ import {
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
-import { LegalLinks } from "../components/LegalLinks.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
 import { AttentionBell } from "./AttentionBell.tsx";
@@ -123,7 +122,6 @@ export function AppLayout() {
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>
-          <LegalLinks />
         </div>
       </AppShell.Main>
 

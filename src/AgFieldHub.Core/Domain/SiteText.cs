@@ -8,7 +8,7 @@ public sealed class SiteText
 {
     public required SiteTextKind Kind { get; init; }
 
-    /// <summary>The language of the text, as in the web interface: "en" or "de" (ADR-0010).</summary>
+    /// <summary>The language of the text, one of the web interface's (ADR-0010, <see cref="Languages"/>).</summary>
     public required string Language { get; init; }
 
     public required string Text { get; set; }

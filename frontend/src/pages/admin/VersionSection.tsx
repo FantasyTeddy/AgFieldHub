@@ -1,4 +1,12 @@
-import { Anchor, Group, Stack, Switch, Text, ThemeIcon } from "@mantine/core";
+import {
+  Anchor,
+  Group,
+  Stack,
+  Switch,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
 import {
   IconAlertTriangle,
   IconArrowUp,
@@ -14,7 +22,6 @@ import {
   type UpdateStatus,
 } from "../../api/admin.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
 
@@ -80,40 +87,29 @@ function UpdateState({ status }: { status: UpdateStatus }) {
   );
 }
 
-/** The version and the update notice (ACC-07, OPS-06). */
-export function AboutTab() {
+/** The version of AgFieldHub, whether there is a newer one, and the daily check for it with its switch (OPS-06). */
+export function VersionSection() {
   const { t } = useTranslation();
   const { data: about } = useSuspenseQuery(aboutQuery);
   const { data: updates } = useSuspenseQuery(updatesQuery);
   const setUpdateCheck = useSetUpdateCheck();
   return (
-    <Panel title={t("admin.about.title")}>
-      <dl
-        className={classes.facts}
-        style={{ padding: "var(--mantine-spacing-md)", margin: 0 }}
-      >
-        <dt>{t("admin.about.version")}</dt>
-        <dd className={classes.wrap}>AgFieldHub {about.version}</dd>
-        <dt>{t("admin.about.dataFolder")}</dt>
-        <dd className={classes.wrap}>{about.dataFolder}</dd>
-      </dl>
-      <div className={classes.section}>
-        <Stack gap="md">
-          <ErrorAlert error={setUpdateCheck.error} />
-          {updates.enabled && <UpdateState status={updates} />}
-          <Switch
-            label={t("admin.updates.enable")}
-            // Mantine's label contains the description too, which would be read out twice.
-            aria-label={t("admin.updates.enable")}
-            description={t("admin.updates.enableHelp")}
-            checked={updates.enabled}
-            disabled={setUpdateCheck.isPending}
-            onChange={(event) =>
-              setUpdateCheck.mutate(event.currentTarget.checked)
-            }
-          />
-        </Stack>
-      </div>
-    </Panel>
+    <Stack gap="md">
+      <Stack gap="sm">
+        <Title order={3}>{t("admin.updates.title")}</Title>
+        <Text className={classes.wrap}>AgFieldHub {about.version}</Text>
+      </Stack>
+      <ErrorAlert error={setUpdateCheck.error} />
+      {updates.enabled && <UpdateState status={updates} />}
+      <Switch
+        label={t("admin.updates.enable")}
+        // Mantine's label contains the description too, which would be read out twice.
+        aria-label={t("admin.updates.enable")}
+        description={t("admin.updates.enableHelp")}
+        checked={updates.enabled}
+        disabled={setUpdateCheck.isPending}
+        onChange={(event) => setUpdateCheck.mutate(event.currentTarget.checked)}
+      />
+    </Stack>
   );
 }

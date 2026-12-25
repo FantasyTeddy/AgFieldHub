@@ -176,7 +176,8 @@ public sealed record DeletionInfo(DateTimeOffset DueAt);
 /// <summary>The mail that tells an account about its deletion (ACC-09, user's choice in M4).</summary>
 internal static class DeletionMails
 {
-    /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's language.</summary>
+    /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's
+    /// language, or the server's if its user has not chosen one.</summary>
     public static async Task SendAsync(
         HttpContext context, Guid userId, DateTimeOffset dueAt, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time)
     {
@@ -184,7 +185,9 @@ internal static class DeletionMails
             && await accounts.FindAsync(userId, context.RequestAborted) is { } account)
         {
             // Without email set up, the queue sends nothing.
-            mailer.Enqueue(EmailTexts.DeletionMail(account.Email, server, dueAt, time.LocalTimeZone, account.Language));
+            var language = account.Language
+                ?? await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(context.RequestAborted);
+            mailer.Enqueue(EmailTexts.DeletionMail(account.Email, server, dueAt, time.LocalTimeZone, language));
         }
     }
 }

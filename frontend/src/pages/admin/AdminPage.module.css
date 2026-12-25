@@ -23,10 +23,40 @@
   border: 0;
 }
 
-/* A further group of settings in the Server panel. */
+/* A group of settings in a panel, below the heading of the panel or another group. */
 .section {
   padding: var(--mantine-spacing-md);
+}
+
+.section + .section {
   border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.section + .search {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* The operator's texts: the name and state, and the way to the page that edits it. */
+.texts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.texts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+}
+
+.texts li a {
+  flex: none;
+}
+
+.textsLabel {
+  min-width: 0;
 }
 
 .search {

@@ -408,9 +408,11 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData("de", "en")]
+    [InlineData(null, "de")]
     [Requirement("ACC-05")]
-    public async Task With_email_set_up_the_account_is_told_in_its_language()
+    public async Task With_email_set_up_the_account_is_told_in_its_language_or_the_servers(string? chosen, string serverLanguage)
     {
         using (var response = await _admin.PutAsync("/app/api/admin/settings/email", new
         {
@@ -424,9 +426,11 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         }
 
         var (user, _) = await UserWithFieldAsync();
-        using (var browser = await _factory.CreateLoggedInClientAsync(user))
+        (await _admin.PutAsync("/app/api/admin/settings/server-language", new { language = serverLanguage })).Dispose();
+        if (chosen is not null)
         {
-            (await browser.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+            using var browser = await _factory.CreateLoggedInClientAsync(user);
+            (await browser.PutAsync("/app/api/account/preferences", new { language = chosen, unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
         }
 
         (await _admin.PostAsync($"/app/api/admin/users/{user.Id}/deletion", null)).Dispose();

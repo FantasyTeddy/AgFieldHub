@@ -158,8 +158,10 @@ test.describe("email (ACC-05)", () => {
       ),
     ).toBeVisible();
 
-    // Long lines of a mail may be wrapped with "=" at the end (quoted-printable).
-    const raw = (await smtp.mailTo("lea@example.com")).raw.replace(/=\n/g, "");
+    // Mails with umlauts are quoted-printable: long lines are wrapped with "=" at the end, and "=" is "=3D".
+    const raw = (await smtp.mailTo("lea@example.com")).raw
+      .replace(/=\n/g, "")
+      .replace(/=3D/g, "=");
     const link = raw.match(/http:\/\/[^\s]+\/invitation#token=[\w-]+/)?.[0];
     expect(link).toBeDefined();
 
@@ -224,7 +226,10 @@ test.describe("email (ACC-05)", () => {
   }) => {
     await logInAsAdmin(page, server, texts);
     await setUpEmail(page, server, texts, smtpPort);
-    const open = page.getByRole("radio", { name: texts.admin.server.open });
+    await page.getByRole("tab", { name: texts.admin.tabs.users }).click();
+    const open = page.getByRole("radio", {
+      name: texts.admin.registration.open,
+    });
     await open.click();
     await expect(open).toBeChecked();
 

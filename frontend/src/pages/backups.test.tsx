@@ -2,7 +2,12 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
-import { fakeServer, renderAt, testAccount } from "../test/render.tsx";
+import {
+  fakeServer,
+  renderAt,
+  serverTabAnswer,
+  testAccount,
+} from "../test/render.tsx";
 
 const admin = { ...testAccount, isAdmin: true };
 
@@ -46,7 +51,7 @@ function server(backups: () => object) {
     if (request.path === "/app/api/admin/invitations") {
       return { body: [] };
     }
-    return { body: { account: admin } };
+    return serverTabAnswer(request) ?? { body: { account: admin } };
   });
 }
 
@@ -127,13 +132,13 @@ describe("backups in the admin area (OPS-03)", () => {
     ).toHaveLength(1);
   });
 
-  it("shows the version and the data folder on the About tab", async () => {
+  it("shows the version and the data folder on the Server tab", async () => {
     server(() => ok);
     renderAt("/admin", <App />);
 
-    await userEvent.click(await screen.findByRole("tab", { name: "About" }));
+    await userEvent.click(await screen.findByRole("tab", { name: "Server" }));
 
-    const about = await screen.findByRole("region", { name: "About" });
+    const about = await screen.findByRole("region", { name: "Server" });
     expect(
       within(about).getByText("AgFieldHub 1.0.0+abc1234"),
     ).toBeInTheDocument();

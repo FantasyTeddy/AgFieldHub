@@ -1,8 +1,10 @@
 import { useMantineColorScheme } from "@mantine/core";
+import { usePrefetchQuery } from "@tanstack/react-query";
 import { lazy, useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
+import { siteTextsQuery } from "./api/siteTexts.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LegalPage } from "./pages/LegalPage.tsx";
@@ -14,6 +16,8 @@ import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { SignUpPage } from "./pages/SignUpPage.tsx";
 import { SetupPage } from "./pages/SetupPage.tsx";
 import { AdminPage } from "./pages/admin/AdminPage.tsx";
+import { operatorTexts } from "./pages/admin/operatorTexts.ts";
+import { TextPage } from "./pages/admin/TextPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
@@ -74,12 +78,20 @@ function useColorScheme(scheme: ColorScheme | undefined) {
   }, [scheme, setColorScheme]);
 }
 
-/** Pages for everyone, in the user's language and colours if one is logged in. */
+/**
+ * Pages for everyone: when logged in, inside the frame of the app and in the user's language and colours (ACC-10).
+ */
 function PublicPages() {
   const account = useAccount();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
-  return <Outlet />;
+  return account === null ? (
+    <Outlet />
+  ) : (
+    <AccountContext value={account}>
+      <AppLayout />
+    </AccountContext>
+  );
 }
 
 /**
@@ -104,6 +116,8 @@ function RequireLogin() {
 }
 
 export function App() {
+  // Together with the session: the login page then has its welcome text sooner, and moves less.
+  usePrefetchQuery(siteTextsQuery);
   return (
     <Routes>
       {/* Reached from a link, without login. */}
@@ -131,6 +145,13 @@ export function App() {
           <Route path="devices/:id" element={<DevicesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="admin" element={<AdminPage />} />
+          {operatorTexts.map((entry) => (
+            <Route
+              key={entry.kind}
+              path={entry.path}
+              element={<TextPage key={entry.kind} entry={entry} />}
+            />
+          ))}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

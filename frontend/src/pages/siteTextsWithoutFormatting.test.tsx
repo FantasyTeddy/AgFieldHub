@@ -20,7 +20,14 @@ it("shows the login form and the plain welcome text when the formatting cannot b
         passwordResetByEmail: true,
       },
     }),
-    { siteTexts: { welcome: { en: "This is **our** server.", de: null } } },
+    {
+      siteTexts: {
+        welcome: {
+          texts: { en: "This is **our** server." },
+          serverLanguage: "en",
+        },
+      },
+    },
   );
   renderAt("/", <App />);
 

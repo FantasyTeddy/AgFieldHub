@@ -113,7 +113,7 @@ describe("sign-up (ACC-02)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("is opened by the admin on the Server tab, with a note that addresses are not checked", async () => {
+  it("is opened by the admin next to the invitations, with a note that addresses are not checked", async () => {
     let open = false;
     const requests = fakeServer((request) => {
       if (request.path === "/app/api/admin/settings/registration") {
@@ -133,7 +133,6 @@ describe("sign-up (ACC-02)", () => {
     });
     renderAt("/admin", <App />);
 
-    await userEvent.click(await screen.findByRole("tab", { name: "Server" }));
     await userEvent.click(
       await screen.findByRole("radio", { name: /Anyone can sign up/ }),
     );

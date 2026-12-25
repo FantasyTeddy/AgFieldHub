@@ -1,15 +1,21 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { textFor } from "../api/siteTexts.ts";
 import { App } from "../App.tsx";
 import {
   emptyDashboard,
   fakeServer,
   renderAt,
+  serverTabAnswer,
   testAccount,
 } from "../test/render.tsx";
 
-const none = { en: null, de: null };
+/** A text as the server sends it: the languages it is written in. */
+const text = (texts: object, serverLanguage = "en") => ({
+  texts,
+  serverLanguage,
+});
 
 /** A server with the given texts; logged in with an account, or not. */
 function server({
@@ -29,13 +35,16 @@ function server({
         return save;
       }
       if (request.path.startsWith("/app/api/site-texts/")) {
-        return { body: texts[request.path.split("/").at(-1) ?? ""] ?? none };
+        return {
+          body: texts[request.path.split("/").at(-1) ?? ""] ?? text({}),
+        };
       }
       if (request.path === "/app/api/dashboard") {
         return { body: emptyDashboard };
       }
-      if (request.path === "/app/api/admin/backups") {
-        return { body: { problem: "None" } };
+      const answer = serverTabAnswer(request);
+      if (answer) {
+        return answer;
       }
       return {
         body: {
@@ -68,15 +77,55 @@ describe("legal pages (ACC-10)", () => {
     },
   );
 
-  it("links both pages when logged in", async () => {
+  it("has both pages in the account menu when logged in, not below the page", async () => {
     server({
       account: testAccount,
       overview: { privacyPolicy: true, legalNotice: true },
     });
     renderAt("/settings", <App />);
 
-    const legal = await screen.findByRole("navigation", { name: "Legal" });
-    expect(within(legal).getAllByRole("link")).toHaveLength(2);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /farmer@example.com/ }),
+    );
+
+    expect(
+      await screen.findByRole("menuitem", { name: "Privacy policy" }),
+    ).toHaveAttribute("href", "/privacy");
+    expect(
+      screen.getByRole("menuitem", { name: "Legal notice" }),
+    ).toHaveAttribute("href", "/legal-notice");
+    expect(
+      screen.queryByRole("navigation", { name: "Legal" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("has only the filled-in page in the account menu", async () => {
+    server({ account: testAccount, overview: { legalNotice: true } });
+    renderAt("/settings", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /farmer@example.com/ }),
+    );
+
+    await screen.findByRole("menuitem", { name: "Legal notice" });
+    expect(
+      screen.queryByRole("menuitem", { name: "Privacy policy" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [testAccount, true],
+    [null, false],
+  ])("is a page of the app only when logged in", async (account, inside) => {
+    server({ account, texts: { LegalNotice: text({ en: "Farm Meier" }) } });
+    renderAt("/legal-notice", <App />);
+
+    await screen.findByText("Farm Meier");
+    expect(screen.queryAllByRole("link", { name: "Fields" }).length > 0).toBe(
+      inside,
+    );
+    expect(
+      screen.queryAllByRole("link", { name: "Back to AgFieldHub" }),
+    ).toHaveLength(inside ? 0 : 1);
   });
 
   it("shows no links while nothing is filled in", async () => {
@@ -94,7 +143,9 @@ describe("legal pages (ACC-10)", () => {
 
   it("shows the page as formatted text, below the page's own heading", async () => {
     server({
-      texts: { PrivacyPolicy: { en: "# Who\n\nIt is **us**.", de: "Wir" } },
+      texts: {
+        PrivacyPolicy: text({ en: "# Who\n\nIt is **us**.", de: "Wir" }),
+      },
     });
     renderAt("/privacy", <App />);
 
@@ -108,8 +159,8 @@ describe("legal pages (ACC-10)", () => {
     expect(screen.queryByText("Wir")).not.toBeInTheDocument();
   });
 
-  it("falls back to the other language and marks it", async () => {
-    server({ texts: { LegalNotice: { en: null, de: "Hof Meier" } } });
+  it("falls back to another language and marks it", async () => {
+    server({ texts: { LegalNotice: text({ de: "Hof Meier" }) } });
     renderAt("/legal-notice", <App />);
 
     expect(
@@ -117,10 +168,27 @@ describe("legal pages (ACC-10)", () => {
     ).toHaveAttribute("lang", "de");
   });
 
+  it.each([
+    // The reader's language, then the server's, then English, then the first one.
+    ["en", { en: "E", de: "D" }, "de", "en"],
+    ["fr", { en: "E", de: "D" }, "de", "de"],
+    ["fr", { en: "E", de: "D" }, "fr", "en"],
+    ["en", { de: "D" }, "en", "de"],
+  ])(
+    "for %s, chooses from %o on a server in %s the text in %s",
+    (reader, texts, serverLanguage, expected) => {
+      expect(textFor({ texts, serverLanguage }, reader)?.language).toBe(
+        expected,
+      );
+    },
+  );
+
   it("uses the language of the account", async () => {
     server({
       account: { ...testAccount, language: "de" },
-      texts: { LegalNotice: { en: "English text", de: "Deutscher Text" } },
+      texts: {
+        LegalNotice: text({ en: "English text", de: "Deutscher Text" }),
+      },
     });
     renderAt("/legal-notice", <App />);
 
@@ -130,10 +198,9 @@ describe("legal pages (ACC-10)", () => {
   it("never interprets HTML, loads no pictures and drops script links", async () => {
     server({
       texts: {
-        LegalNotice: {
+        LegalNotice: text({
           en: 'Text <img src="https://example.com/a.png" alt="html"> <script>x</script>\n\n![picture](https://example.com/b.png)\n\n[click](javascript:alert(1)) and [ok](https://example.com)',
-          de: null,
-        },
+        }),
       },
     });
     const { container } = renderAt("/legal-notice", <App />);
@@ -150,7 +217,7 @@ describe("legal pages (ACC-10)", () => {
 
   it("links phone numbers", async () => {
     server({
-      texts: { LegalNotice: { en: "[Call us](tel:+41310000000)", de: null } },
+      texts: { LegalNotice: text({ en: "[Call us](tel:+41310000000)" }) },
     });
     renderAt("/legal-notice", <App />);
 
@@ -163,7 +230,7 @@ describe("legal pages (ACC-10)", () => {
 describe("welcome text", () => {
   it("shows on the login page", async () => {
     server({
-      overview: { welcome: { en: "This is **our** server.", de: null } },
+      overview: { welcome: text({ en: "This is **our** server." }) },
     });
     renderAt("/", <App />);
 
@@ -172,113 +239,180 @@ describe("welcome text", () => {
   });
 });
 
-describe("Texts tab", () => {
-  it("saves both languages of a text", async () => {
+describe("editing a text", () => {
+  const textbox = () => screen.getByRole("textbox", { name: "Text" });
+
+  it("is reached from the Server tab, saves every language and returns to its row", async () => {
     const requests = server({
       account: admin,
-      texts: { Welcome: { en: "Hello", de: null } },
+      texts: { Welcome: text({ en: "Hello" }) },
     });
-    renderAt("/admin?tab=texts", <App />);
+    renderAt("/admin?tab=server", <App />);
+    const edit = await screen.findByRole("link", {
+      name: "Edit: Welcome text",
+    });
+    expect(
+      within(edit.closest("li")!).getByText("English"),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("link", { name: "Edit: Legal notice" }).closest("li")!,
+      ).getByText("Not filled in"),
+    ).toBeInTheDocument();
+    await userEvent.click(edit);
 
+    expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
+      "Hello",
+    );
+    // Only the language that is written has a tab.
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Add language" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "Edit: Welcome text" }),
+      await screen.findByRole("menuitem", { name: "Deutsch" }),
     );
-    const english = screen.getByRole("textbox", { name: "English" });
-    expect(english).toHaveValue("Hello");
-    expect(english).toHaveFocus();
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Deutsch" }),
-      "Hallo",
-    );
+    expect(textbox()).toHaveFocus();
+    await userEvent.type(textbox(), "Hallo");
+    expect(
+      screen.queryByRole("button", { name: "Add language" }),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(
-      await screen.findByRole("button", { name: "Edit: Welcome text" }),
-    ).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: "Edit: Welcome text" }),
+      ).toHaveFocus(),
+    );
     expect(requests.find((request) => request.method === "PUT")).toMatchObject({
       path: "/app/api/admin/site-texts/Welcome",
-      body: { en: "Hello", de: "Hallo" },
+      body: { texts: { en: "Hello", de: "Hallo" } },
     });
-  });
 
-  it("inserts a template only into an empty privacy policy, and previews it", async () => {
-    server({
-      account: admin,
-      texts: { PrivacyPolicy: { en: "Our own text", de: null } },
-    });
-    renderAt("/admin?tab=texts", <App />);
-
+    // What was typed is saved, so it no longer stands in for the text of the server.
     await userEvent.click(
-      await screen.findByRole("button", { name: "Edit: Privacy policy" }),
+      screen.getByRole("link", { name: "Edit: Welcome text" }),
+    );
+    expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
+      "Hello",
     );
     expect(
-      screen.queryByRole("button", { name: "Insert English template" }),
+      screen.queryByText("These changes are not saved yet."),
     ).not.toBeInTheDocument();
+  });
+
+  it("removes a language, but never the main one", async () => {
+    const requests = server({
+      account: admin,
+      texts: { Welcome: text({ en: "Hello", de: "Hallo" }, "de") },
+    });
+    renderAt("/admin/texts/welcome", <App />);
+
+    expect(
+      await screen.findByRole("tab", { name: /Deutsch\s*Main/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.queryByRole("button", { name: /^Remove/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "English" }));
+    expect(textbox()).toHaveValue("Hello");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove English" }),
+    );
+    expect(textbox()).toHaveValue("Hallo");
+    expect(textbox()).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(
+        requests.find((request) => request.method === "PUT")?.body,
+      ).toEqual({ texts: { de: "Hallo" } }),
+    );
+  });
+
+  it("shows the preview while typing, with links in a new tab", async () => {
+    server({ account: admin });
+    renderAt("/admin/texts/legal-notice", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    const preview = screen.getByRole("region", { name: "Preview" });
+    expect(preview).toHaveTextContent("Nothing written yet.");
+
+    fireEvent.change(textbox(), {
+      target: { value: "Ask [us](https://example.com)" },
+    });
+
+    expect(
+      await within(preview).findByRole("link", { name: "us" }),
+    ).toHaveAttribute("target", "_blank");
+  });
+
+  it("inserts the template of the language only into an empty privacy policy", async () => {
+    server({
+      account: admin,
+      texts: { PrivacyPolicy: text({ en: "Our own text" }) },
+    });
+    renderAt("/admin/texts/privacy", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    expect(
+      screen.queryByRole("button", { name: /Insert .* template/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add language" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Deutsch" }),
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Insert German template" }),
     );
-    const german = screen.getByRole<HTMLTextAreaElement>("textbox", {
-      name: "Deutsch",
-    });
-    await screen.findByDisplayValue(/Was gespeichert wird/);
-    expect(german.value).toContain("OpenStreetMap");
-    expect(german).toHaveFocus();
 
-    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
-    const preview = await screen.findByRole("region", {
-      name: "Preview, Deutsch",
-    });
+    await screen.findByDisplayValue(/Was gespeichert wird/);
+    expect(textbox()).toHaveFocus();
     expect(
-      await within(preview).findByRole("heading", {
-        name: "Was gespeichert wird",
-      }),
+      await screen.findByRole("heading", { name: "Was gespeichert wird" }),
     ).toBeInTheDocument();
-    expect(within(preview).getByRole("link")).toHaveAttribute(
-      "target",
-      "_blank",
-    );
   });
 
   it("does not insert a template over what was typed while it loaded", async () => {
     server({ account: admin });
-    renderAt("/admin?tab=texts", <App />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Edit: Privacy policy" }),
-    );
-    const english = screen.getByRole("textbox", { name: "English" });
+    renderAt("/admin/texts/privacy", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
 
     // Both in the same moment: the template arrives later in any case.
     fireEvent.click(
       screen.getByRole("button", { name: "Insert English template" }),
     );
-    fireEvent.change(english, { target: { value: "Mine" } });
+    fireEvent.change(textbox(), { target: { value: "Mine" } });
     await import("./admin/privacyTemplate/templates.ts");
-    await waitFor(() => expect(english).toHaveFocus());
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(english).toHaveValue("Mine");
+    expect(textbox()).toHaveValue("Mine");
   });
 
-  it("keeps a text that is not saved while another tab is open", async () => {
+  it("keeps what is not saved while another page is open; Cancel drops it", async () => {
     server({ account: admin });
-    renderAt("/admin?tab=texts", <App />);
+    renderAt("/admin/texts/legal-notice", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    const leave = () =>
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(leave()).toBe(true);
+    await userEvent.type(textbox(), "Not saved");
+    expect(leave()).toBe(false);
+
+    await userEvent.click(screen.getByRole("link", { name: "Administration" }));
     await userEvent.click(
-      await screen.findByRole("button", { name: "Edit: Legal notice" }),
+      await screen.findByRole("link", { name: "Edit: Legal notice" }),
     );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "English" }),
+    expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
       "Not saved",
     );
+    expect(
+      screen.getByText("These changes are not saved yet."),
+    ).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("tab", { name: "Server" }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("textbox", { name: "English" }),
-      ).not.toBeInTheDocument(),
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      await screen.findByRole("link", { name: "Edit: Legal notice" }),
     );
-    await userEvent.click(screen.getByRole("tab", { name: "Texts" }));
-
-    expect(screen.getByRole("textbox", { name: "English" })).toHaveValue(
-      "Not saved",
+    expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
+      "",
     );
   });
 
@@ -287,22 +421,14 @@ describe("Texts tab", () => {
       account: admin,
       save: { status: 400, body: { code: "TextTooLong" } },
     });
-    renderAt("/admin?tab=texts", <App />);
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Edit: Legal notice" }),
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "English" }),
-      "Long",
-    );
+    renderAt("/admin/texts/legal-notice", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    await userEvent.type(textbox(), "Long");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(
       await screen.findByText(/This text is too long/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "English" })).toHaveValue(
-      "Long",
-    );
+    expect(textbox()).toHaveValue("Long");
   });
 });

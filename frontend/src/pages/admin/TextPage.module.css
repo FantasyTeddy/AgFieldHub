@@ -1,0 +1,43 @@
+/* The text and its preview: side by side, or one at a time where there is no room. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+}
+
+.paper {
+  flex: 1;
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+}
+
+@media (min-width: 48em) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* As high as the text field, however long the text is: it scrolls inside, and the buttons stay near. */
+  .paper {
+    contain: size;
+    min-height: 10rem;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .columns[data-view="write"] .preview,
+  .columns[data-view="preview"] .write {
+    display: none;
+  }
+
+  /* The switch above says it already. */
+  .previewLabel {
+    display: none;
+  }
+}

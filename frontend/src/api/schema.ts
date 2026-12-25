@@ -2735,7 +2735,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["SiteTextInfo"];
+                    "application/json": components["schemas"]["SiteTextRequest"];
                 };
             };
             responses: {
@@ -2835,6 +2835,52 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ServerAddressRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/settings/server-language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ServerLanguageRequest"];
                 };
             };
             responses: {
@@ -3633,12 +3679,17 @@ export interface components {
             version: string;
             dataFolder: string;
         };
+        /** @description The main language of the server, one of the web interface's. */
+        ServerLanguageRequest: {
+            language: null | string;
+        };
         /** @description The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one. */
         ServerSettingsInfo: {
             registrationOpen: boolean;
             emailConfigured: boolean;
             email: null | components["schemas"]["EmailSettingsInfo"];
             serverAddress: null | string;
+            serverLanguage: string;
             /** Format: int32 */
             logRetentionDays: number;
         };
@@ -3659,10 +3710,15 @@ export interface components {
             password: string;
             code: null | string;
         };
-        /** @description A text in English and German, as Markdown; null where it is not filled in. */
+        /**
+         * @description A text as Markdown, by language, with those that are filled in; and the main language of the server, which is shown to
+         *     visitors whose own is not filled in.
+         */
         SiteTextInfo: {
-            en: null | string;
-            de: null | string;
+            texts: {
+                [key: string]: string;
+            };
+            serverLanguage: string;
         };
         /** @enum {unknown} */
         SiteTextKind: "Welcome" | "PrivacyPolicy" | "LegalNotice";
@@ -3671,6 +3727,12 @@ export interface components {
             privacyPolicy: boolean;
             legalNotice: boolean;
             welcome: components["schemas"]["SiteTextInfo"];
+        };
+        /** @description A text in all its languages. One that is empty or left out is removed. */
+        SiteTextRequest: {
+            texts: null | {
+                [key: string]: string;
+            };
         };
         /**
          * @description How the connection to the SMTP server is encrypted.

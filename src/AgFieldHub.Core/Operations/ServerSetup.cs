@@ -14,10 +14,11 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
     /// <summary>
     /// Creates the admin account from the web interface, with the set-up code. The code is needed from every computer, the
     /// server itself too: behind a reverse proxy, every request may come from the server (user's choice after the review of
-    /// M4 part 2). The address of the server as the admin's browser sees it is stored for links in mails.
+    /// M4 part 2). The address of the server as the admin's browser sees it is stored for links in mails, and
+    /// the language of that browser as the main language of the server.
     /// </summary>
     public async Task<SetupOutcome> SetUpAsync(
-        string email, string password, string? code, string serverAddress, CancellationToken cancellationToken)
+        string email, string password, string? code, string serverAddress, string language, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         if (!await IsRequiredCoreAsync(cancellationToken))
@@ -31,10 +32,11 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
         }
 
         var outcome = await CreateAdminAsync(email, password, cancellationToken);
-        if (outcome.Result == SetupResult.SetUp && ServerAddress.Normalize(serverAddress) is { } address)
+        if (outcome.Result == SetupResult.SetUp)
         {
             var current = await settings.GetAsync(cancellationToken);
-            current.ServerAddress = address;
+            current.ServerAddress = ServerAddress.Normalize(serverAddress) ?? current.ServerAddress;
+            current.ServerLanguage = language;
             await settings.SaveAsync(current, cancellationToken);
         }
 

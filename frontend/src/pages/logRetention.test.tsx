@@ -2,7 +2,12 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
-import { fakeServer, renderAt, testAccount } from "../test/render.tsx";
+import {
+  fakeServer,
+  renderAt,
+  serverTabAnswer,
+  testAccount,
+} from "../test/render.tsx";
 
 function server(response: { status: number; body?: object }) {
   return fakeServer((request) => {
@@ -23,7 +28,11 @@ function server(response: { status: number; body?: object }) {
     if (request.path === "/app/api/admin/backups") {
       return { body: { problem: "None" } };
     }
-    return { body: { account: { ...testAccount, isAdmin: true } } };
+    return (
+      serverTabAnswer(request) ?? {
+        body: { account: { ...testAccount, isAdmin: true } },
+      }
+    );
   });
 }
 

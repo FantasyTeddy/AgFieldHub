@@ -307,12 +307,14 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **ACC-06: Admin password recovery** (agreed; discovery)
   - A command on the server resets the admin's password.
   - Acceptance: an automated test.
-- **ACC-07: Admin area** (agreed; discovery, ADR-0011, ADR-0012)
+- **ACC-07: Admin area** (agreed; discovery, ADR-0011, ADR-0012; amended 2026-12-25)
   - The admin area provides:
     - user management (invite, disable, reset password);
     - backup status and "back up now";
-    - server settings (registration, email, legal pages);
+    - who can create an account, next to the invitations;
+    - server settings (address, language, legal pages, email, log retention);
     - version information and the update notice.
+  - The server language is the main language of an installation: for the operator's texts (ACC-10) when the visitor's language is not written, and for mails to people whose language is not known, such as invitations. It is pre-set to the language of the admin at set-up.
   - Acceptance: review.
 - **ACC-08: Visibility** (agreed; ADR-0008)
   - Fields are private by default.
@@ -326,9 +328,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - after 7 days, no data of the account remains outside backups;
     - a deletion cancelled within 7 days leaves all data intact.
 - **ACC-10: Legal pages** (agreed; discovery; amended 2026-12-25)
-  - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked from every page, including the login page.
-  - The operator can also enter a short welcome text for the login page.
-  - Each text can be entered in English, German or both; if only one is filled in, everyone sees that one.
+  - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked on all pages without login and, when logged in, in the account menu.
+  - The operator can also enter a short welcome text for the login page, shown beside the login form, or below it on narrow screens.
+  - Each text can be entered in any of the languages of the web interface. Visitors whose language is missing see it in the server language (ACC-07), or else in English or the first language it is written in.
   - AgFieldHub provides a privacy policy template, in English and German, that describes the data AgFieldHub stores and processes. The operator adds their own details.
   - Both pages are optional.
   - Acceptance:

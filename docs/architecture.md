@@ -78,7 +78,11 @@ Activity log (for display)
 
 Administrative entities: invitations, password reset links, sessions, server settings, the operator's texts, backup runs.
 
-The operator's texts (ACC-10) are the privacy policy, the legal notice and the welcome text of the login page, each in English, German or both. They are Markdown: the web interface shows them without interpreting HTML and without loading pictures. A text filled in only in one language is shown to everyone.
+The operator's texts (ACC-10) are the privacy policy, the legal notice and the welcome text of the login page, each in any of the languages of the web interface. They are Markdown: the web interface shows them without interpreting HTML and without loading pictures. A visitor sees a text in their own language or, if it is not written in it, in the server language, in English, or in the first language it is written in.
+
+The server language is a server setting. Mails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is taken at the first visit of the admin area: the language the admin chose, or else that of the browser.
+
+All internal identifiers are time-ordered UUIDs (version 7).
 
 All internal identifiers are time-ordered UUIDs (version 7).
 
@@ -257,7 +261,13 @@ The keys must be included in backups. Without them, sessions and open invitation
 | Where | What |
 |---|---|
 | Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
-| Admin area (stored in the database) | Registration, email, legal pages, log retention, update check, backup schedule, destination and retention |
+| Admin area (stored in the database) | Registration, server address and language, email, legal pages, log retention, update check, backup schedule, destination and retention |
+
+The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:
+
+1. A tab is for something the admin comes back to, with its own list, state or actions.
+2. A setting is next to what it controls: who can create an account is on the Users tab, next to the invitations.
+3. Everything else about the server itself is on the Server tab.
 
 ### 6.3 Background tasks
 

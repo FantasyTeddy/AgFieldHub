@@ -6,6 +6,7 @@ import {
   emptyDashboard,
   fakeServer,
   renderAt,
+  serverTabAnswer,
   testAccount,
 } from "../test/render.tsx";
 
@@ -35,7 +36,11 @@ function server(initial: object, attention: object = {}) {
         case "/app/api/dashboard":
           return { body: emptyDashboard };
         default:
-          return { body: { account: { ...testAccount, isAdmin: true } } };
+          return (
+            serverTabAnswer(request) ?? {
+              body: { account: { ...testAccount, isAdmin: true } },
+            }
+          );
       }
     },
     { attention },
@@ -50,7 +55,7 @@ describe("update notice (OPS-06)", () => {
     [{ failed: true }, "The check for updates failed"],
   ])("says what is known: %o", async (status, text) => {
     server(status);
-    renderAt("/admin?tab=about", <App />);
+    renderAt("/admin?tab=server", <App />);
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(
@@ -65,7 +70,7 @@ describe("update notice (OPS-06)", () => {
       updateAvailable: true,
       failed: true,
     });
-    renderAt("/admin?tab=about", <App />);
+    renderAt("/admin?tab=server", <App />);
 
     expect(
       await screen.findByText("Version 1.2.0 is available"),
@@ -80,7 +85,7 @@ describe("update notice (OPS-06)", () => {
 
   it("can be switched off", async () => {
     const requests = server({ checkedAt, latestVersion: "1.0.0" });
-    renderAt("/admin?tab=about", <App />);
+    renderAt("/admin?tab=server", <App />);
 
     const check = await screen.findByRole("switch", {
       name: "Check for updates once a day",
@@ -109,7 +114,7 @@ describe("update notice (OPS-06)", () => {
     const group = await screen.findByRole("region", { name: "Server" });
     expect(within(group).getByRole("link")).toHaveAttribute(
       "href",
-      "/admin?tab=about",
+      "/admin?tab=server",
     );
     expect(group).toHaveTextContent("Version 1.2.0 is available");
   });

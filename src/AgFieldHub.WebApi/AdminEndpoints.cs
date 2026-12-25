@@ -19,11 +19,12 @@ internal static class AdminEndpoints
         var admin = api.MapGroup("/admin").WithTags("Admin").RequireAuthorization(WebApiServiceCollectionExtensions.AdminPolicy);
 
         // An installation from before the server address, or one set up from the configuration, takes it from the first
-        // admin who opens the admin area: an admin's browser shows the right address.
+        // admin who opens the admin area: an admin's browser shows the right address. The same goes for the main language.
         admin.AddEndpointFilter(async (invocation, next) =>
         {
             var context = invocation.HttpContext;
             await context.RequestServices.GetRequiredService<ServerAddress>().GetOrStoreAsync(Origin(context), context.RequestAborted);
+            await StoreLanguageIfMissingAsync(context);
             return await next(invocation);
         });
 
@@ -195,6 +196,13 @@ internal static class AdminEndpoints
                 : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidServerAddress))
             .ProducesProblems(StatusCodes.Status400BadRequest);
 
+        admin.MapPut("/settings/server-language", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
+            ServerLanguageRequest request, HttpContext context, ServerLanguage language) =>
+            await language.SetAsync(request.Language, context.RequestAborted)
+                ? TypedResults.NoContent()
+                : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest))
+            .ProducesProblems(StatusCodes.Status400BadRequest);
+
         // Email (ACC-05): the SMTP server, switched off, and a test mail to the admin.
         admin.MapPut("/settings/email", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
             EmailSettingsRequest request, HttpContext context, EmailSetup email) =>
@@ -212,12 +220,12 @@ internal static class AdminEndpoints
         });
 
         admin.MapPost("/settings/email/test", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
-            HttpContext context, EmailSetup email, IAccountStore accounts) =>
+            HttpContext context, EmailSetup email, IAccountStore accounts, ServerLanguage language) =>
         {
             var admin = (await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted))!;
             try
             {
-                return await email.SendAsync(EmailTexts.TestMail(admin.Email, await ServerAsync(context), admin.Language), context.RequestAborted)
+                return await email.SendAsync(EmailTexts.TestMail(admin.Email, await ServerAsync(context), admin.Language ?? await language.GetAsync(context.RequestAborted)), context.RequestAborted)
                     ? TypedResults.NoContent()
                     : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmailSettings);
             }
@@ -238,7 +246,7 @@ internal static class AdminEndpoints
         // Without email, the admin passes the link on (ACC-05). It is shown once; a new one can be made at any time.
         // As invitations: sent with email set up, unless send=false; otherwise the link is returned.
         admin.MapPost("/users/{id:guid}/password-reset-link", async Task<Results<Ok<LinkInfo>, NotFound>> (
-            Guid id, HttpContext context, IAccountStore accounts, EmailSetup email, TimeProvider time, bool? send) =>
+            Guid id, HttpContext context, IAccountStore accounts, EmailSetup email, ServerLanguage language, TimeProvider time, bool? send) =>
         {
             if (await accounts.FindAsync(id, context.RequestAborted) is not { } account
                 || await accounts.CreatePasswordResetTokenAsync(id, context.RequestAborted, replaceEarlier: true) is not { } token)
@@ -251,9 +259,8 @@ internal static class AdminEndpoints
             var link = PasswordResetLink(server, id, token);
             if (send ?? true)
             {
-                var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
                 var message = EmailTexts.PasswordResetMail(
-                    account.Email, server, link, expires, time.LocalTimeZone, account.Language ?? admin?.Language);
+                    account.Email, server, link, expires, time.LocalTimeZone, account.Language ?? await language.GetAsync(context.RequestAborted));
                 try
                 {
                     if (await email.SendAsync(message, context.RequestAborted))
@@ -285,7 +292,9 @@ internal static class AdminEndpoints
         {
             var admin = await accounts.FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
             var message = EmailTexts.InvitationMail(
-                invitation.Email, admin?.Email ?? "AgFieldHub", server, link, invitation.ExpiresAt, time.LocalTimeZone, admin?.Language);
+                invitation.Email, admin?.Email ?? "AgFieldHub", server, link, invitation.ExpiresAt, time.LocalTimeZone,
+                // The language of someone without an account is not known.
+                await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(context.RequestAborted));
             try
             {
                 if (await email.SendAsync(message, context.RequestAborted))
@@ -309,6 +318,19 @@ internal static class AdminEndpoints
     /// <summary>The server address for links made in the admin area: stored, or taken from the admin's request first.</summary>
     private static Task<string> ServerAsync(HttpContext context) =>
         context.RequestServices.GetRequiredService<ServerAddress>().GetOrStoreAsync(Origin(context), context.RequestAborted);
+
+    private static async Task StoreLanguageIfMissingAsync(HttpContext context)
+    {
+        if ((await context.RequestServices.GetRequiredService<ISettingsStore>().GetAsync(context.RequestAborted)).ServerLanguage is not null)
+        {
+            return;
+        }
+
+        var admin = await context.RequestServices.GetRequiredService<IAccountStore>()
+            .FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+        await context.RequestServices.GetRequiredService<ServerLanguage>()
+            .StoreIfMissingAsync(admin?.Language ?? BrowserLanguage.Of(context.Request), context.RequestAborted);
+    }
 
     internal static string PasswordResetLink(string server, Guid id, string token) =>
         $"{server}/reset-password#user={id}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
@@ -362,7 +384,7 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
 
 /// <summary>The server settings. The SMTP password is never sent back; <c>PasswordSet</c> says whether there is one.</summary>
 public sealed record ServerSettingsInfo(
-    bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress, int LogRetentionDays)
+    bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress, string ServerLanguage, int LogRetentionDays)
 {
     internal static ServerSettingsInfo From(ServerSettings settings) => new(
         settings.RegistrationOpen,
@@ -373,6 +395,7 @@ public sealed record ServerSettingsInfo(
                 settings.SenderAddress!, settings.SenderName)
             : null,
         settings.ServerAddress,
+        settings.ServerLanguage ?? Languages.English,
         settings.LogRetentionDays);
 }
 
@@ -382,6 +405,9 @@ public sealed record UpdateCheckSetting(bool Enabled);
 public sealed record LogRetentionRequest(int Days);
 
 public sealed record ServerAddressRequest(string? Address);
+
+/// <summary>The main language of the server, one of the web interface's.</summary>
+public sealed record ServerLanguageRequest(string? Language);
 
 public sealed record EmailSettingsInfo(
     string Host, int Port, SmtpSecurity Security, string? User, bool PasswordSet, string SenderAddress, string? SenderName);

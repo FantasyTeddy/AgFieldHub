@@ -40,30 +40,34 @@ test.describe("legal pages (ACC-10)", () => {
     ).toBeVisible();
 
     await page.goto(`${server.url}/admin`);
-    await page.getByRole("tab", { name: texts.admin.tabs.texts }).click();
+    // The admin area takes its main language from this browser: the texts are written in it first.
+    await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
     const edit = (title: string) =>
-      page.getByRole("button", {
+      page.getByRole("link", {
         name: texts.admin.texts.editOf.replace("{{text}}", title),
       });
+    const text = page.getByRole("textbox", { name: texts.admin.texts.text });
+    const language = locale?.startsWith("de") ? "de" : "en";
     await edit(texts.admin.texts.privacy.title).click();
     await page
-      .getByRole("button", { name: texts.admin.texts.template.de })
+      .getByRole("button", { name: texts.admin.texts.template[language] })
       .click();
     // The template is loaded only now.
-    await expect(
-      page.getByRole("textbox", { name: texts.languages.de }),
-    ).toHaveValue(/OpenStreetMap/);
+    await expect(text).toHaveValue(/OpenStreetMap/);
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
-    await expect(edit(texts.admin.texts.privacy.title)).toBeVisible();
+    await expect(edit(texts.admin.texts.privacy.title)).toBeFocused();
     await edit(texts.admin.texts.welcome.title).click();
-    await page
-      .getByRole("textbox", { name: texts.languages.en })
-      .fill("The server of **Hof Meier**");
+    await text.fill("The server of **Hof Meier**");
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
-    await expect(edit(texts.admin.texts.welcome.title)).toBeVisible();
-    // Linked for the logged-in admin too.
+    await expect(edit(texts.admin.texts.welcome.title)).toBeFocused();
+    // In the account menu for everyone who is logged in.
+    await page.getByRole("button", { name: texts.account.menu }).click();
+    await page.getByRole("menuitem", { name: texts.legal.privacy }).click();
     await expect(
-      page.getByRole("link", { name: texts.legal.privacy }),
+      page.getByRole("heading", { level: 1, name: texts.legal.privacy }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: texts.nav.fields }),
     ).toBeVisible();
 
     const context = await browser.newContext({ locale });
@@ -71,7 +75,6 @@ test.describe("legal pages (ACC-10)", () => {
     await visitor.goto(server.url);
     await expect(visitor.getByText("Hof Meier")).toBeVisible();
     await visitor.getByRole("link", { name: texts.legal.privacy }).click();
-    // Only the German text is filled in, so everyone reads that one.
     await expect(
       visitor.getByRole("heading", { level: 2, name: "Cookies" }),
     ).toBeVisible();

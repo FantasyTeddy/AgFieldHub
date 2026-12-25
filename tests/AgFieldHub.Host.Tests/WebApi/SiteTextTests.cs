@@ -39,8 +39,12 @@ public sealed class SiteTextTests : IAsyncLifetime
     [Fact]
     public async Task Nothing_is_filled_in_by_default()
     {
-        Assert.Equal(new OverviewDto(false, false, new TextDto(null, null)), await OverviewAsync());
-        Assert.Equal(new TextDto(null, null), await ReadAsync("PrivacyPolicy"));
+        {
+            var overview = await OverviewAsync();
+            Assert.Equal((false, false), (overview.PrivacyPolicy, overview.LegalNotice));
+            Assert.Equal(Text(null, null), overview.Welcome.Texts);
+        }
+        Assert.Equal(Text(null, null), (await ReadAsync("PrivacyPolicy")).Texts);
     }
 
     [Theory]
@@ -52,7 +56,7 @@ public sealed class SiteTextTests : IAsyncLifetime
 
         var overview = await OverviewAsync();
         Assert.Equal((privacyPolicy, legalNotice), (overview.PrivacyPolicy, overview.LegalNotice));
-        Assert.Equal(new TextDto("# Who we are", null), await ReadAsync(kind));
+        Assert.Equal(Text("# Who we are", null), (await ReadAsync(kind)).Texts);
     }
 
     [Fact]
@@ -60,7 +64,11 @@ public sealed class SiteTextTests : IAsyncLifetime
     {
         await SaveAsync("Welcome", "Hello", "Hallo");
 
-        Assert.Equal(new OverviewDto(false, false, new TextDto("Hello", "Hallo")), await OverviewAsync());
+        {
+            var overview = await OverviewAsync();
+            Assert.Equal((false, false), (overview.PrivacyPolicy, overview.LegalNotice));
+            Assert.Equal(Text("Hello", "Hallo"), overview.Welcome.Texts);
+        }
     }
 
     [Fact]
@@ -71,8 +79,8 @@ public sealed class SiteTextTests : IAsyncLifetime
 
         await SaveAsync("LegalNotice", " \r\n ", "Impressum\r\nneu");
 
-        Assert.Equal(new TextDto(null, "Impressum\nneu"), await ReadAsync("LegalNotice"));
-        Assert.Equal(new TextDto("Privacy", null), await ReadAsync("PrivacyPolicy"));
+        Assert.Equal(Text(null, "Impressum\nneu"), (await ReadAsync("LegalNotice")).Texts);
+        Assert.Equal(Text("Privacy", null), (await ReadAsync("PrivacyPolicy")).Texts);
 
         await SaveAsync("LegalNotice", null, "");
 
@@ -88,11 +96,34 @@ public sealed class SiteTextTests : IAsyncLifetime
     {
         await SaveAsync(kind, new string('a', maximum), null);
 
-        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { en = "new", de = new string('a', maximum + 1) });
+        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en = "new", de = new string('a', maximum + 1) } });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("TextTooLong", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
-        Assert.Equal(new TextDto(new string('a', maximum), null), await ReadAsync(kind));
+        Assert.Equal(Text(new string('a', maximum), null), (await ReadAsync(kind)).Texts);
+    }
+
+    [Theory]
+    [InlineData("""{"texts":{"en":"new","xx":"new"}}""")]
+    [InlineData("""{"texts":null}""")]
+    [InlineData("{}")]
+    public async Task A_language_AgFieldHub_does_not_have_and_missing_texts_are_refused(string body)
+    {
+        await SaveAsync("LegalNotice", "Notice", null);
+
+        using var response = await _admin.PutAsync("/app/api/admin/site-texts/LegalNotice", System.Text.Json.JsonElement.Parse(body));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(Text("Notice", null), (await ReadAsync("LegalNotice")).Texts);
+    }
+
+    [Fact]
+    public async Task Texts_come_with_the_language_of_the_server()
+    {
+        (await _admin.PutAsync("/app/api/admin/settings/server-language", new { language = "de" })).Dispose();
+
+        Assert.Equal("de", (await ReadAsync("LegalNotice")).ServerLanguage);
+        Assert.Equal("de", (await OverviewAsync()).Welcome.ServerLanguage);
     }
 
     [Fact]
@@ -101,19 +132,19 @@ public sealed class SiteTextTests : IAsyncLifetime
         using var user = await _factory.CreateLoggedInClientAsync(await _factory.AddUserAsync());
         await _visitor.OpenAsync();
 
-        using var asUser = await user.PutAsync("/app/api/admin/site-texts/Welcome", new { en = "Hello" });
-        using var asVisitor = await _visitor.PutAsync("/app/api/admin/site-texts/Welcome", new { en = "Hello" });
+        using var asUser = await user.PutAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
+        using var asVisitor = await _visitor.PutAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
 
         Assert.Equal(HttpStatusCode.Forbidden, asUser.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, asVisitor.StatusCode);
-        Assert.Null((await OverviewAsync()).Welcome.En);
+        Assert.Null((await OverviewAsync()).Welcome.Texts.GetValueOrDefault("en"));
     }
 
     [Fact]
     public async Task A_number_without_a_text_is_not_found()
     {
         using var read = await _visitor.GetAsync("/app/api/site-texts/7");
-        using var write = await _admin.PutAsync("/app/api/admin/site-texts/7", new { en = "Hello" });
+        using var write = await _admin.PutAsync("/app/api/admin/site-texts/7", new { texts = new { en = "Hello" } });
 
         Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, write.StatusCode);
@@ -125,11 +156,14 @@ public sealed class SiteTextTests : IAsyncLifetime
 
     private async Task SaveAsync(string kind, string? en, string? de)
     {
-        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { en, de });
+        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en, de } });
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
-    private sealed record TextDto(string? En, string? De);
+    private static Dictionary<string, string> Text(string? en, string? de) =>
+        new[] { ("en", en), ("de", de) }.Where(text => text.Item2 is not null).ToDictionary(text => text.Item1, text => text.Item2!);
+
+    private sealed record TextDto(Dictionary<string, string> Texts, string ServerLanguage);
 
     private sealed record OverviewDto(bool PrivacyPolicy, bool LegalNotice, TextDto Welcome);
 }

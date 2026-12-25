@@ -2261,7 +2261,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SiteTextInfo"
+                "$ref": "#/components/schemas/SiteTextRequest"
               }
             }
           },
@@ -2329,6 +2329,38 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ServerAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/admin/settings/server-language": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerLanguageRequest"
               }
             }
           },
@@ -4354,12 +4386,28 @@
         },
         "description": "The version of the program and where its data is, for the About tab of the admin area."
       },
+      "ServerLanguageRequest": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The main language of the server, one of the web interface's."
+      },
       "ServerSettingsInfo": {
         "required": [
           "registrationOpen",
           "emailConfigured",
           "email",
           "serverAddress",
+          "serverLanguage",
           "logRetentionDays"
         ],
         "type": "object",
@@ -4385,6 +4433,9 @@
               "null",
               "string"
             ]
+          },
+          "serverLanguage": {
+            "type": "string"
           },
           "logRetentionDays": {
             "type": "integer",
@@ -4449,25 +4500,22 @@
       },
       "SiteTextInfo": {
         "required": [
-          "en",
-          "de"
+          "texts",
+          "serverLanguage"
         ],
         "type": "object",
         "properties": {
-          "en": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
-          "de": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "serverLanguage": {
+            "type": "string"
           }
         },
-        "description": "A text in English and German, as Markdown; null where it is not filled in."
+        "description": "A text as Markdown, by language, with those that are filled in; and the main language of the server, which is shown to\nvisitors whose own is not filled in."
       },
       "SiteTextKind": {
         "enum": [
@@ -4495,6 +4543,24 @@
           }
         },
         "description": "Which legal pages are filled in, and the welcome text of the login page."
+      },
+      "SiteTextRequest": {
+        "required": [
+          "texts"
+        ],
+        "type": "object",
+        "properties": {
+          "texts": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "A text in all its languages. One that is empty or left out is removed."
       },
       "SmtpSecurity": {
         "enum": [

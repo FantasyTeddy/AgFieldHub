@@ -3,6 +3,7 @@ import ReactMarkdown, {
   defaultUrlTransform,
   type Components,
 } from "react-markdown";
+import type { Language } from "../i18n/i18n.ts";
 import classes from "./Markdown.module.css";
 
 // The page has its own first heading; "#" in a text gives a heading of the second level, as "##" does.
@@ -48,7 +49,7 @@ export default function Markdown({
 }: {
   text: string;
   /** The language the text is written in, which may differ from the page's. */
-  language: "en" | "de";
+  language: Language;
   newTab: boolean;
 }) {
   return (

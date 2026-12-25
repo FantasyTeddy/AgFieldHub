@@ -500,9 +500,7 @@
       "users": "Benutzer",
       "server": "Server",
       "backups": "Sicherungen",
-      "about": "Info",
-      "attention": "braucht Aufmerksamkeit",
-      "texts": "Texte"
+      "attention": "braucht Aufmerksamkeit"
     },
     "users": {
       "title": "Benutzer",
@@ -572,11 +570,6 @@
     },
     "server": {
       "title": "Server",
-      "accounts": "Neue Konten",
-      "invitationOnly": "Nur mit Einladung",
-      "open": "Alle können sich registrieren",
-      "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
-      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft.",
       "address": {
         "title": "Serveradresse",
         "label": "Adresse",
@@ -591,6 +584,16 @@
         "help": "Protokolldateien enthalten die IP-Adressen von Besuchern und Geräten. Ältere Dateien werden gelöscht.",
         "save": "Dauer speichern",
         "saved": "Gespeichert."
+      },
+      "language": {
+        "title": "Serversprache",
+        "label": "Hauptsprache dieses Servers",
+        "help": "Besucher sehen Ihre Texte in dieser Sprache, wenn es sie in ihrer nicht gibt. Auch E-Mails an Personen, deren Sprache nicht bekannt ist, zum Beispiel Einladungen, verwenden sie.",
+        "saved": "Serversprache gespeichert."
+      },
+      "dataFolder": {
+        "title": "Datenordner",
+        "help": "Alles, was AgFieldHub speichert, liegt in diesem Ordner auf dem Server."
       }
     },
     "email": {
@@ -640,21 +643,24 @@
       "kept": "7 Tage, 4 Wochen, 2 vor Updates",
       "copy": "Kopieren Sie Sicherungen regelmässig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt."
     },
-    "about": {
-      "title": "Info",
-      "version": "Version",
-      "dataFolder": "Datenordner"
-    },
     "texts": {
-      "title": "Texte",
-      "empty": "Nicht ausgefüllt, wird daher nicht angezeigt.",
-      "filled": "Ausgefüllt: {{languages}}.",
+      "title": "Anmeldeseite und rechtliche Seiten",
+      "empty": "Nicht ausgefüllt",
       "edit": "Bearbeiten",
       "editOf": "Bearbeiten: {{text}}",
       "save": "Speichern",
+      "back": "Administration",
+      "text": "Text",
       "preview": "Vorschau",
-      "previewOf": "Vorschau, {{language}}",
-      "markdown": "Füllen Sie eine Sprache oder beide aus. Ist nur eine ausgefüllt, sehen alle diese. Formatierung: ## Überschrift, **fett**, - Listenpunkt, [Linktext](https://example.com).",
+      "write": "Schreiben",
+      "view": "Ansicht",
+      "main": "Hauptsprache",
+      "addLanguage": "Sprache hinzufügen",
+      "remove": "{{language}} entfernen",
+      "languages": "Sprachen des Textes",
+      "markdown": "Formatierung: ## Überschrift, **fett**, - Listenpunkt, [Linktext](https://example.com).",
+      "emptyPreview": "Noch nichts geschrieben.",
+      "draft": "Diese Änderungen sind noch nicht gespeichert.",
       "templateHelp": "Die Vorlage beschreibt, was AgFieldHub speichert. Ergänzen Sie die Teile in eckigen Klammern. Sie ist ein Ausgangspunkt, keine Rechtsberatung.",
       "template": {
         "en": "Englische Vorlage einfügen",
@@ -666,14 +672,15 @@
       },
       "privacy": {
         "title": "Datenschutzerklärung",
-        "help": "Unten auf jeder Seite verlinkt, auch ohne Anmeldung."
+        "help": "Verlinkt auf den Seiten ohne Anmeldung und im Kontomenü."
       },
       "notice": {
         "title": "Impressum",
-        "help": "Unten auf jeder Seite verlinkt, auch ohne Anmeldung. In manchen Ländern ist es Pflicht."
+        "help": "Verlinkt auf den Seiten ohne Anmeldung und im Kontomenü. In manchen Ländern ist es Pflicht."
       }
     },
     "updates": {
+      "title": "Version und Updates",
       "available": "Version {{version}} ist verfügbar",
       "availableHelp": "AgFieldHub aktualisiert sich nicht selbst. Machen Sie vor dem Update eine Sicherung.",
       "releases": "Versionen auf GitHub anzeigen",
@@ -686,6 +693,13 @@
       "checked": "Zuletzt geprüft: {{time}}",
       "enable": "Einmal täglich nach Updates suchen",
       "enableHelp": "Der Server fragt GitHub nach der neuesten Version. GitHub sieht die IP-Adresse des Servers und dass darauf AgFieldHub läuft, sonst nichts."
+    },
+    "registration": {
+      "title": "Neue Konten",
+      "invitationOnly": "Nur mit Einladung",
+      "open": "Alle können sich registrieren",
+      "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
+      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft."
     }
   },
   "reset": {

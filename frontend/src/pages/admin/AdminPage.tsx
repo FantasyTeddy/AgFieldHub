@@ -2,7 +2,6 @@ import {
   Badge,
   Button,
   Group,
-  NumberInput,
   Pagination,
   Radio,
   Stack,
@@ -10,7 +9,6 @@ import {
   Text,
   TextInput,
   ThemeIcon,
-  Title,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -20,11 +18,7 @@ import {
   IconUser,
   IconUserPlus,
 } from "@tabler/icons-react";
-import {
-  keepPreviousData,
-  useQuery,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
 import { Loading } from "../../components/Loading.tsx";
 import { useId, useState, type FormEvent } from "react";
@@ -40,8 +34,6 @@ import {
   useInvite,
   useRenewInvitation,
   useSetRegistration,
-  useSetLogRetention,
-  useSetServerAddress,
   type InvitationInfo,
   type NewInvitation,
   useSetAdmin,
@@ -52,16 +44,13 @@ import {
 } from "../../api/admin.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { useErrorText } from "../../components/useErrorText.ts";
 import { LinkCard } from "../../components/LinkCard.tsx";
 import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
-import { AboutTab } from "./AboutTab.tsx";
 import { BackupsTab } from "./BackupsTab.tsx";
-import { EmailSettingsSection } from "./EmailSettings.tsx";
-import { TextsTab } from "./TextsTab.tsx";
+import { ServerTab } from "./ServerTab.tsx";
 
 /** What an admin can do with another account: the role, a reset link, disabling (ACC-03, ACC-05, ACC-07). */
 function UserActions({ user }: { user: AdminUser }) {
@@ -416,6 +405,47 @@ function InvitationRow({
   );
 }
 
+/** Who can create an account (ACC-02), next to the invitations. The choice is saved at once. */
+function RegistrationSection() {
+  const { t } = useTranslation();
+  const { data: settings } = useQuery(settingsQuery);
+  const setRegistration = useSetRegistration();
+  if (!settings) {
+    return null;
+  }
+  return (
+    <div className={classes.section}>
+      <Stack gap="sm">
+        <ErrorAlert error={setRegistration.error} />
+        <Radio.Group
+          label={t("admin.registration.title")}
+          value={settings.registrationOpen ? "open" : "invitation"}
+          onChange={(value) => setRegistration.mutate(value === "open")}
+        >
+          <Stack gap="xs" mt="xs">
+            <Radio
+              value="invitation"
+              label={t("admin.registration.invitationOnly")}
+              disabled={setRegistration.isPending}
+            />
+            <Radio
+              value="open"
+              label={t("admin.registration.open")}
+              description={t("admin.registration.openHelp")}
+              disabled={setRegistration.isPending}
+            />
+          </Stack>
+        </Radio.Group>
+        {settings.registrationOpen && !settings.emailConfigured && (
+          <Text size="sm" c="dimmed">
+            {t("admin.registration.unchecked")}
+          </Text>
+        )}
+      </Stack>
+    </div>
+  );
+}
+
 /**
  * The accounts and open invitations, searched by address and in pages (user's choices, M4). Open invitations come first,
  * below the invitation form, so that a new one appears where it was made.
@@ -469,6 +499,7 @@ function UsersTab() {
             </Stack>
           </div>
         )}
+        <RegistrationSection />
         <div className={classes.search}>
           <TextInput
             label={t("admin.users.search")}
@@ -534,155 +565,9 @@ function UsersTab() {
   );
 }
 
-/** How long log files are kept (NFR-12): they contain IP addresses. */
-function LogRetentionSection({ current }: { current: number }) {
-  const { t } = useTranslation();
-  const [days, setDays] = useState<number | string>(current);
-  const save = useSetLogRetention();
-  const errorText = useErrorText();
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    save.mutate(typeof days === "number" ? days : Number.NaN);
-  }
-  return (
-    <form onSubmit={submit} noValidate>
-      <Stack gap="sm">
-        <Title order={3}>{t("admin.server.logs.title")}</Title>
-        <NumberInput
-          label={t("admin.server.logs.label")}
-          description={t("admin.server.logs.help")}
-          suffix={` ${t("admin.server.logs.days")}`}
-          min={1}
-          max={30}
-          allowDecimal={false}
-          allowNegative={false}
-          clampBehavior="none"
-          value={days}
-          onChange={(value) => {
-            setDays(value);
-            save.reset();
-          }}
-          error={save.error ? errorText(save.error) : undefined}
-          maw={480}
-        />
-        <Group gap="sm">
-          <Button
-            type="submit"
-            variant="default"
-            loading={save.isPending}
-            disabled={days === current}
-          >
-            {t("admin.server.logs.save")}
-          </Button>
-          {save.isSuccess && (
-            <Text size="sm" component="output">
-              {t("admin.server.logs.saved")}
-            </Text>
-          )}
-        </Group>
-      </Stack>
-    </form>
-  );
-}
-
-/** The address links in mails lead to (ACC-05): taken from the admin's browser, and changeable here. */
-function ServerAddressSection({ current }: { current: string }) {
-  const { t } = useTranslation();
-  const [address, setAddress] = useState(current);
-  const save = useSetServerAddress();
-  const errorText = useErrorText();
-  const id = useId();
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    save.mutate(address);
-  }
-  return (
-    <form onSubmit={submit} noValidate>
-      <Stack gap="sm">
-        <Title order={3}>{t("admin.server.address.title")}</Title>
-        <TextInput
-          label={t("admin.server.address.label")}
-          description={t("admin.server.address.help")}
-          value={address}
-          onChange={(event) => {
-            setAddress(event.currentTarget.value);
-            save.reset();
-          }}
-          error={save.error ? errorText(save.error) : undefined}
-          type="url"
-          autoComplete="url"
-          id={id}
-          maw={480}
-        />
-        <Group gap="sm">
-          <Button
-            type="submit"
-            variant="default"
-            loading={save.isPending}
-            disabled={address.trim() === current}
-          >
-            {t("admin.server.address.save")}
-          </Button>
-          {save.isSuccess && (
-            <Text size="sm" component="output">
-              {t("admin.server.address.saved")}
-            </Text>
-          )}
-        </Group>
-      </Stack>
-    </form>
-  );
-}
-
-/** The server settings (ACC-07, ADR-0019). Each choice is saved at once, as in the account settings. */
-function ServerTab() {
-  const { t } = useTranslation();
-  const { data: settings } = useSuspenseQuery(settingsQuery);
-  const setRegistration = useSetRegistration();
-  return (
-    <Panel title={t("admin.server.title")}>
-      <Stack gap="sm" p="md">
-        <ErrorAlert error={setRegistration.error} />
-        <Radio.Group
-          label={t("admin.server.accounts")}
-          value={settings.registrationOpen ? "open" : "invitation"}
-          onChange={(value) => setRegistration.mutate(value === "open")}
-        >
-          <Stack gap="xs" mt="xs">
-            <Radio
-              value="invitation"
-              label={t("admin.server.invitationOnly")}
-              disabled={setRegistration.isPending}
-            />
-            <Radio
-              value="open"
-              label={t("admin.server.open")}
-              description={t("admin.server.openHelp")}
-              disabled={setRegistration.isPending}
-            />
-          </Stack>
-        </Radio.Group>
-        {settings.registrationOpen && !settings.emailConfigured && (
-          <Text size="sm" c="dimmed">
-            {t("admin.server.unchecked")}
-          </Text>
-        )}
-      </Stack>
-      <div className={classes.section}>
-        <ServerAddressSection current={settings.serverAddress ?? ""} />
-      </div>
-      <div className={classes.section}>
-        <EmailSettingsSection current={settings.email ?? null} />
-      </div>
-      <div className={classes.section}>
-        <LogRetentionSection current={settings.logRetentionDays} />
-      </div>
-    </Panel>
-  );
-}
-
 /**
- * The admin area (ACC-07), in tabs (user's choice, M4). Admins see accounts and the server, never other users' fields
+ * The admin area (ACC-07), in tabs. What goes where follows a rule (architecture 6.2): a tab is for something the admin
+ * comes back to, a setting is next to what it controls, and everything else about the server is on the Server tab. Admins see accounts and the server, never other users' fields
  * (ACC-03).
  */
 export function AdminPage() {
@@ -690,12 +575,8 @@ export function AdminPage() {
   const backupProblem = useBackupProblem();
   // The tab is part of the address, so that the bell can lead to the backups.
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") ?? "users";
-  // The texts stay once opened, hidden by the other tabs: a long text not saved yet must not be lost by a look at them.
-  const [textsOpened, setTextsOpened] = useState(tab === "texts");
-  if (tab === "texts" && !textsOpened) {
-    setTextsOpened(true);
-  }
+  const asked = params.get("tab");
+  const tab = asked === "backups" || asked === "server" ? asked : "users";
   return (
     <Page title={t("admin.title")} description={t("admin.intro")}>
       <Tabs
@@ -729,8 +610,6 @@ export function AdminPage() {
             {t("admin.tabs.backups")}
           </Tabs.Tab>
           <Tabs.Tab value="server">{t("admin.tabs.server")}</Tabs.Tab>
-          <Tabs.Tab value="texts">{t("admin.tabs.texts")}</Tabs.Tab>
-          <Tabs.Tab value="about">{t("admin.tabs.about")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="users">
           <UsersTab />
@@ -740,12 +619,6 @@ export function AdminPage() {
         </Tabs.Panel>
         <Tabs.Panel value="server">
           <ServerTab />
-        </Tabs.Panel>
-        <Tabs.Panel value="texts" keepMounted={textsOpened}>
-          <TextsTab />
-        </Tabs.Panel>
-        <Tabs.Panel value="about">
-          <AboutTab />
         </Tabs.Panel>
       </Tabs>
     </Page>
