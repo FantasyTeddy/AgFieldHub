@@ -1,3 +1,6 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.FileProviders;
 
@@ -31,6 +34,43 @@ internal static class StartSettings
                 Optional = true,
             });
     }
+
+    /// <summary>
+    /// Writes the address and the data folder to the settings file and keeps all other settings. What is null stays as it is.
+    /// </summary>
+    public static void Save(string folder, string? address, string? dataFolder)
+    {
+        var file = Path.Combine(folder, FileName);
+        var settings = File.Exists(file)
+            ? JsonNode.Parse(
+                File.ReadAllText(file),
+                new JsonNodeOptions { PropertyNameCaseInsensitive = true },
+                new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
+            : [];
+        if (address is not null)
+        {
+            settings["Urls"] = address;
+        }
+
+        if (dataFolder is not null)
+        {
+            if (settings["AgFieldHub"] is not JsonObject section)
+            {
+                settings["AgFieldHub"] = section = [];
+            }
+
+            section["DataFolder"] = dataFolder;
+        }
+
+        // Written in place, so that the file keeps its access rights.
+        File.WriteAllText(file, settings.ToJsonString(WriteOptions) + Environment.NewLine);
+    }
+
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     public static bool HasAddress(IConfiguration configuration) =>
         AddressKeys.Any(key => configuration.GetSection(key).Exists());

@@ -270,6 +270,8 @@ The operator's configuration file is `agfieldhub.json`, next to the program. No 
 }
 ```
 
+The command `configure` changes the address and the data folder in this file and keeps all other settings; the installers use it. The command `status` asks the running server, at its configured address, whether it answers.
+
 Without a configured address, AgFieldHub listens on `http://localhost:5080`, so only the computer it runs on can reach it.
 
 The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:

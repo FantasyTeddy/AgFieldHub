@@ -172,6 +172,21 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         Assert.Equal(isCommand, ManagementCommands.IsCommand(args));
     }
 
+    [Theory]
+    [InlineData("5080")]
+    [InlineData("localhost:5080")]
+    [InlineData("ftp://*:5080")]
+    [InlineData("http://*:99999")]
+    [InlineData("")]
+    public async Task Configure_refuses_what_is_not_an_address(string address)
+    {
+        var (exitCode, _, error) = await RunAsync("configure", "--address", address);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("is not an address", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)));
+    }
+
     [Fact]
     public async Task Version_shows_the_version_and_nothing_else()
     {

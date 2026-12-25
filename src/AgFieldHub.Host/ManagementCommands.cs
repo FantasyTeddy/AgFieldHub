@@ -14,10 +14,10 @@ namespace AgFieldHub.Host;
 /// <summary>Management commands of the program, for example <c>AgFieldHub user add &lt;email&gt;</c> (ADR-0027).</summary>
 internal sealed class ManagementCommands(IServiceProvider services, TextWriter output, TextWriter error)
 {
-    private static readonly string[] CommandNames = ["user", "device", "backup", "restore", "--version", "--help", "-h", "-?"];
+    private static readonly string[] CommandNames = ["user", "device", "backup", "restore", "configure", "status", "--version", "--help", "-h", "-?"];
 
     /// <summary>Commands that work on the data folder as it is: a backup copies it unchanged, a restore needs it empty.</summary>
-    private static readonly string[] CommandsWithoutInitialization = ["backup", "restore", "--version"];
+    private static readonly string[] CommandsWithoutInitialization = ["backup", "restore", "configure", "status", "--version"];
 
     /// <summary>Whether the arguments start a management command rather than the server.</summary>
     public static bool IsCommand(string[] args) => args.Length > 0 && CommandNames.Contains(args[0]);
@@ -59,6 +59,8 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         root.Subcommands.Add(CreateDeviceCommand());
         root.Subcommands.Add(CreateBackupCommand());
         root.Subcommands.Add(CreateRestoreCommand());
+        root.Subcommands.Add(CreateConfigureCommand());
+        root.Subcommands.Add(CreateStatusCommand());
         return root;
     }
 
@@ -223,6 +225,71 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             return 0;
         });
         return backup;
+    }
+
+    private Command CreateConfigureCommand()
+    {
+        var address = new Option<string>("--address")
+        {
+            Description = "Address to listen on, for example http://*:5080 for all networks or http://localhost:5080 for this computer only.",
+        };
+        address.Validators.Add(result =>
+        {
+            if (result.GetValueOrDefault<string>() is { } value && !IsAddress(value))
+            {
+                result.AddError($"\"{value}\" is not an address such as http://*:5080.");
+            }
+        });
+        var dataFolder = new Option<string>("--data-folder") { Description = "Folder for all data. Existing data is not moved." };
+        var configure = new Command(
+            "configure",
+            $"Changes the settings file {StartSettings.FileName} next to the program and keeps its other settings. Takes effect when AgFieldHub starts again.")
+        {
+            address, dataFolder,
+        };
+        configure.SetAction(parseResult =>
+        {
+            var folder = parseResult.GetValue(dataFolder);
+            StartSettings.Save(
+                AppContext.BaseDirectory, parseResult.GetValue(address), folder is null ? null : Path.GetFullPath(folder));
+            output.WriteLine($"Saved {Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)}.");
+            return 0;
+        });
+        return configure;
+    }
+
+    private static bool IsAddress(string value)
+    {
+        try
+        {
+            var address = BindingAddress.Parse(value);
+            return address.Scheme is "http" or "https" && address.Host.Length > 0 && address.Port is > 0 and <= 65535;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private Command CreateStatusCommand()
+    {
+        var wait = new Option<int>("--wait") { Description = "Seconds to wait for AgFieldHub to answer, for example after starting it." };
+        var status = new Command("status", "Checks whether AgFieldHub is running and answers. The exit code is 0 if it does.") { wait };
+        status.SetAction(async (parseResult, cancellationToken) =>
+        {
+            var addresses = ServerStatus.LocalAddresses(services.GetRequiredService<IConfiguration>());
+            var answered = await ServerStatus.WaitAsync(
+                addresses, TimeSpan.FromSeconds(parseResult.GetValue(wait)), cancellationToken);
+            if (answered is not null)
+            {
+                output.WriteLine($"AgFieldHub answers at {answered.GetLeftPart(UriPartial.Authority)}.");
+                return 0;
+            }
+
+            error.WriteLine($"AgFieldHub does not answer at {string.Join(", ", addresses.Select(address => address.GetLeftPart(UriPartial.Authority)))}.");
+            return 1;
+        });
+        return status;
     }
 
     private Command CreateRestoreCommand()

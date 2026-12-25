@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 
 namespace AgFieldHub.Host.Tests;
@@ -30,6 +31,85 @@ public sealed class StartSettingsTests : IDisposable
         configuration.AddSettingsFile(_folder);
 
         Assert.Null(configuration["Urls"]);
+    }
+
+    [Fact]
+    public void Saving_changes_only_the_given_settings()
+    {
+        var file = Path.Combine(_folder, StartSettings.FileName);
+        File.WriteAllText(file, """
+            {
+              // The operator's own certificate
+              "Kestrel": { "Certificates": { "Default": { "Path": "farm.pfx" } } },
+              "urls": "http://localhost:5080",
+              "AgFieldHub": { "TrustedProxies": ["10.0.0.1"], "DataFolder": "D:\\Höfe & Felder" },
+            }
+            """);
+
+        StartSettings.Save(_folder, "http://*:5090", dataFolder: null);
+
+        var saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal("http://*:5090", saved["Urls"]);
+        Assert.Equal(@"D:\Höfe & Felder", saved["AgFieldHub:DataFolder"]);
+        Assert.Equal("10.0.0.1", saved["AgFieldHub:TrustedProxies:0"]);
+        Assert.Equal("farm.pfx", saved["Kestrel:Certificates:Default:Path"]);
+
+        StartSettings.Save(_folder, address: null, @"E:\Data");
+
+        saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal(
+            ["http://*:5090", @"E:\Data", "10.0.0.1"],
+            [saved["Urls"], saved["AgFieldHub:DataFolder"], saved["AgFieldHub:TrustedProxies:0"]]);
+    }
+
+    [Fact]
+    public void Saving_creates_the_file()
+    {
+        StartSettings.Save(_folder, "http://localhost:5080", @"C:\Data");
+
+        var saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal(["http://localhost:5080", @"C:\Data"], [saved["Urls"], saved["AgFieldHub:DataFolder"]]);
+    }
+
+    [Theory]
+    [InlineData("", "", "", null, "http://localhost:5080/")]
+    [InlineData("http://*:5090", "", "", null, "http://localhost:5090/")]
+    [InlineData("http://0.0.0.0:81;https://192.168.1.20", "", "", null, "http://localhost:81/ https://192.168.1.20/")]
+    [InlineData("http://[::]:5090", "", "", null, "http://localhost:5090/")]
+    [InlineData("", "8080", "8443", null, "http://localhost:8080/ https://localhost:8443/")]
+    [InlineData("http://*:5090", "8080", "", null, "http://localhost:5090/")]
+    [InlineData("http://*:5090", "", "", "https://*:443", "https://localhost/")]
+    public void The_status_asks_where_the_server_listens(string urls, string http, string https, string? endpoint, string expected)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Urls"] = urls,
+            ["HTTP_PORTS"] = http,
+            ["HTTPS_PORTS"] = https,
+            ["Kestrel:Endpoints:Web:Url"] = endpoint,
+        }).Build();
+
+        Assert.Equal(expected, string.Join(" ", ServerStatus.LocalAddresses(configuration)));
+    }
+
+    [Theory]
+    [InlineData("""{"setupRequired":true}""", true)]
+    [InlineData("<html>Another program</html>", false)]
+    [InlineData("{}", false)]
+    public async Task Another_program_on_the_port_is_not_AgFieldHub(string answer, bool expected)
+    {
+        await using var server = WebApplication.CreateSlimBuilder().Build();
+        server.Urls.Add("http://127.0.0.1:0");
+        server.MapGet("/{**path}", () => answer);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+
+        var answered = await ServerStatus.WaitAsync(
+            [new Uri(server.Urls.Single())], TimeSpan.Zero, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, answered is not null);
     }
 
     [Theory]
