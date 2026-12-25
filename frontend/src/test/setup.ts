@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { notifications } from "@mantine/notifications";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeAll, vi } from "vitest";
 import { initI18n } from "../i18n/i18n.ts";
 
@@ -28,6 +28,10 @@ window.ResizeObserver = ResizeObserverStub;
 
 // Mantine measures a growing text area again once the fonts are loaded.
 Object.defineProperty(document, "fonts", { value: new EventTarget() });
+
+// React shows content up to 300 ms after a loading placeholder, twice on some pages. The default limit of one second leaves
+// too little for a busy machine.
+configure({ asyncUtilTimeout: 5000 });
 
 beforeAll(async () => {
   await initI18n("en");
