@@ -641,7 +641,7 @@
       "folder": "Ordner",
       "keptLabel": "Aufbewahrt",
       "kept": "7 Tage, 4 Wochen, 2 vor Updates",
-      "copy": "Kopieren Sie Sicherungen regelmässig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt."
+      "copy": "Kopieren Sie Sicherungen regelmäßig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt."
     },
     "texts": {
       "title": "Anmeldeseite und rechtliche Seiten",
@@ -661,7 +661,10 @@
       "markdown": "Formatierung: ## Überschrift, **fett**, - Listenpunkt, [Linktext](https://example.com).",
       "emptyPreview": "Noch nichts geschrieben.",
       "draft": "Diese Änderungen sind noch nicht gespeichert.",
-      "templateHelp": "Die Vorlage beschreibt, was AgFieldHub speichert. Ergänzen Sie die Teile in eckigen Klammern. Sie ist ein Ausgangspunkt, keine Rechtsberatung.",
+      "templateHelp": {
+        "privacy": "Die Vorlage beschreibt, was AgFieldHub speichert. Ergänzen Sie die Teile in eckigen Klammern. Sie ist ein Ausgangspunkt, keine Rechtsberatung.",
+        "notice": "Die Vorlage enthält die üblichen Angaben. Ergänzen Sie die Teile in eckigen Klammern. Welche Angaben nötig sind, hängt von Ihrem Land ab. Sie ist ein Ausgangspunkt, keine Rechtsberatung."
+      },
       "template": {
         "en": "Englische Vorlage einfügen",
         "de": "Deutsche Vorlage einfügen"

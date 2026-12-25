@@ -389,6 +389,38 @@ describe("editing a text", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["English", "Who runs this server"],
+    ["German", "Wer diesen Server betreibt"],
+  ])("inserts the %s template of the legal notice", async (name, heading) => {
+    server({
+      account: admin,
+      texts: { LegalNotice: text({}, name === "German" ? "de" : "en") },
+    });
+    renderAt("/admin/texts/legal-notice", <App />);
+    expect(
+      await screen.findByText(/depends on your country/),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: `Insert ${name} template` }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no template for the welcome text", async () => {
+    server({ account: admin });
+    renderAt("/admin/texts/welcome", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+
+    expect(
+      screen.queryByRole("button", { name: /Insert .* template/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not insert a template over what was typed while it loaded", async () => {
     server({ account: admin });
     renderAt("/admin/texts/privacy", <App />);
@@ -399,7 +431,7 @@ describe("editing a text", () => {
       screen.getByRole("button", { name: "Insert English template" }),
     );
     fireEvent.change(textbox(), { target: { value: "Mine" } });
-    await import("./admin/privacyTemplate/templates.ts");
+    await import("./admin/templates/templates.ts");
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(textbox()).toHaveValue("Mine");
@@ -452,7 +484,7 @@ describe("editing a text", () => {
       screen.getByRole("button", { name: "Insert German template" }),
     );
     fireEvent.click(screen.getByRole("tab", { name: /English/ }));
-    await import("./admin/privacyTemplate/templates.ts");
+    await import("./admin/templates/templates.ts");
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(screen.getByRole("tab", { name: /English/ })).toHaveAttribute(

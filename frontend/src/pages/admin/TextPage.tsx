@@ -30,6 +30,7 @@ import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { isLanguage, languages, type Language } from "../../i18n/i18n.ts";
 import type { OperatorTextEntry } from "./operatorTexts.ts";
+import type { templates as Templates } from "./templates/templates.ts";
 import classes from "./TextPage.module.css";
 
 /**
@@ -105,17 +106,17 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
   }
 
   /** Loaded only when it is asked for: the templates are long. */
-  async function insertTemplate() {
+  async function insertTemplate(of: keyof typeof Templates) {
     setTemplateError(null);
     try {
-      const { templates } = await import("./privacyTemplate/templates.ts");
+      const { templates } = await import("./templates/templates.ts");
       // While it was loading, something may have been typed, the language removed, or the page closed.
       const latest: TextChanges = { ...current.texts, ...latestDraft() };
       const there = language === main || typeof latest[language] === "string";
       if (!field.current || !there || (latest[language] ?? "").trim() !== "") {
         return;
       }
-      const filled = { [language]: templates[language] };
+      const filled = { [language]: templates[of][language] };
       // Whoever went on to another language keeps typing there.
       if (selectedNow.current === language) {
         changeAndShow(filled, language);
@@ -214,17 +215,17 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                         }
                       />
                       {/* Offered only for an empty text, so that it never replaces what someone wrote. */}
-                      {kind === "PrivacyPolicy" && text.trim() === "" && (
+                      {kind !== "Welcome" && text.trim() === "" && (
                         <>
                           <Text size="sm" c="dimmed">
-                            {t("admin.texts.templateHelp")}
+                            {t(`admin.texts.templateHelp.${name}`)}
                           </Text>
                           <div>
                             <Button
                               variant="default"
                               size="xs"
                               disabled={save.isPending}
-                              onClick={() => void insertTemplate()}
+                              onClick={() => void insertTemplate(kind)}
                             >
                               {t(`admin.texts.template.${language}`)}
                             </Button>

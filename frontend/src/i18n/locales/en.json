@@ -661,7 +661,10 @@
       "markdown": "Formatting: ## Heading, **bold**, - list item, [link text](https://example.com).",
       "emptyPreview": "Nothing written yet.",
       "draft": "These changes are not saved yet.",
-      "templateHelp": "The template describes what AgFieldHub stores. Complete the parts in square brackets. It is a starting point, not legal advice.",
+      "templateHelp": {
+        "privacy": "The template describes what AgFieldHub stores. Complete the parts in square brackets. It is a starting point, not legal advice.",
+        "notice": "The template lists the usual details. Complete the parts in square brackets. Which details are required depends on your country. It is a starting point, not legal advice."
+      },
       "template": {
         "en": "Insert English template",
         "de": "Insert German template"
