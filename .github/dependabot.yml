@@ -31,3 +31,11 @@ updates:
     groups:
       github-actions-minor-and-patch:
         update-types: [minor, patch]
+
+  # The SDK in global.json decides which .NET runtime the downloads contain.
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
