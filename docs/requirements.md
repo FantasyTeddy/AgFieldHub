@@ -255,10 +255,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The field page shows the field on a map and its version history, with consecutive versions from the same device grouped into one upload.
   - It allows comparing a version with the current one, restoring, exporting and deleting, resolving conflicts, and handling notices and attention entries (CON-06).
   - Acceptance: review.
-- **UI-06: Map** (agreed; ADR-0013, discovery)
-  - Maps use OpenStreetMap by default.
-  - Satellite imagery is available if the admin configures a provider.
-  - Acceptance: the map works without any configuration, and satellite imagery appears once a provider is configured.
+- **UI-06: Map** (agreed; ADR-0013, discovery; amended 2026-12-25)
+  - Maps use OpenStreetMap.
+  - Acceptance: the map works without any configuration.
 - **UI-07: Phones** (agreed; discovery)
   - All functions are usable on a phone screen.
   - Supported browsers are the current versions of Chrome, Edge, Firefox and Safari, on desktop and on phones.
@@ -312,7 +311,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The admin area provides:
     - user management (invite, disable, reset password);
     - backup status and "back up now";
-    - server settings (registration, email, satellite imagery);
+    - server settings (registration, email, legal pages);
     - version information and the update notice.
   - Acceptance: review.
 - **ACC-08: Visibility** (agreed; ADR-0008)
@@ -429,7 +428,7 @@ Several requirements in this document support data protection laws such as the G
   - Acceptance: an automated test shows increasing delays after repeated failures.
 - **NFR-11: Outgoing connections** (agreed; ADR-0011, discovery)
   - Apart from the optional update check and configured email, the server makes no outgoing connections.
-  - The operator documentation states that map images are loaded by the user's browser from the configured map provider (by default OpenStreetMap).
+  - The operator documentation states that map images are loaded by the user's browser from OpenStreetMap.
   - Acceptance: with the update check switched off and no email configured, the server makes no outgoing connections.
 - **NFR-12: Log retention** (agreed; discovery; amended 2026-11-22)
   - Logs that contain IP addresses are deleted after a retention period that the operator can set between 1 and 30 days. The default is 7 days.
@@ -450,6 +449,7 @@ Several requirements in this document support data protection laws such as the G
 - Transfer of complete fields (requires a client protocol that does not exist yet)
 - Official support and documentation for AgOpenWeb
 - A companion application for AgOpenGPS field folders
+- Satellite imagery on maps
 - Shapefile import and export
 - Import of KML
 - ISOXML tasks, recorded work data, coverage and machine data

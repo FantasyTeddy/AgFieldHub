@@ -255,7 +255,7 @@ The keys must be included in backups. Without them, sessions and open invitation
 | Where | What |
 |---|---|
 | Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
-| Admin area (stored in the database) | Registration, email, map provider, legal pages, log retention, update check, backup schedule, destination and retention |
+| Admin area (stored in the database) | Registration, email, legal pages, log retention, update check, backup schedule, destination and retention |
 
 ### 6.3 Background tasks
 
