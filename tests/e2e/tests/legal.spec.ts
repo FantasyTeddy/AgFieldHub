@@ -49,6 +49,10 @@ test.describe("legal pages (ACC-10)", () => {
     await page
       .getByRole("button", { name: texts.admin.texts.template.de })
       .click();
+    // The template is loaded only now.
+    await expect(
+      page.getByRole("textbox", { name: texts.languages.de }),
+    ).toHaveValue(/OpenStreetMap/);
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
     await expect(edit(texts.admin.texts.privacy.title)).toBeVisible();
     await edit(texts.admin.texts.welcome.title).click();

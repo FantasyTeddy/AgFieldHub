@@ -83,7 +83,7 @@ describe("email settings (ACC-05)", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await screen.findByRole("button", { name: "Set up" });
+    expect(await screen.findByRole("button", { name: "Set up" })).toHaveFocus();
     expect(
       requests.find(
         (request) =>
@@ -108,6 +108,7 @@ describe("email settings (ACC-05)", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Change" }),
     );
+    expect(screen.getByRole("textbox", { name: /SMTP server/ })).toHaveFocus();
     expect(
       screen.getByText("Leave empty to keep the saved password."),
     ).toBeInTheDocument();

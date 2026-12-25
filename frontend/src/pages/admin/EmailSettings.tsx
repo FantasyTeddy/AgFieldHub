@@ -11,7 +11,8 @@ import {
   Title,
 } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import classes from "./AdminPage.module.css";
 import { useTranslation } from "react-i18next";
 import {
@@ -49,6 +50,9 @@ function EmailForm({
     senderAddress: current?.senderAddress ?? "",
     senderName: current?.senderName ?? "",
   });
+  // The focus follows the work (NFR-09): the button that opened the form is gone.
+  const firstField = useRef<HTMLInputElement>(null);
+  useEffect(() => firstField.current?.focus(), []);
   const set = (change: Partial<EmailSettings>) =>
     setForm((before) => ({ ...before, ...change }));
 
@@ -70,6 +74,7 @@ function EmailForm({
           </Text>
           <Group align="flex-start" gap="sm" grow preventGrowOverflow={false}>
             <TextInput
+              ref={firstField}
               label={t("admin.email.host")}
               description={t("admin.email.hostHelp")}
               descriptionProps={{ className: classes.visuallyHidden }}
@@ -174,6 +179,11 @@ export function EmailSettingsSection({ current }: { current: Current | null }) {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  function close() {
+    flushSync(() => setEditing(false));
+    editButton.current?.focus();
+  }
   const test = useTestEmail();
   const clear = useClearEmail();
 
@@ -181,14 +191,18 @@ export function EmailSettingsSection({ current }: { current: Current | null }) {
     <Stack gap="sm">
       <Title order={3}>{t("admin.email.title")}</Title>
       {editing ? (
-        <EmailForm current={current} onDone={() => setEditing(false)} />
+        <EmailForm current={current} onDone={close} />
       ) : current === null ? (
         <>
           <Text size="sm" c="dimmed">
             {t("admin.email.notSet")}
           </Text>
           <Group>
-            <Button variant="default" onClick={() => setEditing(true)}>
+            <Button
+              ref={editButton}
+              variant="default"
+              onClick={() => setEditing(true)}
+            >
               {t("admin.email.setUp")}
             </Button>
           </Group>
@@ -219,7 +233,11 @@ export function EmailSettingsSection({ current }: { current: Current | null }) {
             >
               {t("admin.email.test")}
             </Button>
-            <Button variant="default" onClick={() => setEditing(true)}>
+            <Button
+              ref={editButton}
+              variant="default"
+              onClick={() => setEditing(true)}
+            >
               {t("admin.email.change")}
             </Button>
             <ConfirmButton

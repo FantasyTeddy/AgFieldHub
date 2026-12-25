@@ -77,8 +77,10 @@ public sealed class OutgoingConnectionTests
             Assert.NotEmpty(connections.Seen);
             Assert.Equal("99.0.0", status.LatestVersion);
             var request = await answering;
-            Assert.StartsWith("GET /latest ", request, StringComparison.Ordinal);
-            Assert.Contains("User-Agent: AgFieldHub\r\n", request, StringComparison.Ordinal);
+            var host = $"127.0.0.1:{((IPEndPoint)gitHub.LocalEndpoint).Port}";
+            Assert.Equal(
+                ["Accept: application/vnd.github+json", "GET /latest HTTP/1.1", $"Host: {host}", "User-Agent: AgFieldHub"],
+                request.Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
         }
         else
         {

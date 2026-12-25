@@ -110,7 +110,8 @@ internal sealed partial class UpdateChecker(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            LogFailed(logger, exception);
+            // One line without the stack trace: a server without internet writes this every hour.
+            LogNoAnswer(logger, exception.Message);
             // What was known stays known: a server without internet for a day still shows the update it found.
             _result = before with { TriedAt = now, Failed = true };
         }
@@ -142,6 +143,9 @@ internal sealed partial class UpdateChecker(
 
     private sealed record Result(DateTimeOffset? TriedAt, DateTimeOffset? CheckedAt, ReleaseVersion? Latest, bool Failed);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The check for a new release failed. It is tried again in an hour.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The check for a new release got no usable answer and is tried again in an hour: {Reason}")]
+    private static partial void LogNoAnswer(ILogger logger, string reason);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The check for a new release failed.")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 }

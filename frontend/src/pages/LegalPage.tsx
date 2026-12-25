@@ -1,15 +1,14 @@
 import { Anchor, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft, IconPlant2 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { siteTextQuery, textFor } from "../api/siteTexts.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
+import { OperatorText } from "../components/OperatorText.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
-
-const Markdown = lazy(() => import("../components/Markdown.tsx"));
 
 /** The privacy policy or the legal notice (ACC-10), with or without login. */
 export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
@@ -63,7 +62,11 @@ export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
             {title}
           </Title>
           {text ? (
-            <Markdown text={text.text} language={text.language} />
+            <OperatorText
+              text={text.text}
+              language={text.language}
+              loading={<Loading />}
+            />
           ) : data ? (
             <Text>{t("legal.empty")}</Text>
           ) : error ? (

@@ -691,6 +691,11 @@ export function AdminPage() {
   // The tab is part of the address, so that the bell can lead to the backups.
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") ?? "users";
+  // The texts stay once opened, hidden by the other tabs: a long text not saved yet must not be lost by a look at them.
+  const [textsOpened, setTextsOpened] = useState(tab === "texts");
+  if (tab === "texts" && !textsOpened) {
+    setTextsOpened(true);
+  }
   return (
     <Page title={t("admin.title")} description={t("admin.intro")}>
       <Tabs
@@ -736,7 +741,7 @@ export function AdminPage() {
         <Tabs.Panel value="server">
           <ServerTab />
         </Tabs.Panel>
-        <Tabs.Panel value="texts">
+        <Tabs.Panel value="texts" keepMounted={textsOpened}>
           <TextsTab />
         </Tabs.Panel>
         <Tabs.Panel value="about">

@@ -11,7 +11,8 @@ import {
   Title,
 } from "@mantine/core";
 import { IconPlant2 } from "@tabler/icons-react";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { OperatorText } from "../components/OperatorText.tsx";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiProblem } from "../api/client.ts";
@@ -25,8 +26,6 @@ import { textFor, useSiteTexts } from "../api/siteTexts.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { useFormat } from "../i18n/format.ts";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
-
-const Markdown = lazy(() => import("../components/Markdown.tsx"));
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
 export function LoginPage() {
@@ -77,10 +76,8 @@ export function LoginPage() {
             </Group>
             <Title order={1}>{title}</Title>
             {welcome && (
-              // The form does not wait for the text.
-              <Suspense>
-                <Markdown text={welcome.text} language={welcome.language} />
-              </Suspense>
+              // The form neither waits for the text nor depends on it.
+              <OperatorText text={welcome.text} language={welcome.language} />
             )}
             {deletionDueAt ? (
               <Alert variant="light" color="orange" role="alert">

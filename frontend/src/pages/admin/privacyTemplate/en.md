@@ -14,18 +14,18 @@ This server runs AgFieldHub, a program that stores and synchronizes field data f
 
 ## What is stored
 
-- **Account:** your email address, your password in a form that cannot be read back (a hash), failed logins in a row, and your settings such as language and units.
+- **Account:** your email address, your password in a form that cannot be read back (a hash), failed logins in a row, when the account was created, whether it is confirmed, disabled or due to be deleted, whether you are an administrator, and your settings such as language and units.
 - **Sessions:** when you logged in and until when the login is valid. A login ends after 30 days without use.
 - **Devices:** the names you give your devices, when each one last connected, and their keys in a form that cannot be read back.
 - **Field data:** what your devices upload, such as field names, boundaries and guidance lines with their positions, with all earlier versions, and a history of which device or person changed what and when.
 - **Invitations:** the email address of an invited person, until the invitation is accepted or withdrawn.
-- **Log files:** technical messages, which can contain IP addresses. They are deleted after [7] days.
+- **Log files:** technical messages, which can contain IP addresses and email addresses. They are deleted after [7] days. [If the system keeps the output of the program too, for example Docker or the system log: how long]
 
 Your data is used only to provide this service.
 
 ## Who can see the data
 
-Other users do not see your fields. The administrators see your email address and how many fields and devices you have. Whoever runs the server has technical access to everything stored on it.
+Other users do not see your fields. The administrators see your email address, when your account was created, its state (for example disabled or due to be deleted) and how many fields and devices you have. They also see the email addresses of invited persons. Whoever runs the server has technical access to everything stored on it.
 
 ## Backups
 

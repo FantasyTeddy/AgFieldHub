@@ -678,14 +678,14 @@
       "availableHelp": "AgFieldHub does not update itself. Back up before you update.",
       "releases": "Show releases on GitHub",
       "failed": "The check for updates failed",
-      "failedHelp": "The server could not get an answer from GitHub. It tries again in an hour.",
+      "failedHelp": "The server got no usable answer from GitHub. It tries again in an hour.",
       "current": "AgFieldHub is up to date",
       "noRelease": "No release published yet",
       "pending": "Not checked yet",
-      "pendingHelp": "The first check is made a minute after the server starts.",
+      "pendingHelp": "The check follows within about a minute.",
       "checked": "Last checked: {{time}}",
       "enable": "Check for updates once a day",
-      "enableHelp": "The server asks GitHub for the latest release. GitHub sees the IP address of the server, nothing else about it."
+      "enableHelp": "The server asks GitHub for the latest release. GitHub sees the IP address of the server and that it runs AgFieldHub, nothing else."
     }
   },
   "reset": {

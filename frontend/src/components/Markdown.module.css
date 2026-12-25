@@ -10,3 +10,12 @@
 .text > :last-child {
   margin-bottom: 0;
 }
+
+/* Line breaks are kept. One that Markdown made a <br> of (two spaces at the end) would count twice. */
+.text p {
+  white-space: pre-line;
+}
+
+.text p br {
+  display: none;
+}

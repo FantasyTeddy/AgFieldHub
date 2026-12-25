@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
@@ -143,9 +143,20 @@ describe("legal pages (ACC-10)", () => {
       "https://example.com",
     );
     expect(container.querySelector("img, script")).toBeNull();
-    expect(screen.getByText("click").getAttribute("href") ?? "").not.toContain(
-      "javascript",
-    );
+    // Not a link at all, rather than one that leads nowhere.
+    expect(screen.getAllByRole("link", { name: /ok|click/ })).toHaveLength(1);
+    expect(screen.getByText(/click/)).toBeInTheDocument();
+  });
+
+  it("links phone numbers", async () => {
+    server({
+      texts: { LegalNotice: { en: "[Call us](tel:+41310000000)", de: null } },
+    });
+    renderAt("/legal-notice", <App />);
+
+    expect(
+      await screen.findByRole("link", { name: "Call us" }),
+    ).toHaveAttribute("href", "tel:+41310000000");
   });
 });
 
@@ -172,9 +183,9 @@ describe("Texts tab", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Edit: Welcome text" }),
     );
-    expect(screen.getByRole("textbox", { name: "English" })).toHaveValue(
-      "Hello",
-    );
+    const english = screen.getByRole("textbox", { name: "English" });
+    expect(english).toHaveValue("Hello");
+    expect(english).toHaveFocus();
     await userEvent.type(
       screen.getByRole("textbox", { name: "Deutsch" }),
       "Hallo",
@@ -183,7 +194,7 @@ describe("Texts tab", () => {
 
     expect(
       await screen.findByRole("button", { name: "Edit: Welcome text" }),
-    ).toBeInTheDocument();
+    ).toHaveFocus();
     expect(requests.find((request) => request.method === "PUT")).toMatchObject({
       path: "/app/api/admin/site-texts/Welcome",
       body: { en: "Hello", de: "Hallo" },
@@ -211,6 +222,7 @@ describe("Texts tab", () => {
     });
     await screen.findByDisplayValue(/Was gespeichert wird/);
     expect(german.value).toContain("OpenStreetMap");
+    expect(german).toHaveFocus();
 
     await userEvent.click(screen.getByRole("button", { name: "Preview" }));
     const preview = await screen.findByRole("region", {
@@ -221,6 +233,53 @@ describe("Texts tab", () => {
         name: "Was gespeichert wird",
       }),
     ).toBeInTheDocument();
+    expect(within(preview).getByRole("link")).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+  });
+
+  it("does not insert a template over what was typed while it loaded", async () => {
+    server({ account: admin });
+    renderAt("/admin?tab=texts", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit: Privacy policy" }),
+    );
+    const english = screen.getByRole("textbox", { name: "English" });
+
+    // Both in the same moment: the template arrives later in any case.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Insert English template" }),
+    );
+    fireEvent.change(english, { target: { value: "Mine" } });
+    await import("./admin/privacyTemplate/templates.ts");
+    await waitFor(() => expect(english).toHaveFocus());
+
+    expect(english).toHaveValue("Mine");
+  });
+
+  it("keeps a text that is not saved while another tab is open", async () => {
+    server({ account: admin });
+    renderAt("/admin?tab=texts", <App />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Edit: Legal notice" }),
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "English" }),
+      "Not saved",
+    );
+
+    await userEvent.click(screen.getByRole("tab", { name: "Server" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("textbox", { name: "English" }),
+      ).not.toBeInTheDocument(),
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "Texts" }));
+
+    expect(screen.getByRole("textbox", { name: "English" })).toHaveValue(
+      "Not saved",
+    );
   });
 
   it("keeps the text when it is refused", async () => {

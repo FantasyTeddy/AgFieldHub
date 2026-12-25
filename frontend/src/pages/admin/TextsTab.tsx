@@ -8,7 +8,8 @@ import {
   Title,
 } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
   siteTextQuery,
@@ -18,10 +19,9 @@ import {
 } from "../../api/siteTexts.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
+import { OperatorText } from "../../components/OperatorText.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import classes from "./AdminPage.module.css";
-
-const Markdown = lazy(() => import("../../components/Markdown.tsx"));
 
 const languages = ["en", "de"] as const;
 
@@ -48,6 +48,13 @@ function TextForm({
     de: current.de ?? "",
   });
   const [preview, setPreview] = useState(false);
+  const [templateError, setTemplateError] = useState<unknown>(null);
+  // The focus follows the work (NFR-09): the pressed button is gone afterwards.
+  const fields = useRef<Record<"en" | "de", HTMLTextAreaElement | null>>({
+    en: null,
+    de: null,
+  });
+  useEffect(() => fields.current.en?.focus(), []);
   const set = (language: "en" | "de", text: string) =>
     setTexts((before) => ({ ...before, [language]: text }));
 
@@ -58,14 +65,25 @@ function TextForm({
 
   /** Loaded only when it is asked for: the templates are long. */
   async function insertTemplate(language: "en" | "de") {
-    const { templates } = await import("./privacyTemplate/templates.ts");
-    set(language, templates[language]);
+    setTemplateError(null);
+    try {
+      const { templates } = await import("./privacyTemplate/templates.ts");
+      // Something may have been typed while it was loading.
+      setTexts((before) =>
+        before[language].trim() === ""
+          ? { ...before, [language]: templates[language] }
+          : before,
+      );
+      fields.current[language]?.focus();
+    } catch (error) {
+      setTemplateError(error);
+    }
   }
 
   return (
     <form onSubmit={submit} noValidate>
       <Stack gap="sm">
-        <ErrorAlert error={save.error} />
+        <ErrorAlert error={save.error ?? templateError} />
         <Text size="sm" c="dimmed">
           {t("admin.texts.markdown")}
         </Text>
@@ -77,6 +95,9 @@ function TextForm({
         {languages.map((language) => (
           <Stack key={language} gap="xs">
             <Textarea
+              ref={(field) => {
+                fields.current[language] = field;
+              }}
               label={t(`languages.${language}`)}
               lang={language}
               autosize
@@ -106,9 +127,13 @@ function TextForm({
                   language: t(`languages.${language}`),
                 })}
               >
-                <Suspense fallback={<Loading />}>
-                  <Markdown text={texts[language]} language={language} />
-                </Suspense>
+                {/* A link in a new tab: leaving this page would lose what was typed. */}
+                <OperatorText
+                  text={texts[language]}
+                  language={language}
+                  newTab
+                  loading={<Loading />}
+                />
               </Paper>
             )}
           </Stack>
@@ -137,6 +162,11 @@ function TextSection({ kind }: { kind: SiteTextKind }) {
   const { t } = useTranslation();
   const { data: current } = useSuspenseQuery(siteTextQuery(kind));
   const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  function close() {
+    flushSync(() => setEditing(false));
+    editButton.current?.focus();
+  }
   const name = names[kind];
   const filled = languages.filter((language) => current[language]);
   return (
@@ -146,11 +176,7 @@ function TextSection({ kind }: { kind: SiteTextKind }) {
         {t(`admin.texts.${name}.help`)}
       </Text>
       {editing ? (
-        <TextForm
-          kind={kind}
-          current={current}
-          onDone={() => setEditing(false)}
-        />
+        <TextForm kind={kind} current={current} onDone={close} />
       ) : (
         <>
           <Text size="sm">
@@ -164,6 +190,7 @@ function TextSection({ kind }: { kind: SiteTextKind }) {
           </Text>
           <div>
             <Button
+              ref={editButton}
               variant="default"
               aria-label={t("admin.texts.editOf", {
                 text: t(`admin.texts.${name}.title`),
