@@ -1,8 +1,8 @@
 namespace AgFieldHub.Core.Domain;
 
 /// <summary>
-/// The settings of the server that the admin changes in the admin area (ADR-0019): one row. Email, the map provider, the
-/// legal pages, the log retention and the update check follow with their parts of milestone M4.
+/// The settings of the server that the admin changes in the admin area (ADR-0019): one row. The texts of the
+/// legal pages are stored on their own (<see cref="SiteText"/>).
 /// </summary>
 public sealed class ServerSettings
 {

@@ -1,6 +1,5 @@
 import {
   Button,
-  Center,
   Group,
   Paper,
   PasswordInput,
@@ -14,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useResetPassword } from "../api/admin.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
  * Sets a new password with a reset link (ACC-05), and logs in. The link holds the account and a one-time token after "#",
@@ -45,7 +45,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -81,6 +81,6 @@ export function ResetPasswordPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

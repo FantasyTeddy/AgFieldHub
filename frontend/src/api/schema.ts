@@ -594,6 +594,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/site-texts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteTextOverview"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/site-texts/{textKind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    textKind: components["schemas"]["SiteTextKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SiteTextInfo"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/account/preferences": {
         parameters: {
             query?: never;
@@ -2565,6 +2644,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/site-texts/{textKind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    textKind: components["schemas"]["SiteTextKind"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SiteTextInfo"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/settings/log-retention": {
         parameters: {
             query?: never;
@@ -3372,7 +3506,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             email: string;
@@ -3451,6 +3585,19 @@ export interface components {
             email: string;
             password: string;
             code: null | string;
+        };
+        /** @description A text in English and German, as Markdown; null where it is not filled in. */
+        SiteTextInfo: {
+            en: null | string;
+            de: null | string;
+        };
+        /** @enum {unknown} */
+        SiteTextKind: "Welcome" | "PrivacyPolicy" | "LegalNotice";
+        /** @description Which legal pages are filled in, and the welcome text of the login page. */
+        SiteTextOverview: {
+            privacyPolicy: boolean;
+            legalNotice: boolean;
+            welcome: components["schemas"]["SiteTextInfo"];
         };
         /**
          * @description How the connection to the SMTP server is encrypted.

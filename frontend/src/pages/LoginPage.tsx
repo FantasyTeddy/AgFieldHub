@@ -2,7 +2,6 @@ import {
   Alert,
   Anchor,
   Button,
-  Center,
   Group,
   Paper,
   PasswordInput,
@@ -12,7 +11,7 @@ import {
   Title,
 } from "@mantine/core";
 import { IconPlant2 } from "@tabler/icons-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiProblem } from "../api/client.ts";
@@ -22,8 +21,12 @@ import {
   useRegistrationOpen,
   useResendConfirmation,
 } from "../api/session.ts";
+import { textFor, useSiteTexts } from "../api/siteTexts.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { useFormat } from "../i18n/format.ts";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
+
+const Markdown = lazy(() => import("../components/Markdown.tsx"));
 
 /** Login with email address and password (ACC-04). Shown at any address while nobody is logged in. */
 export function LoginPage() {
@@ -44,6 +47,7 @@ export function LoginPage() {
   const passwordResetByEmail = usePasswordResetByEmail();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const welcome = textFor(useSiteTexts()?.welcome, i18n.language);
   const title = t("login.title");
   const name = t("app.name");
 
@@ -57,7 +61,7 @@ export function LoginPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -72,6 +76,12 @@ export function LoginPage() {
               </Text>
             </Group>
             <Title order={1}>{title}</Title>
+            {welcome && (
+              // The form does not wait for the text.
+              <Suspense>
+                <Markdown text={welcome.text} language={welcome.language} />
+              </Suspense>
+            )}
             {deletionDueAt ? (
               <Alert variant="light" color="orange" role="alert">
                 <Stack gap="sm">
@@ -146,6 +156,6 @@ export function LoginPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

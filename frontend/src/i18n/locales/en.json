@@ -448,7 +448,8 @@
     "EmailNotConfirmed": "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you.",
     "InvalidServerAddress": "Enter an address that starts with http:// or https://, without ? or #.",
     "InvalidLogRetention": "Choose from 1 to 30 days.",
-    "DeletionScheduled": "This account is being deleted."
+    "DeletionScheduled": "This account is being deleted.",
+    "TextTooLong": "This text is too long. A legal page can have 50,000 characters, the welcome text 1,000."
   },
   "map": {
     "roleDescription": "Map"
@@ -500,7 +501,8 @@
       "server": "Server",
       "backups": "Backups",
       "about": "About",
-      "attention": "needs attention"
+      "attention": "needs attention",
+      "texts": "Texts"
     },
     "users": {
       "title": "Users",
@@ -642,6 +644,34 @@
       "title": "About",
       "version": "Version",
       "dataFolder": "Data folder"
+    },
+    "texts": {
+      "title": "Texts",
+      "empty": "Not filled in, so it is not shown.",
+      "filled": "Filled in: {{languages}}.",
+      "edit": "Edit",
+      "editOf": "Edit: {{text}}",
+      "save": "Save",
+      "preview": "Preview",
+      "previewOf": "Preview, {{language}}",
+      "markdown": "Fill in one language or both. If only one is filled in, everyone sees that one. Formatting: ## Heading, **bold**, - list item, [link text](https://example.com).",
+      "templateHelp": "The template describes what AgFieldHub stores. Complete the parts in square brackets. It is a starting point, not legal advice.",
+      "template": {
+        "en": "Insert English template",
+        "de": "Insert German template"
+      },
+      "welcome": {
+        "title": "Welcome text",
+        "help": "Shown on the login page, for example who runs this server and who may have an account."
+      },
+      "privacy": {
+        "title": "Privacy policy",
+        "help": "Linked at the bottom of every page, also without login."
+      },
+      "notice": {
+        "title": "Legal notice",
+        "help": "Linked at the bottom of every page, also without login. Some countries require one."
+      }
     }
   },
   "reset": {
@@ -704,5 +734,12 @@
     "duplicateText": "May be the same field",
     "lastBackup": "Last successful backup: {{time}}",
     "noBackup": "No successful backup yet"
+  },
+  "legal": {
+    "label": "Legal",
+    "privacy": "Privacy policy",
+    "notice": "Legal notice",
+    "back": "Back to AgFieldHub",
+    "empty": "This page has not been filled in."
   }
 }

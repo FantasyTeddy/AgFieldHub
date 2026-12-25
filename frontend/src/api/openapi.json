@@ -509,6 +509,57 @@
         }
       }
     },
+    "/app/api/site-texts": {
+      "get": {
+        "tags": [
+          "Site texts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTextOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/site-texts/{textKind}": {
+      "get": {
+        "tags": [
+          "Site texts"
+        ],
+        "parameters": [
+          {
+            "name": "textKind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SiteTextKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTextInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/app/api/account/preferences": {
       "put": {
         "tags": [
@@ -2146,6 +2197,51 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/app/api/admin/site-texts/{textKind}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "textKind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SiteTextKind"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteTextInfo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           }
         }
       }
@@ -4012,6 +4108,7 @@
           "EmailNotConfirmed",
           "DeletionScheduled",
           "InvalidLogRetention",
+          "TextTooLong",
           "InvalidServerAddress",
           "WrongSetupCode",
           "AlreadySetUp",
@@ -4302,6 +4399,55 @@
         },
         "description": "The admin account to create. The code is needed only from another computer than the server."
       },
+      "SiteTextInfo": {
+        "required": [
+          "en",
+          "de"
+        ],
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "de": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A text in English and German, as Markdown; null where it is not filled in."
+      },
+      "SiteTextKind": {
+        "enum": [
+          "Welcome",
+          "PrivacyPolicy",
+          "LegalNotice"
+        ]
+      },
+      "SiteTextOverview": {
+        "required": [
+          "privacyPolicy",
+          "legalNotice",
+          "welcome"
+        ],
+        "type": "object",
+        "properties": {
+          "privacyPolicy": {
+            "type": "boolean"
+          },
+          "legalNotice": {
+            "type": "boolean"
+          },
+          "welcome": {
+            "$ref": "#/components/schemas/SiteTextInfo"
+          }
+        },
+        "description": "Which legal pages are filled in, and the welcome text of the login page."
+      },
       "SmtpSecurity": {
         "enum": [
           "StartTls",
@@ -4580,6 +4726,9 @@
     },
     {
       "name": "Session"
+    },
+    {
+      "name": "Site texts"
     },
     {
       "name": "Trash"

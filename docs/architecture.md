@@ -76,7 +76,9 @@ Activity log (for display)
 | Conflict | Field, the two variants, the receipt of the conflicting upload, the conflicting parts, resolution version |
 | Activity | User, time, kind, field, version, device |
 
-Administrative entities: invitations, password reset links, sessions, server settings, legal pages, backup runs.
+Administrative entities: invitations, password reset links, sessions, server settings, the operator's texts, backup runs.
+
+The operator's texts (ACC-10) are the privacy policy, the legal notice and the welcome text of the login page, each in English, German or both. They are Markdown: the web interface shows them without interpreting HTML and without loading pictures. A text filled in only in one language is shown to everyone.
 
 All internal identifiers are time-ordered UUIDs (version 7).
 

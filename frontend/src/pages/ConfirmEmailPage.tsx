@@ -2,7 +2,6 @@ import {
   Alert,
   Anchor,
   Button,
-  Center,
   Group,
   Paper,
   PasswordInput,
@@ -17,6 +16,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ApiProblem } from "../api/client.ts";
 import { useConfirmAccount } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
  * The link of the confirmation mail (ACC-02): confirms the address of a new account with the password chosen at sign-up,
@@ -52,7 +52,7 @@ export function ConfirmEmailPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -97,6 +97,6 @@ export function ConfirmEmailPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

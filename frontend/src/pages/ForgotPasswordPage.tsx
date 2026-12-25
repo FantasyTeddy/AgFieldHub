@@ -2,7 +2,6 @@ import {
   Alert,
   Anchor,
   Button,
-  Center,
   Group,
   Paper,
   Stack,
@@ -16,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useRequestPasswordReset } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
  * A forgotten password (ACC-05): a reset link by email. The answer never tells whether an account with the address
@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -84,6 +84,6 @@ export function ForgotPasswordPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

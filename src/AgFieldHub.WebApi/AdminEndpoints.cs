@@ -167,6 +167,8 @@ internal static class AdminEndpoints
         admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
             TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
 
+        admin.MapSiteTextAdministration();
+
         // How long log files are kept (NFR-12): 1 to 30 days. Older files are deleted at once.
         admin.MapPut("/settings/log-retention", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
             LogRetentionRequest request, HttpContext context, LogRetention retention) =>

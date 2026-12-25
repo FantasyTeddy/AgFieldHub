@@ -1,0 +1,58 @@
+_This template describes what AgFieldHub does. Complete the parts in [square brackets], check that everything fits your server, and delete this paragraph._
+
+## Who is responsible
+
+[Name]
+
+[Address]
+
+[Email address]
+
+## What this server does
+
+This server runs AgFieldHub, a program that stores and synchronizes field data from AgOpenGPS.
+
+## What is stored
+
+- **Account:** your email address, your password in a form that cannot be read back (a hash), failed logins in a row, and your settings such as language and units.
+- **Sessions:** when you logged in and until when the login is valid. A login ends after 30 days without use.
+- **Devices:** the names you give your devices, when each one last connected, and their keys in a form that cannot be read back.
+- **Field data:** what your devices upload, such as field names, boundaries and guidance lines with their positions, with all earlier versions, and a history of which device or person changed what and when.
+- **Invitations:** the email address of an invited person, until the invitation is accepted or withdrawn.
+- **Log files:** technical messages, which can contain IP addresses. They are deleted after [7] days.
+
+Your data is used only to provide this service.
+
+## Who can see the data
+
+Other users do not see your fields. The administrators see your email address and how many fields and devices you have. Whoever runs the server has technical access to everything stored on it.
+
+## Backups
+
+The server makes daily backups of all data. They are kept for up to about five weeks; backups made before updates can be kept longer. Deleted data stays in the backups until they are deleted. [Where copies of the backups are kept]
+
+## Cookies
+
+AgFieldHub uses only cookies that it needs to work: for your login and to protect against forged requests. Your browser also remembers whether you use the light or dark appearance. There is no tracking and no advertising.
+
+## Maps
+
+Map images come from OpenStreetMap. When you open a page with a map, your browser loads them from the servers of the OpenStreetMap Foundation, which receive your IP address, the address of this server and the area you look at. See the [privacy policy of the OpenStreetMap Foundation](https://osmfoundation.org/wiki/Privacy_Policy).
+
+## Email
+
+[Delete this section if email is not set up.] Mails about your account, such as invitations and links for a new password, are sent through [email provider].
+
+## Where the server is
+
+[Hosting provider and country, or "The server is at the address above."]
+
+## Deleting your account
+
+You can delete your account in the settings. It is locked at once and deleted for good after 7 days, with all fields, versions and devices. You can cancel the deletion until then.
+
+## Your rights
+
+You can ask which data about you is stored, and have it corrected or deleted. Write to the address above. You can also complain to a data protection authority. [Authority in your country]
+
+[Date]

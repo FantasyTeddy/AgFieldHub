@@ -325,8 +325,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance:
     - after 7 days, no data of the account remains outside backups;
     - a deletion cancelled within 7 days leaves all data intact.
-- **ACC-10: Legal pages** (agreed; discovery)
+- **ACC-10: Legal pages** (agreed; discovery; amended 2026-12-25)
   - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked from every page, including the login page.
+  - The operator can also enter a short welcome text for the login page.
+  - Each text can be entered in English, German or both; if only one is filled in, everyone sees that one.
   - AgFieldHub provides a privacy policy template, in English and German, that describes the data AgFieldHub stores and processes. The operator adds their own details.
   - Both pages are optional.
   - Acceptance:

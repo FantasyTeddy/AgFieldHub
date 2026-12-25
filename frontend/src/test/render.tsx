@@ -34,10 +34,13 @@ export function fakeServer(
     conflicts = [],
     attention = {},
     attentionFails = false,
+    siteTexts = {},
   }: {
     conflicts?: unknown[];
     attention?: object;
     attentionFails?: boolean;
+    /** The operator's texts; none by default (ACC-10). */
+    siteTexts?: object;
   } = {},
 ) {
   const requests: ReceivedRequest[] = [];
@@ -53,19 +56,28 @@ export function fakeServer(
     requests.push(request);
     // A handler may answer later, for example to test what a page shows while it waits.
     const response =
-      request.method === "GET" &&
-      request.path === "/app/api/attention" &&
-      !attentionFails
+      request.method === "GET" && request.path === "/app/api/site-texts"
         ? {
             body: {
-              conflicts,
-              openEntries: [],
-              possibleDuplicates: [],
-              backups: null,
-              ...attention,
+              privacyPolicy: false,
+              legalNotice: false,
+              welcome: { en: null, de: null },
+              ...siteTexts,
             },
           }
-        : ((await handler(request)) ?? { status: 404 });
+        : request.method === "GET" &&
+            request.path === "/app/api/attention" &&
+            !attentionFails
+          ? {
+              body: {
+                conflicts,
+                openEntries: [],
+                possibleDuplicates: [],
+                backups: null,
+                ...attention,
+              },
+            }
+          : ((await handler(request)) ?? { status: 404 });
     const status = response.status ?? 200;
     return new Response(
       response.body === undefined ? null : JSON.stringify(response.body),

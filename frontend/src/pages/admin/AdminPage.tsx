@@ -60,6 +60,7 @@ import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
 import { AboutTab, BackupsTab } from "./BackupsTab.tsx";
 import { EmailSettingsSection } from "./EmailSettings.tsx";
+import { TextsTab } from "./TextsTab.tsx";
 
 /** What an admin can do with another account: the role, a reset link, disabling (ACC-03, ACC-05, ACC-07). */
 function UserActions({ user }: { user: AdminUser }) {
@@ -722,6 +723,7 @@ export function AdminPage() {
             {t("admin.tabs.backups")}
           </Tabs.Tab>
           <Tabs.Tab value="server">{t("admin.tabs.server")}</Tabs.Tab>
+          <Tabs.Tab value="texts">{t("admin.tabs.texts")}</Tabs.Tab>
           <Tabs.Tab value="about">{t("admin.tabs.about")}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="users">
@@ -732,6 +734,9 @@ export function AdminPage() {
         </Tabs.Panel>
         <Tabs.Panel value="server">
           <ServerTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="texts">
+          <TextsTab />
         </Tabs.Panel>
         <Tabs.Panel value="about">
           <AboutTab />

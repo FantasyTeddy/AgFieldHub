@@ -16,12 +16,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261122132349_InvitationsOutliveTheirAdmin";
+    public override string LastMigrationId => "20261225055055_SiteTexts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder.HasAnnotation("ProductVersion", "11.0.1");
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Activity", b =>
             {
@@ -518,6 +518,25 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("Sessions");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.SiteText", b =>
+            {
+                b.Property<string>("Kind")
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Kind", "Language");
+
+                b.ToTable("SiteTexts");
             });
 
         modelBuilder.Entity("AgFieldHub.Storage.AgFieldHubUser", b =>

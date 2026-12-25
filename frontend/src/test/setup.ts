@@ -26,6 +26,9 @@ class ResizeObserverStub {
 }
 window.ResizeObserver = ResizeObserverStub;
 
+// Mantine measures a growing text area again once the fonts are loaded.
+Object.defineProperty(document, "fonts", { value: new EventTarget() });
+
 beforeAll(async () => {
   await initI18n("en");
 });

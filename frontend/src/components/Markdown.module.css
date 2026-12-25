@@ -1,0 +1,12 @@
+/* Long addresses break rather than widen the page. */
+.text {
+  overflow-wrap: anywhere;
+}
+
+.text > :first-child {
+  margin-top: 0;
+}
+
+.text > :last-child {
+  margin-bottom: 0;
+}

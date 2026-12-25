@@ -5,6 +5,7 @@ import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
+import { LegalPage } from "./pages/LegalPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { ConfirmEmailPage } from "./pages/ConfirmEmailPage.tsx";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
@@ -73,6 +74,14 @@ function useColorScheme(scheme: ColorScheme | undefined) {
   }, [scheme, setColorScheme]);
 }
 
+/** Pages for everyone, in the user's language and colours if one is logged in. */
+function PublicPages() {
+  const account = useAccount();
+  useLanguage(account?.language);
+  useColorScheme(account?.colorScheme);
+  return <Outlet />;
+}
+
 /**
  * Pages below require a login. Without one, the login page is shown at the same address; before the first start is
  * complete, the set-up page (ACC-01).
@@ -103,6 +112,10 @@ export function App() {
       <Route path="sign-up" element={<SignUpPage />} />
       <Route path="forgot-password" element={<ForgotPasswordPage />} />
       <Route path="confirm-email" element={<ConfirmEmailPage />} />
+      <Route element={<PublicPages />}>
+        <Route path="privacy" element={<LegalPage kind="PrivacyPolicy" />} />
+        <Route path="legal-notice" element={<LegalPage kind="LegalNotice" />} />
+      </Route>
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

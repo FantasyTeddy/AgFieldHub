@@ -130,6 +130,7 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
         {
             Microsoft.AspNetCore.Routing.Patterns.RoutePatternLiteralPart literal => literal.Content,
             Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart { Name: "kind" } => "Notice",
+            Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart { Name: "textKind" } => "Welcome",
             Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter
                 when parameter.ParameterPolicies.Any(policy => policy.Content == "guid") => Guid.NewGuid().ToString(),
             var other => throw new InvalidOperationException($"No sample value for {other} in {endpoint.RoutePattern.RawText}."),

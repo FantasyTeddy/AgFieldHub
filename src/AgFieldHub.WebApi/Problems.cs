@@ -30,6 +30,9 @@ public enum ProblemCode
     /// <summary>The log retention is outside 1 to 30 days (NFR-12).</summary>
     InvalidLogRetention,
 
+    /// <summary>A text of the operator is longer than allowed (ACC-10).</summary>
+    TextTooLong,
+
     /// <summary>The server address is not an http or https address without query or fragment.</summary>
     InvalidServerAddress,
 

@@ -42,6 +42,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<ServerSettings> ServerSettings => Set<ServerSettings>();
 
+    public DbSet<SiteText> SiteTexts => Set<SiteText>();
+
     private static readonly ValueComparer<IReadOnlyList<string>?> ListComparer = new(
         (first, second) => first == null ? second == null : second != null && first.SequenceEqual(second),
         list => list == null ? 0 : list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item)),
@@ -72,6 +74,13 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             settings.HasKey(s => s.Id);
             settings.Property(s => s.Id).ValueGeneratedNever();
             settings.Property(s => s.SmtpSecurity).HasConversion<string>().HasMaxLength(16);
+        });
+
+        builder.Entity<SiteText>(text =>
+        {
+            text.HasKey(t => new { t.Kind, t.Language });
+            text.Property(t => t.Kind).HasConversion<string>().HasMaxLength(16);
+            text.Property(t => t.Language).HasMaxLength(16);
         });
 
         builder.Entity<Invitation>(invitation =>

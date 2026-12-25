@@ -2,7 +2,6 @@ import {
   Alert,
   Anchor,
   Button,
-  Center,
   Group,
   Paper,
   PasswordInput,
@@ -17,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { useRegistrationOpen, useSignUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /** Signing up without an invitation, while the admin allows it (ACC-02). */
 export function SignUpPage() {
@@ -48,7 +48,7 @@ export function SignUpPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -103,6 +103,6 @@ export function SignUpPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

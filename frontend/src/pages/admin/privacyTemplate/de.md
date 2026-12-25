@@ -1,0 +1,58 @@
+_Diese Vorlage beschreibt, was AgFieldHub tut. Ergänzen Sie die Teile in [eckigen Klammern], prüfen Sie, ob alles auf Ihren Server zutrifft, und löschen Sie diesen Absatz._
+
+## Verantwortlich
+
+[Name]
+
+[Adresse]
+
+[E-Mail-Adresse]
+
+## Was dieser Server tut
+
+Auf diesem Server läuft AgFieldHub, ein Programm, das Felddaten aus AgOpenGPS speichert und synchronisiert.
+
+## Was gespeichert wird
+
+- **Konto:** Ihre E-Mail-Adresse, Ihr Passwort in einer Form, aus der es sich nicht zurücklesen lässt (Hash), die Zahl der letzten Fehlversuche beim Anmelden und Ihre Einstellungen wie Sprache und Einheiten.
+- **Sitzungen:** wann Sie sich angemeldet haben und bis wann die Anmeldung gilt. Eine Anmeldung endet nach 30 Tagen ohne Nutzung.
+- **Geräte:** die Namen, die Sie Ihren Geräten geben, wann sich jedes zuletzt verbunden hat, und ihre Schlüssel in einer Form, aus der sie sich nicht zurücklesen lassen.
+- **Felddaten:** was Ihre Geräte hochladen, zum Beispiel Feldnamen, Feldgrenzen und Führungslinien mit ihren Positionen, mit allen früheren Versionen, und ein Verlauf, welches Gerät oder welche Person wann was geändert hat.
+- **Einladungen:** die E-Mail-Adresse einer eingeladenen Person, bis die Einladung angenommen oder zurückgezogen wird.
+- **Protokolldateien:** technische Meldungen, die IP-Adressen enthalten können. Sie werden nach [7] Tagen gelöscht.
+
+Ihre Daten werden nur verwendet, um diesen Dienst zu erbringen.
+
+## Wer die Daten sieht
+
+Andere Benutzer sehen Ihre Felder nicht. Die Administratoren sehen Ihre E-Mail-Adresse und wie viele Felder und Geräte Sie haben. Wer den Server betreibt, hat technisch Zugriff auf alles, was darauf gespeichert ist.
+
+## Sicherungen
+
+Der Server erstellt täglich Sicherungen aller Daten. Sie werden bis zu rund fünf Wochen aufbewahrt; Sicherungen vor Updates können länger bestehen. Gelöschte Daten bleiben in den Sicherungen, bis diese gelöscht werden. [Wo Kopien der Sicherungen aufbewahrt werden]
+
+## Cookies
+
+AgFieldHub verwendet nur Cookies, die es zum Funktionieren braucht: für Ihre Anmeldung und zum Schutz vor gefälschten Anfragen. Ihr Browser merkt sich außerdem, ob Sie die helle oder die dunkle Darstellung verwenden. Es gibt kein Tracking und keine Werbung.
+
+## Karten
+
+Die Kartenbilder stammen von OpenStreetMap. Wenn Sie eine Seite mit einer Karte öffnen, lädt Ihr Browser sie von den Servern der OpenStreetMap Foundation. Diese erhalten dabei Ihre IP-Adresse, die Adresse dieses Servers und den Ausschnitt, den Sie ansehen. Siehe die [Datenschutzerklärung der OpenStreetMap Foundation](https://osmfoundation.org/wiki/Privacy_Policy) (englisch).
+
+## E-Mail
+
+[Löschen Sie diesen Abschnitt, wenn keine E-Mail eingerichtet ist.] E-Mails zu Ihrem Konto, zum Beispiel Einladungen und Links für ein neues Passwort, werden über [E-Mail-Anbieter] versendet.
+
+## Wo der Server steht
+
+[Hosting-Anbieter und Land, oder „Der Server steht an der oben genannten Adresse.“]
+
+## Konto löschen
+
+Sie können Ihr Konto in den Einstellungen löschen. Es wird sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie die Löschung abbrechen.
+
+## Ihre Rechte
+
+Sie können Auskunft darüber verlangen, welche Daten über Sie gespeichert sind, und sie berichtigen oder löschen lassen. Schreiben Sie an die oben genannte Adresse. Sie können sich auch bei einer Datenschutzbehörde beschweren. [Behörde in Ihrem Land]
+
+[Datum]

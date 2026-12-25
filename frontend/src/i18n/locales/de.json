@@ -448,7 +448,8 @@
     "EmailNotConfirmed": "Die Adresse dieses Kontos ist noch nicht bestätigt. Öffnen Sie den Link in der E-Mail, die AgFieldHub Ihnen gesendet hat.",
     "InvalidServerAddress": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt, ohne ? oder #.",
     "InvalidLogRetention": "Wählen Sie 1 bis 30 Tage.",
-    "DeletionScheduled": "Dieses Konto wird gelöscht."
+    "DeletionScheduled": "Dieses Konto wird gelöscht.",
+    "TextTooLong": "Dieser Text ist zu lang. Eine rechtliche Seite kann 50 000 Zeichen haben, der Begrüßungstext 1000."
   },
   "map": {
     "roleDescription": "Karte"
@@ -500,7 +501,8 @@
       "server": "Server",
       "backups": "Sicherungen",
       "about": "Info",
-      "attention": "braucht Aufmerksamkeit"
+      "attention": "braucht Aufmerksamkeit",
+      "texts": "Texte"
     },
     "users": {
       "title": "Benutzer",
@@ -642,6 +644,34 @@
       "title": "Info",
       "version": "Version",
       "dataFolder": "Datenordner"
+    },
+    "texts": {
+      "title": "Texte",
+      "empty": "Nicht ausgefüllt, wird daher nicht angezeigt.",
+      "filled": "Ausgefüllt: {{languages}}.",
+      "edit": "Bearbeiten",
+      "editOf": "Bearbeiten: {{text}}",
+      "save": "Speichern",
+      "preview": "Vorschau",
+      "previewOf": "Vorschau, {{language}}",
+      "markdown": "Füllen Sie eine Sprache oder beide aus. Ist nur eine ausgefüllt, sehen alle diese. Formatierung: ## Überschrift, **fett**, - Listenpunkt, [Linktext](https://example.com).",
+      "templateHelp": "Die Vorlage beschreibt, was AgFieldHub speichert. Ergänzen Sie die Teile in eckigen Klammern. Sie ist ein Ausgangspunkt, keine Rechtsberatung.",
+      "template": {
+        "en": "Englische Vorlage einfügen",
+        "de": "Deutsche Vorlage einfügen"
+      },
+      "welcome": {
+        "title": "Begrüßungstext",
+        "help": "Erscheint auf der Anmeldeseite, zum Beispiel wer diesen Server betreibt und wer ein Konto haben darf."
+      },
+      "privacy": {
+        "title": "Datenschutzerklärung",
+        "help": "Unten auf jeder Seite verlinkt, auch ohne Anmeldung."
+      },
+      "notice": {
+        "title": "Impressum",
+        "help": "Unten auf jeder Seite verlinkt, auch ohne Anmeldung. In manchen Ländern ist es Pflicht."
+      }
     }
   },
   "reset": {
@@ -704,5 +734,12 @@
     "duplicateText": "Möglicherweise dasselbe Feld",
     "lastBackup": "Letzte erfolgreiche Sicherung: {{time}}",
     "noBackup": "Noch keine erfolgreiche Sicherung"
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "privacy": "Datenschutzerklärung",
+    "notice": "Impressum",
+    "back": "Zurück zu AgFieldHub",
+    "empty": "Diese Seite ist nicht ausgefüllt."
   }
 }

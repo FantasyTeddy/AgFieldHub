@@ -89,6 +89,7 @@ internal static class AgFieldHubApplication
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<ILogFiles, LogFiles>();
         services.AddScoped<LogRetention>();
+        services.AddScoped<SiteTexts>();
         services.AddScoped<AccountDeletion>();
         if (!IsOpenApiGeneration)
         {

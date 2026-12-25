@@ -1,7 +1,6 @@
 import {
   Anchor,
   Button,
-  Center,
   Group,
   Loader,
   Paper,
@@ -16,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAcceptInvitation, useInvitationLookup } from "../api/admin.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
  * Creates the account of an invitation (ACC-02, ACC-05): the address is given, the invited person chooses a password. The
@@ -46,7 +46,7 @@ export function InvitationPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={420}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -98,6 +98,6 @@ export function InvitationPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }

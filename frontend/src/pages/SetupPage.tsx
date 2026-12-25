@@ -1,6 +1,5 @@
 import {
   Button,
-  Center,
   Group,
   Paper,
   PasswordInput,
@@ -14,6 +13,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
  * The first start (ACC-01): creates the admin account with the set-up code. Shown at any address until AgFieldHub is set
@@ -38,7 +38,7 @@ export function SetupPage() {
   }
 
   return (
-    <Center mih="100vh" p="md" component="main" bg="var(--app-ground)">
+    <PublicFrame>
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={440}>
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -86,6 +86,6 @@ export function SetupPage() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+    </PublicFrame>
   );
 }
