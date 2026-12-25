@@ -24,7 +24,7 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0008](0008-field-versioning-conflicts-and-deletion.md) | Field versioning, conflict detection and deletion | Accepted, device base superseded by ADR-0031 |
 | [0009](0009-mit-licence.md) | MIT licence | Accepted |
 | [0010](0010-english-and-german-user-interface.md) | English and German user interface | Accepted |
-| [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted |
+| [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted, scripts superseded by ADR-0035 |
 | [0012](0012-built-in-backups.md) | Built-in backups | Accepted |
 | [0013](0013-technology-stack.md) | Technology stack | Accepted |
 | [0014](0014-component-structure.md) | Component structure | Accepted |
@@ -48,3 +48,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0032](0032-corrections-to-possible-bases.md) | Corrections to possible bases | Accepted, line rule amended by ADR-0033 |
 | [0033](0033-parallel-lines-of-a-shared-name.md) | Parallel lines of a shared name | Accepted |
 | [0034](0034-web-interface-libraries.md) | Web interface libraries | Accepted |
+| [0035](0035-installers-and-https-with-docker.md) | Installers instead of scripts, and HTTPS with Docker | Accepted |

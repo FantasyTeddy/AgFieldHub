@@ -1,6 +1,6 @@
 # ADR-0011: Single self-contained application
 
-- Status: Accepted
+- Status: Accepted. The install and upgrade scripts are superseded by [ADR-0035](0035-installers-and-https-with-docker.md).
 - Date: 2026-11-15
 
 ## Context

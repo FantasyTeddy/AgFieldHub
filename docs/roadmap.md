@@ -61,7 +61,7 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
   - backups and restore, upgrades;
   - the admin area: users, invitations, optional email, legal pages, update check;
   - account deletion, log retention, the set-up code;
-  - Docker image and downloads for Windows and Linux, with install and upgrade scripts;
+  - Docker image, Windows installer, Debian package and downloads for Windows and Linux;
   - HTTPS options and the operator documentation.
 - **Done when:** a fresh installation on each supported platform can be set up, backed up, restored and upgraded by following the operator documentation.
 - **Requirements:** ACC-01, ACC-02, ACC-03, ACC-05, ACC-06, ACC-07, ACC-09, ACC-10, OPS-01 to OPS-08, NFR-01, NFR-04, NFR-11, NFR-12.

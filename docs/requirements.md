@@ -281,7 +281,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - in the console,
     - in the log,
     - in a file in the data folder, which is deleted after set-up,
-    - in the install script's final message.
+    - by the installer or package at the end of the installation.
   - Admin details can also be provided as environment variables.
   - Acceptance: tests for each path.
 - **ACC-02: Registration** (agreed; discovery; amended 2026-11-22)
@@ -340,10 +340,11 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.9 Operation (OPS)
 
-- **OPS-01: Distribution** (agreed; ADR-0011)
+- **OPS-01: Distribution** (agreed; ADR-0011, ADR-0035; amended 2026-12-25)
   - AgFieldHub is shipped as:
     - a Docker image for x86 and ARM;
-    - self-contained downloads for Windows and Linux (x64 and ARM64), with scripts to install and upgrade it as a service.
+    - an installer for Windows (x64 and ARM64) and a Debian package for Debian, Ubuntu and Raspberry Pi OS (x64 and ARM64), which install and upgrade it as a service;
+    - self-contained downloads for Windows and Linux (x64 and ARM64), to run it without installing it.
   - Acceptance: installation succeeds on each platform with the documented steps.
 - **OPS-02: Storage** (agreed; ADR-0011, ADR-0013)
   - AgFieldHub stores all data locally, in an SQLite database and a data folder.
@@ -371,7 +372,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: with the check switched off, AgFieldHub makes no request to the release server.
 - **OPS-07: Network set-ups** (agreed; discovery)
   - AgFieldHub can be used over the internet with HTTPS, on a local network, and through a VPN.
-  - **Automatic HTTPS:** the Docker set-up can optionally obtain and renew a Let's Encrypt certificate for a configured domain.
+  - **Automatic HTTPS:** the Docker set-up can optionally start Caddy, which obtains and renews a Let's Encrypt certificate for a configured domain (ADR-0035).
   - **Own certificate:** operators can provide their own certificate.
   - **Plain HTTP:** the web interface shows a warning that the API key is sent unencrypted.
   - Acceptance: AgOpenGPS connects successfully in each documented set-up.
@@ -464,7 +465,7 @@ Several requirements in this document support data protection laws such as the G
 - PostgreSQL and S3-compatible storage
 - Automatic local HTTPS with a generated certificate authority
 - Uploading backups directly to remote storage
-- A Windows installer (first planned improvement after v1) and Linux packages
+- Linux packages other than the Debian package, and a package repository
 - Languages other than English and German, and a translation platform
 - A separate user manual
 - Compliance with a formal accessibility standard (such as WCAG)
