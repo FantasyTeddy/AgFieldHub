@@ -33,6 +33,7 @@ Options considered:
   - TanStack Query caches responses and polls pages that need fresh data.
 - **Routing:** React Router.
 - **Maps:** Leaflet is used directly, through a small component of our own. react-leaflet is not used, because its licence (Hippocratic License) is not on the allowlist.
+- **Formatted texts:** react-markdown shows the texts the operator writes in Markdown (ACC-10). HTML in them is never interpreted. (Amended 2026-12-25.)
 
 ## Consequences
 
