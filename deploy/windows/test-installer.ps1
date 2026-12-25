@@ -38,7 +38,16 @@ function Get-Page([string] $address) { (Invoke-WebRequest $address -UseBasicPars
 
 # Who has access to a file or folder, as security identifiers.
 function Get-Access([string] $path) {
-    (Get-Acl $path).Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } | Sort-Object -Unique
+    (Get-Acl $path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique
+}
+
+# Whether only Windows, administrators and the Windows installer service can change a file: any right to write, delete,
+# or change access counts, also the generic ones.
+function Test-Protected([string] $path) {
+    $trusted = 'S-1-5-18', 'S-1-5-32-544', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+    $change = 0x2 -bor 0x4 -bor 0x10 -bor 0x40 -bor 0x100 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
+    -not ((Get-Acl $path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+        $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -notin $trusted -and ([int]$_.FileSystemRights -band $change) })
 }
 
 function Get-Rule { Get-NetFirewallRule -DisplayName 'AgFieldHub' -ErrorAction SilentlyContinue }
@@ -47,7 +56,7 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     Write-Result 'FAILED This test needs administrator rights.'
     exit 2
 }
-if ((Get-Service AgFieldHub -ErrorAction SilentlyContinue) -or (Test-Path $program) -or (Test-Path $data) -or (Get-Rule)) {
+if ((Get-Service AgFieldHub -ErrorAction SilentlyContinue) -or (Test-Path $program) -or (Test-Path $data) -or (Test-Path (Join-Path $env:SystemDrive 'AgFieldHub Test')) -or (Get-Rule)) {
     Write-Result 'FAILED AgFieldHub or its data is already on this computer. The test would delete it.'
     exit 2
 }
@@ -65,11 +74,7 @@ Assert-That 'the set-up code is there' { (Get-Content (Join-Path $data 'setup-co
 foreach ($path in $data, (Join-Path $data 'agfieldhub.db'), (Join-Path $data 'keys'), $settings) {
     Assert-That "only administrators and the service can open $path" { -not (Compare-Object @(Get-Access $path) $allowed) }
 }
-Assert-That 'users cannot change the program' {
-    -not ((Get-Acl $executable).Access | Where-Object {
-        $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -notin 'S-1-5-18', 'S-1-5-32-544' -and
-        $_.AccessControlType -eq 'Allow' -and "$($_.FileSystemRights)" -match 'Write|Modify|FullControl' })
-}
+Assert-That 'users cannot change the program' { Test-Protected $executable }
 Assert-That 'the firewall is open for private and domain networks only' { "$((Get-Rule).Profile)" -eq 'Domain, Private' }
 Assert-That 'the firewall is open for the port only' { ((Get-Rule) | Get-NetFirewallPortFilter).LocalPort -eq '5080' }
 Assert-That 'a backup by command works' { & $executable backup | Out-Null; $LASTEXITCODE -eq 0 }
@@ -87,6 +92,18 @@ Assert-That 'the data is kept' { (Get-Content (Join-Path $data 'setup-code.txt')
 Assert-That 'the operator''s own settings are kept' { (Get-Content $settings -Raw | ConvertFrom-Json).OperatorSetting -eq 'kept' }
 Assert-That 'files of the older version are gone' { -not (Test-Path (Join-Path $program 'left-over.dll')) }
 Assert-That 'there is one firewall rule' { @(Get-Rule).Count -eq 1 }
+if ($Update -ne $Setup) {
+    $updated = & $executable --version
+    Assert-That 'the older version is refused' { (Invoke-Setup $Setup @()) -ne 0 }
+    Assert-That 'the newer version still runs' { (& $executable --version) -eq $updated -and (Get-Page 'http://localhost:5080/') -eq 200 }
+}
+
+Write-Result '== An installation that does not start'
+$working = Get-Content $settings -Raw
+Set-Content $settings '{ "Urls": '
+Assert-That 'setup reports it' { (Invoke-Setup $Update @()) -ne 0 }
+Set-Content $settings $working
+Assert-That 'setup repairs it afterwards' { (Invoke-Setup $Update @()) -eq 0 }
 
 Write-Result '== Uninstalling, data kept'
 Invoke-Uninstall @()
@@ -95,8 +112,11 @@ Assert-That 'the program is gone' { -not (Test-Path $program) }
 Assert-That 'the firewall rule is gone' { -not (Get-Rule) }
 Assert-That 'the data is kept' { Test-Path (Join-Path $data 'agfieldhub.db') }
 
-Write-Result '== Installing again, for this computer only, with another port'
-Assert-That 'setup succeeds' { (Invoke-Setup $Setup @('/Access=local', '/Port=5099')) -eq 0 }
+Write-Result '== Installing again, for this computer only, with another port and program folder'
+$program = Join-Path $env:SystemDrive 'AgFieldHub Test'
+$executable = Join-Path $program 'AgFieldHub.Host.exe'
+Assert-That 'setup succeeds' { (Invoke-Setup $Update @('/Access=local', '/Port=5099', "/DIR=`"$program`"")) -eq 0 }
+Assert-That 'users cannot change the program' { (Test-Path $executable) -and (Test-Protected $executable) -and (Test-Protected $program) }
 Assert-That 'AgFieldHub answers at the port' { (Get-Page 'http://localhost:5099/') -eq 200 }
 Assert-That 'it uses the kept data' { (Get-Content (Join-Path $data 'setup-code.txt')) -eq $code }
 Assert-That 'it listens on this computer only' {
@@ -109,6 +129,8 @@ Set-Content (Join-Path $data 'not-ours.txt') 'a file of the user'
 Invoke-Uninstall @('/DeleteData=1')
 Assert-That 'only the user''s own file is left' { (Get-ChildItem $data -Force).Name -eq 'not-ours.txt' }
 Remove-Item $data -Recurse -Force
+Assert-That 'the program is gone' { -not (Test-Path $program) }
+$program = Join-Path $env:ProgramFiles 'AgFieldHub'
 
 Write-Result '== Setup refuses'
 $occupied = Join-Path $env:TEMP 'agfieldhub-occupied'
