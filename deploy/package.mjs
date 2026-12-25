@@ -1,20 +1,21 @@
 // Builds the self-contained download for one platform (OPS-01):
-//   node deploy/package.mjs <version> <win-x64|win-arm64|linux-x64|linux-arm64>
-// The program is left in artifacts/program/<platform>, the download in artifacts/packages.
+//   node deploy/package.mjs <version> <win-x64|win-arm64|linux-x64|linux-arm64> [--program-only]
+// The program is left in artifacts/program/<platform>, where the installers take it from, and the download in
+// artifacts/packages. With --program-only, there is no download.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { publishedPackages, writeThirdPartyNotices } from "./third-party-notices.mjs";
 
 const repository = join(import.meta.dirname, "..");
-const [version, platform] = process.argv.slice(2);
-if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "") || !/^(win|linux)-(x64|arm64)$/.test(platform ?? "")) {
-  console.error("Usage: node deploy/package.mjs <version, for example 1.2.3> <win-x64|win-arm64|linux-x64|linux-arm64>");
+const [version, platform, option] = process.argv.slice(2);
+if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "") || !/^(win|linux)-(x64|arm64)$/.test(platform ?? "") || ![undefined, "--program-only"].includes(option)) {
+  console.error("Usage: node deploy/package.mjs <version, for example 1.2.3> <win-x64|win-arm64|linux-x64|linux-arm64> [--program-only]");
   process.exit(2);
 }
 
 const forWindows = platform.startsWith("win-");
-if (forWindows !== (process.platform === "win32")) {
+if (!option && forWindows !== (process.platform === "win32")) {
   // Windows does not store which files can be run, and its archives would lack it.
   console.error("Build the Windows downloads on Windows and the Linux downloads on Linux.");
   process.exit(2);
@@ -63,6 +64,11 @@ for (const runtime of published.filter((each) => each.name.includes(".App.Runtim
 
 copyFileSync(join(repository, "LICENSE"), join(program, "LICENSE.txt"));
 writeThirdPartyNotices(program);
+
+if (option) {
+  console.log(`Written: ${program}`);
+  process.exit(0);
+}
 
 const archive = join(packages, forWindows ? `${name}.zip` : `${name}.tar.gz`);
 rmSync(archive, { force: true });

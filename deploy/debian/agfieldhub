@@ -1,0 +1,44 @@
+#!/bin/sh
+# Management commands of the installed AgFieldHub, for example: sudo agfieldhub backup
+set -eu
+program=/usr/lib/agfieldhub/AgFieldHub.Host
+
+if [ $# -eq 0 ]; then
+    echo "AgFieldHub runs as a service: systemctl status agfieldhub"
+    echo "Its commands are shown by: sudo agfieldhub --help"
+    exit 0
+fi
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run this command with sudo: sudo agfieldhub $*" >&2
+    exit 1
+fi
+
+# With the account of the service, so that it can read all files that a command writes. The current folder may be closed
+# to that account.
+as_service() {
+    (cd / && exec runuser -u agfieldhub -- "$program" "$@")
+}
+
+case "$1" in
+    configure)
+        # The settings belong to root: the service itself cannot change them.
+        "$program" "$@"
+        case " $* " in
+            *" --help "* | *" -h "* | *" -? "*) ;;
+            *) echo "To apply the settings: sudo systemctl restart agfieldhub" ;;
+        esac
+        ;;
+    restore)
+        # The backup may be in a folder that only its owner can read, so the service gets a copy.
+        if [ $# -eq 2 ] && [ -f "$2" ]; then
+            copy=$(mktemp -d /var/tmp/agfieldhub-restore.XXXXXX)
+            trap 'rm -rf "$copy"' EXIT
+            cp -- "$2" "$copy/backup.zip"
+            chown -R agfieldhub:agfieldhub "$copy"
+            as_service restore "$copy/backup.zip"
+        else
+            as_service "$@"
+        fi
+        ;;
+    *) as_service "$@" ;;
+esac

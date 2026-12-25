@@ -1,0 +1,25 @@
+#!/bin/sh
+set -e
+
+data=/var/lib/agfieldhub
+
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+    systemctl --system daemon-reload > /dev/null || true
+fi
+
+if [ "$1" = remove ] && [ -x /usr/bin/deb-systemd-helper ]; then
+    deb-systemd-helper mask agfieldhub.service > /dev/null || true
+fi
+
+if [ "$1" = purge ]; then
+    if [ -x /usr/bin/deb-systemd-helper ]; then
+        deb-systemd-helper purge agfieldhub.service > /dev/null || true
+        deb-systemd-helper unmask agfieldhub.service > /dev/null || true
+    fi
+    rm -rf /etc/agfieldhub
+    # Fields and backups are never deleted without being named.
+    if [ -d "$data" ]; then
+        echo "The data of AgFieldHub is still in $data. To delete it, with all backups there:"
+        echo "  sudo rm -r $data"
+    fi
+fi

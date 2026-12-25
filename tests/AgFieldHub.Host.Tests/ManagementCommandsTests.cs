@@ -188,6 +188,23 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
     }
 
     [Fact]
+    public async Task Backup_says_why_it_cannot_write_to_a_folder()
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var (exitCode, _, error) = await RunAsync("backup", "--to", file);
+
+            Assert.Equal(1, exitCode);
+            Assert.StartsWith("The backup could not be created: ", error, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task Version_shows_the_version_and_nothing_else()
     {
         var (exitCode, output, _) = await RunAsync("--version");

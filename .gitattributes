@@ -10,3 +10,6 @@
 # Generated files are compared in CI; they keep the line endings the generators write.
 frontend/src/api/openapi.json text eol=lf
 frontend/src/api/schema.ts text eol=lf
+
+# Read by Linux, wherever they were checked out.
+deploy/debian/* text eol=lf

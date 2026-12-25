@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = upgrade ] && dpkg --compare-versions "$2" gt "@VERSION@"; then
+    echo "AgFieldHub $2 is installed. It cannot go back to the older version @VERSION@, as that version may not understand the data." >&2
+    exit 1
+fi

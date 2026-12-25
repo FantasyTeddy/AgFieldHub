@@ -272,6 +272,19 @@ The operator's configuration file is `agfieldhub.json`, next to the program. No 
 
 The command `configure` changes the address and the data folder in this file and keeps all other settings; the installers use it. The command `status` asks the running server, at its configured address, whether it answers.
 
+The installations differ as follows:
+
+| | Windows installer | Debian package |
+|---|---|---|
+| Program | `C:\Program Files\AgFieldHub` | `/usr/lib/agfieldhub`, with the command `agfieldhub` |
+| Configuration file | next to the program | `/etc/agfieldhub/agfieldhub.json`, linked next to the program |
+| Data folder | `C:\ProgramData\AgFieldHub` | `/var/lib/agfieldhub` |
+| Account of the service | `NT SERVICE\AgFieldHub` | `agfieldhub` |
+| Who can connect | asked, the network by default | the network |
+| Data on uninstalling | asked, kept by default | always kept, also by `apt purge` |
+
+Both refuse to replace a newer version by an older one.
+
 Without a configured address, AgFieldHub listens on `http://localhost:5080`, so only the computer it runs on can reach it.
 
 The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:

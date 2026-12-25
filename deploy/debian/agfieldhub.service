@@ -1,0 +1,43 @@
+[Unit]
+Description=AgFieldHub, storage for field data of AgOpenGPS
+Documentation=https://github.com/FantasyTeddy/AgFieldHub
+Wants=network-online.target
+After=network-online.target
+# Manual restarts count towards systemd's limit, which would refuse them after a few.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=agfieldhub
+Group=agfieldhub
+WorkingDirectory=/var/lib/agfieldhub
+ExecStart=/usr/lib/agfieldhub/AgFieldHub.Host
+Restart=on-failure
+RestartSec=1min
+# The first start after an update may change a lot of data. It must not be stopped halfway.
+TimeoutStartSec=1h
+UMask=0027
+
+# Allows the ports 80 and 443; no other special rights.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+# The system is read-only. The data folder may be anywhere else, for example on a USB disk.
+ProtectSystem=full
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

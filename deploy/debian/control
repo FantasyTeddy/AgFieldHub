@@ -1,0 +1,15 @@
+Package: agfieldhub
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Maintainer: AgFieldHub contributors
+Installed-Size: @SIZE@
+Section: web
+Priority: optional
+Homepage: https://github.com/FantasyTeddy/AgFieldHub
+Depends: adduser, ca-certificates, init-system-helpers (>= 1.52), libc6 (>= 2.31), libgcc-s1, libstdc++6, tzdata, libicu80 | libicu79 | libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67, libssl3t64 | libssl3 | libssl1.1
+Description: self-hosted storage for field data of AgOpenGPS
+ AgFieldHub stores fields, guidance lines and boundaries of AgOpenGPS on your
+ own computer and synchronises them between tractors.
+ .
+ This package runs it as a service, with its own account. The settings are in
+ /etc/agfieldhub, the data in /var/lib/agfieldhub.

@@ -219,10 +219,18 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             }
 
             var folder = parseResult.GetValue(to);
-            var path = await services.GetRequiredService<BackupWriter>().WriteAsync(
-                folder is null ? dataFolder.BackupsFolder : Path.GetFullPath(folder), applyRetention: folder is null, cancellationToken);
-            output.WriteLine($"Created the backup: {path}");
-            return 0;
+            try
+            {
+                var path = await services.GetRequiredService<BackupWriter>().WriteAsync(
+                    folder is null ? dataFolder.BackupsFolder : Path.GetFullPath(folder), applyRetention: folder is null, cancellationToken);
+                output.WriteLine($"Created the backup: {path}");
+                return 0;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                error.WriteLine($"The backup could not be created: {exception.Message}");
+                return 1;
+            }
         });
         return backup;
     }

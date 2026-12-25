@@ -1,4 +1,6 @@
+using System.Net.Sockets;
 using AgFieldHub.Host;
+using Microsoft.AspNetCore.Connections;
 
 if (ManagementCommands.IsCommand(args))
 {
@@ -15,6 +17,12 @@ catch (AgFieldHub.Storage.StorageStartException exception)
     // The data folder cannot be used, for example after a failed update (OPS-05). The message says what to do; the log
     // has the details.
     await Console.Error.WriteLineAsync();
+    await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
+    return 1;
+}
+catch (Exception exception) when (exception is IOException { InnerException: AddressInUseException } or SocketException)
+{
+    // The port is used by another program, or the address does not belong to this computer.
     await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
     return 1;
 }

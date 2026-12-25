@@ -1,0 +1,80 @@
+#!/bin/sh
+set -e
+
+data=/var/lib/agfieldhub
+settings=/etc/agfieldhub/agfieldhub.json
+new_settings=
+
+start() {
+    deb-systemd-helper unmask agfieldhub.service > /dev/null || true
+    if deb-systemd-helper --quiet was-enabled agfieldhub.service; then
+        deb-systemd-helper enable agfieldhub.service > /dev/null || true
+    else
+        deb-systemd-helper update-state agfieldhub.service > /dev/null || true
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl --system daemon-reload > /dev/null || true
+        # Returns when AgFieldHub is ready. A failure is reported below; it does not make the installation fail.
+        deb-systemd-invoke start agfieldhub.service > /dev/null 2>&1 || true
+    fi
+}
+
+show_result() {
+    [ -d /run/systemd/system ] || return 0
+    if ! systemctl --quiet is-enabled agfieldhub.service; then
+        echo "AgFieldHub @VERSION@ is installed. Its service is switched off."
+        return 0
+    fi
+    if ! agfieldhub status --wait 30 > /dev/null 2>&1; then
+        echo
+        echo "AgFieldHub @VERSION@ is installed, but does not answer."
+        echo "The reason is shown by:  sudo journalctl -u agfieldhub -n 50"
+        echo "To use another port:     sudo agfieldhub configure --address 'http://*:5081'"
+        echo "                         sudo systemctl restart agfieldhub"
+        echo
+        return 0
+    fi
+    echo
+    echo "AgFieldHub @VERSION@ is running."
+    if [ -n "$new_settings" ]; then
+        address=$(hostname -I 2> /dev/null | cut -d' ' -f1)
+        echo "  Address:      http://${address:-localhost}:5080  or  http://$(hostname):5080"
+    fi
+    if [ -f "$data/setup-code.txt" ]; then
+        echo "  Set-up code:  $(cat "$data/setup-code.txt")"
+        echo "  Open the address in a browser and create your admin account with this code."
+    fi
+    if [ -n "$new_settings" ] && command -v ufw > /dev/null && ufw status 2> /dev/null | grep -q '^Status: active'; then
+        echo "  The firewall is on. To let other devices in:  sudo ufw allow 5080/tcp"
+    fi
+    echo
+}
+
+case "$1" in
+    configure)
+        if ! getent passwd agfieldhub > /dev/null; then
+            adduser --system --group --quiet --home "$data" --no-create-home --gecos "AgFieldHub" agfieldhub
+        fi
+        install -d -o agfieldhub -g agfieldhub -m 0750 "$data"
+        # Written once and then left to the operator. The file may hold passwords, for example that of a certificate.
+        if [ ! -e "$settings" ]; then
+            new_settings=yes
+            (umask 077 && cat > "$settings") <<JSON
+{
+  "Urls": "http://*:5080",
+  "AgFieldHub": {
+    "DataFolder": "$data"
+  }
+}
+JSON
+            chown root:agfieldhub "$settings"
+            chmod 0640 "$settings"
+        fi
+        start
+        show_result
+        ;;
+    abort-upgrade | abort-remove | abort-deconfigure)
+        # The installed version stays: it goes on as before.
+        start
+        ;;
+esac
