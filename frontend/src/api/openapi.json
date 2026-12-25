@@ -2243,7 +2243,7 @@
       }
     },
     "/app/api/admin/site-texts/{textKind}": {
-      "put": {
+      "patch": {
         "tags": [
           "Admin"
         ],
@@ -4384,7 +4384,7 @@
             "type": "string"
           }
         },
-        "description": "The version of the program and where its data is, for the About tab of the admin area."
+        "description": "The version of the program and where its data is, for the Server tab of the admin area."
       },
       "ServerLanguageRequest": {
         "required": [
@@ -4560,7 +4560,7 @@
             }
           }
         },
-        "description": "A text in all its languages. One that is empty or left out is removed."
+        "description": "The languages of a text to change. An empty one is removed; one that is left out stays as it is."
       },
       "SmtpSecurity": {
         "enum": [

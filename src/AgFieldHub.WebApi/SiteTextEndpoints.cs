@@ -36,7 +36,7 @@ internal static class SiteTextEndpoints
     }
 
     public static void MapSiteTextAdministration(this RouteGroupBuilder admin) =>
-        admin.MapPut("/site-texts/{textKind}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
+        admin.MapPatch("/site-texts/{textKind}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             SiteTextKind textKind, SiteTextRequest request, HttpContext context, SiteTexts texts) =>
         {
             // A number is read as a kind too, whether or not there is one.
@@ -45,7 +45,6 @@ internal static class SiteTextEndpoints
                 return TypedResults.NotFound();
             }
 
-            // Without this, a request that leaves out the texts would remove them all.
             if (request.Texts is null)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
@@ -67,7 +66,7 @@ internal static class SiteTextEndpoints
 /// </summary>
 public sealed record SiteTextInfo(IReadOnlyDictionary<string, string> Texts, string ServerLanguage);
 
-/// <summary>A text in all its languages. One that is empty or left out is removed.</summary>
+/// <summary>The languages of a text to change. An empty one is removed; one that is left out stays as it is.</summary>
 public sealed record SiteTextRequest(IReadOnlyDictionary<string, string?>? Texts);
 
 /// <summary>Which legal pages are filled in, and the welcome text of the login page.</summary>

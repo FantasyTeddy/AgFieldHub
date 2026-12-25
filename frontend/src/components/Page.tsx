@@ -51,7 +51,13 @@ export function Page({
             </Anchor>
           )}
           <Group gap="sm" align="center">
-            <Title order={1}>{title}</Title>
+            {/* Smaller on narrow phones, where a long German word would not fit. */}
+            <Title
+              order={1}
+              fz="clamp(1.25rem, 8vw, var(--mantine-h1-font-size))"
+            >
+              {title}
+            </Title>
             {badges}
           </Group>
           {description && <Text c="dimmed">{description}</Text>}

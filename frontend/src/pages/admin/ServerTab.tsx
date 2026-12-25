@@ -140,8 +140,8 @@ function ServerLanguageSection({ current }: { current: string }) {
       <NativeSelect
         label={t("admin.server.language.label")}
         description={t("admin.server.language.help")}
-        value={current}
-        disabled={save.isPending}
+        // Not disabled while saving: that would lose the focus. The choice shows at once.
+        value={save.isPending ? save.variables : current}
         onChange={(event) => save.mutate(event.currentTarget.value)}
         error={save.error ? errorText(save.error) : undefined}
         data={languages.map((language) => ({

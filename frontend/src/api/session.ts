@@ -3,6 +3,7 @@ import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import {
@@ -15,6 +16,7 @@ import {
   type ColorScheme,
   type UnitSystem,
 } from "./client.ts";
+import { textDraftsKey } from "./textDrafts.ts";
 
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
@@ -99,6 +101,18 @@ export function useRequiredAccount(): AccountInfo {
   return account;
 }
 
+/**
+ * Data of a previous user must not be shown to the next one. Only texts that are not saved yet stay if the same user logs
+ * in again, after a session that ended while typing.
+ */
+function forgetUser(queryClient: QueryClient, nextAccountId?: string) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey: [first, accountId] }) =>
+      first !== "session" &&
+      !(first === textDraftsKey && accountId === nextAccountId),
+  });
+}
+
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -122,10 +136,7 @@ export function useLogin() {
       }
     },
     onSuccess: (session) => {
-      // Data of a previous user must not be shown to the next one.
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "session",
-      });
+      forgetUser(queryClient, session.account?.id);
       queryClient.setQueryData(sessionQuery.queryKey, session);
     },
   });
@@ -146,9 +157,7 @@ export function useLogout() {
       }
     },
     onSuccess: () => {
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "session",
-      });
+      forgetUser(queryClient);
       queryClient.setQueryData(sessionQuery.queryKey, withAccount(null));
       // The login page shows whether sign-up is open, which only a fresh session tells.
       void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
@@ -174,9 +183,7 @@ export function useSignUp() {
     },
     onSuccess: (result) => {
       if (result.session) {
-        queryClient.removeQueries({
-          predicate: (query) => query.queryKey[0] !== "session",
-        });
+        forgetUser(queryClient);
         queryClient.setQueryData(sessionQuery.queryKey, result.session);
       }
     },
@@ -197,9 +204,7 @@ export function useDeleteAccount() {
         }),
       ),
     onSuccess: async () => {
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== "session",
-      });
+      forgetUser(queryClient);
       await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     },
   });

@@ -408,10 +408,14 @@ function InvitationRow({
 /** Who can create an account (ACC-02), next to the invitations. The choice is saved at once. */
 function RegistrationSection() {
   const { t } = useTranslation();
-  const { data: settings } = useQuery(settingsQuery);
+  const { data: settings, error } = useQuery(settingsQuery);
   const setRegistration = useSetRegistration();
   if (!settings) {
-    return null;
+    return error ? (
+      <div className={classes.section}>
+        <ErrorAlert error={error} />
+      </div>
+    ) : null;
   }
   return (
     <div className={classes.section}>

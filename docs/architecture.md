@@ -80,9 +80,7 @@ Administrative entities: invitations, password reset links, sessions, server set
 
 The operator's texts (ACC-10) are the privacy policy, the legal notice and the welcome text of the login page, each in any of the languages of the web interface. They are Markdown: the web interface shows them without interpreting HTML and without loading pictures. A visitor sees a text in their own language or, if it is not written in it, in the server language, in English, or in the first language it is written in.
 
-The server language is a server setting. Mails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is taken at the first visit of the admin area: the language the admin chose, or else that of the browser.
-
-All internal identifiers are time-ordered UUIDs (version 7).
+The server language is a server setting. Mails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is the language the first admin chose, or else that of the browser at the first visit of the admin area, and English until then.
 
 All internal identifiers are time-ordered UUIDs (version 7).
 

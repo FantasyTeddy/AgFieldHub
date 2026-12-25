@@ -96,7 +96,7 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            var receiptOriginal = await db.Receipts.Where(receipt => receipt.OriginalHash != null && receipt.OriginalHash != versionOriginal)
+            var receiptOriginal = await db.Receipts.Where(receipt => receipt.DeviceId == device.DeviceId && receipt.OriginalHash != null && receipt.OriginalHash != versionOriginal)
                 .Select(receipt => receipt.OriginalHash!).SingleAsync(Cancellation);
 
             // Versions from before receipts existed (milestone M1) have no receipt that refers to their original.

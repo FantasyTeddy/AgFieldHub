@@ -11,17 +11,18 @@ import {
 } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import {
   siteTextQuery,
-  textDraftKey,
   useSaveSiteText,
   type SiteTextKind,
-  type Texts,
+  type TextChanges,
 } from "../../api/siteTexts.ts";
+import { useRequiredAccount } from "../../api/session.ts";
+import { textDraftKey } from "../../api/textDrafts.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { OperatorText } from "../../components/OperatorText.tsx";
@@ -32,32 +33,24 @@ import type { OperatorTextEntry } from "./operatorTexts.ts";
 import classes from "./TextPage.module.css";
 
 /**
- * What was typed and not saved yet. It outlives the page, so that a look at another page does not lose it; saving,
- * cancelling and logging out end it.
+ * What was changed and not saved yet: only that, so that saving leaves the other languages as they are. It outlives the
+ * page, so that a look at another page does not lose it; saving, cancelling and logging out end it.
  */
 function useDraft(kind: SiteTextKind) {
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(() =>
-    queryClient.getQueryData<Texts>(textDraftKey(kind)),
-  );
-  useEffect(() => {
-    if (draft === undefined) {
-      return undefined;
-    }
-    // Reloading or closing the page would lose it: the browser asks first.
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [draft]);
+  const key = textDraftKey(useRequiredAccount().id, kind);
+  const latestDraft = () => queryClient.getQueryData<TextChanges>(key);
+  const [draft, setDraft] = useState(latestDraft);
   return {
     draft,
-    latestDraft: () => queryClient.getQueryData<Texts>(textDraftKey(kind)),
-    change: (next: Texts) => {
-      queryClient.setQueryDefaults(textDraftKey(kind), { gcTime: Infinity });
-      queryClient.setQueryData(textDraftKey(kind), next);
+    change: (changes: TextChanges) => {
+      const next = { ...latestDraft(), ...changes };
+      queryClient.setQueryDefaults(key, { gcTime: Infinity });
+      queryClient.setQueryData(key, next);
       setDraft(next);
     },
-    discard: () => queryClient.removeQueries({ queryKey: textDraftKey(kind) }),
+    latestDraft,
+    discard: () => queryClient.removeQueries({ queryKey: key }),
   };
 }
 
@@ -75,13 +68,18 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
   const navigate = useNavigate();
   const save = useSaveSiteText(kind);
   const { draft, latestDraft, change, discard } = useDraft(kind);
-  const texts: Texts = draft ?? current.texts;
+  const texts: TextChanges = { ...current.texts, ...draft };
   // The main language is always there, even while its text is not written.
   const shown = languages.filter(
-    (language) => language === main || texts[language] !== undefined,
+    (language) => language === main || typeof texts[language] === "string",
   );
   const missing = languages.filter((language) => !shown.includes(language));
   const [selected, setSelected] = useState<Language>(main);
+  const selectedNow = useRef<Language>(main);
+  function select(next: Language) {
+    selectedNow.current = next;
+    setSelected(next);
+  }
   const language = shown.includes(selected) ? selected : main;
   const text = texts[language] ?? "";
   const [view, setView] = useState("write");
@@ -90,10 +88,10 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
   const list = `/admin?tab=server#text-${name}`;
 
   /** Changes texts and shows a language, with the focus in its text (NFR-09): the pressed button is gone afterwards. */
-  function changeAndShow(next: Texts, shownNext: Language) {
+  function changeAndShow(changes: TextChanges, shownNext: Language) {
     flushSync(() => {
-      change(next);
-      setSelected(shownNext);
+      change(changes);
+      select(shownNext);
       setView("write");
     });
     field.current?.focus();
@@ -101,7 +99,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    save.mutate(texts, {
+    save.mutate(draft ?? {}, {
       onSuccess: () => void navigate(list),
     });
   }
@@ -111,10 +109,18 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
     setTemplateError(null);
     try {
       const { templates } = await import("./privacyTemplate/templates.ts");
-      // Something may have been typed while it was loading, or the page may be closed.
-      const latest = latestDraft() ?? current.texts;
-      if (field.current && (latest[language] ?? "").trim() === "") {
-        changeAndShow({ ...latest, [language]: templates[language] }, language);
+      // While it was loading, something may have been typed, the language removed, or the page closed.
+      const latest: TextChanges = { ...current.texts, ...latestDraft() };
+      const there = language === main || typeof latest[language] === "string";
+      if (!field.current || !there || (latest[language] ?? "").trim() !== "") {
+        return;
+      }
+      const filled = { [language]: templates[language] };
+      // Whoever went on to another language keeps typing there.
+      if (selectedNow.current === language) {
+        changeAndShow(filled, language);
+      } else {
+        change(filled);
       }
     } catch (error) {
       setTemplateError(error);
@@ -133,9 +139,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
             <ErrorAlert error={save.error ?? templateError} />
             <Tabs
               value={language}
-              onChange={(value) =>
-                value && isLanguage(value) && setSelected(value)
-              }
+              onChange={(value) => value && isLanguage(value) && select(value)}
               keepMounted={false}
             >
               <Group gap="xs" mb="md">
@@ -161,6 +165,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                     <Menu.Target>
                       <Button
                         variant="subtle"
+                        disabled={save.isPending}
                         rightSection={<IconChevronDown size={16} aria-hidden />}
                       >
                         {t("admin.texts.addLanguage")}
@@ -170,9 +175,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                       {missing.map((each) => (
                         <Menu.Item
                           key={each}
-                          onClick={() =>
-                            changeAndShow({ ...texts, [each]: "" }, each)
-                          }
+                          onClick={() => changeAndShow({ [each]: "" }, each)}
                         >
                           {t(`languages.${each}`)}
                         </Menu.Item>
@@ -207,10 +210,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                         readOnly={save.isPending}
                         value={text}
                         onChange={(event) =>
-                          change({
-                            ...texts,
-                            [language]: event.currentTarget.value,
-                          })
+                          change({ [language]: event.currentTarget.value })
                         }
                       />
                       {/* Offered only for an empty text, so that it never replaces what someone wrote. */}
@@ -223,6 +223,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                             <Button
                               variant="default"
                               size="xs"
+                              disabled={save.isPending}
                               onClick={() => void insertTemplate()}
                             >
                               {t(`admin.texts.template.${language}`)}
@@ -278,6 +279,7 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
               </Button>
               <Button
                 variant="default"
+                disabled={save.isPending}
                 onClick={() => {
                   discard();
                   void navigate(list);
@@ -289,11 +291,9 @@ export function TextPage({ entry }: { entry: OperatorTextEntry }) {
                 <Button
                   variant="subtle"
                   color="red"
+                  disabled={save.isPending}
                   ml="auto"
-                  onClick={() => {
-                    const { [language]: _, ...others } = texts;
-                    changeAndShow(others, main);
-                  }}
+                  onClick={() => changeAndShow({ [language]: null }, main)}
                 >
                   {t("admin.texts.remove", {
                     language: t(`languages.${language}`),

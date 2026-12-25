@@ -99,6 +99,22 @@ describe("legal pages (ACC-10)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the frame of the app when a legal page opens, so that the focus stays", async () => {
+    server({ account: testAccount, overview: { legalNotice: true } });
+    renderAt("/settings", <App />);
+    const menu = await screen.findByRole("button", {
+      name: /farmer@example.com/,
+    });
+    await userEvent.click(menu);
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Legal notice" }),
+    );
+
+    await screen.findByRole("heading", { level: 1, name: "Legal notice" });
+    expect(menu).toBeInTheDocument();
+    await waitFor(() => expect(menu).toHaveFocus());
+  });
+
   it("has only the filled-in page in the account menu", async () => {
     server({ account: testAccount, overview: { legalNotice: true } });
     renderAt("/settings", <App />);
@@ -282,9 +298,12 @@ describe("editing a text", () => {
         screen.getByRole("link", { name: "Edit: Welcome text" }),
       ).toHaveFocus(),
     );
-    expect(requests.find((request) => request.method === "PUT")).toMatchObject({
+    expect(
+      requests.find((request) => request.method === "PATCH"),
+    ).toMatchObject({
       path: "/app/api/admin/site-texts/Welcome",
-      body: { texts: { en: "Hello", de: "Hallo" } },
+      // Only what was changed: another admin may have changed the rest.
+      body: { texts: { de: "Hallo" } },
     });
 
     // What was typed is saved, so it no longer stands in for the text of the server.
@@ -323,8 +342,8 @@ describe("editing a text", () => {
 
     await waitFor(() =>
       expect(
-        requests.find((request) => request.method === "PUT")?.body,
-      ).toEqual({ texts: { de: "Hallo" } }),
+        requests.find((request) => request.method === "PATCH")?.body,
+      ).toEqual({ texts: { en: "" } }),
     );
   });
 
@@ -397,8 +416,11 @@ describe("editing a text", () => {
     expect(leave()).toBe(false);
 
     await userEvent.click(screen.getByRole("link", { name: "Administration" }));
+    await screen.findByRole("link", { name: "Edit: Legal notice" });
+    // The browser still asks: the text is only kept in this page.
+    expect(leave()).toBe(false);
     await userEvent.click(
-      await screen.findByRole("link", { name: "Edit: Legal notice" }),
+      screen.getByRole("link", { name: "Edit: Legal notice" }),
     );
     expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
       "Not saved",
@@ -414,6 +436,103 @@ describe("editing a text", () => {
     expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
       "",
     );
+  });
+
+  it("keeps typing where it is when a template arrives for another language", async () => {
+    server({ account: admin });
+    renderAt("/admin/texts/privacy", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    await userEvent.click(screen.getByRole("button", { name: "Add language" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Deutsch" }),
+    );
+
+    // In the same moment: the template arrives when the other tab is open.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Insert German template" }),
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /English/ }));
+    await import("./admin/privacyTemplate/templates.ts");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole("tab", { name: /English/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(textbox()).toHaveValue("");
+    await userEvent.click(screen.getByRole("tab", { name: "Deutsch" }));
+    expect(screen.getByDisplayValue(/Was gespeichert wird/)).toBe(textbox());
+  });
+
+  it.each([
+    ["the same user", testAccount.id, "Not saved"],
+    ["another user", "0195a1b2-0000-7000-8000-000000000002", ""],
+  ])(
+    "after a session that ended, is still there for %s only",
+    async (_, nextId, expected) => {
+      let account: object | null = admin;
+      let ended = false;
+      fakeServer((request) => {
+        if (request.path === "/app/api/admin/site-texts/LegalNotice") {
+          account = null;
+          ended = true;
+          return { status: 401 };
+        }
+        if (request.path === "/app/api/session" && request.method === "POST") {
+          account = { ...admin, id: nextId };
+        }
+        return (
+          serverTabAnswer(request) ?? {
+            body: {
+              account,
+              setupRequired: false,
+              registrationOpen: false,
+              passwordResetByEmail: true,
+            },
+          }
+        );
+      });
+      renderAt("/admin/texts/legal-notice", <App />);
+      await screen.findByRole("textbox", { name: "Text" });
+      await userEvent.type(textbox(), "Not saved");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Log in" }),
+      );
+
+      expect(await screen.findByRole("textbox", { name: "Text" })).toHaveValue(
+        expected,
+      );
+      expect(ended).toBe(true);
+    },
+  );
+
+  it("cannot be cancelled or changed while it is being saved", async () => {
+    let finish = () => {};
+    const saved = new Promise<void>((resolve) => (finish = resolve));
+    fakeServer(async (request) => {
+      if (request.method === "PATCH") {
+        await saved;
+        return { status: 204 };
+      }
+      return serverTabAnswer(request) ?? { body: { account: admin } };
+    });
+    renderAt("/admin/texts/privacy", <App />);
+    await screen.findByRole("textbox", { name: "Text" });
+    await userEvent.click(screen.getByRole("button", { name: "Add language" }));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Deutsch" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    for (const name of ["Cancel", "Remove Deutsch", "Insert German template"]) {
+      expect(screen.getByRole("button", { name })).toBeDisabled();
+    }
+    expect(textbox()).toHaveAttribute("readonly");
+    finish();
+    expect(
+      await screen.findByRole("link", { name: "Edit: Privacy policy" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps the text when it is refused", async () => {

@@ -11,6 +11,6 @@ public interface ISiteTextStore
     /// <summary>The kinds that are filled in, in at least one language.</summary>
     Task<IReadOnlySet<SiteTextKind>> ListKindsAsync(CancellationToken cancellationToken);
 
-    /// <summary>Replaces the texts of a kind in all languages.</summary>
-    Task ReplaceAsync(SiteTextKind kind, IReadOnlyDictionary<string, string> texts, CancellationToken cancellationToken);
+    /// <summary>Changes the given languages in one step; null removes one. The others stay as they are.</summary>
+    Task ChangeAsync(SiteTextKind kind, IReadOnlyDictionary<string, string?> changes, CancellationToken cancellationToken);
 }

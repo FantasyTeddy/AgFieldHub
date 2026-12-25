@@ -326,10 +326,8 @@ internal static class AdminEndpoints
             return;
         }
 
-        var admin = await context.RequestServices.GetRequiredService<IAccountStore>()
-            .FindAsync(WebApiUser.GetUserId(context), context.RequestAborted);
         await context.RequestServices.GetRequiredService<ServerLanguage>()
-            .StoreIfMissingAsync(admin?.Language ?? BrowserLanguage.Of(context.Request), context.RequestAborted);
+            .StoreIfMissingAsync(BrowserLanguage.Of(context.Request), context.RequestAborted);
     }
 
     internal static string PasswordResetLink(string server, Guid id, string token) =>

@@ -43,6 +43,7 @@ describe("the main language of the server (ACC-07)", () => {
     expect(
       await screen.findByText("Server language saved."),
     ).toBeInTheDocument();
+    expect(await select()).toHaveFocus();
     await waitFor(async () => expect(await select()).toHaveValue("de"));
     expect(requests.find((request) => request.method === "PUT")?.body).toEqual({
       language: "de",

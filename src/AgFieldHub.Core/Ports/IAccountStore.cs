@@ -40,6 +40,9 @@ public interface IAccountStore
     /// <summary>Whether any account is an admin. Until one is, AgFieldHub is not set up (ACC-01).</summary>
     Task<bool> AdminExistsAsync(CancellationToken cancellationToken);
 
+    /// <summary>The language the first admin, the one with the oldest account, chose; null if none was chosen.</summary>
+    Task<string?> GetFirstAdminLanguageAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// Creates an account. The password must meet the password rules (ADR-0018). With
     /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed.

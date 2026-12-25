@@ -24,6 +24,12 @@
   color: inherit;
 }
 
+/* Its usual background is light. */
+.welcome blockquote {
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+}
+
 /* The name is shown once: above the form, or in the green panel beside it. */
 .welcomeName {
   display: none;

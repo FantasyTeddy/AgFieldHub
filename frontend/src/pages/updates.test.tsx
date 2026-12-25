@@ -102,7 +102,7 @@ describe("update notice (OPS-06)", () => {
     });
   });
 
-  it("is in the bell and leads to the About tab", async () => {
+  it("is in the bell and leads to the Server tab", async () => {
     server({ checkedAt }, { newVersion: "1.2.0" });
     renderAt("/settings", <App />);
 

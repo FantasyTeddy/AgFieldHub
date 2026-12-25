@@ -13,17 +13,21 @@ public sealed class EfSiteTextStore(AgFieldHubDbContext db) : ISiteTextStore
     public async Task<IReadOnlySet<SiteTextKind>> ListKindsAsync(CancellationToken cancellationToken) =>
         (await db.SiteTexts.Select(text => text.Kind).Distinct().ToListAsync(cancellationToken)).ToHashSet();
 
-    public async Task ReplaceAsync(SiteTextKind kind, IReadOnlyDictionary<string, string> texts, CancellationToken cancellationToken)
+    public async Task ChangeAsync(SiteTextKind kind, IReadOnlyDictionary<string, string?> changes, CancellationToken cancellationToken)
     {
         var stored = await db.SiteTexts.Where(text => text.Kind == kind).ToListAsync(cancellationToken);
-        db.SiteTexts.RemoveRange(stored.Where(text => !texts.ContainsKey(text.Language)));
-        foreach (var (language, value) in texts)
+        foreach (var (language, value) in changes)
         {
-            if (stored.Find(text => text.Language == language) is { } existing)
+            var existing = stored.Find(text => text.Language == language);
+            if (existing is not null && value is not null)
             {
                 existing.Text = value;
             }
-            else
+            else if (existing is not null)
+            {
+                db.SiteTexts.Remove(existing);
+            }
+            else if (value is not null)
             {
                 db.SiteTexts.Add(new SiteText { Kind = kind, Language = language, Text = value });
             }

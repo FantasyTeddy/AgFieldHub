@@ -1,10 +1,11 @@
 import { useMantineColorScheme } from "@mantine/core";
-import { usePrefetchQuery } from "@tanstack/react-query";
+import { usePrefetchQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
 import { siteTextsQuery } from "./api/siteTexts.ts";
+import { textDraftsKey } from "./api/textDrafts.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { LegalPage } from "./pages/LegalPage.tsx";
@@ -79,9 +80,10 @@ function useColorScheme(scheme: ColorScheme | undefined) {
 }
 
 /**
- * Pages for everyone: when logged in, inside the frame of the app and in the user's language and colours (ACC-10).
+ * The frame of the app for a logged-in user, in the user's language and colours; without login, the page alone. It is the
+ * same for all these pages: going from one to another must not replace it, which would lose the focus.
  */
-function PublicPages() {
+function Frame() {
   const account = useAccount();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
@@ -101,23 +103,33 @@ function PublicPages() {
 function RequireLogin() {
   const account = useAccount();
   const setupRequired = useSetupRequired();
-  useLanguage(account?.language);
-  useColorScheme(account?.colorScheme);
   if (setupRequired) {
     return <SetupPage />;
   }
-  return account === null ? (
-    <LoginPage />
-  ) : (
-    <AccountContext value={account}>
-      <Outlet />
-    </AccountContext>
-  );
+  return account === null ? <LoginPage /> : <Outlet />;
+}
+
+/** Reloading or closing the page would lose texts that are not saved yet (ACC-10): the browser asks first. */
+function useUnsavedTextsWarning() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const ask = (event: BeforeUnloadEvent) => {
+      if (
+        queryClient.getQueryCache().findAll({ queryKey: [textDraftsKey] })
+          .length > 0
+      ) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [queryClient]);
 }
 
 export function App() {
   // Together with the session: the login page then has its welcome text sooner, and moves less.
   usePrefetchQuery(siteTextsQuery);
+  useUnsavedTextsWarning();
   return (
     <Routes>
       {/* Reached from a link, without login. */}
@@ -126,12 +138,10 @@ export function App() {
       <Route path="sign-up" element={<SignUpPage />} />
       <Route path="forgot-password" element={<ForgotPasswordPage />} />
       <Route path="confirm-email" element={<ConfirmEmailPage />} />
-      <Route element={<PublicPages />}>
+      <Route element={<Frame />}>
         <Route path="privacy" element={<LegalPage kind="PrivacyPolicy" />} />
         <Route path="legal-notice" element={<LegalPage kind="LegalNotice" />} />
-      </Route>
-      <Route element={<RequireLogin />}>
-        <Route element={<AppLayout />}>
+        <Route element={<RequireLogin />}>
           <Route index element={<DashboardPage />} />
           <Route path="fields" element={<FieldsPage />} />
           <Route path="fields/trash" element={<TrashPage />} />

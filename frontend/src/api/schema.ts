@@ -2724,7 +2724,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: {
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -2764,11 +2769,6 @@ export interface paths {
                 };
             };
         };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/app/api/admin/settings/log-retention": {
@@ -3674,7 +3674,7 @@ export interface components {
         ServerAddressRequest: {
             address: null | string;
         };
-        /** @description The version of the program and where its data is, for the About tab of the admin area. */
+        /** @description The version of the program and where its data is, for the Server tab of the admin area. */
         ServerInfo: {
             version: string;
             dataFolder: string;
@@ -3728,7 +3728,7 @@ export interface components {
             legalNotice: boolean;
             welcome: components["schemas"]["SiteTextInfo"];
         };
-        /** @description A text in all its languages. One that is empty or left out is removed. */
+        /** @description The languages of a text to change. An empty one is removed; one that is left out stays as it is. */
         SiteTextRequest: {
             texts: null | {
                 [key: string]: string;

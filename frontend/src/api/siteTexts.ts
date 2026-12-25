@@ -5,12 +5,14 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ensureOk, unwrap } from "./client.ts";
+import { useRequiredAccount } from "./session.ts";
+import { textDraftKey } from "./textDrafts.ts";
 import type { components } from "./schema.ts";
 import { languages, type Language } from "../i18n/i18n.ts";
 
 export type SiteText = components["schemas"]["SiteTextInfo"];
-/** A text by language. */
-export type Texts = Partial<Record<Language, string>>;
+/** Changes to a text by language; null removes one, and one that is left out stays as it is. */
+export type TextChanges = Partial<Record<Language, string | null>>;
 export type SiteTextKind = components["schemas"]["SiteTextKind"];
 
 /** Which legal pages are filled in, and the welcome text (ACC-10). Readable without login. */
@@ -19,9 +21,6 @@ export const siteTextsQuery = queryOptions({
   queryFn: async () => unwrap(await api.GET("/app/api/site-texts")),
   staleTime: 5 * 60_000,
 });
-
-/** Where a text that is not saved yet is kept; removed with everything else when another user logs in. */
-export const textDraftKey = (kind: SiteTextKind) => ["textDraft", kind];
 
 /** Undefined until known: the pages do not wait for it. */
 export function useSiteTexts() {
@@ -41,16 +40,25 @@ export const siteTextQuery = (textKind: SiteTextKind) =>
 
 export function useSaveSiteText(textKind: SiteTextKind) {
   const queryClient = useQueryClient();
+  const { id } = useRequiredAccount();
   return useMutation({
-    mutationFn: async (texts: Texts) =>
+    mutationFn: async (texts: TextChanges) =>
       ensureOk(
-        await api.PUT("/app/api/admin/site-texts/{textKind}", {
+        await api.PATCH("/app/api/admin/site-texts/{textKind}", {
           params: { path: { textKind } },
-          body: { texts },
+          // An empty text removes the language.
+          body: {
+            texts: Object.fromEntries(
+              Object.entries(texts).map(([language, text]) => [
+                language,
+                text ?? "",
+              ]),
+            ),
+          },
         }),
       ),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: textDraftKey(textKind) });
+      queryClient.removeQueries({ queryKey: textDraftKey(id, textKind) });
       // The overview and the text itself.
       return queryClient.invalidateQueries({ queryKey: ["siteTexts"] });
     },

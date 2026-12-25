@@ -56,6 +56,25 @@ public sealed class ServerLanguageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_first_admins_choice_counts_even_before_and_when_another_admin_comes_first()
+    {
+        (await _admin.PutAsync("/app/api/account/preferences", new { language = "de", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        var second = await _factory.AddUserAsync();
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountAdministration>().SetAdminAsync(second.Id, true, Cancellation);
+        }
+
+        using var visitor = _factory.CreateWebClient();
+        Assert.Equal("de", (await visitor.GetJsonAsync<SettingsDto>("/app/api/site-texts/LegalNotice")).ServerLanguage);
+
+        using var browser = await _factory.CreateLoggedInClientAsync(second);
+        (await browser.PutAsync("/app/api/account/preferences", new { language = "en", unitSystem = "Metric", colorScheme = "Auto" })).Dispose();
+        browser.AcceptLanguage = "en";
+        Assert.Equal("de", (await browser.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).ServerLanguage);
+    }
+
+    [Fact]
     public async Task An_admin_changes_it_to_a_language_AgFieldHub_has()
     {
         using var changed = await _admin.PutAsync("/app/api/admin/settings/server-language", new { language = "de" });

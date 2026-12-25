@@ -113,6 +113,27 @@ describe("sign-up (ACC-02)", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("says so when the admin's choice cannot be loaded", async () => {
+    fakeServer((request) => {
+      if (request.path === "/app/api/admin/settings") {
+        return { status: 500 };
+      }
+      if (request.path === "/app/api/admin/users") {
+        return { body: { users: [], page: 1, pageSize: 25, total: 0 } };
+      }
+      if (request.path === "/app/api/admin/invitations") {
+        return { body: [] };
+      }
+      return { body: { account: { ...testAccount, isAdmin: true } } };
+    });
+    renderAt("/admin", <App />);
+
+    // The request is tried once more first.
+    expect(
+      await screen.findByRole("alert", {}, { timeout: 4000 }),
+    ).toBeInTheDocument();
+  });
+
   it("is opened by the admin next to the invitations, with a note that addresses are not checked", async () => {
     let open = false;
     const requests = fakeServer((request) => {

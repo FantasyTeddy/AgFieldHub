@@ -176,6 +176,10 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
     }
 
+    // The ids are version 7 GUIDs, stored as text: their order is that of creation.
+    public Task<string?> GetFirstAdminLanguageAsync(CancellationToken cancellationToken) =>
+        db.Users.Where(user => user.IsAdmin).OrderBy(user => user.Id).Select(user => user.Language).FirstOrDefaultAsync(cancellationToken);
+
     public Task<bool> AdminExistsAsync(CancellationToken cancellationToken) =>
         users.Users.AnyAsync(user => user.IsAdmin, cancellationToken);
 

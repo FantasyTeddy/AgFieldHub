@@ -96,7 +96,7 @@ public sealed class SiteTextTests : IAsyncLifetime
     {
         await SaveAsync(kind, new string('a', maximum), null);
 
-        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en = "new", de = new string('a', maximum + 1) } });
+        using var response = await _admin.PatchAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en = "new", de = new string('a', maximum + 1) } });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("TextTooLong", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
@@ -111,10 +111,21 @@ public sealed class SiteTextTests : IAsyncLifetime
     {
         await SaveAsync("LegalNotice", "Notice", null);
 
-        using var response = await _admin.PutAsync("/app/api/admin/site-texts/LegalNotice", System.Text.Json.JsonElement.Parse(body));
+        using var response = await _admin.PatchAsync("/app/api/admin/site-texts/LegalNotice", System.Text.Json.JsonElement.Parse(body));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(Text("Notice", null), (await ReadAsync("LegalNotice")).Texts);
+    }
+
+    [Fact]
+    public async Task A_language_that_is_left_out_stays_as_it_is()
+    {
+        await SaveAsync("LegalNotice", "Notice", "Impressum");
+
+        using var response = await _admin.PatchAsync("/app/api/admin/site-texts/LegalNotice", new { texts = new { en = "New" } });
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(Text("New", "Impressum"), (await ReadAsync("LegalNotice")).Texts);
     }
 
     [Fact]
@@ -132,8 +143,8 @@ public sealed class SiteTextTests : IAsyncLifetime
         using var user = await _factory.CreateLoggedInClientAsync(await _factory.AddUserAsync());
         await _visitor.OpenAsync();
 
-        using var asUser = await user.PutAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
-        using var asVisitor = await _visitor.PutAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
+        using var asUser = await user.PatchAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
+        using var asVisitor = await _visitor.PatchAsync("/app/api/admin/site-texts/Welcome", new { texts = new { en = "Hello" } });
 
         Assert.Equal(HttpStatusCode.Forbidden, asUser.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, asVisitor.StatusCode);
@@ -144,7 +155,7 @@ public sealed class SiteTextTests : IAsyncLifetime
     public async Task A_number_without_a_text_is_not_found()
     {
         using var read = await _visitor.GetAsync("/app/api/site-texts/7");
-        using var write = await _admin.PutAsync("/app/api/admin/site-texts/7", new { texts = new { en = "Hello" } });
+        using var write = await _admin.PatchAsync("/app/api/admin/site-texts/7", new { texts = new { en = "Hello" } });
 
         Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, write.StatusCode);
@@ -156,7 +167,7 @@ public sealed class SiteTextTests : IAsyncLifetime
 
     private async Task SaveAsync(string kind, string? en, string? de)
     {
-        using var response = await _admin.PutAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en, de } });
+        using var response = await _admin.PatchAsync($"/app/api/admin/site-texts/{kind}", new { texts = new { en, de } });
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 

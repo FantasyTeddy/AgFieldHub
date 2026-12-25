@@ -16,13 +16,13 @@ public sealed class SiteTexts(ISiteTextStore store, WriteLock writeLock)
         kind == SiteTextKind.Welcome ? MaximumWelcomeLength : MaximumPageLength;
 
     /// <summary>
-    /// Saves a text in all its languages; an empty one, or one that is left out, is removed. Nothing is saved if one of them
-    /// is refused.
+    /// Saves the given languages of a text; an empty one is removed. The others stay as they are: another admin may have
+    /// changed them meanwhile. Nothing is saved if one of them is refused.
     /// </summary>
     public async Task<SiteTextResult> SaveAsync(
         SiteTextKind kind, IReadOnlyDictionary<string, string?> input, CancellationToken cancellationToken)
     {
-        var texts = new Dictionary<string, string>();
+        var changes = new Dictionary<string, string?>();
         foreach (var (language, value) in input)
         {
             if (!Languages.IsSupported(language))
@@ -32,22 +32,17 @@ public sealed class SiteTexts(ISiteTextStore store, WriteLock writeLock)
 
             // One kind of line break, whatever the browser sends: the length is then the same everywhere.
             var text = value?.ReplaceLineEndings("\n").Trim();
-            if (string.IsNullOrEmpty(text))
-            {
-                continue;
-            }
-
-            if (text.Length > MaximumLength(kind))
+            if (text?.Length > MaximumLength(kind))
             {
                 return SiteTextResult.TooLong;
             }
 
-            texts[language] = text;
+            changes[language] = string.IsNullOrEmpty(text) ? null : text;
         }
 
         using (await writeLock.AcquireAsync(cancellationToken))
         {
-            await store.ReplaceAsync(kind, texts, cancellationToken);
+            await store.ChangeAsync(kind, changes, cancellationToken);
         }
 
         return SiteTextResult.Saved;
