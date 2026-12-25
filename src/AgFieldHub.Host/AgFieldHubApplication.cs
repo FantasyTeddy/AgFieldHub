@@ -47,6 +47,7 @@ internal static class AgFieldHubApplication
             // Runs after the storage is ready: hosted services start in the order they are added.
             services.AddHostedService<FirstStart>();
             services.AddHostedService<MaintenanceService>();
+            services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());
         }
 
         services.AddIdentityCore<AgFieldHubUser>(options =>
@@ -101,6 +102,9 @@ internal static class AgFieldHubApplication
         services.AddSingleton<IBackups>(provider => provider.GetRequiredService<BackupRunner>());
         services.AddSingleton(provider => new ServerInfo(
             ShortVersion(BackupFile.ProgramVersion), provider.GetRequiredService<DataFolder>().Path));
+        services.AddSingleton<IReleaseSource, GitHubReleaseSource>();
+        services.AddSingleton<UpdateChecker>();
+        services.AddSingleton<IUpdateCheck>(provider => provider.GetRequiredService<UpdateChecker>());
         services.AddSingleton<BackgroundMailer>();
         services.AddSingleton<IBackgroundMailer>(provider => provider.GetRequiredService<BackgroundMailer>());
         services.AddHostedService(provider => provider.GetRequiredService<BackgroundMailer>());

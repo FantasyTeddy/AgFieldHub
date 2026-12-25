@@ -672,6 +672,20 @@
         "title": "Impressum",
         "help": "Unten auf jeder Seite verlinkt, auch ohne Anmeldung. In manchen Ländern ist es Pflicht."
       }
+    },
+    "updates": {
+      "available": "Version {{version}} ist verfügbar",
+      "availableHelp": "AgFieldHub aktualisiert sich nicht selbst. Machen Sie vor dem Update eine Sicherung.",
+      "releases": "Versionen auf GitHub anzeigen",
+      "failed": "Die Suche nach Updates ist fehlgeschlagen",
+      "failedHelp": "Der Server hat von GitHub keine Antwort erhalten. Er versucht es in einer Stunde erneut.",
+      "current": "AgFieldHub ist aktuell",
+      "noRelease": "Noch keine Version veröffentlicht",
+      "pending": "Noch nicht geprüft",
+      "pendingHelp": "Die erste Prüfung erfolgt eine Minute nach dem Start des Servers.",
+      "checked": "Zuletzt geprüft: {{time}}",
+      "enable": "Einmal täglich nach Updates suchen",
+      "enableHelp": "Der Server fragt GitHub nach der neuesten Version. GitHub sieht die IP-Adresse des Servers, sonst nichts über ihn."
     }
   },
   "reset": {
@@ -733,7 +747,8 @@
     "duplicate": "{{first}} und {{second}}",
     "duplicateText": "Möglicherweise dasselbe Feld",
     "lastBackup": "Letzte erfolgreiche Sicherung: {{time}}",
-    "noBackup": "Noch keine erfolgreiche Sicherung"
+    "noBackup": "Noch keine erfolgreiche Sicherung",
+    "updateText": "AgFieldHub aktualisiert sich nicht selbst"
   },
   "legal": {
     "label": "Rechtliches",

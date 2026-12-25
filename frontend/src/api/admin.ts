@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { attentionQuery } from "./attention.ts";
 import { api, unwrap, ensureOk } from "./client.ts";
 import type { components } from "./schema.ts";
 import { sessionQuery, withAccount } from "./session.ts";
@@ -322,3 +323,31 @@ export const aboutQuery = queryOptions({
   queryFn: async () => unwrap(await api.GET("/app/api/admin/about")),
   staleTime: Infinity,
 });
+
+export type UpdateStatus = components["schemas"]["UpdateStatus"];
+
+/** The update notice (OPS-06). Asked again every few seconds until the first check has ended. */
+export const updatesQuery = queryOptions({
+  queryKey: ["admin", "updates"],
+  queryFn: async () => unwrap(await api.GET("/app/api/admin/updates")),
+  refetchInterval: ({ state: { data } }) =>
+    data?.enabled && !data.checkedAt && !data.failed ? 5000 : false,
+});
+
+export function useSetUpdateCheck() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/update-check", {
+          body: { enabled },
+        }),
+      ),
+    // The bell shows a new version too.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: updatesQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: attentionQuery.queryKey }),
+      ]),
+  });
+}

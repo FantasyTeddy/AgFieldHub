@@ -40,6 +40,8 @@ export async function startFreshServer(
       ...process.env,
       ASPNETCORE_URLS: url,
       AgFieldHub__DataFolder: dataFolder,
+      // Not GitHub: this server itself, which has no release (OPS-06).
+      AgFieldHub__ReleaseSource: `${url}/api/no-release`,
       ...env,
     },
     stdio: "ignore",

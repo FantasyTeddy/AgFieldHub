@@ -269,7 +269,7 @@ These tasks run inside AgFieldHub. No external scheduler is needed. If a daily b
 | Final account deletion | Daily, for accounts whose 7-day period has passed (ACC-09) |
 | Log cleanup | Daily, according to the configured retention (NFR-12) |
 | File cleanup | Daily, after the backup (section 6.4) |
-| Update check | Daily, unless switched off (OPS-06) |
+| Update check | A minute after the start, then daily, unless switched off (OPS-06); a failed check is tried again after an hour. It asks GitHub for the latest release; the result is kept in memory |
 
 ### 6.4 Backups and file cleanup
 

@@ -2182,6 +2182,47 @@
         }
       }
     },
+    "/app/api/admin/updates": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/admin/settings/update-check": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCheckSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/app/api/admin/settings": {
       "get": {
         "tags": [
@@ -2680,7 +2721,8 @@
           "conflicts",
           "openEntries",
           "possibleDuplicates",
-          "backups"
+          "backups",
+          "newVersion"
         ],
         "type": "object",
         "properties": {
@@ -2711,9 +2753,15 @@
                 "$ref": "#/components/schemas/BackupStatusInfo"
               }
             ]
+          },
+          "newVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "What needs attention: the same as on the dashboard, and for admins a problem of the backups."
+        "description": "What needs attention: the same as on the dashboard, and for admins a problem of the backups and a new version."
       },
       "BackupProblem": {
         "enum": [
@@ -4546,6 +4594,58 @@
           "Imperial"
         ],
         "description": "The unit system in which the web interface shows lengths and areas (UI-09, LANG-03)."
+      },
+      "UpdateCheckSetting": {
+        "required": [
+          "enabled"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "description": "Whether AgFieldHub asks once a day for new releases (OPS-06)."
+      },
+      "UpdateStatus": {
+        "required": [
+          "enabled",
+          "checkedAt",
+          "latestVersion",
+          "updateAvailable",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether AgFieldHub asks for new releases."
+          },
+          "checkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the last answer arrived; null before the first one.",
+            "format": "date-time"
+          },
+          "latestVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The newest release, without a leading \"v\"; null if none is published yet, or none is known."
+          },
+          "updateAvailable": {
+            "type": "boolean",
+            "description": "Whether that release is newer than this AgFieldHub."
+          },
+          "failed": {
+            "type": "boolean",
+            "description": "Whether the last check got no usable answer."
+          }
+        },
+        "description": "What the update check knows (OPS-06). Kept in memory only: a server asks again after its start."
       },
       "UploadGroupInfo": {
         "required": [

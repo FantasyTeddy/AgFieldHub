@@ -58,7 +58,8 @@ import { Page } from "../../components/Page.tsx";
 import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import classes from "./AdminPage.module.css";
-import { AboutTab, BackupsTab } from "./BackupsTab.tsx";
+import { AboutTab } from "./AboutTab.tsx";
+import { BackupsTab } from "./BackupsTab.tsx";
 import { EmailSettingsSection } from "./EmailSettings.tsx";
 import { TextsTab } from "./TextsTab.tsx";
 

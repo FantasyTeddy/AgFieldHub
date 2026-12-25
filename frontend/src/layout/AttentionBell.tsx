@@ -42,28 +42,37 @@ function useGroups(attention: Attention | undefined): Group[] {
     return [];
   }
   const groups: Group[] = [];
+  const server: Item[] = [];
   const backups = attention.backups;
   if (backups) {
-    groups.push({
-      label: t("bell.server"),
-      items: [
-        {
-          key: "backups",
-          tone: backups.problem === "Failed" ? "red" : "amber",
-          title:
-            backups.problem === "Failed"
-              ? t("admin.backups.failed", { count: backups.failuresInARow })
-              : t("admin.backups.old", { days: backups.oldAfterDays }),
-          text: backups.lastBackupAt
-            ? t("bell.lastBackup", {
-                time: format.dateTime(backups.lastBackupAt),
-              })
-            : t("bell.noBackup"),
-          action: t("bell.backups"),
-          to: "/admin?tab=backups",
-        },
-      ],
+    server.push({
+      key: "backups",
+      tone: backups.problem === "Failed" ? "red" : "amber",
+      title:
+        backups.problem === "Failed"
+          ? t("admin.backups.failed", { count: backups.failuresInARow })
+          : t("admin.backups.old", { days: backups.oldAfterDays }),
+      text: backups.lastBackupAt
+        ? t("bell.lastBackup", {
+            time: format.dateTime(backups.lastBackupAt),
+          })
+        : t("bell.noBackup"),
+      action: t("bell.backups"),
+      to: "/admin?tab=backups",
     });
+  }
+  if (attention.newVersion) {
+    server.push({
+      key: "update",
+      tone: "amber",
+      title: t("admin.updates.available", { version: attention.newVersion }),
+      text: t("bell.updateText"),
+      action: t("bell.look"),
+      to: "/admin?tab=about",
+    });
+  }
+  if (server.length > 0) {
+    groups.push({ label: t("bell.server"), items: server });
   }
   // A field with several conflicts leads to the field, one with a single conflict to its resolution, as on the dashboard.
   const byField = new Map<string, Attention["conflicts"]>();

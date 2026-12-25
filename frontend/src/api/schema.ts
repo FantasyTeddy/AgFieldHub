@@ -2609,6 +2609,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UpdateStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/admin/settings/update-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateCheckSetting"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/settings": {
         parameters: {
             query?: never;
@@ -3066,12 +3138,13 @@ export interface components {
             retryAfterSeconds?: null | number;
             detail?: null | string;
         };
-        /** @description What needs attention: the same as on the dashboard, and for admins a problem of the backups. */
+        /** @description What needs attention: the same as on the dashboard, and for admins a problem of the backups and a new version. */
         AttentionInfo: {
             conflicts: components["schemas"]["OpenConflictInfo"][];
             openEntries: components["schemas"]["OpenEntriesInfo"][];
             possibleDuplicates: components["schemas"]["DuplicateInfo"][];
             backups: null | components["schemas"]["BackupStatusInfo"];
+            newVersion: null | string;
         };
         /**
          * @description What is wrong with the backups.
@@ -3634,6 +3707,26 @@ export interface components {
          * @enum {unknown}
          */
         UnitSystem: "Metric" | "Imperial";
+        /** @description Whether AgFieldHub asks once a day for new releases (OPS-06). */
+        UpdateCheckSetting: {
+            enabled: boolean;
+        };
+        /** @description What the update check knows (OPS-06). Kept in memory only: a server asks again after its start. */
+        UpdateStatus: {
+            /** @description Whether AgFieldHub asks for new releases. */
+            enabled: boolean;
+            /**
+             * Format: date-time
+             * @description When the last answer arrived; null before the first one.
+             */
+            checkedAt: null | string;
+            /** @description The newest release, without a leading "v"; null if none is published yet, or none is known. */
+            latestVersion: null | string;
+            /** @description Whether that release is newer than this AgFieldHub. */
+            updateAvailable: boolean;
+            /** @description Whether the last check got no usable answer. */
+            failed: boolean;
+        };
         /** @description Consecutive versions from the same device, shown as one upload (UI-05). Newest first. */
         UploadGroupInfo: {
             /** Format: uuid */

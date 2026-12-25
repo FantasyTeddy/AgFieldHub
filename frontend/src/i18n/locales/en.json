@@ -672,6 +672,20 @@
         "title": "Legal notice",
         "help": "Linked at the bottom of every page, also without login. Some countries require one."
       }
+    },
+    "updates": {
+      "available": "Version {{version}} is available",
+      "availableHelp": "AgFieldHub does not update itself. Back up before you update.",
+      "releases": "Show releases on GitHub",
+      "failed": "The check for updates failed",
+      "failedHelp": "The server could not get an answer from GitHub. It tries again in an hour.",
+      "current": "AgFieldHub is up to date",
+      "noRelease": "No release published yet",
+      "pending": "Not checked yet",
+      "pendingHelp": "The first check is made a minute after the server starts.",
+      "checked": "Last checked: {{time}}",
+      "enable": "Check for updates once a day",
+      "enableHelp": "The server asks GitHub for the latest release. GitHub sees the IP address of the server, nothing else about it."
     }
   },
   "reset": {
@@ -733,7 +747,8 @@
     "duplicate": "{{first}} and {{second}}",
     "duplicateText": "May be the same field",
     "lastBackup": "Last successful backup: {{time}}",
-    "noBackup": "No successful backup yet"
+    "noBackup": "No successful backup yet",
+    "updateText": "AgFieldHub does not update itself"
   },
   "legal": {
     "label": "Legal",

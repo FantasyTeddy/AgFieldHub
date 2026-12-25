@@ -74,6 +74,7 @@ export function fakeServer(
                 openEntries: [],
                 possibleDuplicates: [],
                 backups: null,
+                newVersion: null,
                 ...attention,
               },
             }

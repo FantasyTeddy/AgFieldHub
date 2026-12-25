@@ -163,6 +163,17 @@ internal static class AdminEndpoints
 
         admin.MapGet("/about", Ok<ServerInfo> (ServerInfo info) => TypedResults.Ok(info));
 
+        // The update notice (OPS-06).
+        admin.MapGet("/updates", async Task<Ok<UpdateStatus>> (HttpContext context, IUpdateCheck updates) =>
+            TypedResults.Ok(await updates.GetStatusAsync(context.RequestAborted)));
+
+        admin.MapPut("/settings/update-check", async Task<NoContent> (
+            UpdateCheckSetting request, HttpContext context, IUpdateCheck updates) =>
+        {
+            await updates.SetEnabledAsync(request.Enabled, context.RequestAborted);
+            return TypedResults.NoContent();
+        });
+
         // The server settings of the admin area (ACC-07, ADR-0019).
         admin.MapGet("/settings", async Task<Ok<ServerSettingsInfo>> (HttpContext context, EmailSetup email) =>
             TypedResults.Ok(ServerSettingsInfo.From(await email.GetAsync(context.RequestAborted))));
@@ -364,6 +375,9 @@ public sealed record ServerSettingsInfo(
         settings.ServerAddress,
         settings.LogRetentionDays);
 }
+
+/// <summary>Whether AgFieldHub asks once a day for new releases (OPS-06).</summary>
+public sealed record UpdateCheckSetting(bool Enabled);
 
 public sealed record LogRetentionRequest(int Days);
 

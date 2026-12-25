@@ -74,6 +74,8 @@ export default defineConfig({
     env: {
       ASPNETCORE_URLS: baseURL,
       AgFieldHub__DataFolder: process.env.AGFIELDHUB_E2E_DATA_FOLDER,
+      // The update check asks this server instead of GitHub, which finds no release (OPS-06).
+      AgFieldHub__ReleaseSource: `${baseURL}/api/no-release`,
       // The browsers count as a reverse proxy, so that each test can send its own client address (tests/fixtures.ts).
       AgFieldHub__TrustedProxies__0: "127.0.0.1",
       AgFieldHub__TrustedProxies__1: "::1",

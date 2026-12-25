@@ -36,6 +36,11 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     public bool RunMaintenance { get; init; }
 
     /// <summary>
+    /// Answers the update check. Without one, the server has no release source: no test asks GitHub.
+    /// </summary>
+    public AgFieldHub.Core.Ports.IReleaseSource Releases { get; init; } = new NoReleases();
+
+    /// <summary>
     /// Whether the server writes log files. Off by default: a test that moves the clock ahead would otherwise delete the
     /// file the server is writing today.
     /// </summary>
@@ -59,6 +64,7 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton(Releases);
             if (!RunMaintenance)
             {
                 services.Remove(services.Single(service => service.ImplementationType == typeof(MaintenanceService)));
@@ -146,6 +152,12 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
             // Best effort: a lingering handle (for example a virus scanner) must not fail the test. The folder is temporary.
         }
     }
+}
+
+/// <summary>A release source without releases.</summary>
+internal sealed class NoReleases : AgFieldHub.Core.Ports.IReleaseSource
+{
+    public Task<string?> GetLatestTagAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 }
 
 public sealed record TestDevice(Guid UserId, Guid DeviceId, string ApiKey);

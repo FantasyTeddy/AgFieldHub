@@ -16,7 +16,6 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import {
-  aboutQuery,
   backupsQuery,
   useBackUpNow,
   type BackupStatus,
@@ -122,25 +121,6 @@ export function BackupsTab() {
           {t("admin.backups.copy")}
         </Alert>
       </Stack>
-    </Panel>
-  );
-}
-
-/** The About tab: version and data folder. */
-export function AboutTab() {
-  const { t } = useTranslation();
-  const { data: about } = useSuspenseQuery(aboutQuery);
-  return (
-    <Panel title={t("admin.about.title")}>
-      <dl
-        className={classes.facts}
-        style={{ padding: "var(--mantine-spacing-md)", margin: 0 }}
-      >
-        <dt>{t("admin.about.version")}</dt>
-        <dd className={classes.wrap}>AgFieldHub {about.version}</dd>
-        <dt>{t("admin.about.dataFolder")}</dt>
-        <dd className={classes.wrap}>{about.dataFolder}</dd>
-      </dl>
     </Panel>
   );
 }

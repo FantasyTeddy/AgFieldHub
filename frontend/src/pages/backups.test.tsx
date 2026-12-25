@@ -29,6 +29,17 @@ function server(backups: () => object) {
         body: { version: "1.0.0+abc1234", dataFolder: "/var/lib/agfieldhub" },
       };
     }
+    if (request.path === "/app/api/admin/updates") {
+      return {
+        body: {
+          enabled: false,
+          checkedAt: null,
+          latestVersion: null,
+          updateAvailable: false,
+          failed: false,
+        },
+      };
+    }
     if (request.path === "/app/api/admin/users") {
       return { body: { users: [], page: 1, pageSize: 25, total: 0 } };
     }

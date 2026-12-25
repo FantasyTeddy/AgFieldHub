@@ -21,6 +21,9 @@ public sealed class ServerSettings
     /// </summary>
     public int LogRetentionDays { get; set; } = 7;
 
+    /// <summary>Whether AgFieldHub asks once a day for new releases (OPS-06). On by default (user's choice, M4).</summary>
+    public bool UpdateCheckEnabled { get; set; } = true;
+
     /// <summary>Whether anyone can sign up. By default, accounts are created by invitation only (ACC-02).</summary>
     public bool RegistrationOpen { get; set; }
 

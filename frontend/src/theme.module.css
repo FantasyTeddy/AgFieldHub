@@ -56,3 +56,8 @@
 [data-mantine-color-scheme] .chipControl:not([data-checked]) {
   border-color: var(--app-control-border);
 }
+
+/* A switch has no edge: when it is off, its whole track has that contrast. */
+[data-mantine-color-scheme] input:not(:checked, :disabled) + .switchTrack {
+  --switch-bg: var(--app-control-border);
+}

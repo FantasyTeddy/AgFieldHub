@@ -9,6 +9,7 @@ import {
   Menu,
   Paper,
   Radio,
+  Switch,
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from "@mantine/core";
@@ -81,6 +82,7 @@ export const theme = createTheme({
     Radio: Radio.extend({ classNames: { radio: classes.radioControl } }),
     Button: Button.extend({ classNames: { root: classes.buttonControl } }),
     Chip: Chip.extend({ classNames: { label: classes.chipControl } }),
+    Switch: Switch.extend({ classNames: { track: classes.switchTrack } }),
     Paper: Paper.extend({
       defaultProps: { radius: "md" },
       classNames: { root: classes.panel },
