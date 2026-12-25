@@ -57,7 +57,8 @@ public sealed class UpdateCheckTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("v0.9.0", "0.9.0")]
+    // The version of a build that is no release (Directory.Build.props).
+    [InlineData("v0.0.0-dev", "0.0.0-dev")]
     [InlineData(null, null)]
     public async Task Without_a_newer_release_there_is_nothing_to_do(string? tag, string? shown)
     {

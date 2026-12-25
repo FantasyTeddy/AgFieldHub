@@ -11,6 +11,15 @@
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- Not needed to run the program: translations of .NET's own messages, and the documentation comments. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <!-- web.config is for IIS, which is not a supported set-up. -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="AgFieldHub.Host.Tests" />
   </ItemGroup>
@@ -36,6 +45,8 @@
     <!-- The description is committed; CI checks that it is up to date. -->
     <OpenApiDocumentsDirectory>$(FrontendDir)src/api</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
+    <!-- Not when building for one platform: the description is the same, and the program may not run on this computer. -->
+    <OpenApiGenerateDocumentsOnBuild Condition="'$(RuntimeIdentifier)' != ''">false</OpenApiGenerateDocumentsOnBuild>
   </PropertyGroup>
 
   <!-- Installs the npm workspace when package-lock.json is newer than the last installation. -->

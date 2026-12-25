@@ -162,7 +162,7 @@
       "agfieldhub.connectors.agshare": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.core": {
@@ -174,31 +174,31 @@
       "agfieldhub.formats.agsharejson": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.geojson": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.isoxml": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.formats.kml": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "agfieldhub.storage": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )",
+          "AgFieldHub.Core": "[0.0.0-dev, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[11.0.1, )",
           "Microsoft.EntityFrameworkCore.Sqlite": "[11.0.1, )"
         }
@@ -206,7 +206,7 @@
       "agfieldhub.webapi": {
         "type": "Project",
         "dependencies": {
-          "AgFieldHub.Core": "[1.0.0, )"
+          "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
       "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
@@ -235,6 +235,34 @@
         "requested": "[2.6.0, )",
         "resolved": "2.6.0",
         "contentHash": "1B1OTacTd4QtFyBeuIOcThwSSLUdRZU3bSFIwM8vk36XiZlBMi3K36u74e4OqwwHRHUuJC1PhbDx4hyI266X1Q=="
+      }
+    },
+    "net11.0/linux-arm64": {
+      "SQLite": {
+        "type": "Transitive",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
+      }
+    },
+    "net11.0/linux-x64": {
+      "SQLite": {
+        "type": "Transitive",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
+      }
+    },
+    "net11.0/win-arm64": {
+      "SQLite": {
+        "type": "Transitive",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
+      }
+    },
+    "net11.0/win-x64": {
+      "SQLite": {
+        "type": "Transitive",
+        "resolved": "3.53.4",
+        "contentHash": "KN7jeWqgUPeBRe1FlcpZURzxomuKKEKHmBBQfg+Nx7NkY1LjKhzHvH+3ASkNvhayESE34nMBinL9CV21JfPRJw=="
       }
     }
   }

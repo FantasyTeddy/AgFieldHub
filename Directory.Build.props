@@ -11,6 +11,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <IsPackable>false</IsPackable>
+    <!-- A build that is no release. The packaging script sets the version of a release (deploy/package.mjs). -->
+    <Version>0.0.0-dev</Version>
     <!-- Lock files make restores reproducible and let the licence check read NuGet licences (ADR-0023). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
