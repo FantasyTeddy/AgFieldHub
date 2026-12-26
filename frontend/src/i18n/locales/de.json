@@ -20,7 +20,7 @@
     "title": "Diese Verbindung ist nicht verschlüsselt",
     "network": "Passwörter und Geräteschlüssel können von anderen im selben Netzwerk gelesen werden. Zu Hause ist das meist unbedenklich. Über das Internet sollten Sie HTTPS oder ein VPN verwenden.",
     "internet": "Jeder auf dem Weg kann Ihr Passwort und die Schlüssel Ihrer Geräte lesen und damit Ihre Felder ändern. Verwenden Sie HTTPS oder ein VPN.",
-    "login": "Diese Verbindung ist nicht verschlüsselt. Andere können Ihr Passwort lesen. Verwenden Sie HTTPS oder ein VPN."
+    "password": "Diese Verbindung ist nicht verschlüsselt. Andere können Ihr Passwort lesen. Verwenden Sie HTTPS oder ein VPN."
   },
   "login": {
     "title": "Anmelden",

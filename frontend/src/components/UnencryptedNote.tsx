@@ -6,10 +6,10 @@ import classes from "./UnencryptedNote.module.css";
 
 /**
  * Says that the connection is not encrypted (OPS-07; user's choice in M4): beside the server address, calmly in the own
- * network and as a warning over the internet; on the login page, only the warning. It describes a lasting state, so it is
+ * network and as a warning over the internet; on the pages without login where a password is typed, only the warning. It describes a lasting state, so it is
  * not announced as an alert.
  */
-export function UnencryptedNote({ place }: { place: "address" | "login" }) {
+export function UnencryptedNote({ place }: { place: "address" | "password" }) {
   const { t } = useTranslation();
   const exposed = exposure(window.location);
   if (exposed === "internet") {
@@ -28,7 +28,7 @@ export function UnencryptedNote({ place }: { place: "address" | "login" }) {
       >
         {place === "address"
           ? t("unencrypted.internet")
-          : t("unencrypted.login")}
+          : t("unencrypted.password")}
       </Alert>
     );
   }

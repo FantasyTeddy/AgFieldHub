@@ -13,6 +13,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
@@ -80,6 +81,7 @@ export function SetupPage() {
               value={code}
               onChange={(event) => setCode(event.currentTarget.value)}
             />
+            <UnencryptedNote place="password" />
             <Button type="submit" loading={setUp.isPending}>
               {t("setup.submit")}
             </Button>

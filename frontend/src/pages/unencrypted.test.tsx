@@ -62,6 +62,38 @@ describe("unencrypted connections (OPS-07)", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
+  describe.each([
+    ["first start", "/", { setupRequired: true }],
+    ["sign-up", "/sign-up", { registrationOpen: true }],
+    ["invitation", "/invitation#token=x", {}],
+    ["password reset", "/reset-password#user=x&token=y", {}],
+  ])("on the page for the %s", (_, path, session) => {
+    async function open(address: string) {
+      jsdom.reconfigure({ url: address });
+      fakeServer((request) =>
+        request.path === "/app/api/session"
+          ? { body: { account: null, ...session } }
+          : { body: { email: "invited@example.com" } },
+      );
+      renderAt(path, <App />);
+      await screen.findByLabelText(/password/i, { selector: "input" });
+    }
+
+    it("are a warning over the internet", async () => {
+      await open("http://fields.example.com/");
+
+      expect(screen.getByRole("note")).toHaveTextContent(
+        "This connection is not encrypted. Others can read your password.",
+      );
+    });
+
+    it("are not mentioned in the own network", async () => {
+      await open("http://192.168.1.10:5080/");
+
+      expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    });
+  });
+
   it("are not mentioned with HTTPS", async () => {
     await openDevices("https://fields.example.com/");
 

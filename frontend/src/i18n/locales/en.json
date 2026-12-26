@@ -20,7 +20,7 @@
     "title": "This connection is not encrypted",
     "network": "Passwords and device keys can be read by others in the same network. At home that is usually fine. Over the internet, use HTTPS or a VPN.",
     "internet": "Anyone on the way can read your password and the keys of your devices, and change your fields with them. Use HTTPS or a VPN.",
-    "login": "This connection is not encrypted. Others can read your password. Use HTTPS or a VPN."
+    "password": "This connection is not encrypted. Others can read your password. Use HTTPS or a VPN."
   },
   "login": {
     "title": "Log in",

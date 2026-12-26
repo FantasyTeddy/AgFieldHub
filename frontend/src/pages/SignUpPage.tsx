@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { useRegistrationOpen, useSignUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /** Signing up without an invitation, while the admin allows it (ACC-02). */
@@ -90,6 +91,7 @@ export function SignUpPage() {
                   value={password}
                   onChange={(event) => setPassword(event.currentTarget.value)}
                 />
+                <UnencryptedNote place="password" />
                 <Button type="submit" loading={signUp.isPending}>
                   {t("signUp.submit")}
                 </Button>

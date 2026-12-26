@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { useResetPassword } from "../api/admin.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
@@ -73,6 +74,7 @@ export function ResetPasswordPage() {
                   value={password}
                   onChange={(event) => setPassword(event.currentTarget.value)}
                 />
+                <UnencryptedNote place="password" />
                 <Button type="submit" loading={reset.isPending}>
                   {t("reset.submit")}
                 </Button>
