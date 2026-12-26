@@ -22,15 +22,15 @@ import {
 } from "../../api/devices.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Page } from "../../components/Page.tsx";
+import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
+import { isThisComputer } from "../../components/connection.ts";
 import { CopyableValue, KeyDisplay } from "./KeyDisplay.tsx";
 
 /** The address to enter in AgOpenGPS: the one this page was opened with. It is the same for every device. */
 export function ServerAddress() {
   const { t } = useTranslation();
   const address = window.location.origin;
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(
-    window.location.hostname,
-  );
+  const local = isThisComputer(window.location.hostname);
   return (
     <>
       <CopyableValue label={t("devices.new.serverAddress")} value={address} />
@@ -39,6 +39,7 @@ export function ServerAddress() {
           {t("devices.new.localhost")}
         </Alert>
       )}
+      <UnencryptedNote place="address" />
     </>
   );
 }

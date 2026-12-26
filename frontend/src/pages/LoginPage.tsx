@@ -24,6 +24,7 @@ import {
 } from "../api/session.ts";
 import { textFor, useSiteTexts } from "../api/siteTexts.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { useFormat } from "../i18n/format.ts";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 import classes from "./LoginPage.module.css";
@@ -137,6 +138,7 @@ export function LoginPage() {
               value={password}
               onChange={(event) => setPassword(event.currentTarget.value)}
             />
+            <UnencryptedNote place="login" />
             <Button type="submit" loading={login.isPending}>
               {t("login.submit")}
             </Button>
