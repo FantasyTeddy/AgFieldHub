@@ -2,7 +2,7 @@
 
 AgOpenWeb is the successor to AgOpenGPS. This document records what AgFieldHub needs to know about it. It is based only on the public AgOpenWeb repository (see [ADR-0002](../adr/0002-clean-room-implementation.md)).
 
-Source: [AgOpenGPS-Official/AgOpenWeb](https://github.com/AgOpenGPS-Official/AgOpenWeb), commit `093320eb8054a73f82463df2013197fd076cca9f` (2026-11-14), Apache-2.0.
+Source: [AgOpenGPS-Official/AgOpenWeb](https://github.com/AgOpenGPS-Official/AgOpenWeb), commit `093320eb8054a73f82463df2013197fd076cca9f` (2026-11-14), Apache-2.0. The state of the AgShare client (section 3) was checked again on 2026-12-26, at commit `2160e3cfea06d350137c0bcdffb44a0973a70a68`.
 
 Statements are verified against this source unless marked as an assumption.
 
@@ -41,6 +41,12 @@ AgOpenWeb includes an AgShare client (`Shared/AgOpenWeb.Services/AgShare/`) with
 - API key, sent as `Authorization: ApiKey <key>`
 - 5-second request time limit
 
+The client is switched off by default since 2026-11-15 ([pull request 837](https://github.com/AgOpenGPS-Official/AgOpenWeb/pull/837)), while work concentrates on the foundation and navigation:
+
+- Its controls are hidden and its commands and settings are refused, so AgOpenWeb sends no requests to an AgShare server.
+- The code and existing settings are kept. The pull request describes this as temporary.
+- For development, the environment variable `AGOPENWEB_FEATURES=agshare` switches the client on.
+
 Compared with the AgOpenGPS client described in [../agopengps/agshare-protocol.md](../agopengps/agshare-protocol.md):
 
 - It uses only the basic endpoints:
@@ -52,7 +58,7 @@ Compared with the AgOpenGPS client described in [../agopengps/agshare-protocol.m
 - The upload payload adds `convergence` and `sourceId`.
 - The field list response model adds `OuterBoundary` and `AreaHa`.
 
-Like AgOpenGPS, it only transfers the outline and guidance lines today.
+Like AgOpenGPS, it only transfers the outline and guidance lines.
 
 ## 4. Stated plans
 
@@ -66,6 +72,7 @@ Assumption: the protocol for full-field transfer has not been published yet.
 
 ## 5. Open questions
 
+- When the AgShare client in AgOpenWeb will be switched on again.
 - What the full-field protocol will look like, and when it will appear in the AgOpenWeb client.
 - Whether the AgOpenWeb client will keep a configurable server URL.
 - How long AgOpenGPS will remain in use alongside AgOpenWeb.
