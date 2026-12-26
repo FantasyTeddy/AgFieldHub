@@ -1,4 +1,4 @@
-# Runs on every change (ADR-0025).
+# Runs on every pull request and on pushes to main (ADR-0025, ADR-0036).
 name: CI
 
 on:

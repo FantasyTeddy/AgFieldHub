@@ -38,7 +38,7 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0022](0022-no-contributor-agreement.md) | No contributor agreement | Accepted |
 | [0023](0023-dependency-licence-policy.md) | Licence policy for dependencies | Accepted, checks superseded by ADR-0026 |
 | [0024](0024-oxlint-instead-of-eslint.md) | oxlint instead of ESLint | Accepted |
-| [0025](0025-revised-ci-and-tooling.md) | Revised CI and tooling | Accepted |
+| [0025](0025-revised-ci-and-tooling.md) | Revised CI and tooling | Accepted, documentation exception superseded for pull requests by ADR-0036 |
 | [0026](0026-licence-checks.md) | Licence checks | Accepted |
 | [0027](0027-management-commands-and-default-data-folder.md) | Management commands and default data folder | Accepted |
 | [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |
@@ -49,3 +49,4 @@ Accepted records are not edited after the fact. A changed decision gets a new re
 | [0033](0033-parallel-lines-of-a-shared-name.md) | Parallel lines of a shared name | Accepted |
 | [0034](0034-web-interface-libraries.md) | Web interface libraries | Accepted |
 | [0035](0035-installers-and-https-with-docker.md) | Installers instead of scripts, and HTTPS with Docker | Accepted |
+| [0036](0036-ci-for-every-pull-request.md) | CI for every pull request | Accepted |

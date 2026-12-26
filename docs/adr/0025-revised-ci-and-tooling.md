@@ -1,6 +1,6 @@
 # ADR-0025: Revised CI and tooling
 
-- Status: Accepted
+- Status: Accepted. The exception for documentation changes is superseded for pull requests by [ADR-0036](0036-ci-for-every-pull-request.md).
 - Date: 2026-11-15
 - Supersedes: the continuous integration section of [ADR-0021](0021-development-tooling.md)
 
