@@ -15,13 +15,14 @@ public sealed class TrustedProxyTests
     [InlineData("10.0.0.1", "10.0.0.1")]
     [InlineData("10.0.0.0/8", "10.0.0.1")]
     [InlineData("10.0.0.0/8", "::ffff:10.0.0.1")]
+    [InlineData("10.0.0.1", "10.0.0.1", "")]
     [Requirement("NFR-10")]
-    public async Task Behind_a_trusted_proxy_failures_count_per_forwarded_address(string trusted, string connection)
+    public async Task Behind_a_trusted_proxy_failures_count_per_forwarded_address(string trusted, string connection, string item = ":0")
     {
         await using var factory = new AgFieldHubFactory
         {
             ConnectionAddress = IPAddress.Parse(connection),
-            Settings = { ["AgFieldHub:TrustedProxies:0"] = trusted },
+            Settings = { ["AgFieldHub:TrustedProxies" + item] = trusted },
         };
         var user = await factory.AddUserAsync();
 
@@ -100,13 +101,11 @@ public sealed class TrustedProxyTests
     [Theory]
     [InlineData("not an address")]
     [InlineData("10.0.0.0/33")]
-    public async Task An_invalid_proxy_address_stops_the_server_with_a_clear_message(string value)
+    public void An_invalid_proxy_address_stops_the_server_with_a_clear_message(string value)
     {
-        await using var factory = new AgFieldHubFactory { Settings = { ["AgFieldHub:TrustedProxies:0"] = value } };
+        var exception = Assert.Throws<SettingsException>(() => AgFieldHubApplication.Build(["--AgFieldHub:TrustedProxies:0", value]));
 
-        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
-
-        Assert.Contains("AgFieldHub:TrustedProxies", exception.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"AgFieldHub:TrustedProxies contains \"{value}\"", exception.Message, StringComparison.Ordinal);
     }
 
     /// <summary>A failed login of a client behind the proxy.</summary>

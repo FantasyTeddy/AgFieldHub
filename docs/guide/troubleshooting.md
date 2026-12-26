@@ -13,7 +13,7 @@ The log contains the reason if AgFieldHub does not start or something fails. How
 
 ## The page does not open
 
-1. On the server itself, open `http://localhost:5080`. If this works, AgFieldHub runs, and the cause is the network or the firewall. If not, look at the log.
+1. Run the command `status` on the server. If AgFieldHub answers, the cause is the address, the network or the firewall. If not, look at the log.
 2. Check the address: it needs `http://` or `https://` and the port, for example `http://192.168.1.10:5080`. Browsers sometimes change `http://` to `https://` by themselves.
 3. Try the IP address of the server instead of its name.
 4. Check that both are in the same network. Guest networks of a router usually cannot reach other computers.

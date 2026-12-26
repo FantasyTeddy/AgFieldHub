@@ -56,10 +56,24 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
     Write-Result 'FAILED This test needs administrator rights.'
     exit 2
 }
-if ((Get-Service AgFieldHub -ErrorAction SilentlyContinue) -or (Test-Path $program) -or (Test-Path $data) -or (Test-Path (Join-Path $env:SystemDrive 'AgFieldHub Test')) -or (Get-Rule)) {
+if ((Get-Service AgFieldHub -ErrorAction SilentlyContinue) -or (Test-Path $program) -or (Test-Path $data) -or (Test-Path "$data-moved") -or (Test-Path (Join-Path $env:SystemDrive 'AgFieldHub Test')) -or (Get-Rule)) {
     Write-Result 'FAILED AgFieldHub or its data is already on this computer. The test would delete it.'
     exit 2
 }
+
+Write-Result '== Folders that a user could have prepared'
+$elsewhere = Join-Path $env:TEMP 'agfieldhub-elsewhere'
+New-Item -ItemType Directory -Force $elsewhere | Out-Null
+New-Item -ItemType Junction $data -Target $elsewhere | Out-Null
+Assert-That 'a link to another folder is refused' { (Invoke-Setup $Setup @()) -ne 0 -and -not (Test-Path $program) -and -not (Get-ChildItem $elsewhere -Force) }
+[IO.Directory]::Delete($data)
+Remove-Item $elsewhere -Recurse -Force
+New-Item -ItemType Directory $data | Out-Null
+Set-Content (Join-Path $data 'agfieldhub.db') 'a database of somebody else'
+Assert-That 'data in a folder that others can change is refused' { (Invoke-Setup $Setup @()) -ne 0 -and -not (Test-Path $program) }
+Remove-Item (Join-Path $data 'agfieldhub.db')
+# Empty, but the guests have access. The checks below find it if they keep that.
+icacls $data /grant '*S-1-5-32-546:(OI)(CI)F' | Out-Null
 
 Write-Result '== New installation'
 Assert-That 'setup succeeds' { (Invoke-Setup $Setup @()) -eq 0 }
@@ -71,6 +85,7 @@ Assert-That 'the service has its own account' { (Get-CimInstance Win32_Service -
 Assert-That 'AgFieldHub answers on this computer' { (Get-Page 'http://localhost:5080/') -eq 200 }
 Assert-That 'AgFieldHub answers at the name of the computer' { (Get-Page "http://${env:COMPUTERNAME}:5080/") -eq 200 }
 Assert-That 'the set-up code is there' { (Get-Content (Join-Path $data 'setup-code.txt')) -match '^\w{4}(-\w{4}){3}$' }
+Assert-That 'the data folder belongs to the administrators' { (Get-Acl $data).GetOwner([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-32-544' }
 foreach ($path in $data, (Join-Path $data 'agfieldhub.db'), (Join-Path $data 'keys'), $settings) {
     Assert-That "only administrators and the service can open $path" { -not (Compare-Object @(Get-Access $path) $allowed) }
 }
@@ -97,6 +112,19 @@ if ($Update -ne $Setup) {
     Assert-That 'the older version is refused' { (Invoke-Setup $Setup @()) -ne 0 }
     Assert-That 'the newer version still runs' { (& $executable --version) -eq $updated -and (Get-Page 'http://localhost:5080/') -eq 200 }
 }
+
+else { Write-Result 'SKIPPED the update from an older version: no newer installer was given' }
+Assert-That 'other folders are refused' { (Invoke-Setup $Update @("/DIR=`"$program 2`"")) -ne 0 -and (Invoke-Setup $Update @("/DataFolder=$data-2")) -ne 0 -and -not (Test-Path "$program 2") }
+& $executable configure --address 'https://*:5080' | Out-Null
+Assert-That 'an address of the operator is kept' { [void](Invoke-Setup $Update @()); (Get-Content $settings -Raw | ConvertFrom-Json).Urls -eq 'https://*:5080' }
+Assert-That 'a given port is set' { (Invoke-Setup $Update @('/Port=5098')) -eq 0 -and (Get-Page 'http://localhost:5098/') -eq 200 -and ((Get-Rule) | Get-NetFirewallPortFilter).LocalPort -eq '5098' }
+
+Write-Result '== After an interrupted first installation'
+Stop-Service AgFieldHub
+Remove-Item $settings
+sc.exe delete AgFieldHub | Out-Null
+Assert-That 'setup completes it' { (Invoke-Setup $Update @('/Port=5080')) -eq 0 -and (Get-Page 'http://localhost:5080/') -eq 200 }
+Assert-That 'the data is still used' { (Get-Content (Join-Path $data 'setup-code.txt')) -eq $code -and (Get-Content $settings -Raw | ConvertFrom-Json).AgFieldHub.DataFolder -eq $data }
 
 Write-Result '== An installation that does not start'
 $working = Get-Content $settings -Raw
@@ -125,12 +153,19 @@ Assert-That 'it listens on this computer only' {
 Assert-That 'the firewall stays closed' { -not (Get-Rule) }
 
 Write-Result '== Uninstalling, data deleted'
+# The operator has moved the data. The uninstaller must find it.
+Stop-Service AgFieldHub
+$moved = Join-Path $env:ProgramData 'AgFieldHub-moved'
+Move-Item $data $moved
+$data = $moved
+& $executable configure --data-folder $data | Out-Null
 Set-Content (Join-Path $data 'not-ours.txt') 'a file of the user'
 Invoke-Uninstall @('/DeleteData=1')
 Assert-That 'only the user''s own file is left' { (Get-ChildItem $data -Force).Name -eq 'not-ours.txt' }
 Remove-Item $data -Recurse -Force
 Assert-That 'the program is gone' { -not (Test-Path $program) }
 $program = Join-Path $env:ProgramFiles 'AgFieldHub'
+$data = Join-Path $env:ProgramData 'AgFieldHub'
 
 Write-Result '== Setup refuses'
 $occupied = Join-Path $env:TEMP 'agfieldhub-occupied'

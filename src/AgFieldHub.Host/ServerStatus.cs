@@ -12,8 +12,15 @@ internal static class ServerStatus
         return [.. (urls.Length > 0 ? urls : [StartSettings.DefaultAddress]).Select(ToLocal)];
     }
 
+    /// <summary>A name that the server accepts in requests, if the operator has limited them (AllowedHosts).</summary>
+    public static string? AllowedHost(IConfiguration configuration) =>
+        configuration["AllowedHosts"]?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is { Length: > 0 } hosts
+            && !hosts.Contains("*")
+                ? hosts[0].Replace("*.", "status.", StringComparison.Ordinal)
+                : null;
+
     /// <summary>Tries until AgFieldHub answers or the time is over, and returns the address at which it answered.</summary>
-    public static async Task<Uri?> WaitAsync(IReadOnlyList<Uri> addresses, TimeSpan wait, CancellationToken cancellationToken)
+    public static async Task<Uri?> WaitAsync(IReadOnlyList<Uri> addresses, string? host, TimeSpan wait, CancellationToken cancellationToken)
     {
         // The request does not leave this computer, and the certificate is issued for another name than "localhost".
         using var handler = new HttpClientHandler
@@ -28,7 +35,7 @@ internal static class ServerStatus
         {
             foreach (var address in addresses)
             {
-                if (await AnswersAsync(client, address, cancellationToken))
+                if (await AnswersAsync(client, address, host, cancellationToken))
                 {
                     return address;
                 }
@@ -44,11 +51,13 @@ internal static class ServerStatus
     }
 
     /// <summary>Another program on the same port does not count: only AgFieldHub answers with a session.</summary>
-    private static async Task<bool> AnswersAsync(HttpClient client, Uri address, CancellationToken cancellationToken)
+    private static async Task<bool> AnswersAsync(HttpClient client, Uri address, string? host, CancellationToken cancellationToken)
     {
         try
         {
-            using var response = await client.GetAsync(new Uri(address, "/app/api/session"), cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, "/app/api/session"));
+            request.Headers.Host = host;
+            using var response = await client.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 return false;

@@ -31,7 +31,12 @@ Two common ways:
 
 The VPN must be running on each device when it synchronises.
 
-If devices cannot connect to a Windows server through the VPN, Windows may treat the VPN as a public network, for which the firewall stays closed. `Get-NetConnectionProfile` in PowerShell shows this.
+If devices cannot connect to a Windows server through the VPN, Windows may treat the VPN as a public network, for which the firewall stays closed. In a PowerShell window opened as administrator, the first command shows the networks, and the second one sets one of them to "Private":
+
+```powershell
+Get-NetConnectionProfile
+Set-NetConnectionProfile -InterfaceAlias "<name>" -NetworkCategory Private
+```
 
 ## A domain with HTTPS
 
@@ -51,12 +56,17 @@ Some internet connections, often mobile ones, have no public IP address of their
 
 A reverse proxy, such as Caddy, nginx or the one of a NAS, accepts HTTPS connections and passes them to AgFieldHub.
 
-1. Make AgFieldHub reachable only for the proxy. If both run on the same computer, use the address `http://localhost:5080`:
+The steps are for a proxy on the same computer. Two other cases:
+
+- **Proxy on another computer:** leave the address of AgFieldHub as it is. Allow port 5080 in the firewall only for the proxy, and enter the IP address of the proxy in step 2.
+- **Proxy in a container:** connect it to the Docker network of AgFieldHub, `agfieldhub_default`. It then reaches AgFieldHub at `http://agfieldhub:5080`.
+
+1. Make AgFieldHub reachable only for the proxy. Use the address `http://localhost:5080`:
    - Windows: choose "Only this computer" in Setup.
    - Debian package: `sudo agfieldhub configure --address http://localhost:5080`
    - Docker: change the line under `ports:` in `compose.yaml` to `"127.0.0.1:5080:5080"`.
 2. Tell AgFieldHub which address the proxy has. Without this, all visitors seem to come from the proxy. One of them entering wrong passwords would slow down everyone, and login cookies would not be limited to HTTPS.
-   - Windows and Debian package: add `TrustedProxies` to the section `AgFieldHub` in the settings file `agfieldhub.json`, and keep the lines that are already there:
+   - Windows and Debian package: add `TrustedProxies` to the section `AgFieldHub` in the settings file `agfieldhub.json`, and keep the lines that are already there. On Windows, start the editor with "Run as administrator"; the file is closed to other programs.
 
      ```json
      {
@@ -68,11 +78,14 @@ A reverse proxy, such as Caddy, nginx or the one of a NAS, accepts HTTPS connect
      }
      ```
 
-   - Docker: remove the `#` before the `environment:` lines in `compose.yaml`. The network given there covers the addresses that Docker usually uses.
+   - Docker: remove the `#` before the `environment:` lines in `compose.yaml`. The network given there covers the addresses that Docker usually uses for a proxy on the same computer.
 3. Restart AgFieldHub:
    - Windows, as administrator: `Restart-Service AgFieldHub`
    - Debian package: `sudo systemctl restart agfieldhub`
    - Docker: `docker compose up -d`
+
+   If AgFieldHub does not start after a change to `agfieldhub.json`, the command `status` shows mistakes in the file.
+4. [Change the address](#after-changing-the-address).
 
 Enter only addresses of proxies you control. Networks are possible too, for example `192.168.1.0/24`.
 
@@ -107,7 +120,9 @@ AgFieldHub can handle HTTPS itself if you have a certificate. It needs two files
 
 All devices must trust the certificate. This is the case for certificates of the usual certificate authorities. A certificate you created yourself must first be installed as trusted on every device.
 
-AgFieldHub does not obtain or renew certificates. When you replace both files, new connections use the new certificate within a few seconds, without a restart. If the certificate cannot be used at the start, AgFieldHub does not start, and its log says why.
+AgFieldHub does not obtain or renew certificates. To renew the certificate, replace both files. New connections use it within a few seconds, without a restart. If the certificate cannot be used at the start, AgFieldHub does not start, and its log says why.
+
+After setting it up, [change the address](#after-changing-the-address).
 
 ### Debian package
 
@@ -120,11 +135,14 @@ sudo agfieldhub configure --address 'https://*:443' --certificate /etc/agfieldhu
 sudo systemctl restart agfieldhub
 ```
 
-The service cannot read the folder of Let's Encrypt's Certbot, so the files must be copied after each renewal. Certbot runs scripts in `/etc/letsencrypt/renewal-hooks/deploy` for this. Create the file `agfieldhub` there and make it executable with `sudo chmod +x`:
+If the `ufw` firewall is on, allow the port with `sudo ufw allow 443/tcp`.
+
+The service cannot read the folder of Let's Encrypt's Certbot, so the files must be copied after each renewal. Certbot runs scripts in `/etc/letsencrypt/renewal-hooks/deploy` for this. Create the file `agfieldhub` there and make it executable with `sudo chmod +x`. Put your domain into the third line; Certbot runs the script for every certificate on the computer:
 
 ```sh
 #!/bin/sh
 set -e
+[ "$RENEWED_LINEAGE" = /etc/letsencrypt/live/fields.example.com ] || exit 0
 install -m 640 -g agfieldhub "$RENEWED_LINEAGE/privkey.pem" /etc/agfieldhub/certificate-key.pem
 install -m 644 "$RENEWED_LINEAGE/fullchain.pem" /etc/agfieldhub/certificate.pem
 ```
@@ -139,12 +157,12 @@ Create a folder for the two files that only administrators and the service can r
 $folder = "C:\ProgramData\AgFieldHub-certificate"
 New-Item -ItemType Directory $folder
 icacls $folder /inheritance:r /grant "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "NT SERVICE\AgFieldHub:(OI)(CI)R"
-Copy-Item fullchain.pem, privkey.pem $folder
+Copy-Item privkey.pem, fullchain.pem $folder
 & "C:\Program Files\AgFieldHub\AgFieldHub.Host.exe" configure --address "https://*:5080" --certificate "$folder\fullchain.pem" --certificate-key "$folder\privkey.pem"
 Restart-Service AgFieldHub
 ```
 
-The address is then `https://<name in the certificate>:5080`. This example keeps port 5080 because Setup has opened the firewall for it. For another port, change the firewall rule "AgFieldHub" too. If you choose "Change settings" in Setup later, the address changes back to `http://`; an ordinary update keeps it.
+The address is then `https://<name in the certificate>:5080`. This example keeps port 5080 because Setup has opened the firewall for it, if you chose "Devices in my network". For another port, change the firewall rule "AgFieldHub" too. If you choose "Change settings" in Setup later, the address changes back to `http://`; an ordinary update keeps it.
 
 ### Docker
 
@@ -168,3 +186,12 @@ On Linux, AgFieldHub runs in the container with the user number 1654, which must
 sudo chown -R 1654 certificate
 sudo chmod -R u=rX,go= certificate
 ```
+
+Apply the change with `docker compose up -d`.
+
+## After changing the address
+
+When devices and browsers use a new address, for example with `https://`, change it in two places:
+
+- "Administration", "Server", "Server address": links in mails and invitations lead there.
+- In AgOpenGPS on each device, including `https://` and, if it is not 443, the port.

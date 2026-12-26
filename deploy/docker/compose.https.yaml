@@ -2,7 +2,9 @@
 #
 # Before the first start:
 #   - The domain must lead to this computer, and its ports 80 and 443 must be reachable from the internet.
-#   - Write the domain into a file named .env next to this file:  DOMAIN=fields.example.com
+#   - Write the domain and the version into a file named .env next to this file:
+#       DOMAIN=fields.example.com
+#       AGFIELDHUB_VERSION=1.2.3
 #
 #   docker compose -f compose.https.yaml up -d                  start, also after changing this file
 #   docker compose -f compose.https.yaml logs agfieldhub        shows the set-up code for creating the admin account
@@ -13,7 +15,7 @@ name: agfieldhub
 services:
   agfieldhub:
     # An exact version, for example 1.2.3, changes only when you change it here.
-    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:-1}
+    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:?Write AGFIELDHUB_VERSION=<version> into the file .env}
     restart: unless-stopped
     # No ports: only Caddy can reach AgFieldHub, so it may trust the private networks that Docker uses.
     environment:

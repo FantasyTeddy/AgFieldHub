@@ -40,7 +40,7 @@ In the web interface, admins see the accounts, but not the fields of other users
 
 If other people use your server, tell them this.
 
-Passwords and device keys are stored only as hashes, which cannot be turned back. The password of the mailbox is stored encrypted, but the key for it is in the data folder too.
+Passwords and device keys are stored only as hashes, which cannot be turned back. The password of the mailbox is stored encrypted, but the key for it is in the data folder and in the backups too.
 
 ## Connections to other servers
 

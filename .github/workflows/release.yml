@@ -48,9 +48,10 @@ jobs:
           - system: windows
             os: windows-latest
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      OLDER: 0.0.0-0
     defaults:
       run:
         shell: bash
@@ -65,6 +66,9 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           for platform in linux-x64 linux-arm64; do
+            # An older version, for testing the update.
+            node deploy/package.mjs "$OLDER" $platform --program-only
+            bash deploy/debian/build.sh "$OLDER" $platform
             node deploy/package.mjs "$VERSION" $platform
             bash deploy/debian/build.sh "$VERSION" $platform
           done
@@ -72,9 +76,20 @@ jobs:
         if: matrix.system == 'windows'
         run: |
           for platform in win-x64 win-arm64; do
+            node deploy/package.mjs "$OLDER" $platform --program-only
+            node deploy/installer.mjs "$OLDER" $platform
             node deploy/package.mjs "$VERSION" $platform
             node deploy/installer.mjs "$VERSION" $platform
           done
+      # Not among the files of the release.
+      - run: mkdir artifacts/older && mv artifacts/packages/*0.0.0-0* artifacts/older/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: older-${{ matrix.system }}
+          path: artifacts/older/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-${{ matrix.system }}
@@ -97,6 +112,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
+      OLDER: agfieldhub-0.0.0-0-setup-${{ matrix.architecture }}.exe
       SETUP: agfieldhub-${{ needs.version.outputs.version }}-setup-${{ matrix.architecture }}.exe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -104,9 +120,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages-windows
+          pattern: "*-windows"
+          merge-multiple: true
           path: packages
-      - run: powershell -ExecutionPolicy Bypass -File deploy\windows\test-installer.ps1 -Setup "$PWD\packages\$env:SETUP"
+      - run: powershell -ExecutionPolicy Bypass -File deploy\windows\test-installer.ps1 -Setup "$PWD\packages\$env:OLDER" -Update "$PWD\packages\$env:SETUP"
 
   test-linux:
     name: Test the Debian package and the Docker image (${{ matrix.architecture }})
@@ -133,10 +150,13 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: packages-linux
+          pattern: "*-linux"
+          merge-multiple: true
           path: artifacts/packages
       - name: Debian package
-        run: sudo bash deploy/debian/test-package.sh "artifacts/packages/agfieldhub_${VERSION}_$ARCHITECTURE.deb"
+        run: |
+          cd artifacts/packages
+          sudo bash ../../deploy/debian/test-package.sh "agfieldhub_0.0.0-0_$ARCHITECTURE.deb" "agfieldhub_${VERSION}_$ARCHITECTURE.deb"
       - name: Docker image
         if: success() || failure()
         run: |
@@ -145,7 +165,7 @@ jobs:
 
   draft:
     name: Draft of the release
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push'
     needs: [version, checks, test-installer, test-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10

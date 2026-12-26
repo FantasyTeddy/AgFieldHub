@@ -18,9 +18,12 @@ public sealed class CertificateTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    [Fact]
+    [Theory]
+    [InlineData(null)]
+    [InlineData("farm.key")]
+    [InlineData("farm.pem")]
     [Requirement("OPS-07")]
-    public async Task A_renewed_certificate_is_used_without_a_restart()
+    public async Task A_renewed_certificate_is_used_without_a_restart(string? replacedLast)
     {
         var first = WriteCertificate("farm");
         await using (var app = AgFieldHubApplication.Build(
@@ -34,7 +37,21 @@ public sealed class CertificateTests : IDisposable
             await app.StartAsync(TestContext.Current.CancellationToken);
             Assert.Equal(first, await ServedCertificateAsync(new Uri(app.Urls.Single())));
 
-            var second = WriteCertificate("farm");
+            string second;
+            if (replacedLast is null)
+            {
+                second = WriteCertificate("farm");
+            }
+            else
+            {
+                second = WriteCertificate("new");
+                var other = replacedLast == "farm.key" ? "pem" : "key";
+                File.Copy(PathOf($"new.{other}"), PathOf($"farm.{other}"), overwrite: true);
+                // Longer than the web server and the check for renewals wait.
+                await Task.Delay(TimeSpan.FromSeconds(7), TestContext.Current.CancellationToken);
+                Assert.Equal(first, await ServedCertificateAsync(new Uri(app.Urls.Single())));
+                File.Copy(PathOf($"new{Path.GetExtension(replacedLast)}"), PathOf(replacedLast), overwrite: true);
+            }
 
             var end = DateTime.UtcNow.AddSeconds(30);
             string? served;

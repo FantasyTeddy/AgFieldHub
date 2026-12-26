@@ -11,8 +11,9 @@ on:
   workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Every commit on main is checked; superseded pull request runs are cancelled.
+  # Every commit on main and every release is checked, so these runs have a group of their own: in a shared one, only the
+  # newest waiting run would be kept. Superseded pull request runs are cancelled.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

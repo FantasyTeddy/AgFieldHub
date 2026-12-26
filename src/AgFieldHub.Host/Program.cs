@@ -1,14 +1,15 @@
 using System.Net.Sockets;
 using AgFieldHub.Host;
 using Microsoft.AspNetCore.Connections;
-
-if (ManagementCommands.IsCommand(args))
-{
-    return await ManagementCommands.RunAsync(args);
-}
+using Microsoft.Extensions.Hosting.WindowsServices;
 
 try
 {
+    if (ManagementCommands.IsCommand(args))
+    {
+        return await ManagementCommands.RunAsync(args);
+    }
+
     await AgFieldHubApplication.Build(args).RunAsync();
     return 0;
 }
@@ -20,7 +21,7 @@ catch (AgFieldHub.Storage.StorageStartException exception)
     await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
     return 1;
 }
-catch (CertificateException exception)
+catch (Exception exception) when (exception is CertificateException or SettingsException)
 {
     await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
     return 1;
@@ -33,7 +34,14 @@ catch (Exception exception) when (exception is IOException { InnerException: Add
 }
 catch (InvalidDataException exception)
 {
-    // A settings file that is not valid JSON; the inner message says where.
-    await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message} {exception.InnerException?.Message}");
+    // A settings file that is not valid JSON; the innermost message says where.
+    var message = $"AgFieldHub did not start. {exception.Message} {exception.GetBaseException().Message}";
+    await Console.Error.WriteLineAsync(message);
+    if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
+    {
+        // Without settings, there is no log yet, and a service has no console.
+        System.Diagnostics.EventLog.WriteEntry(StartSettings.EventSource, message, System.Diagnostics.EventLogEntryType.Error);
+    }
+
     return 1;
 }

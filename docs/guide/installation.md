@@ -13,6 +13,8 @@ After each kind of installation, continue with [First steps](#first-steps).
 3. "Change folders and port" is needed only if the suggestions do not suit you.
 4. The last page shows the addresses and the set-up code.
 
+Setup refuses a data folder to which other accounts of the computer have access, because they could have changed its contents.
+
 If Setup says that Windows treats your network as public, other devices cannot connect. If it is your home network, set it to "Private" in the Windows network settings.
 
 AgFieldHub starts with Windows, also when nobody is logged in. Make sure that the computer does not go to sleep.
@@ -30,7 +32,7 @@ Run [commands](#commands) in a PowerShell window opened with "Run as administrat
 & "C:\Program Files\AgFieldHub\AgFieldHub.Host.exe" status
 ```
 
-To change who can connect or the port, run Setup again and choose "Change settings". To remove AgFieldHub, uninstall it in the Windows settings. The data is kept unless you choose "Delete everything".
+To change who can connect or the port, run Setup again and choose "Change settings". To remove AgFieldHub, uninstall it in the Windows settings. The settings file is deleted. The data is kept unless you choose "Delete everything".
 
 ## Raspberry Pi, Debian and Ubuntu
 

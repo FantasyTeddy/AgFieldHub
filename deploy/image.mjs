@@ -3,20 +3,22 @@
 //   node deploy/image.mjs <version> <linux-x64|linux-arm64>
 //     leaves the image for one platform in the local Docker, as ghcr.io/fantasyteddy/agfieldhub:<version>
 //   node deploy/image.mjs <version> --publish
-//     publishes the image for both platforms with the tags <version> and, unless the version is a pre-release or older
-//     than 1.0.0, the major version, for example 1.2.3 and 1. Needs "docker login ghcr.io".
+//     publishes the image for both platforms with the tag <version>. Needs "docker login ghcr.io".
+//   node deploy/image.mjs <version> --publish-as-newest
+//     also gives it the major version as a tag, for example 1, unless it is a pre-release or older than 1.0.0.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const repository = join(import.meta.dirname, "..");
 const [version, target] = process.argv.slice(2);
-if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "") || !/^(linux-(x64|arm64)|--publish)$/.test(target ?? "")) {
-  console.error("Usage: node deploy/image.mjs <version, for example 1.2.3> <linux-x64|linux-arm64|--publish>");
+if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "") || !/^(linux-(x64|arm64)|--publish|--publish-as-newest)$/.test(target ?? "")) {
+  console.error("Usage: node deploy/image.mjs <version, for example 1.2.3> <linux-x64|linux-arm64|--publish|--publish-as-newest>");
   process.exit(2);
 }
 
-const publish = target === "--publish";
+const newest = target === "--publish-as-newest";
+const publish = target === "--publish" || newest;
 const platforms = publish ? ["linux-x64", "linux-arm64"] : [target];
 const programs = join(repository, "artifacts", "program");
 for (const platform of platforms) {
@@ -51,7 +53,7 @@ for (const platform of platforms) {
 
 const image = "ghcr.io/fantasyteddy/agfieldhub";
 const major = version.split(".")[0];
-const tags = publish && !version.includes("-") && major !== "0" ? [version, major] : [version];
+const tags = newest && !version.includes("-") && major !== "0" ? [version, major] : [version];
 const label = (name, value) => ["--label", `org.opencontainers.image.${name}=${value}`];
 const result = spawnSync(
   "docker",

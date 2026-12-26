@@ -53,6 +53,6 @@ sed -e "s/@VERSION@/$debian_version/" -e "s/@ARCHITECTURE@/$architecture/" -e "s
 
 mkdir -p "$output"
 package=$output/agfieldhub_${version}_$architecture.deb
-# xz, as Debian 11 cannot read the zstd that Ubuntu uses by default.
+# xz, as Debian could not read the zstd that Ubuntu uses by default until version 12.
 dpkg-deb --root-owner-group -Zxz --build "$root" "$package" > /dev/null
 echo "Written: $package"

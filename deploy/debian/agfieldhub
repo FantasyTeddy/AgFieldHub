@@ -33,6 +33,8 @@ case "$1" in
         if [ $# -eq 2 ] && [ -f "$2" ]; then
             copy=$(mktemp -d /var/tmp/agfieldhub-restore.XXXXXX)
             trap 'rm -rf "$copy"' EXIT
+            # Otherwise, the copy would stay when the command is interrupted.
+            trap 'exit 130' INT TERM HUP
             cp -- "$2" "$copy/backup.zip"
             chown -R agfieldhub:agfieldhub "$copy"
             as_service restore "$copy/backup.zip"

@@ -26,4 +26,9 @@ jobs:
       - run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
       # The builder of Docker itself cannot build an image for several platforms.
       - run: docker buildx create --use
-      - run: node deploy/image.mjs "${TAG#v}" --publish
+      # The major version as a tag only moves forward, also when an older version is published or this is run again.
+      - run: |
+          major=${TAG%%.*}
+          newest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1000 --json tagName --jq '.[].tagName' | grep "^$major\." | sort -V | tail -n 1 || true)
+          if [[ $TAG == "$newest" ]]; then option=--publish-as-newest; else option=--publish; fi
+          node deploy/image.mjs "${TAG#v}" $option

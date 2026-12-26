@@ -126,9 +126,87 @@ public sealed class StartSettingsTests : IDisposable
         await server.StartAsync(TestContext.Current.CancellationToken);
 
         var answered = await ServerStatus.WaitAsync(
-            [new Uri(server.Urls.Single())], TimeSpan.Zero, TestContext.Current.CancellationToken);
+            [new Uri(server.Urls.Single())], host: null, TimeSpan.Zero, TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, answered is not null);
+    }
+
+    [Theory]
+    [InlineData("""{ "AgFieldHub:DataFolder": "D:\\Old" }""")]
+    [InlineData("""{ "agfieldhub:datafolder": "D:\\Old", "AgFieldHub": { "TrustedProxies": ["10.0.0.1"] } }""")]
+    public void Saving_replaces_a_setting_however_it_is_written(string content)
+    {
+        File.WriteAllText(Path.Combine(_folder, StartSettings.FileName), content);
+
+        StartSettings.Save(_folder, dataFolder: @"E:\Data");
+
+        var saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal(@"E:\Data", saved["AgFieldHub:DataFolder"]);
+    }
+
+    [Fact]
+    public void Saving_a_certificate_replaces_one_that_is_written_differently()
+    {
+        File.WriteAllText(
+            Path.Combine(_folder, StartSettings.FileName),
+            """{ "Kestrel:Certificates:Default:Path": "a.pfx", "Kestrel": { "Certificates:Default": { "Password": "x" } } }""");
+
+        StartSettings.Save(_folder, certificate: ("chain.pem", "key.pem"));
+
+        var saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal(["chain.pem", null], [saved["Kestrel:Certificates:Default:Path"], saved["Kestrel:Certificates:Default:Password"]]);
+    }
+
+    [Theory]
+    [InlineData("""{ "Kestrel": { "Endpoints": { "Web": { "Url": "http://*:80" } } } }""")]
+    [InlineData("""{ "Kestrel:Endpoints:Web:Url": "http://*:80" }""")]
+    public void An_address_that_would_have_no_effect_is_not_saved(string content)
+    {
+        var file = Path.Combine(_folder, StartSettings.FileName);
+        File.WriteAllText(file, content);
+
+        Assert.Throws<SettingsException>(() => StartSettings.Save(_folder, "http://*:5090"));
+
+        Assert.Equal(content, File.ReadAllText(file));
+    }
+
+    [Theory]
+    [InlineData("http://*:5080", true)]
+    [InlineData("http://+:5080", true)]
+    [InlineData("http://localhost:5080", true)]
+    [InlineData("http://192.168.1.10:5080;https://[::1]:443", true)]
+    [InlineData("http://*:5080/fields", false)]
+    [InlineData("http://*:abc", false)]
+    [InlineData("http://192.168.1.300:5080", false)]
+    [InlineData("http://farm:5080", false)]
+    [InlineData("http://*:70000", false)]
+    [InlineData("ftp://*:5080", false)]
+    [InlineData("*:5080", false)]
+    [InlineData("", false)]
+    public void Only_addresses_to_listen_on_are_accepted(string value, bool expected) =>
+        Assert.Equal(expected, StartSettings.AreAddresses(value));
+
+    [Theory]
+    [InlineData("fields.example.com;localhost")]
+    [InlineData("*.example.com")]
+    [InlineData("*")]
+    public async Task The_status_is_answered_although_only_certain_names_are_allowed(string allowed)
+    {
+        await using (var app = AgFieldHubApplication.Build(
+            ["--urls", "http://127.0.0.1:0", "--AllowedHosts", allowed, "--AgFieldHub:DataFolder", Path.Combine(_folder, "data")]))
+        {
+            await app.StartAsync(TestContext.Current.CancellationToken);
+
+            var answered = await ServerStatus.WaitAsync(
+                [new Uri(app.Urls.Single())], ServerStatus.AllowedHost(app.Configuration), TimeSpan.Zero, TestContext.Current.CancellationToken);
+
+            Assert.NotNull(answered);
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     }
 
     [Theory]

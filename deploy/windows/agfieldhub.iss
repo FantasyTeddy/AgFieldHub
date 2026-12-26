@@ -7,6 +7,8 @@
 
 #define ServiceName "AgFieldHub"
 #define Exe "AgFieldHub.Host.exe"
+; The identifier that Windows derives from the name of the service ("sc showsid AgFieldHub"). It is valid before the service exists.
+#define ServiceSid "S-1-5-80-34611811-688904957-2354083564-2121608568-1383087407"
 ; Identifies AgFieldHub's installation on a computer. It must never change: updates would not find the installed version.
 #define Id "7E0C5B0B-53C9-4C0B-8E0B-6F2C1B0B9D35"
 
@@ -92,6 +94,10 @@ en.FolderInvalid=%1%n%nPlease enter a full path on a drive of this computer, for
 de.FolderInvalid=%1%n%nBitte geben Sie einen vollständigen Pfad auf einem Laufwerk dieses Computers an, zum Beispiel D:\AgFieldHub.
 en.FolderNotEmpty=%1%n%nThis folder already contains other files. Please choose an empty or a new folder.
 de.FolderNotEmpty=%1%n%nDieser Ordner enthält bereits andere Dateien. Bitte wählen Sie einen leeren oder neuen Ordner.
+en.FolderLink=%1%n%nThis folder is a link to another folder. Please choose the actual folder, or delete the link.
+de.FolderLink=%1%n%nDieser Ordner ist eine Verknüpfung zu einem anderen Ordner. Bitte wählen Sie den eigentlichen Ordner oder löschen Sie die Verknüpfung.
+en.FolderOpen=%1%n%nOther accounts of this computer have access to this folder and could have changed its contents. Setup therefore does not use it. Please choose a new folder. A backup can be restored there.
+de.FolderOpen=%1%n%nAndere Konten dieses Computers haben Zugriff auf diesen Ordner und könnten seinen Inhalt verändert haben. Das Setup verwendet ihn deshalb nicht. Bitte wählen Sie einen neuen Ordner. Eine Sicherung kann dort wiederhergestellt werden.
 en.FoldersNested=The program and the data need separate folders, neither inside the other.
 de.FoldersNested=Programm und Daten brauchen getrennte Ordner, von denen keiner im anderen liegt.
 en.PortInvalid=Please enter a port between 1 and 65535.
@@ -188,7 +194,8 @@ Type: files; Name: "{app}\*.pdb"; Check: IsUpdate
 Type: filesandordirs; Name: "{app}\wwwroot"; Check: IsUpdate
 
 [Files]
-Source: "{#Program}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; A trial in the program's folder leaves its data and settings behind.
+Source: "{#Program}\*"; Excludes: "\data,\agfieldhub.json"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Registry]
 ; The source under which errors appear in the Windows event log.
@@ -208,7 +215,11 @@ const
   WM_COPY = $0301;
 
 var
-  InstalledVersion, InstalledPort: String;
+  InstalledVersion, InstalledFolder, InstalledPort, InstalledAccess, InstalledData: String;
+  { The settings file is missing after a first installation that was interrupted. }
+  SettingsMissing: Boolean;
+  { The operator has configured an address that Setup does not offer, for example one with HTTPS. }
+  OtherAddress: Boolean;
   PublicNetwork: Boolean;
   NetworkAddress: String;
   Problem: String;
@@ -235,14 +246,100 @@ begin
     Result := Default;
 end;
 
-{ Compares versions by their numbers. A pre-release counts like its release, so that both can follow each other. }
-function IsNewer(const Version, Other: String): Boolean;
+function SetEnvironmentVariable(Name, Value: String): Boolean;
+external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+{ Runs PowerShell commands, which must not contain double quotes. They get the path in a variable, so that no character in
+  it can be mistaken for a command. }
+function RunPowerShell(const Commands, Path: String; var Output: TExecOutput): Boolean;
+var
+  Code: Integer;
+begin
+  SetEnvironmentVariable('AGFIELDHUB_PATH', Path);
+  Result := ExecAndCaptureOutput(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -Command "$ErrorActionPreference = ''Stop''; [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; '
+    + '$path = $env:AGFIELDHUB_PATH; ' + Commands + '"', '', SW_HIDE, ewWaitUntilTerminated, Code, Output) and (Code = 0);
+end;
+
+{ The address and the data folder from the settings file, which the operator may have changed. What it does not say, or if
+  it cannot be read, comes from the last installation. }
+procedure ReadSettings(const Folder: String);
+var
+  Output: TExecOutput;
+  I: Integer;
+  Line, Address: String;
+begin
+  InstalledPort := InstalledSetting('Port', DefaultPort);
+  InstalledAccess := InstalledSetting('Access', 'network');
+  InstalledData := InstalledSetting('DataFolder', '');
+  if RunPowerShell('$settings = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json; '
+    + '''address='' + $settings.Urls; ''data='' + $settings.AgFieldHub.DataFolder', AddBackslash(Folder) + 'agfieldhub.json', Output) then
+    for I := 0 to GetArrayLength(Output.StdOut) - 1 do
+    begin
+      Line := Trim(Output.StdOut[I]);
+      if Pos('address=', Line) = 1 then
+        Address := Copy(Line, 9, 1000)
+      else if (Pos('data=', Line) = 1) and (Length(Line) > 5) then
+        InstalledData := RemoveBackslashUnlessRoot(Copy(Line, 6, 1000));
+    end;
+  if Address = '' then
+    Exit;
+  if Pos('http://*:', Address) = 1 then
+    InstalledAccess := 'network'
+  else if Pos('http://localhost:', Address) = 1 then
+    InstalledAccess := 'local'
+  else
+    OtherAddress := True;
+  Address := Copy(Address, Pos(':', Copy(Address, 8, 1000)) + 8, 1000);
+  if StrToIntDef(Address, 0) > 0 then
+    InstalledPort := Address
+  else
+    OtherAddress := True;
+end;
+
+{ The first part of a text up to a separator, which is removed from the text with it. }
+function TakePart(var Text: String; const Separator: String): String;
+begin
+  Result := Copy(Text, 1, Pos(Separator, Text + Separator) - 1);
+  Text := Copy(Text, Length(Result) + 2, 100);
+end;
+
+{ Compares versions as SemVer does: 1.0.0-beta.9, 1.0.0-beta.10, 1.0.0. }
+function IsNewer(Version, Other: String): Boolean;
 var
   A, B: Int64;
+  PartA, PartB: String;
 begin
-  Result := StrToVersion(Copy(Version + '-', 1, Pos('-', Version + '-') - 1), A)
-    and StrToVersion(Copy(Other + '-', 1, Pos('-', Other + '-') - 1), B)
-    and (ComparePackedVersion(A, B) > 0);
+  Result := False;
+  if not StrToVersion(TakePart(Version, '-'), A) or not StrToVersion(TakePart(Other, '-'), B) then
+    Exit;
+  if ComparePackedVersion(A, B) <> 0 then
+  begin
+    Result := ComparePackedVersion(A, B) > 0;
+    Exit;
+  end;
+  { Without a pre-release part, a version is the newest of its number. }
+  if (Version = '') or (Other = '') then
+  begin
+    Result := (Version = '') and (Other <> '');
+    Exit;
+  end;
+  while (Version <> '') and (Other <> '') do
+  begin
+    PartA := TakePart(Version, '.');
+    PartB := TakePart(Other, '.');
+    if PartA = PartB then
+      Continue;
+    if (StrToIntDef(PartA, -1) >= 0) and (StrToIntDef(PartB, -1) >= 0) then
+      Result := StrToInt(PartA) > StrToInt(PartB)
+    else if (StrToIntDef(PartA, -1) >= 0) or (StrToIntDef(PartB, -1) >= 0) then
+      { Numbers come before texts. }
+      Result := StrToIntDef(PartA, -1) < 0
+    else
+      Result := CompareStr(PartA, PartB) > 0;
+    Exit;
+  end;
+  Result := Version <> '';
 end;
 
 function InitializeSetup: Boolean;
@@ -250,12 +347,20 @@ begin
   Result := True;
   if not RegQueryStringValue(HKLM64, UninstallKey, 'DisplayVersion', InstalledVersion) then
     InstalledVersion := '';
-  InstalledPort := InstalledSetting('Port', DefaultPort);
-  if IsUpdate and IsNewer(InstalledVersion, '{#Version}') then
+  InstalledPort := DefaultPort;
+  InstalledAccess := 'network';
+  if not IsUpdate then
+    Exit;
+  if IsNewer(InstalledVersion, '{#Version}') then
   begin
     SuppressibleMsgBox(FmtMessage(CustomMessage('NewerInstalled'), [InstalledVersion, '{#Version}']), mbError, MB_OK, IDOK);
     Result := False;
+    Exit;
   end;
+  if not RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', InstalledFolder) then
+    InstalledFolder := '';
+  SettingsMissing := not FileExists(AddBackslash(InstalledFolder) + 'agfieldhub.json');
+  ReadSettings(InstalledFolder);
 end;
 
 procedure RegisterPreviousData(PreviousDataKey: Integer);
@@ -339,7 +444,63 @@ begin
   end;
 end;
 
-{ Setup takes away other users' access to the folders, so it only accepts new, empty or AgFieldHub's own ones. }
+function IsInside(const Folder, Other: String): Boolean;
+begin
+  Result := Pos(Lowercase(AddBackslash(Other)), Lowercase(AddBackslash(Folder))) = 1;
+end;
+
+{ Makes sure that only the given accounts have access to a folder, before anything is written to it. Users may create folders
+  in places like ProgramData, so an existing folder may have been prepared by one of them: with rights for themselves, as a
+  link to a folder of theirs, or with data of their own. An empty folder is therefore replaced by a new one, which has the
+  rights from the start. A folder with contents, such as the data of an earlier installation, is only used if it is
+  protected already. Returns what is wrong, or an empty text. }
+function ProtectFolder(const Folder, Rights, Accounts: String): String;
+var
+  Output: TExecOutput;
+  Answer: String;
+begin
+  Answer := '';
+  if RunPowerShell(
+      'if (Test-Path -LiteralPath $path) { '
+    +   'if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { ''link''; exit 0 }; '
+    +   'if (-not (Get-ChildItem -LiteralPath $path -Force | Select-Object -First 1)) { [IO.Directory]::Delete($path) } }; '
+    + 'if (-not (Test-Path -LiteralPath $path)) { '
+    +   '[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path)); '
+    +   '$security = New-Object Security.AccessControl.DirectorySecurity; '
+    +   '$security.SetSecurityDescriptorSddlForm(''O:BAD:P' + Rights + '''); '
+    +   '[void][IO.Directory]::CreateDirectory($path, $security) }; '
+    + '$acl = Get-Acl -LiteralPath $path; $sid = [Security.Principal.SecurityIdentifier]; $accounts = ' + Accounts + '; '
+    + '$others = @($acl.GetAccessRules($true, $true, $sid) | Where-Object { $_.AccessControlType -eq ''Allow'' -and $accounts -notcontains $_.IdentityReference.Value }); '
+    + 'if ($others.Count -or @(''S-1-5-18'', ''S-1-5-32-544'') -notcontains $acl.GetOwner($sid).Value) { ''open'' } else { ''protected'' }',
+    Folder, Output) and (GetArrayLength(Output.StdOut) > 0) then
+    Answer := Trim(Output.StdOut[GetArrayLength(Output.StdOut) - 1]);
+  if Answer = 'protected' then
+    Result := ''
+  else if Answer = 'link' then
+    Result := FmtMessage(CustomMessage('FolderLink'), [Folder])
+  else if Answer = 'open' then
+    Result := FmtMessage(CustomMessage('FolderOpen'), [Folder])
+  else
+    Result := FmtMessage(CustomMessage('FailedStep'), [Folder, Trim(StringJoin(#13#10, Output.StdErr))]);
+end;
+
+{ Only administrators, Windows and the service can read the data. }
+function ProtectData: String;
+begin
+  Result := ProtectFolder(DataEdit.Text, '(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{#ServiceSid})',
+    '''S-1-5-18'', ''S-1-5-32-544'', ''{#ServiceSid}''');
+end;
+
+{ Users can run the program but not change it. Windows does that itself only below "Program Files". }
+function ProtectProgram: String;
+begin
+  Result := '';
+  if not IsInside(ExpandConstant('{app}'), ExpandConstant('{commonpf}')) then
+    Result := ProtectFolder(ExpandConstant('{app}'), '(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)',
+      '''S-1-5-18'', ''S-1-5-32-544'', ''S-1-5-32-545''');
+end;
+
+{ Setup only accepts new, empty or AgFieldHub's own folders. }
 function CheckFolder(const Folder, OwnFile: String): String;
 begin
   Result := '';
@@ -348,11 +509,6 @@ begin
   else if DirExists(Folder) and not IsEmptyFolder(Folder)
     and ((OwnFile = '') or not FileExists(AddBackslash(Folder) + OwnFile)) then
     Result := FmtMessage(CustomMessage('FolderNotEmpty'), [Folder]);
-end;
-
-function IsInside(const Folder, Other: String): Boolean;
-begin
-  Result := Pos(Lowercase(AddBackslash(Other)), Lowercase(AddBackslash(Folder))) = 1;
 end;
 
 { What is wrong with the settings, or an empty text. }
@@ -501,6 +657,8 @@ begin
     Text := AddText(UpdatePage.Surface, 0, 0, FmtMessage(CustomMessage('UpdateText'), ['{#Version}']));
   end;
   ChangeSettings := AddCheckBox(UpdatePage.Surface, Below(Text, 16), CustomMessage('ChangeSettings'));
+  { A silent installation changes the settings that it is given. }
+  ChangeSettings.Checked := ExpandConstant('{param:Access|}{param:Port|}') <> '';
   ChangeSettings.OnClick := @ShowUpdateButton;
 end;
 
@@ -514,7 +672,7 @@ begin
   AccessPage := CreateCustomPage(UpdatePage.ID, CustomMessage('AccessTitle'), CustomMessage('AccessSubtitle'));
   Surface := AccessPage.Surface;
   Indent := ScaleX(18);
-  Network := ExpandConstant('{param:Access|' + InstalledSetting('Access', 'network') + '}') <> 'local';
+  Network := ExpandConstant('{param:Access|' + InstalledAccess + '}') <> 'local';
 
   AccessNetwork := AddRadio(Surface, 0, CustomMessage('AccessNetwork'), Network);
   AccessNetwork.OnClick := @ShowPublicHint;
@@ -549,8 +707,10 @@ begin
   DetailsPage := CreateCustomPage(AccessPage.ID, CustomMessage('DetailsTitle'), CustomMessage('DetailsSubtitle'));
   Surface := DetailsPage.Surface;
   ProgramEdit := AddFolder(Surface, 0, 1, CustomMessage('ProgramFolder'), WizardDirValue);
+  if InstalledData = '' then
+    InstalledData := ExpandConstant('{commonappdata}\AgFieldHub');
   DataEdit := AddFolder(Surface, Below(ProgramEdit, 12), 2, CustomMessage('DataFolder'),
-    ExpandConstant('{param:DataFolder|' + InstalledSetting('DataFolder', ExpandConstant('{commonappdata}\AgFieldHub')) + '}'));
+    ExpandConstant('{param:DataFolder|' + InstalledData + '}'));
   Caption := AddText(Surface, Below(DataEdit, 12), 0, 'Port');
   PortEdit := AddEdit(Surface, Below(Caption, 4), ScaleX(80), ExpandConstant('{param:Port|' + InstalledPort + '}'));
   Caption.FocusControl := PortEdit;
@@ -571,7 +731,7 @@ end;
 { An update without changed settings leaves the settings file alone: the operator may have changed it. }
 function ChangesSettings: Boolean;
 begin
-  Result := not IsUpdate or ChangeSettings.Checked;
+  Result := not IsUpdate or SettingsMissing or ChangeSettings.Checked;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -693,6 +853,14 @@ begin
   { A silent installation skips the pages, but not their checks. }
   if WizardSilent and ChangesSettings then
     Result := CheckDetails;
+  if (Result = '') and IsUpdate and ((CompareText(RemoveBackslashUnlessRoot(ExpandConstant('{app}')), RemoveBackslashUnlessRoot(InstalledFolder)) <> 0)
+    or (CompareText(RemoveBackslashUnlessRoot(DataEdit.Text), InstalledData) <> 0)) then
+    Result := CustomMessage('FoldersFixed');
+  if (Result = '') and not IsUpdate then
+    Result := ProtectProgram;
+  { After an interrupted first installation, there may be no data folder yet. }
+  if (Result = '') and (not IsUpdate or not DirExists(DataEdit.Text)) then
+    Result := ProtectData;
   if (Result = '') and IsUpdate and not StopService(ExpandConstant('{app}')) then
     Result := CustomMessage('CannotStop');
 end;
@@ -713,24 +881,6 @@ begin
   RunSystem('sc.exe', 'failureflag {#ServiceName} 1');
 end;
 
-{ Only administrators, Windows and the service can read the data. The program folder is protected against changes by users:
-  Windows does that itself only below "Program Files". }
-procedure ProtectFolders;
-var
-  Data, App: String;
-begin
-  Data := DataEdit.Text;
-  App := ExpandConstant('{app}');
-  if not ForceDirectories(Data) then
-    Problem := FmtMessage(CustomMessage('FailedStep'), [Data, SysErrorMessage(DLLGetLastError)]);
-  RunSystem('icacls.exe', '"' + Data + '" /setowner *S-1-5-32-544 /T /C /Q');
-  RunSystem('icacls.exe', '"' + Data + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F "NT SERVICE\{#ServiceName}:(OI)(CI)F" /Q');
-  if not IsEmptyFolder(Data) then
-    RunSystem('icacls.exe', '"' + Data + '\*" /reset /T /C /Q');
-  if not IsInside(App, ExpandConstant('{commonpf}')) then
-    RunSystem('icacls.exe', '"' + App + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /Q');
-end;
-
 procedure SaveSettings;
 var
   Address, Parameters: String;
@@ -740,7 +890,7 @@ begin
   else
     Address := 'http://localhost:' + PortEdit.Text;
   Parameters := 'configure --address ' + Address;
-  if not IsUpdate then
+  if not IsUpdate or SettingsMissing then
     Parameters := Parameters + ' --data-folder "' + DataEdit.Text + '"';
   Run(ExpandConstant('{app}\{#Exe}'), Parameters);
   { The operator may add passwords, for example that of a certificate. }
@@ -772,12 +922,11 @@ begin
   WizardForm.StatusLabel.Caption := CustomMessage('StatusService');
   WizardForm.FilenameLabel.Caption := '';
   SetUpService;
-  if not IsUpdate then
-    ProtectFolders;
   if ChangesSettings then
   begin
-    SaveSettings;
     SetUpFirewall;
+    { Last: if the file is missing, the next Setup repeats these steps. }
+    SaveSettings;
   end;
   WizardForm.StatusLabel.Caption := CustomMessage('StatusStarting');
   if Problem = '' then
@@ -867,6 +1016,8 @@ begin
     Top := Below(CodeEdit, 14);
   end;
 
+  if OtherAddress and not ChangesSettings then
+    Exit;
   Top := AddAddress(Page, Top, CustomMessage('AddressHere'), 'http://localhost:' + PortEdit.Text);
   if AccessNetwork.Checked then
   begin
@@ -972,7 +1123,8 @@ begin
   Result := UninstallSilent;
   if Result then
     Exit;
-  if AskAboutData(InstalledSetting('DataFolder', ''), Delete) then
+  ReadSettings(ExpandConstant('{app}'));
+  if AskAboutData(InstalledData, Delete) then
   begin
     Parameters := '/SILENT /Asked=1';
     if Delete then
@@ -1006,8 +1158,9 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
-    { The registry entry with the folder is gone afterwards. }
-    UninstalledData := InstalledSetting('DataFolder', '');
+    { The settings are gone afterwards. }
+    ReadSettings(ExpandConstant('{app}'));
+    UninstalledData := InstalledData;
     if not StopService(ExpandConstant('{app}')) then
       RaiseException(CustomMessage('CannotStop'));
     RunIgnored('sc.exe', 'delete {#ServiceName}');

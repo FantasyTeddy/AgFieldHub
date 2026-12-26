@@ -41,8 +41,13 @@ An older version may not understand data that a newer one has changed. It then r
 The names of these backups end in `-before-update.zip`. If there is none from the time of the update, the update did not change the data, and you can leave out steps 1 and 3.
 
 1. Copy the backup to a place outside the data folder.
-2. Remove the new version and install the old one. The installers do not replace a newer version by an older one.
-   - Windows: uninstall AgFieldHub and keep the data. Then run the old installer.
-   - Debian package: `sudo apt remove agfieldhub`, then install the old package.
-   - Docker: write the old version into `.env`.
+2. Remove the new version and install the old one. The installers do not replace a newer version by an older one. It is normal that the installation then reports that AgFieldHub does not run: it does not start with the newer data. Continue with step 3.
+   - Windows:
+     1. Copy the settings file `C:\Program Files\AgFieldHub\agfieldhub.json` to another place. Uninstalling deletes it.
+     2. Uninstall AgFieldHub and keep the data.
+     3. Run the old installer. If you use another data folder or port than the suggested ones, enter them again under "Change folders and port".
+     4. If you changed the settings file, for example for a certificate or a reverse proxy, copy it back and run `Restart-Service AgFieldHub`, both as administrator.
+   - Debian package: `sudo apt remove agfieldhub`, then install the old package. The settings are kept.
+   - Docker: write the old version into `.env`. If you leave out step 3, run `docker compose up -d`.
+   - Without installing: move the folder `data` back to the folder of the old version.
 3. [Restore the backup](backups.md#restoring-a-backup).

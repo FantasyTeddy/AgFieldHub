@@ -261,7 +261,7 @@ The keys must be included in backups. Without them, sessions and open invitation
 | Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
 | Admin area (stored in the database) | Registration, server address and language, email, legal pages, log retention, update check, backup schedule, destination and retention |
 
-The operator's configuration file is `agfieldhub.json`, next to the program. No download contains it, so a new version keeps it, and the management commands read it as the server does. Environment variables and arguments take precedence. For example:
+The operator's configuration file is `agfieldhub.json`, next to the program. No download contains it, so a new version keeps it, and the management commands read it as the server does. Environment variables and arguments take precedence, with the names of the settings, such as `Urls` and `AgFieldHub__DataFolder`. (`ASPNETCORE_URLS` does not: ASP.NET Core reads it before the file.) For example:
 
 ```json
 {
@@ -287,7 +287,7 @@ The installations differ as follows:
 | Who can connect | asked, the network by default | the network |
 | Data on uninstalling | asked, kept by default | always kept, also by `apt purge` |
 
-Both refuse to replace a newer version by an older one.
+Both refuse to replace a newer version by an older one. The Windows installer creates the folders with their access rights before it copies anything. It uses an existing data folder only if no other account has access to it, as any user may create folders in `C:\ProgramData`.
 
 The Docker image contains the program of the Linux download on a base image without a shell, runs with an account of its own (1654) and keeps the data in the volume `/data`. It is configured with environment variables. There are two compose files: `compose.yaml` publishes port 5080 without encryption; `compose.https.yaml` publishes only Caddy, which reaches AgFieldHub over a private network. A trusted reverse proxy is given by its address or, as there, by its network.
 
@@ -342,9 +342,11 @@ A release is made in three steps:
 
 1. A tag such as `v1.2.3` on the released commit starts the release workflow. It runs all checks of the CI, builds the downloads, installers and packages for x64 and ARM64, installs and tests them on real systems of both kinds, and tests the Docker image. If everything passes, it leaves a draft of the release on GitHub, with all files attached.
 2. The maintainer does the manual tests (section 7) with the files of the draft and writes the release notes.
-3. Publishing the draft makes the release visible to the update check, and starts the workflow that publishes the Docker image. The image contains the program of the released Linux downloads. It gets the exact version as its tag, and from 1.0.0 also the major version, unless it is a pre-release.
+3. Publishing the draft makes the release visible to the update check, and starts the workflow that publishes the Docker image. The image contains the program of the released Linux downloads. It gets the exact version as its tag. From 1.0.0, the newest release of a major version also gets that number as a tag; a pre-release never does.
 
 Versions with a suffix, such as `v1.2.3-beta.1`, are pre-releases, which the update check does not announce. Started by hand, the release workflow only builds and tests.
+
+GitHub creates the Docker image as private while the repository is private, and making the repository public does not change it. For 1.0, the package must be made public in its settings, which is checked by pulling the image without being logged in.
 
 ## 7. Testing
 

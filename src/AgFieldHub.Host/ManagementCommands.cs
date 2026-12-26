@@ -243,9 +243,9 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         };
         address.Validators.Add(result =>
         {
-            if (result.GetValueOrDefault<string>() is { } value && !IsAddress(value))
+            if (result.GetValueOrDefault<string>() is { } value && !StartSettings.AreAddresses(value))
             {
-                result.AddError($"\"{value}\" is not an address such as http://*:5080.");
+                result.AddError($"\"{value}\" is not an address such as http://*:5080. Its host must be *, localhost or an IP address of this computer.");
             }
         });
         var dataFolder = new Option<string>("--data-folder") { Description = "Folder for all data. Existing data is not moved." };
@@ -270,28 +270,24 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         configure.SetAction(parseResult =>
         {
             var folder = parseResult.GetValue(dataFolder);
-            StartSettings.Save(
-                AppContext.BaseDirectory,
-                parseResult.GetValue(address),
-                folder is null ? null : Path.GetFullPath(folder),
-                parseResult.GetValue(certificate) is { } file ? (file.FullName, parseResult.GetValue(key)!.FullName) : null);
+            try
+            {
+                StartSettings.Save(
+                    AppContext.BaseDirectory,
+                    parseResult.GetValue(address),
+                    folder is null ? null : Path.GetFullPath(folder),
+                    parseResult.GetValue(certificate) is { } file ? (file.FullName, parseResult.GetValue(key)!.FullName) : null);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SettingsException)
+            {
+                error.WriteLine($"The settings could not be saved: {exception.Message}");
+                return 1;
+            }
+
             output.WriteLine($"Saved {Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)}.");
             return 0;
         });
         return configure;
-    }
-
-    private static bool IsAddress(string value)
-    {
-        try
-        {
-            var address = BindingAddress.Parse(value);
-            return address.Scheme is "http" or "https" && address.Host.Length > 0 && address.Port is > 0 and <= 65535;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 
     private Command CreateStatusCommand()
@@ -300,9 +296,10 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         var status = new Command("status", "Checks whether AgFieldHub is running and answers. The exit code is 0 if it does.") { wait };
         status.SetAction(async (parseResult, cancellationToken) =>
         {
-            var addresses = ServerStatus.LocalAddresses(services.GetRequiredService<IConfiguration>());
+            var configuration = services.GetRequiredService<IConfiguration>();
+            var addresses = ServerStatus.LocalAddresses(configuration);
             var answered = await ServerStatus.WaitAsync(
-                addresses, TimeSpan.FromSeconds(parseResult.GetValue(wait)), cancellationToken);
+                addresses, ServerStatus.AllowedHost(configuration), TimeSpan.FromSeconds(parseResult.GetValue(wait)), cancellationToken);
             if (answered is not null)
             {
                 output.WriteLine($"AgFieldHub answers at {answered.GetLeftPart(UriPartial.Authority)}.");

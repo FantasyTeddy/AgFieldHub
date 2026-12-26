@@ -5,7 +5,7 @@ AgFieldHub makes backups itself. They are in the folder `backups` in the data fo
 ## What AgFieldHub does
 
 - A backup is made every day at 03:00, server time. If the computer was off, the backup follows shortly after the start.
-- One backup is kept for each of the last 7 days and for each of the 4 weeks before. Older ones are deleted.
+- One backup, the newest, is kept for each of the last 7 days and for each of the 4 weeks before. Older ones are deleted.
 - Before an update changes the data, a separate backup is made. The two newest of these are kept.
 - "Administration", "Backups" shows the last backup and warns if one failed or is too old. "Back up now" makes one at once.
 
@@ -15,7 +15,7 @@ Do not copy the database file `agfieldhub.db` of a running server instead of a b
 
 ## Keep backups safe
 
-Backups are not encrypted. They contain all field data and email addresses, password hashes, and the keys that protect logins. Anyone who has a backup can read the field data in it. Store backups where only you have access, and encrypt copies that leave your premises.
+Backups are not encrypted. They contain all field data and email addresses, password hashes, the keys that protect logins and, if email is set up, the password of the mailbox. Anyone who has a backup can read the field data in it. Store backups where only you have access, and encrypt copies that leave your premises.
 
 ## Copies in another place
 
@@ -35,13 +35,7 @@ BitLocker can encrypt the whole USB drive (Windows Pro).
 
 ### Debian package
 
-This copies new backups to a drive mounted at `/mnt/usb`:
-
-```sh
-sudo sh -c 'umask 077; mkdir -p /mnt/usb/agfieldhub && cp -n /var/lib/agfieldhub/backups/*.zip /mnt/usb/agfieldhub/'
-```
-
-To run it daily, create the file `/etc/cron.daily/agfieldhub-copy` and make it executable with `sudo chmod +x`:
+This script copies new backups to a drive mounted at `/mnt/usb`. Create it as `/etc/cron.daily/agfieldhub-copy`, and make it executable with `sudo chmod +x`. It then runs daily:
 
 ```sh
 #!/bin/sh
@@ -49,10 +43,23 @@ set -e
 umask 077
 mountpoint -q /mnt/usb || { echo "/mnt/usb is not mounted" >&2; exit 1; }
 mkdir -p /mnt/usb/agfieldhub
-cp -n /var/lib/agfieldhub/backups/*.zip /mnt/usb/agfieldhub/
+for backup in /var/lib/agfieldhub/backups/*.zip; do
+    copy=/mnt/usb/agfieldhub/$(basename "$backup")
+    if [ ! -e "$copy" ]; then
+        cp "$backup" "$copy.partial"
+        mv "$copy.partial" "$copy"
+    fi
+done
 ```
 
-Neither the drive nor the script deletes old copies; do that yourself from time to time.
+Run it once to test it, and look at the drive:
+
+```sh
+sudo /etc/cron.daily/agfieldhub-copy
+sudo ls -l /mnt/usb/agfieldhub
+```
+
+The script does not delete old copies; do that yourself from time to time.
 
 ### Docker
 
@@ -100,62 +107,102 @@ To get back a single field, you do not need a backup. The field list has a trash
 
 The backup can be restored on the same or another computer, also from Windows to Linux or the other way round. The installed AgFieldHub must have the same version as the backup or a newer one. On a new computer, first [install AgFieldHub](installation.md); you do not need to set it up.
 
-The data folder must be empty, except for the folder `backups`. The steps below therefore move the present data into `backups/before-restore`.
+The data folder must be empty, except for the folder `backups`. The steps below therefore first move the present data aside, into a folder named `before-restore` with the date and time. Do not delete it before you have checked the result.
+
+Start AgFieldHub only after the message "Restored the backup". If the restore reports an error instead, correct it, for example the name of the file, and repeat only the command with `restore`. An AgFieldHub that is started without a restored backup begins with empty data.
 
 ### Windows
 
-In a PowerShell window opened as administrator, with the name of your backup in the last but one line:
+In a PowerShell window opened as administrator, move the present data aside:
 
 ```powershell
 Stop-Service AgFieldHub
 Set-Location C:\ProgramData\AgFieldHub
-New-Item -ItemType Directory backups\before-restore
-Get-ChildItem -Exclude backups | Move-Item -Destination backups\before-restore
+$old = "backups\before-restore-$(Get-Date -Format yyyyMMdd-HHmmss)"
+New-Item -ItemType Directory $old
+Get-ChildItem -Force -Exclude backups | Move-Item -Destination $old
+```
+
+Restore the backup, with the name of yours:
+
+```powershell
 & "C:\Program Files\AgFieldHub\AgFieldHub.Host.exe" restore C:\ProgramData\AgFieldHub\backups\agfieldhub-backup-20270115T020000Z.zip
+```
+
+Then start AgFieldHub:
+
+```powershell
 Start-Service AgFieldHub
 ```
 
 ### Debian package
 
-With the name of your backup in the last but one line:
+Move the present data aside:
 
 ```sh
+old=/var/lib/agfieldhub/backups/before-restore-$(date +%Y%m%d-%H%M%S)
 sudo systemctl stop agfieldhub
-sudo mkdir -p /var/lib/agfieldhub/backups/before-restore
-sudo find /var/lib/agfieldhub -mindepth 1 -maxdepth 1 ! -name backups -exec mv -t /var/lib/agfieldhub/backups/before-restore {} +
+sudo mkdir -p "$old"
+sudo find /var/lib/agfieldhub -mindepth 1 -maxdepth 1 ! -name backups -exec mv -t "$old" {} +
+```
+
+Restore the backup, with the name of yours:
+
+```sh
 sudo agfieldhub restore /var/lib/agfieldhub/backups/agfieldhub-backup-20270115T020000Z.zip
+```
+
+Then start AgFieldHub:
+
+```sh
 sudo systemctl start agfieldhub
 ```
 
 ### Docker
 
-The backup is restored into a new volume. The old volume must be deleted for this, so first copy all backups out and check that the one you need is there:
+Stop AgFieldHub and copy all its data, with the backups, out of the volume. The second command lists the backups; check that the one you need is there:
 
 ```sh
-docker compose cp agfieldhub:/data/backups .
-ls backups
+docker compose stop
+docker compose cp agfieldhub:/data ./before-restore
+ls before-restore/backups
 ```
 
-Then delete the volumes and restore. `down -v` deletes all data of this installation, except what you copied:
+Delete the volume with the present data. This cannot be undone, so continue only if the copy is complete:
 
 ```sh
-docker compose down -v
-docker compose run --rm -v ./backups:/restore:ro agfieldhub restore /restore/agfieldhub-backup-20270115T020000Z.zip
-docker compose up -d
+docker compose down
+docker volume rm agfieldhub_data
 ```
 
-On Linux, the container needs read access to the files. If the restore reports that access is denied, run `sudo chown -R 1654 backups` first.
+Restore the backup into a new volume, with the name of yours:
+
+```sh
+docker compose run --rm -v ./before-restore/backups:/restore:ro agfieldhub restore /restore/agfieldhub-backup-20270115T020000Z.zip
+```
+
+If your backups are already in an ordinary folder, as described [above](#docker), this is shorter:
+
+```sh
+docker compose run --rm agfieldhub restore /data/backups/agfieldhub-backup-20270115T020000Z.zip
+```
+
+On Linux, the container needs read access to the files. If the restore reports that access is denied, run `sudo chown -R 1654 before-restore` and repeat it.
+
+Then start AgFieldHub with `docker compose up -d`.
 
 ### Without installing
 
-Stop AgFieldHub, rename the folder `data`, and restore from the old folder in the folder of the program:
+1. Stop AgFieldHub and rename the folder `data` to `data-old`.
+2. Create a new folder `data`, and move the folder `backups` from `data-old` into it.
+3. Restore the backup in the folder of the program, and start AgFieldHub again:
 
-```sh
-./AgFieldHub.Host restore data-old/backups/agfieldhub-backup-20270115T020000Z.zip
-```
+   ```sh
+   ./AgFieldHub.Host restore data/backups/agfieldhub-backup-20270115T020000Z.zip
+   ```
 
 ### Afterwards
 
 1. Log in and check some fields.
 2. On a new computer, correct the server address under "Administration", "Server", and in AgOpenGPS on each device.
-3. When everything is in order, delete `backups/before-restore` or the renamed folder. It contains all previous data.
+3. When everything is in order, delete the folder with the previous data: `before-restore`, with the date and time in its name except with Docker, or `data-old`. With Docker, first keep the backups in it that you still need.

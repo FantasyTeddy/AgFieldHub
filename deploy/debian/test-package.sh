@@ -107,10 +107,13 @@ if [ "$update" != "$package" ]; then
     check "the reason is given" says "cannot go back to the older version"
     check "the newer version is still installed" is "$(dpkg-query -W -f '${Version} ${db:Status-Status}' agfieldhub)" "$version installed"
     check "AgFieldHub still answers" answers http://localhost:5099/
+else
+    echo "SKIPPED the update from an older version: no newer package was given"
 fi
 systemctl disable --now agfieldhub 2> /dev/null
 check "an update of a switched-off service installs" install_package "$update" --reinstall
 check "the service stays switched off" is "$(systemctl is-enabled agfieldhub)" disabled
+check "and is not started" not systemctl is-active agfieldhub
 systemctl enable agfieldhub 2> /dev/null
 
 echo "== An installation that does not start"

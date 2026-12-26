@@ -1,6 +1,8 @@
 # AgFieldHub in your own network, without encryption, or behind a reverse proxy that you already have.
 # For use over the internet with HTTPS, take compose.https.yaml instead.
 #
+# Before the first start, write the version into a file named .env next to this file:  AGFIELDHUB_VERSION=1.2.3
+#
 #   docker compose up -d                   start, also after changing this file
 #   docker compose logs agfieldhub         shows the set-up code for creating the admin account
 #
@@ -10,7 +12,7 @@ name: agfieldhub
 services:
   agfieldhub:
     # An exact version, for example 1.2.3, changes only when you change it here.
-    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:-1}
+    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:?Write AGFIELDHUB_VERSION=<version> into the file .env}
     restart: unless-stopped
     ports:
       # For a reverse proxy on this computer: "127.0.0.1:5080:5080"

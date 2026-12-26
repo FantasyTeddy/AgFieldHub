@@ -50,6 +50,7 @@ internal static class AgFieldHubApplication
 
         // The first service to start, so that nothing else has happened yet when the certificate is wrong.
         services.AddHostedService<CertificateCheck>();
+        services.AddHostedService<CertificateRenewal>();
 
         // Only take effect when Windows or systemd starts the program as a service (OPS-01).
         services.AddWindowsService(options => options.ServiceName = "AgFieldHub");
@@ -219,7 +220,9 @@ internal static class AgFieldHubApplication
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.KnownProxies.Clear();
         options.KnownIPNetworks.Clear();
-        foreach (var value in configuration.GetSection(TrustedProxiesKey).Get<string[]>() ?? [])
+        var section = configuration.GetSection(TrustedProxiesKey);
+        // A single address may be written without a list, for example in an environment variable.
+        foreach (var value in string.IsNullOrEmpty(section.Value) ? section.Get<string[]>() ?? [] : [section.Value])
         {
             if (IPAddress.TryParse(value, out var address))
             {
@@ -231,7 +234,7 @@ internal static class AgFieldHubApplication
             }
             else
             {
-                throw new InvalidOperationException(
+                throw new SettingsException(
                     $"{TrustedProxiesKey} contains \"{value}\", which is neither an IP address nor a network such as 172.16.0.0/12.");
             }
         }
