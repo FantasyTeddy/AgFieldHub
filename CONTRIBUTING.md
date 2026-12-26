@@ -104,7 +104,7 @@ Integration, API and end-to-end tests that verify a requirement carry its id, fo
 - TypeScript uses strict mode, [oxlint](https://oxc.rs/) with type information, and [Prettier](https://prettier.io/). From the repository root, run `npm run typecheck`, `npm run lint` and `npm run format`.
 - Warnings, including known vulnerabilities in NuGet packages, are treated as errors in CI.
 
-CI runs on every push to `main` and every pull request, except for changes that only touch documentation. It runs in parallel:
+CI runs on every pull request and on every push to `main`, except for pushes that only touch documentation. It runs in parallel:
 
 - build, format check and all .NET tests, on Linux x64, Windows x64 and Linux ARM64;
 - web interface checks, tests and build;
