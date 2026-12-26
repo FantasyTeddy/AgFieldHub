@@ -24,6 +24,10 @@ AgFieldHub is under development towards version 1.0. There is no release yet. It
 - [AgShare client protocol](docs/agopengps/agshare-protocol.md)
 - [AgOpenGPS field folder format](docs/agopengps/field-folder-format.md)
 
+## Security
+
+Please report vulnerabilities privately. [SECURITY.md](SECURITY.md) describes how.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and change AgFieldHub.
