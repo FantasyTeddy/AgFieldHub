@@ -320,7 +320,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         var file = new Argument<string>("file") { Description = "The backup file to restore." };
         var restore = new Command(
             "restore",
-            "Restores a backup into the data folder, which must be empty. AgFieldHub must not be running (OPS-04).")
+            "Restores a backup into the data folder, which must be empty except for its folder \"backups\". AgFieldHub must not be running (OPS-04).")
         {
             file,
         };

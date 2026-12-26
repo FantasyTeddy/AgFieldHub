@@ -17,7 +17,8 @@ public static partial class BackupRestore
     public static bool IsUnfinished(DataFolder dataFolder) => Directory.Exists(Path.Combine(dataFolder.Path, UnfinishedFolder));
 
     /// <summary>
-    /// Restores the backup file into the data folder, which must be empty, missing, or left by an interrupted restore. A
+    /// Restores the backup file into the data folder, which must be empty, missing, or left by an interrupted restore. Its
+    /// backup folder does not count and is left as it is: with Docker, it may be a folder of its own. A
     /// backup of a newer AgFieldHub is refused, recognised by a database migration that is not among
     /// <paramref name="knownMigrations"/>, the migrations of this AgFieldHub. A backup of an older one is restored as it is
     /// and migrated on the next start (OPS-05).
@@ -29,10 +30,12 @@ public static partial class BackupRestore
     public static async Task<BackupDescription> RestoreAsync(
         string backupFile, DataFolder dataFolder, IReadOnlyCollection<string> knownMigrations, CancellationToken cancellationToken)
     {
-        if (Directory.Exists(dataFolder.Path) && Directory.EnumerateFileSystemEntries(dataFolder.Path).Any() && !IsUnfinished(dataFolder))
+        if (Directory.Exists(dataFolder.Path)
+            && Directory.EnumerateFileSystemEntries(dataFolder.Path).Any(entry => !IsBackupsFolder(entry, dataFolder))
+            && !IsUnfinished(dataFolder))
         {
             throw new BackupRestoreException(
-                $"The data folder {dataFolder.Path} is not empty. A backup is restored only into an empty data folder.");
+                $"The data folder {dataFolder.Path} is not empty. A backup is restored only into an empty data folder; only its folder \"backups\" may stay.");
         }
 
         if (!File.Exists(backupFile))
@@ -75,7 +78,7 @@ public static partial class BackupRestore
             var createdFolder = !Directory.Exists(dataFolder.Path);
             if (!createdFolder)
             {
-                ClearFolder(dataFolder.Path, deleteFolder: false);
+                ClearFolder(dataFolder, deleteFolder: false);
             }
 
             var unpacked = Path.Combine(dataFolder.Path, UnfinishedFolder);
@@ -103,8 +106,8 @@ public static partial class BackupRestore
             }
             catch (Exception exception)
             {
-                // Nothing was in the data folder before, so everything in it now came from this restore.
-                ClearFolder(dataFolder.Path, createdFolder);
+                // Only backups were in the data folder before, so everything else in it came from this restore.
+                ClearFolder(dataFolder, createdFolder);
 
                 // A damaged entry (wrong checksum, cut off) is found only while it is unpacked.
                 if (exception is InvalidDataException)
@@ -148,20 +151,23 @@ public static partial class BackupRestore
     private static BackupRestoreException NotABackup(string backupFile) =>
         new($"The file {backupFile} is not an AgFieldHub backup, or it is damaged.");
 
-    private static void ClearFolder(string path, bool deleteFolder)
+    private static bool IsBackupsFolder(string path, DataFolder dataFolder) =>
+        Path.GetFileName(path) == Path.GetFileName(dataFolder.BackupsFolder) && Directory.Exists(path);
+
+    private static void ClearFolder(DataFolder dataFolder, bool deleteFolder)
     {
         if (deleteFolder)
         {
-            Directory.Delete(path, recursive: true);
+            Directory.Delete(dataFolder.Path, recursive: true);
             return;
         }
 
-        foreach (var directory in Directory.EnumerateDirectories(path))
+        foreach (var directory in Directory.EnumerateDirectories(dataFolder.Path).Where(each => !IsBackupsFolder(each, dataFolder)))
         {
             Directory.Delete(directory, recursive: true);
         }
 
-        foreach (var file in Directory.EnumerateFiles(path))
+        foreach (var file in Directory.EnumerateFiles(dataFolder.Path))
         {
             File.Delete(file);
         }

@@ -1,0 +1,67 @@
+# Administration
+
+The page "Administration" is in the account menu of admins. It has the tabs "Users", "Backups" and "Server".
+
+## Email
+
+Email is optional. Without it, AgFieldHub shows invitations and password reset links to the admin, who passes them on.
+
+To send them by email, choose "Set up" under "Administration", "Server", "Email". You need the details of an existing mailbox from your email provider:
+
+| Setting | Usual value |
+|---|---|
+| SMTP server | For example `smtp.example.com` |
+| Port and encryption | 587 with STARTTLS, or 465 with TLS |
+| User name and password | Those of the mailbox. Some providers require a separate app password |
+| Sender address | The address of the mailbox |
+
+Then choose "Send test email" and check that it arrives.
+
+Links in mails lead to the server address, which is set on the same tab. It must be an address that the recipients can reach.
+
+## Accounts
+
+By default, only people you invite can have an account: "Administration", "Users", "Invite user". Allow everyone to sign up only if everyone who can reach the server may have an account.
+
+Each person should have an account of their own. All devices of a farm that share fields belong to the same account.
+
+## Forgotten passwords
+
+- **Users:** with email set up, they use "Forgot your password?" on the login page. Otherwise, an admin creates a link under "Users".
+- **Admins without email:** run this command on the server. It shows a new password, which you can change in the settings after logging in. How to run commands is described under [Commands](installation.md#commands).
+
+  ```sh
+  sudo agfieldhub user reset-password you@example.com
+  ```
+
+## Who can see the data
+
+In the web interface, admins see the accounts, but not the fields of other users. This is not a technical protection against the operator: anyone with access to the data folder or the backups can read all stored data. The data is not encrypted on the server.
+
+If other people use your server, tell them this.
+
+Passwords and device keys are stored only as hashes, which cannot be turned back. The password of the mailbox is stored encrypted, but the key for it is in the data folder too.
+
+## Connections to other servers
+
+- **Maps:** the browser of each user loads map images from the servers of OpenStreetMap. These receive the IP address of the user, the address of your AgFieldHub server and the area shown. The AgFieldHub server itself does not contact them. Everything else in the web interface comes from your server.
+- **Update check:** once a day, the server asks GitHub for the latest version. This can be switched off.
+- **Email:** if set up, the server connects to your email provider.
+
+The server makes no other connections. Caddy, if you use it, contacts the certificate authority.
+
+## Log files
+
+The log files in the folder `logs` of the data folder contain IP addresses. They are deleted after 7 days; "Administration", "Server" can change this to between 1 and 30 days. The system log of Linux and the log of Docker receive the same messages and follow their own rules.
+
+## Deleting accounts
+
+Users can delete their account in the settings, and admins can delete any account. The account is locked at once and deleted after 7 days, with all its fields, versions and devices. Until then, the user or an admin can cancel this.
+
+Backups made earlier still contain the account. The daily and weekly backups are deleted after about five weeks. Backups made before updates stay until two newer ones exist, which can take much longer. Copies in other places stay until you delete them.
+
+If you restore a backup from before the deletion, the account is back. Delete it again.
+
+## Legal pages
+
+If other people use your server, laws on data protection may require a privacy policy, and some countries a legal notice. "Administration", "Server" offers a template for each. The templates are a starting point and not legal advice.

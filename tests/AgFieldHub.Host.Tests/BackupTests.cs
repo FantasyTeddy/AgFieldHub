@@ -106,6 +106,37 @@ public sealed class BackupTests : IAsyncLifetime
         Assert.Equal(["notes.txt"], Directory.EnumerateFileSystemEntries(target).Select(Path.GetFileName));
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    [Requirement("OPS-04")]
+    public async Task The_backup_folder_may_stay_and_is_never_changed(bool interrupted, int expectedExitCode)
+    {
+        await FieldWithConflictAsync();
+        var target = Path.Combine(_temporary, "with-backups");
+        var backup = Path.Combine(target, "backups", "kept.zip");
+        Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+        File.Copy(await BackupAsync(), backup);
+        if (interrupted)
+        {
+            Directory.CreateDirectory(Path.Combine(target, "restore-in-progress"));
+        }
+
+        if (expectedExitCode != 0)
+        {
+            // Damaged, which shows only while it is unpacked.
+            await DamageAsync(backup);
+        }
+
+        var content = await File.ReadAllBytesAsync(backup, Cancellation);
+        var (exitCode, _, error) = await RunAsync(target, "restore", backup);
+
+        Assert.True(exitCode == expectedExitCode, error);
+        Assert.Equal(content, await File.ReadAllBytesAsync(backup, Cancellation));
+        Assert.Equal(expectedExitCode == 0, File.Exists(Path.Combine(target, "agfieldhub.db")));
+    }
+
     [Fact]
     [Requirement("OPS-04")]
     public async Task A_backup_of_a_newer_AgFieldHub_is_refused()
@@ -155,19 +186,7 @@ public sealed class BackupTests : IAsyncLifetime
     {
         await FieldWithConflictAsync();
         var backup = await BackupAsync();
-        var hash = new string('e', 64);
-        await using (var zip = await ZipFile.OpenAsync(backup, ZipArchiveMode.Update, Cancellation))
-        {
-            var entry = zip.CreateEntry($"originals/ee/ee/{hash}", CompressionLevel.NoCompression);
-            await using var stream = await entry.OpenAsync(Cancellation);
-            stream.Write("content-before-the-damage"u8);
-        }
-
-        // One stored byte changes, as on a failing disk: the entry's checksum no longer matches.
-        var bytes = await File.ReadAllBytesAsync(backup, Cancellation);
-        var at = bytes.AsSpan().IndexOf("content-before-the-damage"u8);
-        bytes[at] ^= 0x20;
-        await File.WriteAllBytesAsync(backup, bytes, Cancellation);
+        await DamageAsync(backup);
         var target = Path.Combine(_temporary, "damaged");
 
         var (exitCode, _, error) = await RunAsync(target, "restore", backup);
@@ -376,6 +395,24 @@ public sealed class BackupTests : IAsyncLifetime
         await using var server = new AgFieldHubFactory { RunMaintenance = true };
 
         Assert.Single(server.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<MaintenanceService>());
+    }
+
+    /// <summary>Adds an entry whose content no longer matches its checksum.</summary>
+    private static async Task DamageAsync(string backup)
+    {
+        var hash = new string('e', 64);
+        await using (var zip = await ZipFile.OpenAsync(backup, ZipArchiveMode.Update, Cancellation))
+        {
+            var entry = zip.CreateEntry($"originals/ee/ee/{hash}", CompressionLevel.NoCompression);
+            await using var stream = await entry.OpenAsync(Cancellation);
+            stream.Write("content-before-the-damage"u8);
+        }
+
+        // One stored byte changes, as on a failing disk: the entry's checksum no longer matches.
+        var bytes = await File.ReadAllBytesAsync(backup, Cancellation);
+        var at = bytes.AsSpan().IndexOf("content-before-the-damage"u8);
+        bytes[at] ^= 0x20;
+        await File.WriteAllBytesAsync(backup, bytes, Cancellation);
     }
 
     /// <summary>A user with two devices and a field in conflict: uploads, a download, and a conflicting boundary change.</summary>

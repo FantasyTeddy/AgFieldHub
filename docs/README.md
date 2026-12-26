@@ -4,6 +4,7 @@ This folder contains the project documentation: what AgFieldHub must do, how it 
 
 ## Contents
 
+- [guide/](guide/README.md): Operator guide: installing, network and HTTPS, backups, updates and administration.
 - [requirements.md](requirements.md): Functional and non-functional requirements for the first version.
 - [architecture.md](architecture.md): How AgFieldHub is built.
 - [roadmap.md](roadmap.md): Milestones towards version 1.0.

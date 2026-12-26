@@ -8,6 +8,7 @@ AgFieldHub is an open-source platform for managing, synchronising and backing up
 
 AgFieldHub is under development towards version 1.0. It cannot be used yet.
 
+- [Operator guide](docs/guide/README.md)
 - [Roadmap](docs/roadmap.md)
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
