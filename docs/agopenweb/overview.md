@@ -41,7 +41,7 @@ AgOpenWeb includes an AgShare client (`Shared/AgOpenWeb.Services/AgShare/`) with
 - API key, sent as `Authorization: ApiKey <key>`
 - 5-second request time limit
 
-The client is switched off by default since 2026-11-15 ([pull request 837](https://github.com/AgOpenGPS-Official/AgOpenWeb/pull/837)), while work concentrates on the foundation and navigation:
+The client has been switched off by default since 2026-11-15 ([pull request 837](https://github.com/AgOpenGPS-Official/AgOpenWeb/pull/837)), while work concentrates on the foundation and navigation:
 
 - Its controls are hidden and its commands and settings are refused, so AgOpenWeb sends no requests to an AgShare server.
 - The code and existing settings are kept. The pull request describes this as temporary.

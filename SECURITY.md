@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not report vulnerabilities in public issues or pull requests. Report them privately on GitHub: open the [Security tab](https://github.com/FantasyTeddy/AgFieldHub/security) of the repository and choose "Report a vulnerability". Only the maintainers can see the report.
+Please do not report vulnerabilities in public issues or pull requests. Report them privately on GitHub: open the [security page](https://github.com/FantasyTeddy/AgFieldHub/security) of the repository and choose "Report a vulnerability". Only you and the maintainers can see the report.
 
 Describe the version, the kind of installation, and how the problem can be reproduced. Do not include real field data, passwords or API keys.
 
