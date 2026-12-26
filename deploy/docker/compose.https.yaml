@@ -1,0 +1,57 @@
+# AgFieldHub over the internet with HTTPS. Caddy obtains and renews the certificate from Let's Encrypt.
+#
+# Before the first start:
+#   - The domain must lead to this computer, and its ports 80 and 443 must be reachable from the internet.
+#   - Write the domain into a file named .env next to this file:  DOMAIN=fields.example.com
+#
+#   docker compose -f compose.https.yaml up -d                  start, also after changing this file
+#   docker compose -f compose.https.yaml logs agfieldhub        shows the set-up code for creating the admin account
+#
+# Then open https://<your domain> in a browser.
+name: agfieldhub
+
+services:
+  agfieldhub:
+    # An exact version, for example 1.2.3, changes only when you change it here.
+    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:-1}
+    restart: unless-stopped
+    # No ports: only Caddy can reach AgFieldHub, so it may trust the private networks that Docker uses.
+    environment:
+      AgFieldHub__TrustedProxies__0: 10.0.0.0/8
+      AgFieldHub__TrustedProxies__1: 172.16.0.0/12
+      AgFieldHub__TrustedProxies__2: 192.168.0.0/16
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from "${DOMAIN:?Write DOMAIN=<your domain> into the file .env}" --to agfieldhub:5080
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy:/data
+    read_only: true
+    tmpfs:
+      - /config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  # Fields, accounts and backups. "docker compose down -v" deletes them.
+  data:
+  # The certificates.
+  caddy:

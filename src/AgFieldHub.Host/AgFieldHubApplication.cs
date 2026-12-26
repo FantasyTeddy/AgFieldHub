@@ -24,8 +24,8 @@ internal static class AgFieldHubApplication
     public const string DataFolderKey = "AgFieldHub:DataFolder";
 
     /// <summary>
-    /// The configuration key of the trusted reverse proxies: a list of IP addresses. Only for requests from these addresses
-    /// is the client's address taken from <c>X-Forwarded-For</c> and the protocol from <c>X-Forwarded-Proto</c>.
+    /// The configuration key of the trusted reverse proxies: a list of IP addresses and networks, such as
+    /// <c>172.16.0.0/12</c>. Only for requests from there is the client's address taken from <c>X-Forwarded-For</c> and the protocol from <c>X-Forwarded-Proto</c>.
     /// </summary>
     public const string TrustedProxiesKey = "AgFieldHub:TrustedProxies";
 
@@ -176,7 +176,8 @@ internal static class AgFieldHubApplication
 
         // Behind a reverse proxy, the client's address is the one the proxy reports, for example for slowing down failed
         // logins per address (NFR-10). Without trusted proxies, the forwarding headers are ignored.
-        if (app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value.KnownProxies.Count > 0)
+        var trusted = app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+        if (trusted.KnownProxies.Count + trusted.KnownIPNetworks.Count > 0)
         {
             app.UseForwardedHeaders();
         }
@@ -215,12 +216,19 @@ internal static class AgFieldHubApplication
         options.KnownIPNetworks.Clear();
         foreach (var value in configuration.GetSection(TrustedProxiesKey).Get<string[]>() ?? [])
         {
-            if (!IPAddress.TryParse(value, out var address))
+            if (IPAddress.TryParse(value, out var address))
             {
-                throw new InvalidOperationException($"{TrustedProxiesKey} contains \"{value}\", which is not an IP address.");
+                options.KnownProxies.Add(address);
             }
-
-            options.KnownProxies.Add(address);
+            else if (System.Net.IPNetwork.TryParse(value, out var network))
+            {
+                options.KnownIPNetworks.Add(network);
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    $"{TrustedProxiesKey} contains \"{value}\", which is neither an IP address nor a network such as 172.16.0.0/12.");
+            }
         }
     }
 

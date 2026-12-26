@@ -1,0 +1,33 @@
+# AgFieldHub in your own network, without encryption, or behind a reverse proxy that you already have.
+# For use over the internet with HTTPS, take compose.https.yaml instead.
+#
+#   docker compose up -d                   start, also after changing this file
+#   docker compose logs agfieldhub         shows the set-up code for creating the admin account
+#
+# Then open http://<this computer>:5080 in a browser.
+name: agfieldhub
+
+services:
+  agfieldhub:
+    # An exact version, for example 1.2.3, changes only when you change it here.
+    image: ghcr.io/fantasyteddy/agfieldhub:${AGFIELDHUB_VERSION:-1}
+    restart: unless-stopped
+    ports:
+      # For a reverse proxy on this computer: "127.0.0.1:5080:5080"
+      - "${AGFIELDHUB_PORT:-5080}:5080"
+    # environment:
+    #   # The address of your reverse proxy as seen from this container, or its network.
+    #   AgFieldHub__TrustedProxies__0: 172.16.0.0/12
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  # Fields, accounts and backups. "docker compose down -v" deletes them.
+  data:

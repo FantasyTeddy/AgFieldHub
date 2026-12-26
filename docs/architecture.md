@@ -285,6 +285,8 @@ The installations differ as follows:
 
 Both refuse to replace a newer version by an older one.
 
+The Docker image contains the program of the Linux download on a base image without a shell, runs with an account of its own (1654) and keeps the data in the volume `/data`. It is configured with environment variables. There are two compose files: `compose.yaml` publishes port 5080 without encryption; `compose.https.yaml` publishes only Caddy, which reaches AgFieldHub over a private network. A trusted reverse proxy is given by its address or, as there, by its network.
+
 Without a configured address, AgFieldHub listens on `http://localhost:5080`, so only the computer it runs on can reach it.
 
 The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:

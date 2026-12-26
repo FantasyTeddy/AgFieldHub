@@ -11,14 +11,17 @@ public sealed class TrustedProxyTests
 {
     private static readonly IPAddress Proxy = IPAddress.Parse("10.0.0.1");
 
-    [Fact]
+    [Theory]
+    [InlineData("10.0.0.1", "10.0.0.1")]
+    [InlineData("10.0.0.0/8", "10.0.0.1")]
+    [InlineData("10.0.0.0/8", "::ffff:10.0.0.1")]
     [Requirement("NFR-10")]
-    public async Task Behind_a_trusted_proxy_failures_count_per_forwarded_address()
+    public async Task Behind_a_trusted_proxy_failures_count_per_forwarded_address(string trusted, string connection)
     {
         await using var factory = new AgFieldHubFactory
         {
-            ConnectionAddress = Proxy,
-            Settings = { ["AgFieldHub:TrustedProxies:0"] = "10.0.0.1" },
+            ConnectionAddress = IPAddress.Parse(connection),
+            Settings = { ["AgFieldHub:TrustedProxies:0"] = trusted },
         };
         var user = await factory.AddUserAsync();
 
@@ -40,6 +43,7 @@ public sealed class TrustedProxyTests
     [Theory]
     [InlineData(null)]
     [InlineData("10.0.0.2")]
+    [InlineData("10.0.1.0/24")]
     public async Task Without_a_trusted_proxy_the_forwarded_address_is_ignored(string? trustedProxy)
     {
         await using var factory = new AgFieldHubFactory
@@ -93,10 +97,12 @@ public sealed class TrustedProxyTests
         Assert.DoesNotContain(log.Messages, message => message.Contains("X-Forwarded-For", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task An_invalid_proxy_address_stops_the_server_with_a_clear_message()
+    [Theory]
+    [InlineData("not an address")]
+    [InlineData("10.0.0.0/33")]
+    public async Task An_invalid_proxy_address_stops_the_server_with_a_clear_message(string value)
     {
-        await using var factory = new AgFieldHubFactory { Settings = { ["AgFieldHub:TrustedProxies:0"] = "not an address" } };
+        await using var factory = new AgFieldHubFactory { Settings = { ["AgFieldHub:TrustedProxies:0"] = value } };
 
         var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
