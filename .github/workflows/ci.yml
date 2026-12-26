@@ -7,6 +7,8 @@ on:
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
+  # Before a release (release.yml).
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

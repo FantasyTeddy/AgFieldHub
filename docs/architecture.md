@@ -336,6 +336,16 @@ Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and 
 
 Logs are written to the console and, with Serilog, to one file per day in `logs/` in the data folder (`agfieldhub-20261122.log`; a large day continues in `agfieldhub-20261122_001.log`). The "Logging" settings decide what both receive. Log files contain IP addresses, so files of days before the retention period are deleted (NFR-12): the admin sets it on the Server tab, from 1 to 30 days, 7 by default, today included. They are deleted by the daily run and when the period is changed.
 
+### 6.6 Releases
+
+A release is made in three steps:
+
+1. A tag such as `v1.2.3` on the released commit starts the release workflow. It runs all checks of the CI, builds the downloads, installers and packages for x64 and ARM64, installs and tests them on real systems of both kinds, and tests the Docker image. If everything passes, it leaves a draft of the release on GitHub, with all files attached.
+2. The maintainer does the manual tests (section 7) with the files of the draft and writes the release notes.
+3. Publishing the draft makes the release visible to the update check, and starts the workflow that publishes the Docker image. The image contains the program of the released Linux downloads. It gets the exact version as its tag, and from 1.0.0 also the major version, unless it is a pre-release.
+
+Versions with a suffix, such as `v1.2.3-beta.1`, are pre-releases, which the update check does not announce. Started by hand, the release workflow only builds and tests.
+
 ## 7. Testing
 
 Decisions are recorded in [ADR-0020](adr/0020-test-strategy.md).

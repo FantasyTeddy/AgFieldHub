@@ -1,0 +1,169 @@
+# Builds and tests everything that is released, and leaves a draft of the release on GitHub (ADR-0035). Started by a tag
+# such as v1.2.3. Started by hand, it only builds and tests. Publishing the draft starts publish-image.yml.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-test' }}
+        run: |
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::The tag $TAG is not a version such as v1.2.3 or v1.2.3-beta.1."
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build for ${{ matrix.system }}
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - system: linux
+            os: ubuntu-latest
+          - system: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "true"
+      - name: Downloads and Debian packages
+        if: matrix.system == 'linux'
+        run: |
+          for platform in linux-x64 linux-arm64; do
+            node deploy/package.mjs "$VERSION" $platform
+            bash deploy/debian/build.sh "$VERSION" $platform
+          done
+      - name: Downloads and installers
+        if: matrix.system == 'windows'
+        run: |
+          for platform in win-x64 win-arm64; do
+            node deploy/package.mjs "$VERSION" $platform
+            node deploy/installer.mjs "$VERSION" $platform
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.system }}
+          path: artifacts/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  test-installer:
+    name: Test the installer (${{ matrix.architecture }})
+    needs: [version, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x64
+            os: windows-latest
+          - architecture: arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      SETUP: agfieldhub-${{ needs.version.outputs.version }}-setup-${{ matrix.architecture }}.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-windows
+          path: packages
+      - run: powershell -ExecutionPolicy Bypass -File deploy\windows\test-installer.ps1 -Setup "$PWD\packages\$env:SETUP"
+
+  test-linux:
+    name: Test the Debian package and the Docker image (${{ matrix.architecture }})
+    needs: [version, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: amd64
+            platform: linux-x64
+            os: ubuntu-latest
+          - architecture: arm64
+            platform: linux-arm64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      ARCHITECTURE: ${{ matrix.architecture }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-linux
+          path: artifacts/packages
+      - name: Debian package
+        run: sudo bash deploy/debian/test-package.sh "artifacts/packages/agfieldhub_${VERSION}_$ARCHITECTURE.deb"
+      - name: Docker image
+        if: success() || failure()
+        run: |
+          node deploy/image.mjs "$VERSION" "$PLATFORM"
+          bash deploy/docker/test-image.sh "$VERSION"
+
+  draft:
+    name: Draft of the release
+    if: github.ref_type == 'tag'
+    needs: [version, checks, test-installer, test-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
+      - run: |
+          options=(--draft --verify-tag --title "AgFieldHub $VERSION" --generate-notes)
+          if [[ $VERSION == *-* ]]; then options+=(--prerelease); fi
+          gh release create "v$VERSION" "${options[@]}" packages/* deploy/docker/compose.yaml deploy/docker/compose.https.yaml
