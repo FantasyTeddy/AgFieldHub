@@ -14,9 +14,9 @@
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.1" />
-    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Storage">
@@ -28,8 +28,8 @@
   <ItemGroup Label="Tests">
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="TngTech.ArchUnitNET.xUnitV3" Version="0.13.5" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
   </ItemGroup>
 
 </Project>
