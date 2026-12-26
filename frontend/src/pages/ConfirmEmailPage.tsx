@@ -16,6 +16,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ApiProblem } from "../api/client.ts";
 import { useConfirmAccount } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 
 /**
@@ -86,6 +87,7 @@ export function ConfirmEmailPage() {
                   value={password}
                   onChange={(event) => setPassword(event.currentTarget.value)}
                 />
+                <UnencryptedNote place="password" />
                 <Button type="submit" loading={confirm.isPending}>
                   {t("confirm.submit")}
                 </Button>

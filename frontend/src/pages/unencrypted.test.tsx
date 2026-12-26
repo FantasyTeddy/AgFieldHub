@@ -67,6 +67,7 @@ describe("unencrypted connections (OPS-07)", () => {
     ["sign-up", "/sign-up", { registrationOpen: true }],
     ["invitation", "/invitation#token=x", {}],
     ["password reset", "/reset-password#user=x&token=y", {}],
+    ["confirmation", "/confirm-email#user=x&token=y", {}],
   ])("on the page for the %s", (_, path, session) => {
     async function open(address: string) {
       jsdom.reconfigure({ url: address });
