@@ -20,6 +20,11 @@ catch (AgFieldHub.Storage.StorageStartException exception)
     await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
     return 1;
 }
+catch (CertificateException exception)
+{
+    await Console.Error.WriteLineAsync($"AgFieldHub did not start. {exception.Message}");
+    return 1;
+}
 catch (Exception exception) when (exception is IOException { InnerException: AddressInUseException } or SocketException)
 {
     // The port is used by another program, or the address does not belong to this computer.

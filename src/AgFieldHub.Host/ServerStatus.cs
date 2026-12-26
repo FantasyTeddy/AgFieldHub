@@ -8,16 +8,7 @@ internal static class ServerStatus
     /// <summary>The addresses at which the server can be reached from this computer.</summary>
     public static IReadOnlyList<Uri> LocalAddresses(IConfiguration configuration)
     {
-        // The same order of precedence as the web server's.
-        var endpoints = configuration.GetSection("Kestrel:Endpoints").GetChildren().Select(endpoint => endpoint["Url"]).OfType<string>().ToArray();
-        var urls = endpoints.Length > 0
-            ? endpoints
-            : Split(configuration["urls"]) is { Length: > 0 } configured
-                ? configured
-                : [
-                    .. Split(configuration["http_ports"]).Select(port => $"http://*:{port}"),
-                    .. Split(configuration["https_ports"]).Select(port => $"https://*:{port}"),
-                ];
+        var urls = StartSettings.Addresses(configuration);
         return [.. (urls.Length > 0 ? urls : [StartSettings.DefaultAddress]).Select(ToLocal)];
     }
 
@@ -72,9 +63,6 @@ internal static class ServerStatus
             return false;
         }
     }
-
-    private static string[] Split(string? value) =>
-        value?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
 
     /// <summary>An address for all networks, such as <c>http://*:5080</c>, is reached at <c>localhost</c>.</summary>
     private static Uri ToLocal(string url)

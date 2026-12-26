@@ -44,7 +44,12 @@ internal static class AgFieldHubApplication
             builder.WebHost.UseUrls(StartSettings.DefaultAddress);
         }
 
+        builder.Configuration.PrepareHttps();
+
         var services = builder.Services;
+
+        // The first service to start, so that nothing else has happened yet when the certificate is wrong.
+        services.AddHostedService<CertificateCheck>();
 
         // Only take effect when Windows or systemd starts the program as a service (OPS-01).
         services.AddWindowsService(options => options.ServiceName = "AgFieldHub");

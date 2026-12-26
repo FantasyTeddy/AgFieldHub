@@ -36,9 +36,11 @@ internal static class StartSettings
     }
 
     /// <summary>
-    /// Writes the address and the data folder to the settings file and keeps all other settings. What is null stays as it is.
+    /// Writes the address, the data folder and the certificate to the settings file and keeps all other settings. What is
+    /// null stays as it is; a certificate replaces the previous one completely.
     /// </summary>
-    public static void Save(string folder, string? address, string? dataFolder)
+    public static void Save(
+        string folder, string? address = null, string? dataFolder = null, (string Path, string KeyPath)? certificate = null)
     {
         var file = Path.Combine(folder, FileName);
         var settings = File.Exists(file)
@@ -54,16 +56,30 @@ internal static class StartSettings
 
         if (dataFolder is not null)
         {
-            if (settings["AgFieldHub"] is not JsonObject section)
-            {
-                settings["AgFieldHub"] = section = [];
-            }
+            Section(settings, "AgFieldHub")["DataFolder"] = dataFolder;
+        }
 
-            section["DataFolder"] = dataFolder;
+        if (certificate is { } files)
+        {
+            Section(Section(settings, "Kestrel"), "Certificates")["Default"] = new JsonObject
+            {
+                ["Path"] = files.Path,
+                ["KeyPath"] = files.KeyPath,
+            };
         }
 
         // Written in place, so that the file keeps its access rights.
         File.WriteAllText(file, settings.ToJsonString(WriteOptions) + Environment.NewLine);
+    }
+
+    private static JsonObject Section(JsonObject parent, string name)
+    {
+        if (parent[name] is not JsonObject section)
+        {
+            parent[name] = section = [];
+        }
+
+        return section;
     }
 
     private static readonly JsonSerializerOptions WriteOptions = new()
@@ -74,4 +90,50 @@ internal static class StartSettings
 
     public static bool HasAddress(IConfiguration configuration) =>
         AddressKeys.Any(key => configuration.GetSection(key).Exists());
+
+    /// <summary>The configured addresses, in the web server's order of precedence.</summary>
+    public static string[] Addresses(IConfiguration configuration)
+    {
+        var endpoints = configuration.GetSection("Kestrel:Endpoints").GetChildren().Select(endpoint => endpoint["Url"]).OfType<string>().ToArray();
+        return endpoints.Length > 0
+            ? endpoints
+            : Split(configuration["urls"]) is { Length: > 0 } configured
+                ? configured
+                : [
+                    .. Split(configuration["http_ports"]).Select(port => $"http://*:{port}"),
+                    .. Split(configuration["https_ports"]).Select(port => $"https://*:{port}"),
+                ];
+    }
+
+    /// <summary>
+    /// Passes addresses with HTTPS to the web server as endpoints: only for these does it use a renewed certificate without a
+    /// restart (OPS-07). Without HTTPS, the certificate is ignored; the web server would not start if its file is gone.
+    /// </summary>
+    public static void PrepareHttps(this ConfigurationManager configuration)
+    {
+        var addresses = Addresses(configuration);
+        if (!addresses.Any(address => address.StartsWith("https:", StringComparison.OrdinalIgnoreCase)))
+        {
+            configuration.AddInMemoryCollection([new("Kestrel:Certificates:Default:Path", "")]);
+            return;
+        }
+
+        if (configuration.GetSection("Kestrel:Endpoints").Exists())
+        {
+            return;
+        }
+
+        configuration.AddInMemoryCollection(
+        [
+            .. addresses.Select((address, index) => KeyValuePair.Create($"Kestrel:Endpoints:Address{index + 1}:Url", (string?)address)),
+            // An empty list; otherwise, the web server warns that the endpoints override the addresses. For an empty text, it
+            // would look them up again in the environment and the arguments.
+            new("urls", ";"),
+            new("http_ports", ""),
+            new("https_ports", ""),
+        ]);
+    }
+
+    private static string[] Split(string? value) =>
+        value?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
 }

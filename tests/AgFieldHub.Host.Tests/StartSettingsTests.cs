@@ -65,6 +65,25 @@ public sealed class StartSettingsTests : IDisposable
     }
 
     [Fact]
+    public void Saving_a_certificate_replaces_the_previous_one_completely()
+    {
+        File.WriteAllText(
+            Path.Combine(_folder, StartSettings.FileName),
+            """{ "Urls": "https://*:443", "kestrel": { "Certificates": { "Default": { "Path": "farm.pfx", "Password": "x" } }, "Limits": { "MaxConcurrentConnections": 5 } } }""");
+
+        StartSettings.Save(_folder, certificate: ("/etc/farm/chain.pem", "/etc/farm/key.pem"));
+
+        var saved = new ConfigurationManager();
+        saved.AddSettingsFile(_folder);
+        Assert.Equal(
+            ["https://*:443", "/etc/farm/chain.pem", "/etc/farm/key.pem", null, "5"],
+            [
+                saved["Urls"], saved["Kestrel:Certificates:Default:Path"], saved["Kestrel:Certificates:Default:KeyPath"],
+                saved["Kestrel:Certificates:Default:Password"], saved["Kestrel:Limits:MaxConcurrentConnections"],
+            ]);
+    }
+
+    [Fact]
     public void Saving_creates_the_file()
     {
         StartSettings.Save(_folder, "http://localhost:5080", @"C:\Data");

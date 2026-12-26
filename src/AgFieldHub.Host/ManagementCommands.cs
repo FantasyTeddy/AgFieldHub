@@ -249,17 +249,32 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             }
         });
         var dataFolder = new Option<string>("--data-folder") { Description = "Folder for all data. Existing data is not moved." };
+        // PEM files, as from Let's Encrypt. A PFX file needs a password, which does not belong into a command line.
+        var certificate = new Option<FileInfo>("--certificate") { Description = "Certificate for an address with https://, a PEM file with all intermediate certificates." };
+        var key = new Option<FileInfo>("--certificate-key") { Description = "Private key of the certificate, a PEM file." };
+        certificate.AcceptExistingOnly();
+        key.AcceptExistingOnly();
         var configure = new Command(
             "configure",
             $"Changes the settings file {StartSettings.FileName} next to the program and keeps its other settings. Takes effect when AgFieldHub starts again.")
         {
-            address, dataFolder,
+            address, dataFolder, certificate, key,
         };
+        configure.Validators.Add(result =>
+        {
+            if (result.GetResult(certificate) is null != result.GetResult(key) is null)
+            {
+                result.AddError("--certificate and --certificate-key belong together.");
+            }
+        });
         configure.SetAction(parseResult =>
         {
             var folder = parseResult.GetValue(dataFolder);
             StartSettings.Save(
-                AppContext.BaseDirectory, parseResult.GetValue(address), folder is null ? null : Path.GetFullPath(folder));
+                AppContext.BaseDirectory,
+                parseResult.GetValue(address),
+                folder is null ? null : Path.GetFullPath(folder),
+                parseResult.GetValue(certificate) is { } file ? (file.FullName, parseResult.GetValue(key)!.FullName) : null);
             output.WriteLine($"Saved {Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)}.");
             return 0;
         });

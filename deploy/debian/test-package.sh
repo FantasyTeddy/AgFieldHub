@@ -71,6 +71,31 @@ systemctl restart agfieldhub
 check "AgFieldHub answers at the new address" answers http://localhost:5099/
 check "it no longer answers in the network" not answers "http://$address:5099/"
 
+echo "== With an own certificate"
+new_certificate() {
+    openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=fields.example.com -keyout /etc/agfieldhub/test.key -out /etc/agfieldhub/test.pem 2> /dev/null
+}
+served() { echo | openssl s_client -connect localhost:5443 2> /dev/null | openssl x509 -noout -serial; }
+serves_file() { is "$(served)" "$(openssl x509 -noout -serial -in /etc/agfieldhub/test.pem)"; }
+new_certificate
+chmod 600 /etc/agfieldhub/test.key
+check "an own certificate can be set" agfieldhub configure --address https://localhost:5443 \
+    --certificate /etc/agfieldhub/test.pem --certificate-key /etc/agfieldhub/test.key
+check "it does not start if it may not read the key" not systemctl restart agfieldhub
+check "the log says so" bash -c "journalctl -u agfieldhub -n 30 -o cat | grep 'did not start.*agfieldhub.*may not read.*test.key'"
+chgrp agfieldhub /etc/agfieldhub/test.key
+chmod 640 /etc/agfieldhub/test.key
+check "it starts once it may" systemctl restart agfieldhub
+check "it uses the certificate" serves_file
+check "it says that it answers" agfieldhub status
+new_certificate
+for _ in $(seq 30); do serves_file > /dev/null && break; sleep 1; done
+check "it uses a renewed certificate without a restart" serves_file
+check "it can go back to HTTP" agfieldhub configure --address http://localhost:5099
+check "it starts" systemctl restart agfieldhub
+check "it answers" answers http://localhost:5099/
+rm /etc/agfieldhub/test.pem /etc/agfieldhub/test.key
+
 echo "== Update"
 check "the package installs" install_package "$update"
 check "the installation says that it is running" says "is running"

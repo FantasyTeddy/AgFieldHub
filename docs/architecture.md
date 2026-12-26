@@ -270,7 +270,11 @@ The operator's configuration file is `agfieldhub.json`, next to the program. No 
 }
 ```
 
-The command `configure` changes the address and the data folder in this file and keeps all other settings; the installers use it. The command `status` asks the running server, at its configured address, whether it answers.
+The command `configure` changes the address, the data folder and the certificate in this file and keeps all other settings; the installers use it.
+
+With an own certificate, AgFieldHub speaks HTTPS itself (OPS-07): `configure --address https://*:443 --certificate <file> --certificate-key <file>`. Both are PEM files, and the certificate's file also contains the intermediate certificates. The account of the service must be able to read them. When the files are replaced, new connections use the new certificate within a few seconds, without a restart. A PFX file is possible with the settings `Kestrel:Certificates:Default:Path` and `Password`. If the certificate cannot be used, AgFieldHub does not start and says why.
+
+The command `status` asks the running server, at its configured address, whether it answers.
 
 The installations differ as follows:
 

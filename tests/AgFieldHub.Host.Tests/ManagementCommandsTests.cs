@@ -187,6 +187,26 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)));
     }
 
+    [Theory]
+    [InlineData("--certificate")]
+    [InlineData("--certificate-key")]
+    public async Task Configure_needs_the_certificate_and_its_key(string option)
+    {
+        var file = Path.GetTempFileName();
+        try
+        {
+            var (exitCode, _, error) = await RunAsync("configure", option, file);
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("belong together", error, StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, StartSettings.FileName)));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public async Task Backup_says_why_it_cannot_write_to_a_folder()
     {
