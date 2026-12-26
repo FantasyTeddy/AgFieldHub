@@ -51,10 +51,12 @@ export function Page({
             </Anchor>
           )}
           <Group gap="sm" align="center">
-            {/* Smaller on narrow phones, where a long German word would not fit. */}
+            {/* Smaller on narrow phones, where a long German word would not fit. With a wide font it still does not: it
+                breaks then, because a page wider than the screen is hard to use. */}
             <Title
               order={1}
               fz="clamp(1.25rem, 8vw, var(--mantine-h1-font-size))"
+              style={{ overflowWrap: "anywhere" }}
             >
               {title}
             </Title>
