@@ -20,7 +20,8 @@ COPY --from=data --chown=1654:1654 /data /data
 WORKDIR /app
 ENV PATH=/app:$PATH \
     ASPNETCORE_HTTP_PORTS=5080 \
-    AgFieldHub__DataFolder=/data
+    AgFieldHub__DataFolder=/data \
+    AgFieldHub__Installation=Docker
 VOLUME /data
 EXPOSE 5080
 # The first start after an update may change a lot of data.

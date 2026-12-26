@@ -34,6 +34,7 @@ internal sealed class ApiKeyAuthenticationHandler(
         string? header = Request.Headers.Authorization;
         if (header is null || !header.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
         {
+            RejectedRequests.SetReason(Context, "The request has no API key.");
             return AuthenticateResult.NoResult();
         }
 
@@ -41,6 +42,7 @@ internal sealed class ApiKeyAuthenticationHandler(
         var check = await devices.AuthenticateAsync(key, Context.RequestAborted);
         if (check.OwnerDisabled)
         {
+            RejectedRequests.SetReason(Context, "The account of this device is disabled.", check.Refused);
             // A known key of a disabled account is refused, but not counted as a guess: the devices of other accounts behind
             // the same address must not be slowed down because of it (NFR-10).
             return AuthenticateResult.Fail("The account of this device is disabled.");
@@ -48,6 +50,8 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         if (check.Device is not { } device)
         {
+            RejectedRequests.SetReason(
+                Context, check.Refused is null ? "The API key is unknown." : "The API key of this device is revoked.", check.Refused);
             // Repeated invalid keys from the same address are refused with 429 until their waiting time has passed.
             // Keys are checked first, so a valid key is never affected (NFR-10); keys cannot be guessed, so checking an
             // invalid key costs an attacker nothing.
@@ -62,10 +66,12 @@ internal sealed class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("Unknown or revoked API key.");
         }
 
+        // First, so that the log names the device if recording the contact fails.
+        Context.Items[typeof(Device)] = device;
+
         // Shown as "last seen", and confirms a new device's first contact in the web interface (DEV-02, DEV-03).
         await devices.RecordContactAsync(device, Context.RequestAborted);
 
-        Context.Items[typeof(Device)] = device;
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim(UserIdClaim, device.UserId.ToString())],
             SchemeName);

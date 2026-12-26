@@ -47,6 +47,7 @@ address=$(hostname -I | cut -d' ' -f1)
 check "the installation shows the address" says "http://$address:5080"
 check "the service runs" systemctl is-active agfieldhub
 check "the service starts with the computer" systemctl is-enabled agfieldhub
+check "the log shows the kind of installation" bash -c "journalctl -u agfieldhub -o cat | grep 'Installation: Debian package'"
 check "the service has its own account" is "$(ps -o user= -p "$(systemctl show -p MainPID --value agfieldhub)")" agfieldhub
 check "the account cannot log in" is "$(getent passwd agfieldhub | cut -d: -f7)" /usr/sbin/nologin
 check "AgFieldHub answers on this computer" answers http://localhost:5080/

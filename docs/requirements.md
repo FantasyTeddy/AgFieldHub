@@ -365,7 +365,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - On start, AgFieldHub detects whether its data needs migrating. If so, it backs up, migrates, and starts, or stops with a clear message if migration fails.
   - Downgrades are not supported.
   - Stored originals are never changed by a migration.
-  - Acceptance: an upgrade test from the previous release, including a test of a failing migration.
+  - Acceptance: an upgrade test from the previous release, including tests of a failing migration and of an interrupted first start.
 - **OPS-06: Update notice** (agreed; ADR-0011)
   - The admin area shows when a new release is available.
   - The check can be switched off. AgFieldHub never updates itself.
@@ -443,6 +443,12 @@ Several requirements in this document support data protection laws such as the G
 - **NFR-13: No third-party resources** (agreed; discovery)
   - Fonts, icons and scripts are delivered by AgFieldHub itself and never loaded from other servers. Map images are the only exception (NFR-11).
   - Acceptance: with the map hidden, the web interface makes no requests to other servers.
+- **NFR-14: Useful log** (agreed 2026-12-26)
+  - At each start, the log shows the version, the operating system, the processor architecture and the kind of installation.
+  - Requests of devices that are refused or fail are logged with time, method, path, status and reason, and the device if it is known. Repeated requests do not flood the log.
+  - The log never contains API keys, coordinates or request bodies.
+  - A normal first start gives no warning except that the set-up is missing.
+  - Acceptance: automated tests for each point.
 
 ## 6. Not in v1
 

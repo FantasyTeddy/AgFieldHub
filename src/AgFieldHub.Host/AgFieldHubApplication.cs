@@ -9,6 +9,7 @@ using AgFieldHub.Storage.Maintenance;
 using AgFieldHub.Storage.Passwords;
 using AgFieldHub.WebApi;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.Internal;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -48,7 +49,12 @@ internal static class AgFieldHubApplication
 
         var services = builder.Services;
 
-        // The first service to start, so that nothing else has happened yet when the certificate is wrong.
+        if (!IsOpenApiGeneration)
+        {
+            services.AddHostedService<StartLog>();
+        }
+
+        // Before all services that change something, so that nothing has happened yet when the certificate is wrong.
         services.AddHostedService<CertificateCheck>();
         services.AddHostedService<CertificateRenewal>();
 
@@ -138,6 +144,10 @@ internal static class AgFieldHubApplication
 
         // Keys that protect session and antiforgery cookies are kept in the data folder, so they survive restarts.
         services.AddDataProtection().SetApplicationName("AgFieldHub");
+        services.AddSingleton<IKeyManager>(provider => new XmlKeyManager(
+            provider.GetRequiredService<IOptions<KeyManagementOptions>>(),
+            provider.GetRequiredService<IActivator>(),
+            new KeyManagerLoggers(provider.GetRequiredService<ILoggerFactory>())));
         services.AddOptions<KeyManagementOptions>()
             .Configure<DataFolder, ILoggerFactory>((options, folder, loggers) =>
                 options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(folder.KeysFolder), loggers));
@@ -191,6 +201,9 @@ internal static class AgFieldHubApplication
         {
             app.WarnAboutUntrustedProxies();
         }
+
+        // Knows the client's address by now, and sees the answers to requests that are refused below.
+        app.UseRejectedRequestLog();
 
         app.UseSecurityHeaders();
 

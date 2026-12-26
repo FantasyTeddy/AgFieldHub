@@ -42,8 +42,9 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
         var found = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
         return found switch
         {
-            null or { Device.RevokedAt: not null } => new KeyCheck(null, OwnerDisabled: false),
-            { OwnerDisabled: true } => new KeyCheck(null, OwnerDisabled: true),
+            null => new KeyCheck(null, OwnerDisabled: false),
+            { Device: { RevokedAt: not null } device } => new KeyCheck(null, OwnerDisabled: false, Refused: device),
+            { OwnerDisabled: true, Device: var device } => new KeyCheck(null, OwnerDisabled: true, Refused: device),
             { Device: var device } => new KeyCheck(device, OwnerDisabled: false),
         };
     }
@@ -113,5 +114,8 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
 
 public sealed record NewDevice(Device Device, string ApiKey);
 
-/// <summary>The result of checking an API key: the device, or none, and whether the key belongs to a disabled account.</summary>
-public sealed record KeyCheck(Device? Device, bool OwnerDisabled);
+/// <summary>
+/// The result of checking an API key: the device, or none, and whether the key belongs to a disabled account.
+/// <paramref name="Refused"/> is the device whose key is known but not valid, only for the log.
+/// </summary>
+public sealed record KeyCheck(Device? Device, bool OwnerDisabled, Device? Refused = null);

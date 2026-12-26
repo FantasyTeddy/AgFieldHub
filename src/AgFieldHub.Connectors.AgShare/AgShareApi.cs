@@ -23,6 +23,7 @@ public static class AgShareApi
 
     public static IServiceCollection AddAgShareConnector(this IServiceCollection services)
     {
+        services.AddSingleton<RejectedRequests>();
         services.AddAuthentication()
             .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, null);
         services.AddAuthorizationBuilder()
@@ -72,6 +73,7 @@ public static class AgShareApi
         {
             if (string.IsNullOrEmpty(name))
             {
+                RejectedRequests.SetReason(context, "The name of the guidance line is missing.");
                 return Results.Problem("The name of the guidance line is missing.", statusCode: StatusCodes.Status400BadRequest);
             }
 
@@ -99,6 +101,7 @@ public static class AgShareApi
         }
         catch (InvalidFieldDataException exception)
         {
+            RejectedRequests.SetReason(context, RejectedRequests.Describe(exception));
             return Results.Problem(exception.Message, statusCode: StatusCodes.Status400BadRequest);
         }
     }

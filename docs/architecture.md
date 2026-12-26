@@ -248,6 +248,8 @@ data/
   maintenance.lock     held while a backup, the file cleanup or a migration runs
   agfieldhub.db.before-upgrade
                        copy of the database, only while it is migrated (OPS-05)
+  agfieldhub.db.creating
+                       only while a new database is created (OPS-05)
   restore-in-progress/ only while a backup is restored
   setup-code.txt       only until set-up is complete
 ```
@@ -330,11 +332,23 @@ Original files are deleted only by the file cleanup task, which removes all file
 
 Restoring unpacks a backup into an empty data folder (OPS-04); only the folder `backups` may already be there, and it is left as it is. The backup is unpacked first into a subfolder and then into place, the database last. AgFieldHub does not start on a folder with an unfinished restore; restoring again starts over. A backup of a newer AgFieldHub is refused; a backup of an older one is migrated on the next start.
 
-Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and copies the database file aside. If a migration fails, the copy is put back and AgFieldHub stops with a message, so the previous version can be started again. A copy left by an interrupted migration, for example after a power loss, is put back on the next start. A database last used by a newer version is refused. The running server holds an instance lock, so a second server on the same data folder is refused, and a management command does not migrate or put back the database while the server runs.
+Before an existing database is migrated (OPS-05), AgFieldHub makes a backup and copies the database file aside. If a migration fails, the copy is put back and AgFieldHub stops with a message, so the previous version can be started again. A copy left by an interrupted migration, for example after a power loss, is put back on the next start. If the creation of a new database was interrupted, it is created again; a database with an account is never deleted. A database last used by a newer version is refused. The running server holds an instance lock, so a second server on the same data folder is refused, and a management command does not migrate or put back the database while the server runs.
 
 ### 6.5 Logging
 
 Logs are written to the console and, with Serilog, to one file per day in `logs/` in the data folder (`agfieldhub-20261122.log`; a large day continues in `agfieldhub-20261122_001.log`). The "Logging" settings decide what both receive. Log files contain IP addresses, so files of days before the retention period are deleted (NFR-12): the admin sets it on the Server tab, from 1 to 30 days, 7 by default, today included. They are deleted by the daily run and when the period is changed.
+
+The log is what operators send when they report a problem (NFR-14):
+
+- **Start:** the first entry has the version, the operating system, the processor architecture and the kind of installation. The kind is recognised by what only that kind has: a setting in the Docker image, the program folder of the Debian package, or the uninstaller of the Windows installer.
+- **Requests of devices:** requests to the AgShare-compatible API that are refused or fail are logged as warnings, with method, path, status, reason and device, or the IP address if the device is unknown. Errors of AgFieldHub itself are logged as errors. A `404` for a field is only information, as it is part of the protocol.
+- **Left out:** API keys, coordinates and request bodies. The path is reduced to its known words and the field id. For invalid JSON, the entry has the position of the error, not the text.
+- **Repetitions:** the same problem of the same client is logged at most once in 10 minutes. The next entry has the number of requests left out. The web server also logs each error of AgFieldHub itself, with its details.
+
+Two messages of the libraries are silenced, because they do not apply:
+
+- Entity Framework warns that some migrations cannot run in a transaction and must be undone by hand if interrupted. AgFieldHub does this itself (section 6.4).
+- Data protection warns that its keys are stored unencrypted. This is intended: they are part of backups and must work on another computer (section 6.1).
 
 ### 6.6 Releases
 

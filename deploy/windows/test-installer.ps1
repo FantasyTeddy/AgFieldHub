@@ -95,6 +95,7 @@ Assert-That 'the service has its own account' { (Get-CimInstance Win32_Service -
 Assert-That 'AgFieldHub answers on this computer' { (Get-Page 'http://localhost:5080/') -eq 200 }
 Assert-That 'AgFieldHub answers at the name of the computer' { (Get-Page "http://${env:COMPUTERNAME}:5080/") -eq 200 }
 Assert-That 'the set-up code is there' { (Get-Content (Join-Path $data 'setup-code.txt')) -match '^\w{4}(-\w{4}){3}$' }
+Assert-That 'the log shows the kind of installation' { Select-String -Path (Join-Path $data 'logs\*.log') -Pattern 'Installation: Windows installer' -Quiet }
 Assert-That 'the data folder belongs to the administrators' { (Get-Acl $data).GetOwner([Security.Principal.SecurityIdentifier]).Value -eq 'S-1-5-32-544' }
 foreach ($path in $data, (Join-Path $data 'agfieldhub.db'), (Join-Path $data 'keys'), $settings) {
     Assert-That "only administrators and the service can open $path" { -not (Compare-Object @(Get-Access $path) $allowed) }

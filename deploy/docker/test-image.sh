@@ -41,6 +41,7 @@ check "it starts and becomes healthy" plain up -d --wait --wait-timeout 120
 check "it answers" is "$(status_of http://localhost:5080/)" 200
 first=$(code plain)
 check "the log shows the set-up code" test -n "$first"
+check "the log shows the kind of installation" bash -c "docker logs $(plain ps -q agfieldhub) 2>&1 | grep 'Installation: Docker'"
 check "it runs with its own account" is "$(container '{{.Config.User}}')" 1654
 check "there is no shell" not plain exec -T agfieldhub sh -c true
 check "a backup by command works" command_in plain backup
