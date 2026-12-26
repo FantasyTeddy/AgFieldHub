@@ -764,7 +764,8 @@ begin
     end;
     WizardForm.DirEdit.Text := ProgramEdit.Text;
   end
-  else if (CurPageID = wpFinished) and (OpenBrowser <> nil) and OpenBrowser.Checked then
+  { A silent installation goes through the pages too. }
+  else if (CurPageID = wpFinished) and (OpenBrowser <> nil) and OpenBrowser.Checked and not WizardSilent then
     ShellExecAsOriginalUser('open', 'http://localhost:' + PortEdit.Text, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 

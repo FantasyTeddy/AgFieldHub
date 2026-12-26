@@ -23,14 +23,20 @@ function Assert-That([string] $what, [scriptblock] $check) {
     Write-Result "$(if ($ok) { 'ok    ' } else { 'FAILED' }) $what$detail"
 }
 
+$silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+
+# Waits for the setup only: with -Wait, a program that it leaves running would block the test.
 function Invoke-Setup([string] $path, [string[]] $arguments) {
-    $process = Start-Process $path -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') + $arguments) -PassThru -Wait
+    $process = Start-Process $path -ArgumentList ($silent + $arguments) -PassThru
+    # Without reading the handle now, the exit code is not available later.
+    [void]$process.Handle
+    if (-not $process.WaitForExit(300000)) { throw 'the setup did not end within 5 minutes' }
     $process.ExitCode
 }
 
 # The uninstaller continues in a copy of itself, so its end shows in the registry and the program folder.
 function Invoke-Uninstall([string[]] $arguments) {
-    [void](Invoke-Setup (Join-Path $program 'unins000.exe') $arguments)
+    Start-Process (Join-Path $program 'unins000.exe') -ArgumentList ($silent + $arguments) -Wait
     for ($i = 0; $i -lt 60 -and (Test-Path $program); $i++) { Start-Sleep -Milliseconds 500 }
 }
 
@@ -77,6 +83,10 @@ icacls $data /grant '*S-1-5-32-546:(OI)(CI)F' | Out-Null
 
 Write-Result '== New installation'
 Assert-That 'setup succeeds' { (Invoke-Setup $Setup @()) -eq 0 }
+Assert-That 'a silent setup does not open the browser' {
+    Start-Sleep -Seconds 3
+    -not (Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'http://localhost:5080' })
+}
 $service = (New-Object Security.Principal.NTAccount 'NT SERVICE\AgFieldHub').Translate([Security.Principal.SecurityIdentifier]).Value
 $allowed = @('S-1-5-18', 'S-1-5-32-544', $service) | Sort-Object
 Assert-That 'the service runs' { (Get-Service AgFieldHub).Status -eq 'Running' }
