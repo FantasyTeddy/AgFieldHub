@@ -22,6 +22,10 @@ public static partial class StorageServiceCollectionExtensions
                 {
                     DataSource = provider.GetRequiredService<DataFolder>().DatabaseFile,
                 }.ToString())
+                // For a migration that rebuilds a table, Entity Framework warns that an interruption would have to be undone by
+                // hand. That does not apply here: InitializeAgFieldHubStorageAsync puts the previous database back, or starts
+                // a new one over.
+                .ConfigureWarnings(warnings => warnings.Log((RelationalEventId.NonTransactionalMigrationOperationWarning, LogLevel.Debug)))
                 .AddInterceptors(provider.GetServices<IInterceptor>()));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
@@ -44,7 +48,7 @@ public static partial class StorageServiceCollectionExtensions
     /// Creates the data folder and brings the database up to date (OPS-05). Before an existing database is migrated, a
     /// backup is made and the database file is copied aside; if the migration fails, the copy is put back and the start
     /// stops. A migration or a put-back needs the <see cref="InstanceLock"/>: it never happens while another AgFieldHub
-    /// uses the data folder.
+    /// uses the data folder. A new database whose creation was interrupted is created again.
     /// </summary>
     /// <exception cref="StorageStartException">The data folder cannot be used now. The message tells the operator why.</exception>
     public static async Task InitializeAgFieldHubStorageAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
@@ -68,6 +72,17 @@ public static partial class StorageServiceCollectionExtensions
                 PutBackAfterInterruptedUpgrade(dataFolder);
             }
 
+            if (File.Exists(GetCreatingPath(dataFolder)))
+            {
+                maintenance ??= await AcquireForCreationAsync(services, dataFolder, cancellationToken);
+
+                // Another process may have completed the creation in the meantime; its database must not be touched.
+                if (File.Exists(GetCreatingPath(dataFolder)))
+                {
+                    await DeleteInterruptedCreationAsync(dataFolder, cancellationToken);
+                }
+            }
+
             await using var scope = services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
             var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
@@ -83,9 +98,15 @@ public static partial class StorageServiceCollectionExtensions
                 maintenance ??= await AcquireForUpgradeAsync(services, dataFolder, cancellationToken);
                 await UpgradeAsync(services, db, dataFolder, cancellationToken);
             }
-            else
+            else if (applied.Count == 0)
             {
-                await db.Database.MigrateAsync(cancellationToken);
+                maintenance ??= await AcquireForCreationAsync(services, dataFolder, cancellationToken);
+                if (!(await db.Database.GetAppliedMigrationsAsync(cancellationToken)).Any())
+                {
+                    await File.WriteAllTextAsync(GetCreatingPath(dataFolder), string.Empty, cancellationToken);
+                    await db.Database.MigrateAsync(cancellationToken);
+                    File.Delete(GetCreatingPath(dataFolder));
+                }
             }
 
             // Write-ahead logging lets reads continue while a write is in progress. The setting is stored in the database.
@@ -101,12 +122,24 @@ public static partial class StorageServiceCollectionExtensions
     /// Takes the instance lock, which the server holds while it runs, and the maintenance lock, so that no backup copies the
     /// database while it is migrated or put back.
     /// </summary>
-    private static async Task<IDisposable> AcquireForUpgradeAsync(IServiceProvider services, DataFolder dataFolder, CancellationToken cancellationToken)
+    private static Task<IDisposable> AcquireForUpgradeAsync(IServiceProvider services, DataFolder dataFolder, CancellationToken cancellationToken) =>
+        AcquireAsync(
+            services,
+            $"The database in {dataFolder.Path} needs to be updated, but AgFieldHub is running with this data folder. Stop it and start the new version; the database is updated when it starts.",
+            cancellationToken);
+
+    /// <summary>Takes the same locks to create a new database.</summary>
+    private static Task<IDisposable> AcquireForCreationAsync(IServiceProvider services, DataFolder dataFolder, CancellationToken cancellationToken) =>
+        AcquireAsync(
+            services,
+            $"The database in {dataFolder.Path} is just being created by another AgFieldHub. Try again in a moment.",
+            cancellationToken);
+
+    private static async Task<IDisposable> AcquireAsync(IServiceProvider services, string refusal, CancellationToken cancellationToken)
     {
         if (!services.GetRequiredService<InstanceLock>().TryAcquire())
         {
-            throw new StorageStartException(
-                $"The database in {dataFolder.Path} needs to be updated, but AgFieldHub is running with this data folder. Stop it and start the new version; the database is updated when it starts.");
+            throw new StorageStartException(refusal);
         }
 
         return await services.GetRequiredService<MaintenanceLock>().AcquireAsync(cancellationToken);
@@ -166,6 +199,40 @@ public static partial class StorageServiceCollectionExtensions
         File.Move(aside, dataFolder.DatabaseFile, overwrite: true);
     }
 
+    /// <summary>
+    /// Deletes a database whose creation was interrupted, for example by a power loss: some migrations cannot be continued
+    /// halfway. A database with an account is never deleted; its creation was complete, and only the mark was left.
+    /// </summary>
+    private static async Task DeleteInterruptedCreationAsync(DataFolder dataFolder, CancellationToken cancellationToken)
+    {
+        if (File.Exists(dataFolder.DatabaseFile) && !await HasAccountsAsync(dataFolder, cancellationToken))
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(dataFolder.DatabaseFile + "-wal");
+            File.Delete(dataFolder.DatabaseFile + "-shm");
+            File.Delete(dataFolder.DatabaseFile + "-journal");
+            File.Delete(dataFolder.DatabaseFile);
+        }
+
+        File.Delete(GetCreatingPath(dataFolder));
+    }
+
+    private static async Task<bool> HasAccountsAsync(DataFolder dataFolder, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder { DataSource = dataFolder.DatabaseFile, Pooling = false }.ToString());
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'AspNetUsers'";
+        if ((long)(await command.ExecuteScalarAsync(cancellationToken))! == 0)
+        {
+            return false;
+        }
+
+        command.CommandText = "SELECT EXISTS (SELECT 1 FROM AspNetUsers)";
+        return (long)(await command.ExecuteScalarAsync(cancellationToken))! == 1;
+    }
+
     /// <summary>Removes what an interrupted copy of the database aside left: an incomplete file that is never used.</summary>
     private static void DeleteInterruptedCopies(DataFolder dataFolder)
     {
@@ -179,6 +246,9 @@ public static partial class StorageServiceCollectionExtensions
     private static partial void LogUpgrade(ILogger logger, string backup);
 
     private static string GetAsidePath(DataFolder dataFolder) => dataFolder.DatabaseFile + ".before-upgrade";
+
+    /// <summary>The mark that a new database is being created. It holds nothing yet.</summary>
+    private static string GetCreatingPath(DataFolder dataFolder) => dataFolder.DatabaseFile + ".creating";
 }
 
 /// <summary>The data folder cannot be used now, for example by this version of AgFieldHub. The message tells the operator what to do.</summary>

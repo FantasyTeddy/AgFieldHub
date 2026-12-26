@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Reflection;
 using AgFieldHub.Testing;
 using Microsoft.Data.Sqlite;
@@ -54,6 +55,73 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
 
         Assert.Equal(await KnownMigrationsAsync(), await AppliedMigrationsAsync());
         Assert.False(Directory.Exists(_context.DataFolder.BackupsFolder) && Directory.EnumerateFiles(_context.DataFolder.BackupsFolder).Any());
+    }
+
+    /// <summary>
+    /// Some migrations rebuild a table, for which SQLite must leave the transaction. An interruption there, for example by a
+    /// power loss, leaves a migration half done, which could not be continued.
+    /// </summary>
+    [Fact]
+    public async Task An_interrupted_first_start_is_started_over()
+    {
+        var commands = new Interruption();
+        _context = await StorageTestContext.CreateAsync(services => services.AddSingleton<IInterceptor>(commands));
+        await _context.DisposeAsync();
+        var points = commands.Seen.Index()
+            .Where(command => command.Item.Contains("foreign_keys", StringComparison.Ordinal))
+            .SelectMany(command => new[] { command.Index, command.Index + 1 })
+            .ToList();
+        Assert.NotEmpty(points);
+
+        foreach (var point in points)
+        {
+            var interruption = new Interruption { At = point };
+            _context = await StorageTestContext.CreateAsync(services => services.AddSingleton<IInterceptor>(interruption), initialize: false);
+            await Assert.ThrowsAsync<OperationCanceledException>(_context.InitializeAsync);
+            SqliteConnection.ClearAllPools();
+            interruption.At = null;
+
+            await _context.InitializeAsync();
+
+            Assert.Equal(await KnownMigrationsAsync(), await AppliedMigrationsAsync());
+            Assert.False(File.Exists(CreatingPath));
+            await _context.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task A_database_with_an_account_is_kept_even_if_the_mark_of_its_creation_is_left()
+    {
+        _context = await StorageTestContext.CreateAsync();
+        var userId = await AddUserAsync();
+        SqliteConnection.ClearAllPools();
+        await File.WriteAllTextAsync(CreatingPath, string.Empty, Cancellation);
+
+        await _context.InitializeAsync();
+
+        Assert.True(await UserExistsAsync(userId));
+        Assert.False(File.Exists(CreatingPath));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_database_that_another_AgFieldHub_is_creating_is_left_alone(bool marked)
+    {
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        _context.DataFolder.Create();
+        if (marked)
+        {
+            await File.WriteAllTextAsync(CreatingPath, string.Empty, Cancellation);
+        }
+
+        using var other = new Maintenance.InstanceLock(new DataFolder(_context.DataFolder.Path));
+        Assert.True(other.TryAcquire());
+
+        var exception = await Assert.ThrowsAsync<StorageStartException>(_context.InitializeAsync);
+
+        Assert.Contains("is just being created", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(marked, File.Exists(CreatingPath));
     }
 
     [Fact]
@@ -154,7 +222,8 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     [Fact]
     public async Task A_database_copied_aside_is_not_put_back_while_another_AgFieldHub_uses_the_folder()
     {
-        _context = await StorageTestContext.CreateAsync();
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        await MigrateToPreviousAsync();
         var userId = await AddUserAsync();
         SqliteConnection.ClearAllPools();
         await File.WriteAllTextAsync(AsidePath, "the copy of a migration that is running now", Cancellation);
@@ -180,6 +249,8 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     }
 
     private string AsidePath => _context.DataFolder.DatabaseFile + ".before-upgrade";
+
+    private string CreatingPath => _context.DataFolder.DatabaseFile + ".creating";
 
     /// <summary>Brings a new database to the second-last migration, as an older version left it, and returns that migration.</summary>
     private async Task<string> MigrateToPreviousAsync()
@@ -277,5 +348,36 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
     {
         protected override void Up(MigrationBuilder migrationBuilder) =>
             migrationBuilder.Sql("INSERT INTO TableThatDoesNotExist VALUES (1)");
+    }
+
+    /// <summary>Records the database commands, and stops before one of them as if AgFieldHub ended there.</summary>
+    private sealed class Interruption : DbCommandInterceptor
+    {
+        public List<string> Seen { get; } = [];
+
+        public int? At { get; set; }
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            Next(command, result);
+
+        public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default) =>
+            Next(command, result);
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+            Next(command, result);
+
+        private ValueTask<T> Next<T>(DbCommand command, T result)
+        {
+            if (Seen.Count == At)
+            {
+                throw new OperationCanceledException();
+            }
+
+            Seen.Add(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
     }
 }
