@@ -1,0 +1,68 @@
+name: Report a problem
+description: Something in AgFieldHub does not work as expected
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. AgFieldHub is maintained by volunteers, so an answer may take a while.
+
+        **Everything here is public. Never post:**
+
+        - backups or files from the data folder, except lines of the log
+        - API keys, passwords or the set-up code
+        - email addresses or IP addresses
+        - field locations: coordinates, field files, or screenshots with a map
+
+        **Security problems do not belong here.** Report them privately, as described in [SECURITY.md](https://github.com/FantasyTeddy/AgFieldHub/blob/main/SECURITY.md).
+
+        The guide says [what helps for which problem](https://github.com/FantasyTeddy/AgFieldHub/blob/main/docs/guide/troubleshooting.md#reporting-a-problem).
+  - type: input
+    id: version
+    attributes:
+      label: AgFieldHub version
+      description: Under "Administration", "Server", or in the first line of the log after a start.
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - Windows installer
+        - Debian package
+        - Docker
+        - Download without installation
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details, where they apply
+      description: Fill in what has to do with the problem and leave the rest empty.
+      value: |
+        - Time it happened:
+        - AgOpenGPS version:
+        - HTTP or HTTPS:
+        - Browser, and computer or phone:
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The lines from the time of the problem, and the line "AgFieldHub ... starts". Replace IP addresses, email addresses and names first.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Before you send
+      options:
+        - label: My report contains no keys, passwords, email or IP addresses, field locations or backups.
+          required: true
