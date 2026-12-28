@@ -1,0 +1,4 @@
+.logo {
+  flex: none;
+  color: var(--app-brand-mark);
+}

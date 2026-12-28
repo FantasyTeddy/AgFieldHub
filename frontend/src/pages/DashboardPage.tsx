@@ -428,7 +428,7 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
             {entries.map((entry) => (
               <Row
                 key={entry.fieldId}
-                picture={<KindIcon icon={IconInfoCircle} color="blue" />}
+                picture={<KindIcon icon={IconInfoCircle} color="gray" />}
                 title={
                   <Anchor
                     component={Link}
@@ -487,7 +487,7 @@ function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
             {possibleDuplicates.map((pair) => (
               <Row
                 key={`${pair.fieldId}:${pair.otherFieldId}`}
-                picture={<KindIcon icon={IconCopy} color="orange" />}
+                picture={<KindIcon icon={IconCopy} color="yellow" />}
                 title={
                   <Trans
                     i18nKey="dashboard.attention.duplicate"

@@ -1,11 +1,9 @@
-<!-- The logo of the header: the icon "plant-2" of Tabler Icons (MIT licence), on the brand green. -->
+<!-- The small version of the logo (src/components/Logo.tsx) on the dark green of the side panel. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#1b4d1e" />
-  <g transform="translate(3.4 4) scale(1.05)" fill="none" stroke="#a6dba8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2 9a10 10 0 1 0 20 0" />
-    <path d="M12 19a10 10 0 0 1 10 -10" />
-    <path d="M2 9a10 10 0 0 1 10 10" />
-    <path d="M12 4a9.7 9.7 0 0 1 2.99 7.5" />
-    <path d="M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5" />
+  <rect width="32" height="32" rx="7" fill="#0d3832" />
+  <g transform="translate(3.2 3.2) scale(0.8)" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M3.9 7.13L13.24 5.92L9.69 26.65L5.5 26.3Z" fill="#8fcf9b" stroke="#8fcf9b" />
+    <path d="M27.36 17.62L26.78 28.09L14.99 27.1L15.99 21.23Z" fill="#8fcf9b" stroke="#8fcf9b" />
+    <path d="M18.74 5.21L28.12 3.99L27.67 11.96L17 15.35Z" fill="#ffd02e" stroke="#ffd02e" />
   </g>
 </svg>

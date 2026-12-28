@@ -34,10 +34,11 @@ Options considered:
 - **Routing:** React Router.
 - **Maps:** Leaflet is used directly, through a small component of our own. react-leaflet is not used, because its licence (Hippocratic License) is not on the allowlist.
 - **Formatted texts:** react-markdown shows the texts the operator writes in Markdown (ACC-10). HTML in them is never interpreted. (Amended 2026-12-25.)
+- **Font:** Atkinson Hyperlegible Next, made for easy reading, from the Fontsource package. AgFieldHub delivers the font files itself (NFR-13). (Amended 2026-12-28; until then, the system fonts were used.)
 
 ## Consequences
 
-- Layout, forms, dialogs, tables and keyboard handling come from one maintained library. Mantine uses the system fonts, so no font files are needed.
+- Layout, forms, dialogs, tables and keyboard handling come from one maintained library.
 - Some of Mantine's default colours, such as dimmed text, must be adjusted in the theme to reach sufficient contrast. The accessibility review checks each page.
 - The project follows Mantine's major releases.
 - The translation files can be read by common translation platforms. Fallback languages, plurals and loading a language only when it is needed are provided by i18next.

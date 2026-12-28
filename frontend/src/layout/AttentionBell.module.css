@@ -12,9 +12,10 @@
   background: rgb(255 255 255 / 0.12);
 }
 
-/* The count stands out from the green header with a thin white ring. */
-.indicator :global(.mantine-Indicator-indicator) {
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
+/* The count is yellow, like everything that needs the user. */
+/* Written twice to be stronger than the colour Mantine sets, whatever the order of the style sheets. */
+.indicator.indicator :global(.mantine-Indicator-indicator) {
+  color: #3a2d00;
   font-weight: 700;
 }
 
@@ -69,16 +70,13 @@
   outline-offset: -2px;
 }
 
-.item[data-tone="red"] {
-  --tone: var(--mantine-color-red-filled);
+.item[data-tone="urgent"] {
+  --tone: #ffd02e;
 }
 
-.item[data-tone="amber"] {
-  --tone: var(--mantine-color-orange-filled);
-}
-
-.item[data-tone="grey"] {
-  --tone: var(--mantine-color-gray-5);
+.item[data-tone="check"] {
+  --tone: transparent;
+  box-shadow: inset 2px 0 0 var(--app-notice-edge);
 }
 
 .text {

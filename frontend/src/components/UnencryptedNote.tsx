@@ -16,7 +16,7 @@ export function UnencryptedNote({ place }: { place: "address" | "password" }) {
     return (
       <Alert
         role="note"
-        color="orange"
+        color="yellow"
         variant="light"
         icon={<IconLockOpen2 aria-hidden />}
         title={place === "address" ? t("unencrypted.title") : undefined}

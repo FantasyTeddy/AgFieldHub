@@ -1,0 +1,66 @@
+/*
+ * The dark green of the side panel and of the pages without login. It is dark in both colour schemes, so what lies on it
+ * carries data-mantine-color-scheme="dark" and takes its colours from here (class "deep", see DeepSurface.tsx).
+ * Every pair of text and background has more than 4.5:1, every edge of a control more than 3:1 (NFR-09).
+ */
+.deep {
+  --deep: #0d3832;
+  --mantine-color-body: var(--deep);
+  --mantine-color-text: #eef5f3;
+  --mantine-color-bright: #fff;
+  --mantine-color-dimmed: #a9c2bd;
+  --mantine-color-placeholder: #a9c2bd;
+  --mantine-color-anchor: #cbe6d3;
+  --mantine-color-error: #ffb0a3;
+  --mantine-color-default: var(--deep);
+  --mantine-color-default-color: #eef5f3;
+  --mantine-color-default-hover: #1b5148;
+  --mantine-color-default-border: #23514a;
+  --mantine-color-red-outline: #ffb0a3;
+  --mantine-color-red-outline-hover: rgb(255 176 163 / 0.1);
+  --mantine-color-dark-4: #23514a;
+  --mantine-color-dark-5: #1b5148;
+  --mantine-color-dark-6: var(--deep);
+  --mantine-color-dark-7: var(--deep);
+  --app-ground: #1b5148;
+  --app-brand-mark: #8fcf9b;
+  --app-quiet: #1b5148;
+  --app-control-border: #6f9089;
+  --app-main: #fff;
+  --app-main-hover: #dcebe5;
+  --app-on-main: #0d2f2b;
+  --app-selected: #cbe6d3;
+  --app-on-selected: #0d3832;
+  --app-connected: #5fd59b;
+  --app-error-surface: #5a1f16;
+  --app-on-error-surface: #ffe3de;
+  --app-notice-surface: #1b5148;
+  --app-notice-edge: #ffd02e;
+  --app-notice-text: #ffe487;
+  --app-on-notice-surface: #eef5f3;
+  --mantine-color-disabled: #1b5148;
+  --mantine-color-disabled-color: #a9c2bd;
+  background: var(--deep);
+  color: var(--mantine-color-text);
+}
+
+/* In the dark scheme, a quieter surface. */
+:root[data-mantine-color-scheme="dark"] .deep {
+  --deep: #122624;
+  --mantine-color-dimmed: #a9bebb;
+  --mantine-color-default-hover: #243f3b;
+  --mantine-color-default-border: #27403d;
+  --mantine-color-dark-4: #27403d;
+  --mantine-color-dark-5: #243f3b;
+  --app-ground: #243f3b;
+  --app-quiet: #243f3b;
+  --app-selected: #2c5f51;
+  --app-on-selected: #fff;
+  --app-notice-surface: #243f3b;
+  --mantine-color-disabled: #243f3b;
+}
+
+/* The primary colour would not show on the green: a light ring marks the focus there. */
+.deep :focus-visible {
+  outline-color: #fff;
+}

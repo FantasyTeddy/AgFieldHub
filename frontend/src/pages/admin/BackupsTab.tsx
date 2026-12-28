@@ -52,7 +52,7 @@ function BackupState({ status }: { status: BackupStatus }) {
         ] as const)
       : status.problem === "Old"
         ? ([
-            "orange",
+            "yellow",
             <IconClockHour3 key="icon" size={18} aria-hidden />,
             t("admin.backups.old", { days: status.oldAfterDays }),
             t("admin.backups.oldHelp", { time: last }),

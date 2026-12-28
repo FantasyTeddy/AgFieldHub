@@ -37,14 +37,14 @@ function UpdateState({ status }: { status: UpdateStatus }) {
   // A known update matters more than a check that failed after it.
   const [color, icon, title, help] = status.updateAvailable
     ? ([
-        "orange",
+        "yellow",
         <IconArrowUp key="icon" size={18} aria-hidden />,
         t("admin.updates.available", { version: status.latestVersion }),
         t("admin.updates.availableHelp"),
       ] as const)
     : status.failed
       ? ([
-          "orange",
+          "yellow",
           <IconAlertTriangle key="icon" size={18} aria-hidden />,
           t("admin.updates.failed"),
           t("admin.updates.failedHelp"),

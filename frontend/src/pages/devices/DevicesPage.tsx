@@ -57,7 +57,7 @@ function DeviceRow({
         >
           <ThemeIcon
             variant="light"
-            color={device.revokedAt ? "gray" : "blue"}
+            color={device.revokedAt ? "gray" : "green"}
             size={40}
             radius="sm"
             component="span"

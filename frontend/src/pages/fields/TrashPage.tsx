@@ -117,7 +117,7 @@ export function TrashPage() {
                 text: t("trash.removeWarningText"),
                 warning: true,
               }}
-              color="red.9"
+              color="red"
               onConfirm={() =>
                 empty.mutateAsync(items).then((result) =>
                   notifications.show({

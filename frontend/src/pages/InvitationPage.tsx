@@ -1,7 +1,6 @@
 import {
   Anchor,
   Button,
-  Group,
   Loader,
   Paper,
   PasswordInput,
@@ -9,11 +8,11 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAcceptInvitation, useInvitationLookup } from "../api/admin.ts";
+import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
@@ -51,16 +50,7 @@ export function InvitationPage() {
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={420}>
         <form onSubmit={submit} noValidate>
           <Stack>
-            <Group gap="xs">
-              <IconPlant2
-                size={28}
-                aria-hidden
-                color="var(--mantine-primary-color-filled)"
-              />
-              <Text component="span" fw={700} size="lg">
-                {name}
-              </Text>
-            </Group>
+            <Brand />
             <Title order={1}>{title}</Title>
             {token === null || lookup.isError ? (
               <>

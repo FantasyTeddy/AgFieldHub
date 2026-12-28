@@ -1,11 +1,12 @@
 import { Anchor, Box, Group, Paper, Stack, Text, Title } from "@mantine/core";
-import { IconArrowLeft, IconPlant2 } from "@tabler/icons-react";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAccount } from "../api/session.ts";
 import { siteTextQuery, textFor } from "../api/siteTexts.ts";
+import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { OperatorText } from "../components/OperatorText.tsx";
@@ -76,16 +77,7 @@ function PublicLegalPage({
         style={{ alignSelf: "flex-start" }}
       >
         <Stack>
-          <Group gap="xs">
-            <IconPlant2
-              size={28}
-              aria-hidden
-              color="var(--mantine-primary-color-filled)"
-            />
-            <Text component="span" fw={700} size="lg">
-              {name}
-            </Text>
-          </Group>
+          <Brand />
           <Anchor
             component={Link}
             to="/"

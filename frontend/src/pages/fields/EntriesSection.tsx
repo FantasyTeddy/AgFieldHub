@@ -203,14 +203,11 @@ function EntryCard({
       <Stack gap="xs">
         <Group gap="xs" wrap="nowrap" align="flex-start">
           {notice ? (
-            <IconInfoCircle
-              aria-hidden
-              color="var(--mantine-color-blue-filled)"
-            />
+            <IconInfoCircle aria-hidden color="var(--mantine-color-text)" />
           ) : (
             <IconAlertCircle
               aria-hidden
-              color="var(--mantine-color-orange-filled)"
+              color="var(--mantine-color-yellow-filled)"
             />
           )}
           <div>

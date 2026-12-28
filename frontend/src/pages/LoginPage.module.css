@@ -10,13 +10,13 @@
 
 .welcome {
   padding: var(--mantine-spacing-lg);
-  background: var(--app-brand);
+  background: #0d3832;
   color: #fff;
 }
 
 /* Stronger than the colour of links in a text. */
 .welcome.welcome a {
-  color: var(--app-on-brand-accent);
+  color: #8fcf9b;
   text-decoration: underline;
 }
 

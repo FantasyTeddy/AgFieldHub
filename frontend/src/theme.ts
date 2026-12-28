@@ -4,6 +4,7 @@ import {
   Card,
   Chip,
   createTheme,
+  defaultVariantColorsResolver,
   Fieldset,
   Input,
   Menu,
@@ -12,45 +13,125 @@ import {
   Switch,
   type CSSVariablesResolver,
   type MantineColorsTuple,
+  type VariantColorsResolver,
 } from "@mantine/core";
 import classes from "./theme.module.css";
 
-// Shade 7 is the primary shade in both colour schemes: white text on it has a contrast of about 5:1 (NFR-09).
+// The green of the app, from pale to the dark green of the side panel. Buttons and links take their colours from the
+// variables below, not from one shade: what is readable differs between the panel, the light pages and the dark scheme.
 const field: MantineColorsTuple = [
-  "#eef7ee",
-  "#dcefdc",
-  "#b7dfb8",
-  "#8fcd91",
-  "#6cbd6f",
-  "#55b359",
-  "#3f9a43",
-  "#2f7d32",
-  "#256528",
-  "#1b4d1e",
+  "#eef5f2",
+  "#dcebe5",
+  "#cbe6d3",
+  "#8fcf9b",
+  "#5fb08a",
+  "#3b8a78",
+  "#2f7a6b",
+  "#2a6a5e",
+  "#1b5148",
+  "#0d3832",
 ];
 
-// The dark scheme in neutral greys, without a tint (design pass, M3). Mantine uses shade 0 for text, 7 for the panels and
-// 4 for borders.
-const dark: MantineColorsTuple = [
-  "#ececec",
-  "#c9c9c9",
-  "#adadad",
-  "#828282",
-  "#3b3b3b",
-  "#2e2e2e",
-  "#262626",
-  "#1f1f1f",
-  "#181818",
-  "#121212",
+// Only for what needs the user.
+const yellow: MantineColorsTuple = [
+  "#fffbe6",
+  "#fff3c4",
+  "#ffe487",
+  "#ffda57",
+  "#ffd02e",
+  "#f0b400",
+  "#c99400",
+  "#8f6a00",
+  "#6b4e00",
+  "#4a3600",
 ];
+
+// Only for deleting, revoking and errors. White text on shade 7 has more than 7:1.
+const red: MantineColorsTuple = [
+  "#fdf0ee",
+  "#fbe3df",
+  "#f5c0b8",
+  "#ffb0a3",
+  "#ff9a8a",
+  "#d9503c",
+  "#c2331c",
+  "#a82413",
+  "#8d1c0d",
+  "#7d1606",
+];
+
+// The dark scheme and the side panel. Mantine uses shade 0 for text, 7 for the surface and 4 for borders.
+const dark: MantineColorsTuple = [
+  "#eef5f3",
+  "#a9bebb",
+  "#8ea6a2",
+  "#6f8986",
+  "#27403d",
+  "#243f3b",
+  "#182f2c",
+  "#122624",
+  "#0c1917",
+  "#0b1412",
+];
+
+// The surfaces of messages, badges and round icons: red for errors, yellow for what needs the user, green for all well,
+// and quiet for the rest.
+const surfaces: Partial<Record<string, [background: string, text: string]>> = {
+  red: ["var(--app-error-surface)", "var(--app-on-error-surface)"],
+  yellow: ["var(--app-notice-surface)", "var(--app-on-notice-surface)"],
+  green: ["var(--app-selected)", "var(--app-on-selected)"],
+  gray: ["var(--app-quiet)", "var(--mantine-color-text)"],
+};
+
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const resolved = defaultVariantColorsResolver(input);
+  const color = input.color ?? input.theme.primaryColor;
+  const primary = color === input.theme.primaryColor;
+  const surface = surfaces[color];
+  switch (input.variant) {
+    case "filled":
+      // The main button is white in the side panel, dark green on light pages and light in the dark scheme.
+      return primary
+        ? {
+            ...resolved,
+            background: "var(--app-main)",
+            hover: "var(--app-main-hover)",
+            color: "var(--app-on-main)",
+          }
+        : resolved;
+    case "light":
+      return surface
+        ? {
+            background: surface[0],
+            hover: surface[0],
+            color: surface[1],
+            border: "1px solid transparent",
+          }
+        : resolved;
+    case "subtle":
+    case "transparent":
+      return primary
+        ? { ...resolved, color: "var(--mantine-color-anchor)" }
+        : resolved;
+    default:
+      return resolved;
+  }
+};
 
 export const theme = createTheme({
   primaryColor: "field",
   primaryShade: { light: 7, dark: 7 },
-  colors: { field, dark },
-  // Panels have 8 px corners, controls 6 px (design pass, M3).
-  radius: { xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px" },
+  colors: { field, yellow, red, dark },
+  variantColorResolver,
+  radius: { xs: "4px", sm: "8px", md: "10px", lg: "14px", xl: "20px" },
   defaultRadius: "sm",
+  fontSizes: {
+    xs: "0.8125rem",
+    sm: "0.9375rem",
+    md: "1.0625rem",
+    lg: "1.1875rem",
+    xl: "1.3125rem",
+  },
   // Buttons and form controls show the hand pointer that people expect on web pages.
   cursorType: "pointer",
   headings: {
@@ -80,7 +161,11 @@ export const theme = createTheme({
     // stay light.
     Input: Input.extend({ classNames: { input: classes.inputControl } }),
     Radio: Radio.extend({ classNames: { radio: classes.radioControl } }),
-    Button: Button.extend({ classNames: { root: classes.buttonControl } }),
+    Button: Button.extend({
+      // Named, because Mantine asks for the colours above only when a variant is given.
+      defaultProps: { variant: "filled" },
+      classNames: { root: classes.buttonControl },
+    }),
     Chip: Chip.extend({ classNames: { label: classes.chipControl } }),
     Switch: Switch.extend({ classNames: { track: classes.switchTrack } }),
     Paper: Paper.extend({
@@ -90,44 +175,69 @@ export const theme = createTheme({
   },
   // Animations are left out for users who ask their device for reduced motion.
   respectReducedMotion: true,
-  // System fonts only: no font files are loaded (NFR-13).
+  // Delivered with the app, never loaded from another server (NFR-13). The system fonts are for the moment until it is
+  // there, and for characters it does not have.
   fontFamily:
-    "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "'Atkinson Hyperlegible Next Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
 });
 
-// Mantine's dimmed text has too little contrast (NFR-09): grey 6 on white and dark 2 on the dark background are both
-// below 4.5:1. Grey 7 has about 8:1 on white, dark 1 about 10:1 on the dark panels.
-// The ground is the background behind the panels; the panels keep Mantine's body colour.
-// The header: white text on the brand green, a soft green for what is not selected and a light green for accents. All
-// three have more than 4.5:1 on either green (NFR-09).
-function brand(background: string): Record<string, string> {
-  return {
-    "--app-brand": background,
-    "--app-on-brand-muted": "#e3efe4",
-    "--app-on-brand-accent": "#a6dba8",
-  };
-}
-
-export const cssVariablesResolver: CSSVariablesResolver = (resolved) => ({
+// Every pair of text and background here has more than 4.5:1, and every edge of a control more than 3:1 (NFR-09).
+// The side panel has its own values, the same in both schemes: surfaces.css.
+export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {},
   light: {
-    "--mantine-color-dimmed": resolved.colors.gray[7],
-    "--app-ground": "#f3f5f4",
-    // Grey 6 on white: about 3.3:1.
-    "--app-control-border": resolved.colors.gray[6],
-    ...brand(resolved.colors.field[9]),
-    // A disabled button stays readable: grey 7 on grey 2 (about 6.9:1).
-    "--mantine-color-disabled": resolved.colors.gray[2],
-    "--mantine-color-disabled-color": resolved.colors.gray[7],
+    "--mantine-color-text": "#0d2f2b",
+    "--mantine-color-dimmed": "#4b625f",
+    "--mantine-color-anchor": "#17594c",
+    "--mantine-color-error": "#a82413",
+    "--mantine-color-default-border": "#d0dad7",
+    "--mantine-color-default-hover": "#e6eeeb",
+    "--mantine-color-field-filled": "#0d3832",
+    "--app-ground": "#f2f5f4",
+    "--app-brand-mark": "#0d3832",
+    "--app-quiet": "#e6eeeb",
+    "--mantine-color-green-filled": "#17784e",
+    "--app-control-border": "#6d8380",
+    "--app-main": "#0d3832",
+    "--app-main-hover": "#1b5148",
+    "--app-on-main": "#fff",
+    "--app-selected": "#cbe6d3",
+    "--app-on-selected": "#0d3832",
+    "--app-connected": "#17784e",
+    "--app-error-surface": "#fbe3df",
+    "--app-on-error-surface": "#7d1606",
+    "--app-notice-surface": "#fff3c4",
+    "--app-notice-edge": "#8f6a00",
+    "--app-notice-text": "#6b4e00",
+    "--app-on-notice-surface": "#4a3600",
+    "--mantine-color-disabled": "#dfe6e4",
+    "--mantine-color-disabled-color": "#4b625f",
   },
   dark: {
-    "--mantine-color-dimmed": resolved.colors.dark[1],
-    "--app-ground": "#141414",
-    // Dark 3 on the panels and inputs: about 4:1.
-    "--app-control-border": resolved.colors.dark[3],
-    ...brand("#1c3a24"),
-    // Dark 2 on dark 5 (about 6:1); Mantine's own grey on grey was hardly readable (M3 polish list).
-    "--mantine-color-disabled": resolved.colors.dark[5],
-    "--mantine-color-disabled-color": resolved.colors.dark[2],
+    "--mantine-color-text": "#eef5f3",
+    "--mantine-color-dimmed": "#a9bebb",
+    "--mantine-color-anchor": "#8fcf9b",
+    "--mantine-color-error": "#ff9a8a",
+    "--mantine-color-field-filled": "#3b8a78",
+    "--mantine-color-red-outline": "#ff9a8a",
+    "--app-ground": "#0c1917",
+    "--app-brand-mark": "#8fcf9b",
+    "--app-quiet": "#243f3b",
+    "--mantine-color-green-filled": "#55cf97",
+    "--app-control-border": "#6f8986",
+    "--app-main": "#eef5f3",
+    "--app-main-hover": "#d3e2dd",
+    "--app-on-main": "#0d2f2b",
+    "--app-selected": "#2c5f51",
+    "--app-on-selected": "#fff",
+    "--app-connected": "#55cf97",
+    "--app-error-surface": "#4a1a12",
+    "--app-on-error-surface": "#ffd9d2",
+    "--app-notice-surface": "#3a3208",
+    "--app-notice-edge": "#ffd02e",
+    "--app-notice-text": "#ffe487",
+    "--app-on-notice-surface": "#ffeeb0",
+    "--mantine-color-disabled": "#243f3b",
+    "--mantine-color-disabled-color": "#a9bebb",
   },
 });

@@ -1,24 +1,8 @@
-/* The amber of the callouts (Callout.module.css), also in the dark. Not with light-dark(): the build rewrites it in a way
-   that needs color-scheme set by the app's own styles, and the colours are lost. */
 .warning {
-  background: #fdf1d8;
-  border: 1px solid #efd9a6;
+  border: 1px solid var(--app-notice-edge);
 }
 
-.warningTitle {
-  color: #7a4a00;
-}
-
+.warningTitle,
 .warningIcon {
-  color: #8f5600;
-}
-
-:global([data-mantine-color-scheme="dark"]) .warning {
-  background: #2b2312;
-  border-color: #554320;
-}
-
-:global([data-mantine-color-scheme="dark"]) .warningTitle,
-:global([data-mantine-color-scheme="dark"]) .warningIcon {
-  color: #f5bd55;
+  color: inherit;
 }

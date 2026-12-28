@@ -2,7 +2,6 @@ import {
   Alert,
   Anchor,
   Button,
-  Group,
   Paper,
   PasswordInput,
   Stack,
@@ -10,7 +9,6 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconPlant2 } from "@tabler/icons-react";
 import { OperatorText } from "../components/OperatorText.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +21,7 @@ import {
   useResendConfirmation,
 } from "../api/session.ts";
 import { textFor, useSiteTexts } from "../api/siteTexts.ts";
+import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { useFormat } from "../i18n/format.ts";
@@ -74,19 +73,12 @@ export function LoginPage() {
       >
         <form onSubmit={submit} noValidate className={classes.form}>
           <Stack>
-            <Group gap="xs" className={classes.name}>
-              <IconPlant2
-                size={28}
-                aria-hidden
-                color="var(--mantine-primary-color-filled)"
-              />
-              <Text component="span" fw={700} size="lg">
-                {name}
-              </Text>
-            </Group>
+            <div className={classes.name}>
+              <Brand />
+            </div>
             <Title order={1}>{title}</Title>
             {deletionDueAt ? (
-              <Alert variant="light" color="orange" role="alert">
+              <Alert variant="light" color="yellow" role="alert">
                 <Stack gap="sm">
                   <Text size="sm">
                     {t("login.deletionScheduled", {
@@ -162,12 +154,9 @@ export function LoginPage() {
         {welcome && (
           // After the form, also for screen readers. The form neither waits for the text nor depends on it.
           <div className={classes.welcome}>
-            <Group gap="xs" className={classes.welcomeName}>
-              <IconPlant2 size={28} aria-hidden />
-              <Text component="span" fw={700} size="lg">
-                {name}
-              </Text>
-            </Group>
+            <div className={classes.welcomeName}>
+              <Brand />
+            </div>
             <OperatorText text={welcome.text} language={welcome.language} />
           </div>
         )}

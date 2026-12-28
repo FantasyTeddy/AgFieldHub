@@ -11,7 +11,7 @@ export interface MapField {
   id: string;
   name: string;
   boundary: Boundary | null | undefined;
-  /** Drawn in its own colour: red for an open conflict, orange for a possible duplicate, blue for entries to review. */
+  /** Drawn in its own colour: yellow for an open conflict, darker yellow for a possible duplicate and for entries to review. */
   marker?: "conflict" | "duplicate" | "review";
 }
 

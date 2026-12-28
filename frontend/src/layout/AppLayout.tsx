@@ -3,13 +3,13 @@ import { useMediaQuery } from "@mantine/hooks";
 import {
   IconLayoutDashboard,
   IconMap2,
-  IconPlant2,
   IconTractor,
   type Icon,
 } from "@tabler/icons-react";
 import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useMatch } from "react-router";
+import { Brand } from "../components/Brand.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
 import { AttentionBell } from "./AttentionBell.tsx";
@@ -97,12 +97,9 @@ export function AppLayout() {
       </a>
       <AppShell.Header>
         <div className={classes.headerInner}>
-          <Group gap="xs" wrap="nowrap">
-            <IconPlant2 size={28} aria-hidden className={classes.logo} />
-            <Text component="span" fw={700} size="lg">
-              {t("app.name")}
-            </Text>
-          </Group>
+          <div className={classes.brand}>
+            <Brand />
+          </div>
           {!phone && (
             <nav aria-label={t("nav.label")} className={classes.topNav}>
               {navigation.map((item) => (

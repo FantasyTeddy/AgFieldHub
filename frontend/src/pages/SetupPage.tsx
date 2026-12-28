@@ -1,6 +1,5 @@
 import {
   Button,
-  Group,
   Paper,
   PasswordInput,
   Stack,
@@ -8,10 +7,10 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconPlant2 } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetUp } from "../api/session.ts";
+import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
@@ -43,16 +42,7 @@ export function SetupPage() {
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={440}>
         <form onSubmit={submit} noValidate>
           <Stack>
-            <Group gap="xs">
-              <IconPlant2
-                size={28}
-                aria-hidden
-                color="var(--mantine-primary-color-filled)"
-              />
-              <Text component="span" fw={700} size="lg">
-                {name}
-              </Text>
-            </Group>
+            <Brand />
             <Title order={1}>{title}</Title>
             <Text>{t("setup.intro")}</Text>
             <ErrorAlert error={setUp.error} />

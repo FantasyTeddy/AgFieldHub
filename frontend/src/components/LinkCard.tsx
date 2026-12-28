@@ -68,7 +68,7 @@ export function LinkCard({
         <>
           <Alert
             variant="light"
-            color={link.sendError ? "orange" : "blue"}
+            color={link.sendError ? "yellow" : "gray"}
             icon={<IconInfoCircle aria-hidden />}
           >
             {link.sendError

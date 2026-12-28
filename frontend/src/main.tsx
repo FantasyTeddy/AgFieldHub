@@ -1,5 +1,7 @@
+import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
+import "./surfaces.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

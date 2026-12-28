@@ -53,13 +53,8 @@
   color: var(--mantine-color-dimmed);
 }
 
-/* Red 9 has more than 4.5:1 on white, red 4 on the dark panels (NFR-09). */
 .eyebrow[data-state="conflict"] {
-  color: var(--mantine-color-red-9);
-}
-
-:global([data-mantine-color-scheme="dark"]) .eyebrow[data-state="conflict"] {
-  color: var(--mantine-color-red-4);
+  color: var(--app-notice-text);
 }
 
 .eyebrow[data-state="calm"] {
@@ -103,24 +98,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Coloured only when it needs attention. Red 9 and the amber have more than 4.5:1 on white; the lighter shades on the
-   dark panels (NFR-09). */
-.statValue[data-tone="alert"] {
-  color: var(--mantine-color-red-9);
-}
-
-.statValue[data-tone="warn"] {
-  color: #8f5600;
-}
-
-:global([data-mantine-color-scheme="dark"]) .statValue[data-tone="alert"] {
-  color: var(--mantine-color-red-4);
-}
-
-:global([data-mantine-color-scheme="dark"]) .statValue[data-tone="warn"] {
-  color: var(--mantine-color-yellow-4);
-}
-
 /* ---- Rows ---- */
 
 .groupLabel {
@@ -152,9 +129,9 @@
   border-top: 0;
 }
 
-/* A conflict is marked by a red bar at the left edge, as in the field list (design pass, M3). */
+/* A conflict is marked by a yellow bar at the left edge, as in the field list (design pass, M3). */
 .row[data-conflict] {
-  box-shadow: inset 4px 0 0 var(--mantine-color-red-filled);
+  box-shadow: inset 4px 0 0 #ffd02e;
 }
 
 .rowText {

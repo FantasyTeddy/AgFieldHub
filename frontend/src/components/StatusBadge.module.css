@@ -1,41 +1,21 @@
-/* A pale background with dark text; each pair has more than 4.5:1 in both colour schemes (NFR-09). */
-
-.badge[data-status="conflict"] {
-  background: #fdeceb;
-  color: #b42318;
+/* The more yellow, the more urgent: a conflict is filled, a change to check and a possible duplicate have only an edge. */
+.badge {
+  border: 1.5px solid transparent;
 }
 
-.badge[data-status="review"] {
-  background: #e6f0f9;
-  color: #1f5f99;
+.badge[data-status="conflict"] {
+  background: #ffd02e;
+  color: #3a2d00;
+}
+
+.badge[data-status="review"],
+.badge[data-status="duplicate"] {
+  background: transparent;
+  border-color: var(--app-notice-edge);
+  color: var(--app-notice-text);
 }
 
 .badge[data-status="current"] {
-  background: #e3f1e3;
-  color: #1f6b23;
-}
-
-.badge[data-status="duplicate"] {
-  background: #fdf1d8;
-  color: #8f5600;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="conflict"] {
-  background: #3b1c19;
-  color: #ff8a7d;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="review"] {
-  background: #172838;
-  color: #85b9ea;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="duplicate"] {
-  background: #362a12;
-  color: #f5bd55;
-}
-
-:global([data-mantine-color-scheme="dark"]) .badge[data-status="current"] {
-  background: #1e3320;
-  color: #80cf83;
+  background: var(--app-selected);
+  color: var(--app-on-selected);
 }

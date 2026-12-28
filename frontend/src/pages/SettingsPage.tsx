@@ -219,7 +219,7 @@ function DeleteAccountForm() {
             onChange={(event) => setPassword(event.currentTarget.value)}
           />
           <div>
-            <Button type="submit" color="red.9" loading={remove.isPending}>
+            <Button type="submit" color="red" loading={remove.isPending}>
               {t("settings.delete.submit")}
             </Button>
           </div>

@@ -40,7 +40,7 @@
 
 /* The header carries the brand: dark green with white text in both colour schemes. */
 .header {
-  background: var(--app-brand);
+  background: #0d3832;
   color: #fff;
   border-bottom: 0;
 }
@@ -57,8 +57,8 @@
   align-self: center;
 }
 
-.logo {
-  color: var(--app-on-brand-accent);
+.brand {
+  --app-brand-mark: #8fcf9b;
 }
 
 .account {
@@ -92,7 +92,7 @@
   padding: 0 14px;
   /* The same width above as below keeps the label in the middle. */
   border-block: 3px solid transparent;
-  color: var(--app-on-brand-muted);
+  color: #a9c2bd;
   font-size: var(--mantine-font-size-sm);
   white-space: nowrap;
 }
@@ -105,7 +105,7 @@
 .topItem[data-active] {
   color: #fff;
   font-weight: 700;
-  border-bottom-color: var(--app-on-brand-accent);
+  border-bottom-color: #8fcf9b;
 }
 
 /* A light ring keeps the red count apart from the green. */

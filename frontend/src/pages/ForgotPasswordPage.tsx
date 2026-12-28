@@ -2,18 +2,18 @@ import {
   Alert,
   Anchor,
   Button,
-  Group,
   Paper,
   Stack,
   Text,
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconMailCheck, IconPlant2 } from "@tabler/icons-react";
+import { IconMailCheck } from "@tabler/icons-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useRequestPasswordReset } from "../api/session.ts";
+import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
 
@@ -42,16 +42,7 @@ export function ForgotPasswordPage() {
       <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
         <form onSubmit={submit} noValidate>
           <Stack>
-            <Group gap="xs">
-              <IconPlant2
-                size={28}
-                aria-hidden
-                color="var(--mantine-primary-color-filled)"
-              />
-              <Text component="span" fw={700} size="lg">
-                {name}
-              </Text>
-            </Group>
+            <Brand />
             <Title order={1}>{title}</Title>
             {request.isSuccess ? (
               <Alert

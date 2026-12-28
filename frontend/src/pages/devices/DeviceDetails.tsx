@@ -129,7 +129,7 @@ export function DeviceDetails({
               details={t("devices.detail.revokeDetails")}
               onConfirm={() => revoke.mutateAsync()}
               // The darker red keeps white text readable (NFR-09).
-              color="red.9"
+              color="red"
             />
           )}
         </Group>

@@ -136,7 +136,7 @@ function UserActions({ user }: { user: AdminUser }) {
             summary={t("admin.users.deleteSummary")}
             highlight={{ title: t("admin.users.deleteHighlight") }}
             details={t("admin.users.deleteDetails")}
-            color="red.9"
+            color="red"
             onConfirm={() => setDeletion.mutateAsync(true)}
           />
         )}
@@ -187,7 +187,7 @@ function UserRow({
         >
           <ThemeIcon
             variant="light"
-            color={user.disabledAt ? "gray" : "blue"}
+            color={user.disabledAt ? "gray" : "green"}
             size={40}
             radius="sm"
             component="span"
@@ -221,7 +221,7 @@ function UserRow({
                 </Badge>
               )}
               {user.confirmationPending && (
-                <Badge variant="light" color="orange" component="span">
+                <Badge variant="light" color="yellow" component="span">
                   {t("admin.users.notConfirmed")}
                 </Badge>
               )}
@@ -345,7 +345,7 @@ function InvitationRow({
     <li className={classes.invitation}>
       <ThemeIcon
         variant="light"
-        color={invitation.expired ? "gray" : "blue"}
+        color={invitation.expired ? "gray" : "green"}
         size={40}
         radius="sm"
         component="span"
@@ -356,7 +356,7 @@ function InvitationRow({
       <span className={classes.labels}>
         <span className={classes.email}>
           {invitation.email}
-          <Badge variant="light" color="blue" component="span">
+          <Badge variant="light" color="gray" component="span">
             {t("admin.users.invited")}
           </Badge>
         </span>
@@ -602,7 +602,7 @@ export function AdminPage() {
                   <IconAlertTriangle
                     size={16}
                     aria-hidden
-                    color="var(--mantine-color-orange-filled)"
+                    color="var(--mantine-color-yellow-filled)"
                   />
                   <span className={classes.visuallyHidden}>
                     {`, ${t("admin.tabs.attention")}`}

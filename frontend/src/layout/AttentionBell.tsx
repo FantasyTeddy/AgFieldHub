@@ -18,7 +18,8 @@ import { Loading } from "../components/Loading.tsx";
 import { useFormat } from "../i18n/format.ts";
 import classes from "./AttentionBell.module.css";
 
-type Tone = "red" | "amber" | "grey";
+/** A conflict and the server wait for the user; the rest is to be checked when there is time. */
+type Tone = "urgent" | "check";
 
 interface Item {
   key: string;
@@ -47,7 +48,7 @@ function useGroups(attention: Attention | undefined): Group[] {
   if (backups) {
     server.push({
       key: "backups",
-      tone: backups.problem === "Failed" ? "red" : "amber",
+      tone: "urgent",
       title:
         backups.problem === "Failed"
           ? t("admin.backups.failed", { count: backups.failuresInARow })
@@ -64,7 +65,7 @@ function useGroups(attention: Attention | undefined): Group[] {
   if (attention.newVersion) {
     server.push({
       key: "update",
-      tone: "amber",
+      tone: "check",
       title: t("admin.updates.available", { version: attention.newVersion }),
       text: t("bell.updateText"),
       action: t("bell.look"),
@@ -87,7 +88,7 @@ function useGroups(attention: Attention | undefined): Group[] {
       label: t("bell.conflicts"),
       items: [...byField.values()].map((conflicts) => ({
         key: `conflict-${conflicts[0].fieldId}`,
-        tone: "red",
+        tone: "urgent",
         title: conflicts[0].fieldName,
         text: t("nav.openConflicts", { count: conflicts.length }),
         action: t("bell.resolve"),
@@ -103,7 +104,7 @@ function useGroups(attention: Attention | undefined): Group[] {
       label: t("bell.toReview"),
       items: attention.openEntries.map((entry) => ({
         key: `entries-${entry.fieldId}`,
-        tone: "amber",
+        tone: "check",
         title: entry.fieldName,
         text: [
           ...(entry.notices > 0
@@ -127,7 +128,7 @@ function useGroups(attention: Attention | undefined): Group[] {
       label: t("bell.duplicates"),
       items: attention.possibleDuplicates.map((pair) => ({
         key: `duplicate-${pair.fieldId}-${pair.otherFieldId}`,
-        tone: "grey",
+        tone: "check",
         title: t("bell.duplicate", {
           first: pair.name,
           second: pair.otherName,
@@ -142,12 +143,6 @@ function useGroups(attention: Attention | undefined): Group[] {
   return groups;
 }
 
-const badgeColor: Record<Tone, string> = {
-  red: "red.9",
-  amber: "orange.9",
-  grey: "gray.7",
-};
-
 /**
  * The bell in the header of every page (UI-03, user's choice in M4): it counts what needs attention now and lists it.
  * Nothing is stored and nothing is marked as read; an entry disappears when it is resolved.
@@ -160,11 +155,6 @@ export function AttentionBell() {
   const groups = useGroups(data);
   const items = groups.flatMap((group) => group.items);
   const count = items.length;
-  const tone: Tone = items.some((item) => item.tone === "red")
-    ? "red"
-    : items.some((item) => item.tone === "amber")
-      ? "amber"
-      : "grey";
   const close = () => setOpened(false);
 
   return (
@@ -191,7 +181,7 @@ export function AttentionBell() {
             label={count}
             size={18}
             offset={2}
-            color={badgeColor[tone]}
+            color="#ffd02e"
             disabled={count === 0}
             className={classes.indicator}
           >

@@ -58,7 +58,7 @@ export function RemoveButton({
         warning: true,
       }}
       // The darker red keeps white text readable (NFR-09).
-      color="red.9"
+      color="red"
       onConfirm={() =>
         onConfirm().then(() =>
           notifications.show({
