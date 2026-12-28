@@ -159,7 +159,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - An attention entry records that an upload's value was not applied because the device may have changed it back or may not know the current value. The current value stays.
   - Restoring a field from the trash by an upload (DEL-02) records a notice.
   - Notices and attention entries are recorded once per upload, with the parts concerned.
-  - The web interface shows a short summary of open notices and attention entries on the dashboard, and the details on the field page. A notice can be confirmed, or the other variant restored. An attention entry can be applied, which creates a new version, or dismissed.
+  - The web interface shows a short summary of open notices and attention entries on the overview, and the details on the field page. A notice can be confirmed, or the other variant restored. An attention entry can be applied, which creates a new version, or dismissed.
   - Each notice and attention entry is handled as a whole, with all its parts. "Confirm all" confirms all open notices and dismisses all open attention entries of a field, after a confirmation.
   - A part that a later version changes again is no longer restored or applied. An entry whose parts were all changed again closes by itself and stays closed.
   - A notice that guidance lines were added under a name other lines already have can only be confirmed; nothing was replaced, and the older lines are kept.
@@ -205,6 +205,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - An API key is shown in full only once, when it is created.
   - A lost key is replaced by creating a new key for the device; the old key is revoked.
   - Acceptance: after leaving the creation page, the full key cannot be displayed again.
+- **DEV-06: Last changes** (agreed; 2026-12-28)
+  - The page of a device lists what the device did last, for example "Uploaded Mill Field, version 3". Each entry leads to the field.
+  - Acceptance: an upload of the device appears in its list, and not in the list of another device.
 
 ### 4.6 Import and export (IO)
 
@@ -232,24 +235,24 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 ### 4.7 Web interface (UI)
 
 - **UI-01: Navigation** (agreed; discovery)
-  - The main navigation is Dashboard, Fields and Devices. On phones, it is a bar at the bottom of the screen.
+  - The main navigation is Overview, Fields and Devices. On phones, it is a bar at the bottom of the screen.
   - The settings are reached through the account menu, as are the guide and the form for reporting problems on GitHub.
   - Import, export and the trash are reached from Fields.
   - Acceptance: review against this structure.
-- **UI-02: Dashboard** (agreed; discovery)
-  - The dashboard shows:
-    - a "needs attention" area with open conflicts, possible duplicates and a short summary of open notices and attention entries (CON-06), or a message that everything is up to date;
+- **UI-02: Overview** (agreed; discovery; amended 2026-12-28)
+  - The overview shows all fields on a map, and beside it:
+    - what needs attention: open conflicts, possible duplicates and a short summary of open notices and attention entries (CON-06), or a message that everything is up to date;
     - recent activity;
     - the devices, with when each was last seen;
     - the number of fields.
   - For a new account, it shows the device set-up and a guide for moving from AgShare instead.
   - Acceptance: review against this list.
 - **UI-03: Attention indicator** (agreed; discovery; changed in the M3 design pass; amended 2026-11-22)
-  - A bell in the header of every page counts and lists what needs attention: open conflicts, uploads to review and possible duplicates, and for admins problems of the server, such as failed or old backups. Each entry leads to where it is dealt with, and disappears once it is resolved; nothing is marked as read.
-  - The dashboard lists the fields in conflict first, the field list shows them first and marks them, and the page of a field in conflict shows the conflict with a way to resolve it.
+  - A bell on every page counts and lists what needs attention: open conflicts, uploads to review and possible duplicates, and for admins problems of the server, such as failed or old backups. Each entry leads to where it is dealt with, and disappears once it is resolved; nothing is marked as read.
+  - The overview lists the fields in conflict first, the field list shows them first and marks them, and the page of a field in conflict shows the conflict with a way to resolve it.
   - Acceptance: while a conflict is open, the bell's count on every page includes it, and the count is gone when nothing needs attention.
 - **UI-04: Field list** (agreed; discovery)
-  - Fields are shown as a list and on a map, with markers for conflicts and possible duplicates.
+  - Fields are shown as a list and on a map, with markers for conflicts, entries to check and possible duplicates.
   - Acceptance: review.
 - **UI-05: Field detail** (agreed; discovery)
   - The field page shows the field on a map and its version history, with consecutive versions from the same device grouped into one upload.

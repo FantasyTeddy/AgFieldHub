@@ -32,10 +32,24 @@ public sealed record FieldView(
 public sealed record TrashItem(Field Field, FieldState State, double Area);
 
 /// <summary>A version compared with the current version (UI-05). <c>Differences</c> says how the current version differs from it.</summary>
-public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences);
+public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences)
+{
+    /// <summary>The area of the version, or 0 without a boundary.</summary>
+    public double Area => FieldViews.AreaOf(Version.State);
+}
 
-/// <summary>An open conflict in a list, for example for the count in the navigation of every page (UI-03).</summary>
-public sealed record OpenConflict(Guid ConflictId, Guid FieldId, string FieldName, DateTimeOffset CreatedAt);
+/// <summary>
+/// An open conflict in a list, for example for the count of the bell on every page (UI-03), with the conflicting parts and the
+/// devices of the upload and of the other variant (null: the web interface).
+/// </summary>
+public sealed record OpenConflict(
+    Guid ConflictId,
+    Guid FieldId,
+    string FieldName,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string> Parts,
+    Guid? UploadDeviceId,
+    Guid? OtherDeviceId);
 
 /// <summary>
 /// An open conflict with its two variants (CON-04). For each conflicting part, <c>InUse</c> says which variant's value the
@@ -73,7 +87,7 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             overview.Field.Id,
             overview.State.Name,
             overview.State.Boundary,
-            overview.State.Boundary is null ? 0 : FieldGeometry.Area(overview.State.Boundary),
+            AreaOf(overview.State),
             overview.LastChangedAt,
             overview.OpenConflicts,
             duplicates.GetValueOrDefault(overview.Field.Id) ?? [],
@@ -123,7 +137,7 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
         return new FieldView(
             field,
             current,
-            current.State.Boundary is null ? 0 : FieldGeometry.Area(current.State.Boundary),
+            AreaOf(current.State),
             VersionHistory.Group(versions),
             changes,
             await store.CountOpenConflictsAsync(field.Id, cancellationToken),
@@ -152,12 +166,16 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
     /// <summary>The user's most recent activity, newest first (UI-02).</summary>
     public Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
-        store.ListRecentActivityAsync(userId, limit, cancellationToken);
+        store.ListRecentActivityAsync(userId, deviceId: null, limit, cancellationToken);
+
+    /// <summary>What one of the user's devices did most recently, newest first (DEV-06).</summary>
+    public Task<IReadOnlyList<ActivityEntry>> ListDeviceActivityAsync(Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken) =>
+        store.ListRecentActivityAsync(userId, deviceId, limit, cancellationToken);
 
     /// <summary>The user's fields in the trash, most recently deleted first (DEL-01).</summary>
     public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid userId, CancellationToken cancellationToken) =>
         [.. (await store.ListTrashAsync(userId, cancellationToken))
-            .Select(row => new TrashItem(row.Field, row.State, row.State.Boundary is null ? 0 : FieldGeometry.Area(row.State.Boundary)))];
+            .Select(row => new TrashItem(row.Field, row.State, AreaOf(row.State)))];
 
     public async Task<VersionView?> GetVersionAsync(Guid userId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {
@@ -180,7 +198,17 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
     public async Task<IReadOnlyList<OpenConflict>> ListOpenConflictsAsync(Guid userId, CancellationToken cancellationToken) =>
         [.. (await store.ListOpenConflictsAsync(userId, cancellationToken))
-            .Select(row => new OpenConflict(row.Conflict.Id, row.Conflict.FieldId, row.FieldName, row.Conflict.CreatedAt))];
+            .Select(row => new OpenConflict(
+                row.Conflict.Id,
+                row.Conflict.FieldId,
+                row.FieldName,
+                row.Conflict.CreatedAt,
+                row.Conflict.Parts,
+                row.UploadDeviceId,
+                row.OtherDeviceId))];
+
+    /// <summary>The area of a state, or 0 without a boundary.</summary>
+    public static double AreaOf(FieldState state) => state.Boundary is null ? 0 : FieldGeometry.Area(state.Boundary);
 
     /// <summary>The open conflicts of a field with their variants, or null if the user has no such field.</summary>
     public async Task<IReadOnlyList<ConflictView>?> GetConflictsAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)

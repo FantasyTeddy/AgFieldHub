@@ -47,7 +47,7 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
     public Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken) =>
         db.Versions.AsNoTracking().SingleOrDefaultAsync(version => version.Id == versionId && version.FieldId == fieldId, cancellationToken);
 
-    public async Task<IReadOnlyList<(Conflict Conflict, string FieldName)>> ListOpenConflictsAsync(
+    public async Task<IReadOnlyList<(Conflict Conflict, string FieldName, Guid? UploadDeviceId, Guid? OtherDeviceId)>> ListOpenConflictsAsync(
         Guid userId, CancellationToken cancellationToken)
     {
         var rows = await db.Conflicts.AsNoTracking()
@@ -57,8 +57,20 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
                 conflict => conflict.FieldId,
                 field => field.Id,
                 (conflict, field) => new { Conflict = conflict, field.Name })
+            .Join(
+                db.Versions.AsNoTracking(),
+                row => row.Conflict.VersionId,
+                version => version.Id,
+                (row, upload) => new { row.Conflict, row.Name, UploadDeviceId = upload.DeviceId })
+            .Join(
+                db.Versions.AsNoTracking(),
+                row => row.Conflict.OtherVersionId,
+                version => version.Id,
+                (row, other) => new { row.Conflict, row.Name, row.UploadDeviceId, OtherDeviceId = other.DeviceId })
             .ToListAsync(cancellationToken);
-        return [.. rows.OrderByDescending(row => row.Conflict.CreatedAt).Select(row => (row.Conflict, row.Name))];
+        return [.. rows
+            .OrderByDescending(row => row.Conflict.CreatedAt)
+            .Select(row => (row.Conflict, row.Name, row.UploadDeviceId, row.OtherDeviceId))];
     }
 
     public async Task<IReadOnlyList<Conflict>> GetOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken) =>
@@ -112,10 +124,11 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
             .OrderBy(count => count.FieldName, StringComparer.CurrentCulture)];
     }
 
-    public async Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(
+        Guid userId, Guid? deviceId, int limit, CancellationToken cancellationToken)
     {
         var rows = await db.Activities.AsNoTracking()
-            .Where(activity => activity.UserId == userId)
+            .Where(activity => activity.UserId == userId && (deviceId == null || activity.DeviceId == deviceId))
             .OrderByDescending(activity => activity.Time)
             .ThenByDescending(activity => activity.Id)
             .Take(limit)

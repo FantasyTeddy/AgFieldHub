@@ -236,6 +236,7 @@ public sealed record VersionDetailInfo(
     DateTimeOffset CreatedAt,
     string? DeviceName,
     bool IsCurrent,
+    double Area,
     FieldStateInfo State,
     PartDifferenceInfo[] DifferencesToCurrent)
 {
@@ -245,6 +246,7 @@ public sealed record VersionDetailInfo(
         view.Version.CreatedAt,
         FieldDetailInfo.DeviceName(view.Version.DeviceId, deviceNames),
         view.Version.Id == view.Current.Id,
+        view.Area,
         FieldStateInfo.From(view.Version.State),
         PartDifferenceInfo.From(view.Differences));
 }

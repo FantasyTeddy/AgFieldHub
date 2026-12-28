@@ -21,8 +21,12 @@ public interface IFieldReadStore
     /// <summary>A version of a field, or null if the field has no such version.</summary>
     Task<FieldVersion?> FindVersionAsync(Guid fieldId, Guid versionId, CancellationToken cancellationToken);
 
-    /// <summary>The open conflicts of the user's fields that are not in the trash, newest first, with the field's name.</summary>
-    Task<IReadOnlyList<(Conflict Conflict, string FieldName)>> ListOpenConflictsAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>
+    /// The open conflicts of the user's fields that are not in the trash, newest first, with the field's name and the devices
+    /// that created the two variants (null: the web interface).
+    /// </summary>
+    Task<IReadOnlyList<(Conflict Conflict, string FieldName, Guid? UploadDeviceId, Guid? OtherDeviceId)>> ListOpenConflictsAsync(
+        Guid userId, CancellationToken cancellationToken);
 
     /// <summary>The open conflicts of a field, oldest first.</summary>
     Task<IReadOnlyList<Conflict>> GetOpenConflictsAsync(Guid fieldId, CancellationToken cancellationToken);
@@ -49,8 +53,11 @@ public interface IFieldReadStore
     /// </summary>
     Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken);
 
-    /// <summary>The user's most recent activity entries, newest first, with the field's name and the version's number.</summary>
-    Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken);
+    /// <summary>
+    /// The user's most recent activity entries, or those of one device, newest first, with the field's name and the version's
+    /// number.
+    /// </summary>
+    Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, Guid? deviceId, int limit, CancellationToken cancellationToken);
 
     /// <summary>The user's fields outside the trash, each with its name and current version; cheap, for counts and caches.</summary>
     Task<IReadOnlyList<FieldStamp>> ListFieldStampsAsync(Guid userId, CancellationToken cancellationToken);

@@ -1047,6 +1047,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/devices/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ActivityInfo"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/devices/{id}/name": {
         parameters: {
             query?: never;
@@ -3262,7 +3306,18 @@ export interface components {
             lineName: null | string;
             inUse: components["schemas"]["ConflictChoice"];
         };
-        /** @description A variant of a conflict: the version and its content. */
+        /** @description A conflicting part: which one, and for a guidance line its name. */
+        ConflictPartNameInfo: {
+            part: components["schemas"]["PartKind"];
+            lineName: null | string;
+        };
+        /** @description Who created a variant of a conflict. */
+        ConflictSourceInfo: {
+            /** Format: uuid */
+            deviceId: null | string;
+            deviceName: null | string;
+        };
+        /** @description A variant of a conflict: the version, its area (0 without a boundary) and its content. */
         ConflictVariantInfo: {
             /** Format: uuid */
             versionId: string;
@@ -3273,7 +3328,25 @@ export interface components {
             /** Format: uuid */
             deviceId: null | string;
             deviceName: null | string;
+            /** Format: double */
+            area: number;
             state: components["schemas"]["FieldStateInfo"];
+        };
+        /**
+         * @description An open conflict with the parts both variants changed and who created them: a device, or the web interface if the device's
+         *     id is null. A name is null also if the device was removed.
+         */
+        DashboardConflictInfo: {
+            /** Format: uuid */
+            conflictId: string;
+            /** Format: uuid */
+            fieldId: string;
+            fieldName: string;
+            /** Format: date-time */
+            createdAt: string;
+            upload: components["schemas"]["ConflictSourceInfo"];
+            other: components["schemas"]["ConflictSourceInfo"];
+            parts: components["schemas"]["ConflictPartNameInfo"][];
         };
         /** @description A device that is not revoked, with when it was last seen (null if never). */
         DashboardDeviceInfo: {
@@ -3290,7 +3363,7 @@ export interface components {
         DashboardInfo: {
             /** Format: int32 */
             fieldCount: number;
-            conflicts: components["schemas"]["OpenConflictInfo"][];
+            conflicts: components["schemas"]["DashboardConflictInfo"][];
             possibleDuplicates: components["schemas"]["DuplicateInfo"][];
             openEntries: components["schemas"]["OpenEntriesInfo"][];
             devices: components["schemas"]["DashboardDeviceInfo"][];
@@ -3560,7 +3633,7 @@ export interface components {
             sent: boolean;
             sendError: null | string;
         };
-        /** @description An open conflict, for the count in the navigation of every page (UI-03). */
+        /** @description An open conflict, for the count of the bell on every page (UI-03). */
         OpenConflictInfo: {
             /** Format: uuid */
             conflictId: string;
@@ -3806,6 +3879,8 @@ export interface components {
             createdAt: string;
             deviceName: null | string;
             isCurrent: boolean;
+            /** Format: double */
+            area: number;
             state: components["schemas"]["FieldStateInfo"];
             differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
         };

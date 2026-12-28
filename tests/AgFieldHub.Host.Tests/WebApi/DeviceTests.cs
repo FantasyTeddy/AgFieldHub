@@ -140,6 +140,56 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         Assert.Equal(HttpStatusCode.OK, await ConnectionTestAsync(replaced.ApiKey));
     }
 
+    /// <summary>A device shows only what it did itself, not what another device or the user did with the same field.</summary>
+    [Fact]
+    [Requirement("DEV-06")]
+    public async Task A_device_shows_its_own_last_changes()
+    {
+        var user = await factory.AddUserAsync();
+        var first = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        var second = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Second tractor"));
+        await factory.AddDeviceAsync(user.Id, "New tablet");
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var id = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, id, AgShareUploads.Field("North"));
+        factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        (await second.GetAsync($"/api/fields/{id}", Cancellation)).Dispose();
+        await AgShareUploads.FullUploadAsync(second, factory.Clock, id, AgShareUploads.Field("North", side: 120));
+        factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        await AgShareUploads.FullUploadAsync(first, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("South", east: 5_000));
+        var fieldId = (await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Single(field => field.Name == "South").Id;
+        (await client.PostAsync($"/app/api/fields/{fieldId}/trash", null)).Dispose();
+        var devices = (await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).ToDictionary(device => device.Name, device => device.Id);
+
+        var ofFirst = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["Tractor"]}/activity");
+        var ofSecond = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["Second tractor"]}/activity");
+
+        Assert.Equal([("Upload", "South", 1), ("Upload", "North", 1)], ofFirst.Select(entry => (entry.Kind, entry.FieldName, entry.VersionNumber)));
+        Assert.All(ofFirst, entry => Assert.Equal("Tractor", entry.DeviceName));
+        Assert.Equal(("Upload", "North", 2), Assert.Single(ofSecond.Select(entry => (entry.Kind, entry.FieldName, entry.VersionNumber))));
+        Assert.Empty(await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["New tablet"]}/activity"));
+    }
+
+    [Fact]
+    [Requirement("DEV-06")]
+    public async Task The_last_changes_of_a_device_are_limited()
+    {
+        var user = await factory.AddUserAsync();
+        var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var id = Guid.NewGuid();
+        for (var side = 100; side < 112; side++)
+        {
+            await AgShareUploads.FullUploadAsync(device, factory.Clock, id, AgShareUploads.Field("North", side: side));
+            factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        var deviceId = Assert.Single(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Id;
+        var activity = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{deviceId}/activity");
+
+        Assert.Equal(Enumerable.Range(3, 10).Reverse(), activity.Select(entry => entry.VersionNumber));
+    }
+
     [Fact]
     public async Task Users_see_and_change_only_their_own_devices()
     {
@@ -152,6 +202,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
 
         Assert.Empty(await otherClient.GetJsonAsync<DeviceDto[]>("/app/api/devices"));
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync($"{path}/activity")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PutAsync($"{path}/name", new { name = "Mine" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PostAsync($"{path}/revoke", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PostAsync($"{path}/key", null)).StatusCode);
@@ -186,6 +237,10 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
     }
 
     private sealed record DeviceDto(Guid Id, string Name, DateTimeOffset CreatedAt, DateTimeOffset? LastSeenAt, DateTimeOffset? RevokedAt);
+
+    private sealed record FieldDto(Guid Id, string Name);
+
+    private sealed record ActivityDto(string Kind, string FieldName, string? DeviceName, int VersionNumber);
 
     private sealed record NewDeviceDto(DeviceDto Device, string ApiKey);
 }

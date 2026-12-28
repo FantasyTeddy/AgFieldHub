@@ -35,6 +35,9 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         Assert.Equal([new ConflictPartDto("Boundary", null, "Upload")], conflict.Parts);
         Assert.Equal(1.5, East(conflict.Upload.State) / HundredMetres, 3);
         Assert.Equal(1.2, East(conflict.Other.State) / HundredMetres, 3);
+        // The areas tell the boundaries apart. Both are as high as they are wide.
+        Assert.InRange(conflict.Upload.Area, 22_400, 22_600);
+        Assert.InRange(conflict.Other.Area, 14_300, 14_500);
     }
 
     [Fact]
@@ -465,7 +468,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
 
     private sealed record StateDto(string Name, BoundaryDto? Boundary, LineDto[] GuidanceLines);
 
-    private sealed record VariantDto(Guid VersionId, int Number, string? DeviceName, StateDto State);
+    private sealed record VariantDto(Guid VersionId, int Number, string? DeviceName, double Area, StateDto State);
 
     private sealed record ConflictPartDto(string Part, string? LineName, string InUse);
 

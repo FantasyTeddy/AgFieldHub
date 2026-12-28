@@ -80,13 +80,13 @@ internal static class Parts
     };
 }
 
-/// <summary>An open conflict, for the count in the navigation of every page (UI-03).</summary>
+/// <summary>An open conflict, for the count of the bell on every page (UI-03).</summary>
 public sealed record OpenConflictInfo(Guid ConflictId, Guid FieldId, string FieldName, DateTimeOffset CreatedAt);
 
-/// <summary>A variant of a conflict: the version and its content.</summary>
+/// <summary>A variant of a conflict: the version, its area (0 without a boundary) and its content.</summary>
 /// <remarks><c>DeviceId</c> is null for a version created in the web interface; <c>DeviceName</c> is null if the device was removed.</remarks>
 public sealed record ConflictVariantInfo(
-    Guid VersionId, int Number, DateTimeOffset CreatedAt, Guid? DeviceId, string? DeviceName, FieldStateInfo State);
+    Guid VersionId, int Number, DateTimeOffset CreatedAt, Guid? DeviceId, string? DeviceName, double Area, FieldStateInfo State);
 
 /// <summary>
 /// A conflicting part, and the variant whose value is in use now: <c>Current</c> if a later version changed the part again.
@@ -119,7 +119,7 @@ public sealed record FieldConflictInfo(
 
     private static ConflictVariantInfo Variant(Core.Domain.FieldVersion version, IReadOnlyDictionary<Guid, string> deviceNames) =>
         new(version.Id, version.Number, version.CreatedAt, version.DeviceId, FieldDetailInfo.DeviceName(version.DeviceId, deviceNames),
-            FieldStateInfo.From(version.State));
+            FieldViews.AreaOf(version.State), FieldStateInfo.From(version.State));
 }
 
 /// <summary>The choice for one conflicting part.</summary>

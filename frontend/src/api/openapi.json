@@ -863,6 +863,42 @@
         }
       }
     },
+    "/app/api/devices/{id}/activity": {
+      "get": {
+        "tags": [
+          "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ActivityInfo"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/app/api/devices/{id}/name": {
       "put": {
         "tags": [
@@ -3025,6 +3061,48 @@
         },
         "description": "A conflicting part, and the variant whose value is in use now: `Current` if a later version changed the part again."
       },
+      "ConflictPartNameInfo": {
+        "required": [
+          "part",
+          "lineName"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "$ref": "#/components/schemas/PartKind"
+          },
+          "lineName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A conflicting part: which one, and for a guidance line its name."
+      },
+      "ConflictSourceInfo": {
+        "required": [
+          "deviceId",
+          "deviceName"
+        ],
+        "type": "object",
+        "properties": {
+          "deviceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Who created a variant of a conflict."
+      },
       "ConflictVariantInfo": {
         "required": [
           "versionId",
@@ -3032,6 +3110,7 @@
           "createdAt",
           "deviceId",
           "deviceName",
+          "area",
           "state"
         ],
         "type": "object",
@@ -3061,11 +3140,57 @@
               "string"
             ]
           },
+          "area": {
+            "type": "number",
+            "format": "double"
+          },
           "state": {
             "$ref": "#/components/schemas/FieldStateInfo"
           }
         },
-        "description": "A variant of a conflict: the version and its content."
+        "description": "A variant of a conflict: the version, its area (0 without a boundary) and its content."
+      },
+      "DashboardConflictInfo": {
+        "required": [
+          "conflictId",
+          "fieldId",
+          "fieldName",
+          "createdAt",
+          "upload",
+          "other",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "conflictId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fieldName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/ConflictSourceInfo"
+          },
+          "other": {
+            "$ref": "#/components/schemas/ConflictSourceInfo"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConflictPartNameInfo"
+            }
+          }
+        },
+        "description": "An open conflict with the parts both variants changed and who created them: a device, or the web interface if the device's\nid is null. A name is null also if the device was removed."
       },
       "DashboardDeviceInfo": {
         "required": [
@@ -3110,7 +3235,7 @@
           "conflicts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OpenConflictInfo"
+              "$ref": "#/components/schemas/DashboardConflictInfo"
             }
           },
           "possibleDuplicates": {
@@ -4021,7 +4146,7 @@
             "format": "date-time"
           }
         },
-        "description": "An open conflict, for the count in the navigation of every page (UI-03)."
+        "description": "An open conflict, for the count of the bell on every page (UI-03)."
       },
       "OpenEntriesInfo": {
         "required": [
@@ -4750,6 +4875,7 @@
           "createdAt",
           "deviceName",
           "isCurrent",
+          "area",
           "state",
           "differencesToCurrent"
         ],
@@ -4775,6 +4901,10 @@
           },
           "isCurrent": {
             "type": "boolean"
+          },
+          "area": {
+            "type": "number",
+            "format": "double"
           },
           "state": {
             "$ref": "#/components/schemas/FieldStateInfo"

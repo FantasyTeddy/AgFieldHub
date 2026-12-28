@@ -90,7 +90,11 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var dashboard = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
 
         Assert.Equal(4, dashboard.FieldCount);
-        Assert.Equal("North", Assert.Single(dashboard.Conflicts).FieldName);
+        // The development version uploads the boundary again without knowing the first tractor's change.
+        var conflict = Assert.Single(dashboard.Conflicts);
+        Assert.Equal("North", conflict.FieldName);
+        Assert.Equal(("Second tractor", "Tractor"), (conflict.Upload.DeviceName, conflict.Other.DeviceName));
+        Assert.Equal([new PartDto("Boundary", null)], conflict.Parts);
         var duplicate = Assert.Single(dashboard.PossibleDuplicates);
         Assert.Equal(["East", "East copy"], new[] { duplicate.Name, duplicate.OtherName }.Order(StringComparer.Ordinal));
         var entries = Assert.Single(dashboard.OpenEntries);
@@ -101,7 +105,7 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
         // The bell in the header lists the same (UI-03); a user who is not an admin sees no server problems.
         var attention = await client.GetJsonAsync<AttentionDto>("/app/api/attention");
-        Assert.Equal(dashboard.Conflicts, attention.Conflicts);
+        Assert.Equal(dashboard.Conflicts.Select(open => (open.FieldId, open.FieldName)), attention.Conflicts.Select(open => (open.FieldId, open.FieldName)));
         Assert.Equal(dashboard.PossibleDuplicates, attention.PossibleDuplicates);
         Assert.Equal(dashboard.OpenEntries, attention.OpenEntries);
         Assert.Null(attention.Backups);
@@ -258,6 +262,12 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
     private sealed record ConflictDto(Guid FieldId, string FieldName);
 
+    private sealed record SourceDto(string? DeviceName);
+
+    private sealed record PartDto(string Part, string? LineName);
+
+    private sealed record DashboardConflictDto(Guid FieldId, string FieldName, SourceDto Upload, SourceDto Other, PartDto[] Parts);
+
     private sealed record DuplicateDto(Guid FieldId, string Name, Guid OtherFieldId, string OtherName);
 
     private sealed record FieldListDto(Guid Id, Guid[] PossibleDuplicates);
@@ -276,7 +286,7 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
     private sealed record DashboardDto(
         int FieldCount,
-        ConflictDto[] Conflicts,
+        DashboardConflictDto[] Conflicts,
         DuplicateDto[] PossibleDuplicates,
         EntriesDto[] OpenEntries,
         DashboardDeviceDto[] Devices,
