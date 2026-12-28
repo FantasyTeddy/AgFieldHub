@@ -19,6 +19,8 @@ How the server works inside is described in [architecture.md](../architecture.md
 - A network connection between this computer and your devices.
 - A second place for copies of the backups, for example a USB drive.
 
+On a Raspberry Pi with an SD card, a single upload can take too long for AgOpenGPS during the daily backup, or when many fields are uploaded directly after one another. See [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive).
+
 A separate database or web server is not needed. AgFieldHub stores everything in one data folder.
 
 ## Which installation to choose

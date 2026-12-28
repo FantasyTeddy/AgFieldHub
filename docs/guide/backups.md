@@ -5,6 +5,7 @@ AgFieldHub makes backups itself. They are in the folder `backups` in the data fo
 ## What AgFieldHub does
 
 - A backup is made every day at 03:00, server time. If the computer was off, the backup follows shortly after the start.
+- AgFieldHub can be used during a backup. On an SD card, a backup of many fields can take a quarter of an hour or longer, and single uploads can fail meanwhile; see [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive).
 - One backup, the newest, is kept for each of the last 7 days and for each of the 4 weeks before. Older ones are deleted.
 - Before an update changes the data, a separate backup is made. The two newest of these are kept.
 - "Administration", "Backups" shows the last backup and warns if one failed or is too old. "Back up now" makes one at once.

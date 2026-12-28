@@ -45,7 +45,7 @@ The log then says that the address is already in use. Choose another port, as de
 
 ## An uploaded field does not arrive
 
-AgOpenGPS 6.8.6 does not reliably say when an upload has failed. The "AgShare Upload" dialog reports success even if there was no connection or the server refused the upload. If the automatic upload when closing a field fails, no message appears.
+AgOpenGPS 6.8.6 does not reliably say when an upload has failed. The "AgShare Upload" dialog reports success even if there was no connection or the server refused the upload. If the automatic upload when closing a field fails, no message appears. An upload also fails if the answer takes longer than 5 seconds. This can happen on a Raspberry Pi with an SD card, during a backup or when many fields are uploaded directly after one another.
 
 To check, open the field in the web interface: an upload that changed something appears there as a new version. An upload without changes adds no version.
 

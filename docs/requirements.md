@@ -408,8 +408,9 @@ Several requirements in this document support data protection laws such as the G
   - No request from a client and no action in the web interface makes stored data unrecoverable, except permanently deleting fields (DEL-03) and deleting an account (ACC-09).
   - Acceptance: the test suite covers every write path and checks that all previous versions remain available.
 - **NFR-03: Response time** (agreed; ADR-0007, discovery)
-  - The server answers client requests well within the clients' 5-second time limit.
-  - Acceptance: on a Raspberry Pi 4 with 2 GB of memory, holding 500 fields with 20 versions each, 95% of API requests are answered within 1 second.
+  - In normal use, the server answers client requests well within the clients' 5-second time limit. Normal use means up to four devices, each with one upload and three downloads about every 10 seconds.
+  - Not covered on an SD card: requests during a backup, and many uploads directly after one another. Single requests can then take longer than 5 seconds. The operator guide says so.
+  - Acceptance: on a Raspberry Pi 4 with 2 GB of memory, holding 500 fields with 20 versions each, 95% of API requests in normal use are answered within 1 second, and none takes longer than 5 seconds.
 - **NFR-04: Platforms** (agreed; ADR-0011, discovery)
   - AgFieldHub runs on Windows and Linux, on x64 and ARM64. The smallest supported Raspberry Pi is a Raspberry Pi 4 with 2 GB of memory.
   - Acceptance: the release tests run on each platform, including a Raspberry Pi 4 with 2 GB.
