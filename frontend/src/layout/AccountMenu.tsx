@@ -1,9 +1,12 @@
 import { ActionIcon, Button, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
+  IconBook2,
   IconChevronDown,
+  IconExternalLink,
   IconFileText,
   IconLogout,
+  IconMessageReport,
   IconSettings,
   IconShieldCog,
   IconUserCircle,
@@ -15,7 +18,23 @@ import { useSiteTexts } from "../api/siteTexts.ts";
 import { useErrorText } from "../components/useErrorText.ts";
 import classes from "./AccountMenu.module.css";
 
-/** The logged-in user, with the way to the settings, the legal pages (ACC-10) and to log out, at the top of
+const project = "https://github.com/FantasyTeddy/AgFieldHub";
+
+/** The guide and the form for reporting a problem, both on GitHub. */
+const helpLinks = [
+  {
+    label: "account.guide",
+    href: `${project}/blob/main/docs/guide/README.md`,
+    icon: IconBook2,
+  },
+  {
+    label: "account.report",
+    href: `${project}/issues/new?template=problem.yml`,
+    icon: IconMessageReport,
+  },
+] as const;
+
+/** The logged-in user, with the way to the settings, the legal pages (ACC-10), help and to log out, at the top of
  * every page. */
 export function AccountMenu({ phone }: { phone: boolean }) {
   const { t } = useTranslation();
@@ -106,7 +125,22 @@ export function AccountMenu({ phone }: { phone: boolean }) {
             {t("legal.notice")}
           </Menu.Item>
         )}
-        {(texts?.privacyPolicy || texts?.legalNotice) && <Menu.Divider />}
+        <Menu.Divider />
+        {helpLinks.map((link) => (
+          <Menu.Item
+            key={link.label}
+            component="a"
+            href={link.href}
+            target="_blank"
+            // GitHub does not learn the address of this server.
+            rel="noreferrer"
+            leftSection={<link.icon size={16} aria-hidden />}
+            rightSection={<IconExternalLink size={14} aria-hidden />}
+          >
+            {t(link.label)}
+          </Menu.Item>
+        ))}
+        <Menu.Divider />
         <Menu.Item
           leftSection={<IconLogout size={16} aria-hidden />}
           onClick={logOut}

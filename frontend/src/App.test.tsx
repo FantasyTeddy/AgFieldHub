@@ -128,6 +128,19 @@ describe("App", () => {
     expect(
       await screen.findByRole("menuitem", { name: "Settings" }),
     ).toHaveAttribute("href", "/settings");
+    // The guide and the form for problems are on GitHub, which does not learn the address of this server.
+    const guide = screen.getByRole("menuitem", { name: "Guide" });
+    expect(guide).toHaveAttribute(
+      "href",
+      "https://github.com/FantasyTeddy/AgFieldHub/blob/main/docs/guide/README.md",
+    );
+    expect(guide).toHaveAttribute("rel", "noreferrer");
+    expect(
+      screen.getByRole("menuitem", { name: "Report a problem" }),
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/FantasyTeddy/AgFieldHub/issues/new?template=problem.yml",
+    );
   });
 
   it("shows the login page when the session has ended", async () => {

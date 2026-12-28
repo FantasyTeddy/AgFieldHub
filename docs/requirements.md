@@ -233,7 +233,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 - **UI-01: Navigation** (agreed; discovery)
   - The main navigation is Dashboard, Fields and Devices. On phones, it is a bar at the bottom of the screen.
-  - The settings are reached through the account menu.
+  - The settings are reached through the account menu, as are the guide and the form for reporting problems on GitHub.
   - Import, export and the trash are reached from Fields.
   - Acceptance: review against this structure.
 - **UI-02: Dashboard** (agreed; discovery)

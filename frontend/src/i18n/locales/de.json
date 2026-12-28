@@ -462,6 +462,8 @@
   },
   "account": {
     "menu": "Konto",
+    "guide": "Anleitung",
+    "report": "Problem melden",
     "logout": "Abmelden",
     "admin": "Administration"
   },
