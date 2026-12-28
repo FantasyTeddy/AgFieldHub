@@ -43,6 +43,18 @@ The log then says that the address is already in use. Choose another port, as de
 4. The key is shown only once. If you are not sure that it is right, replace the key of the device under "Devices".
 5. With HTTPS, the browser must show the page without a certificate warning.
 
+## An uploaded field does not arrive
+
+AgOpenGPS 6.8.6 does not reliably say when an upload has failed. The "AgShare Upload" dialog reports success even if there was no connection or the server refused the upload. If the automatic upload when closing a field fails, no message appears.
+
+To check, open the field in the web interface: an upload that changed something appears there as a new version. An upload without changes adds no version.
+
+If the version is missing:
+
+1. Do not download the field with "AgShare Download" on that device. This would replace the changes on the device with the older version from the server.
+2. Check the connection, as described [above](#agopengps-does-not-connect).
+3. Upload the field again: field dialog, "AgShare Upload".
+
 ## Mails do not arrive
 
 Choose "Send test email" under "Administration", "Server", "Email". If it reports an error, check the port, the encryption and the password; some providers require a separate app password. If it reports success, look in the spam folder.

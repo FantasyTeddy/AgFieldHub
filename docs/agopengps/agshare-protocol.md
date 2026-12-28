@@ -188,6 +188,7 @@ Consequences:
 
 - Every upload is a full upload. There are no incremental boundary or guidance-line requests and no `agshare_sync.txt` record.
 - Deleting a field locally does not delete it on the server.
+- The bulk upload dialog reports success for a failed upload (source: `FormAgShareUploader.cs` and `AgShareUploader.cs`; observed on 2026-12-28 without a network connection). `UploadAsync` returns no result, so the dialog counts every upload that throws no exception. Unsuccessful status codes are not even logged. On `develop`, the dialog reports failures since pull request 1256. A failed automatic upload when closing a field shows no message in either version.
 - `AgShareAutoLoad` exists as a setting, but no behaviour beyond the status label was found here either.
 
 A server must therefore support both the release behaviour and the `develop` behaviour described above, since both will be in use once the next release ships.
