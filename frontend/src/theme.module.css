@@ -21,6 +21,8 @@
 
 /* A fieldset as a panel: white on the grey ground, its legend a heading inside it. */
 .fieldset {
+  /* Browsers give a fieldset a margin of 2 px at the sides; without it, it lines up with the heading. */
+  margin-inline: 0;
   background: var(--mantine-color-body);
   padding: var(--mantine-spacing-md);
 }
