@@ -12,7 +12,12 @@ import {
   useRestoreFromTrash,
 } from "../../api/trash.ts";
 import { fieldConflictsQuery } from "../../api/conflicts.ts";
-import { entryKey, entryStateQuery, type Entry } from "../../api/entries.ts";
+import {
+  entriesQuery,
+  entryKey,
+  entryStateQuery,
+  type Entry,
+} from "../../api/entries.ts";
 import {
   fieldQuery,
   fieldsQuery,
@@ -475,8 +480,22 @@ const noEntry: Entry = {
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [compared, setCompared] = useState<Compared | null>(null);
-  const close = () => setCompared(null);
+  const [chosen, setChosen] = useState<Compared | null>(null);
+  const close = () => setChosen(null);
+  // The comparison with an entry ends with the entry: once it is handled, here or elsewhere, its button is gone too.
+  const entries = useQuery({
+    ...entriesQuery(field.id),
+    enabled: chosen?.kind === "entry",
+  }).data?.entries;
+  const compared = useMemo(() => {
+    if (chosen?.kind !== "entry") {
+      return chosen;
+    }
+    const entry = entries?.find(
+      (item) => entryKey(item) === entryKey(chosen.entry),
+    );
+    return entry ? { kind: "entry" as const, entry } : null;
+  }, [chosen, entries]);
   // The fields that may be the same are in the field list only.
   const fields = useQuery(fieldsQuery).data;
   const duplicates = useMemo(() => {
@@ -526,7 +545,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
         field={field}
         shown={compared?.kind === "entry" ? entryKey(compared.entry) : null}
         onShow={(entry) =>
-          setCompared(entry === null ? null : { kind: "entry", entry })
+          setChosen(entry === null ? null : { kind: "entry", entry })
         }
       />
       <dl className={classes.facts}>
@@ -559,7 +578,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
                     open={
                       compared?.kind === "version" && compared.id === item.id
                     }
-                    onOpen={() => setCompared({ kind: "version", id: item.id })}
+                    onOpen={() => setChosen({ kind: "version", id: item.id })}
                     onClose={close}
                   />
                 ))}

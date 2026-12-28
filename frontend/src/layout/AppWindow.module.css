@@ -4,6 +4,7 @@
 
 /* As high for every tab, so that the window does not jump from one to another. */
 .window {
+  --note-inset: 32px;
   display: flex;
   flex-direction: column;
   height: min(54rem, calc(100dvh - 5rem));

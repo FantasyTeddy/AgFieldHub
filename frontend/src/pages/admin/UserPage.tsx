@@ -13,7 +13,7 @@ import {
 } from "../../api/admin.ts";
 import { ApiProblem } from "../../api/client.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import { LinkCard } from "../../components/LinkCard.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -217,7 +217,7 @@ export function UserPage({ id }: { id: string }) {
     return <Page title={t("admin.users.notFound")} level={2} back={back} />;
   }
   if (user === undefined) {
-    return error ? <ErrorAlert error={error} /> : <Loading />;
+    return error ? <LoadError error={error} /> : <Loading />;
   }
   return (
     <Page

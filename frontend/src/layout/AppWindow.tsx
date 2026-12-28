@@ -12,11 +12,12 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { Loading } from "../components/Loading.tsx";
+import { UnreachableNote } from "./UnreachableNote.tsx";
 import classes from "./AppWindow.module.css";
 
 /**
  * A window over the page: a dialog with its name and a button to close it. On phones it fills the screen. Escape and a
- * click beside it close it too.
+ * click beside it close it too, but not while a form in it has input that would be lost by accident.
  */
 export function AppWindow({
   title,
@@ -33,6 +34,13 @@ export function AppWindow({
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
   });
+  // What was in each input of a form when the user first came to it.
+  const before = useRef(new Map<HTMLInputElement, string>());
+  function hasInput() {
+    return [...before.current].some(
+      ([input, value]) => input.isConnected && input.value !== value,
+    );
+  }
   // Mantine would close it together with a dialog that asks something on top of it, so this window looks itself.
   useWindowEvent(
     "keydown",
@@ -47,7 +55,11 @@ export function AppWindow({
       const listOpen =
         target?.getAttribute("data-mantine-stop-propagation") === "true" ||
         target?.closest('[aria-haspopup][aria-expanded="true"]');
-      if (!listOpen && (layer === dialog.current || target === document.body)) {
+      if (
+        !listOpen &&
+        (layer === dialog.current || target === document.body) &&
+        !hasInput()
+      ) {
         onClose();
       }
     },
@@ -65,14 +77,33 @@ export function AppWindow({
       opened
       onClose={onClose}
       closeOnEscape={false}
+      closeOnClickOutside={false}
       returnFocus={false}
       fullScreen={phone}
       size="62rem"
       classNames={{ content: classes.window }}
       centered
     >
-      <Modal.Overlay className={classes.overlay} />
-      <Modal.Content ref={dialog}>
+      <Modal.Overlay
+        className={classes.overlay}
+        onClick={() => {
+          if (!hasInput()) {
+            onClose();
+          }
+        }}
+      />
+      <Modal.Content
+        ref={dialog}
+        onFocusCapture={({ target }) => {
+          if (
+            target instanceof HTMLInputElement &&
+            target.form &&
+            !before.current.has(target)
+          ) {
+            before.current.set(target, target.value);
+          }
+        }}
+      >
         <div className={classes.header}>
           <Modal.Title
             component="h1"
@@ -87,6 +118,7 @@ export function AppWindow({
             {t("app.close")}
           </Button>
         </div>
+        <UnreachableNote />
         {children}
       </Modal.Content>
     </Modal.Root>
@@ -102,7 +134,7 @@ export function WindowBody({ children }: { children: ReactNode }) {
   }, [pathname, search]);
   return (
     <div ref={body} className={classes.body}>
-      <ErrorBoundary place={pathname + search}>
+      <ErrorBoundary place={pathname + search} belowNote>
         <Suspense fallback={<Loading />}>{children}</Suspense>
       </ErrorBoundary>
     </div>

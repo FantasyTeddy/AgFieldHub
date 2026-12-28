@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { useNavigate, type NavigateFunction } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
 import {
   fakeServer,
@@ -156,6 +156,116 @@ describe("windows over the page (UI-01)", () => {
     expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
       "aria-current",
       "page",
+    );
+  });
+
+  it("goes back once when Close is clicked twice", async () => {
+    server();
+    show("/fields");
+    await screen.findByRole("heading", { level: 1, name: "Fields" });
+    await userEvent.click(screen.getByRole("link", { name: "Devices" }));
+    await screen.findByRole("heading", { level: 1, name: "Devices" });
+    const settings = await openFromMenu("Settings");
+    const close = within(settings).getByRole("button", { name: "Close" });
+    act(() => {
+      close.click();
+      close.click();
+    });
+    await waitFor(() => expect(settings).not.toBeInTheDocument());
+    expect(page()).toBeInTheDocument();
+
+    // It can be opened and closed again.
+    const again = await openFromMenu("Settings");
+    await userEvent.click(within(again).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(again).not.toBeInTheDocument());
+    expect(page()).toBeInTheDocument();
+  });
+
+  it("after reloading, closes to the page that was behind it", async () => {
+    server();
+    const before = show("/devices");
+    await openFromMenu("Settings");
+    before.unmount();
+    const entry = {
+      type: "reload",
+      name: "",
+      entryType: "navigation",
+      startTime: 0,
+      duration: 0,
+      toJSON: () => null,
+    };
+    const reloaded = vi
+      .spyOn(performance, "getEntriesByType")
+      .mockReturnValue([entry]);
+
+    show("/settings");
+    const settings = await screen.findByRole("dialog", { name: "Settings" });
+    await userEvent.click(
+      within(settings).getByRole("button", { name: "Close" }),
+    );
+    await waitFor(() => expect(settings).not.toBeInTheDocument());
+    expect(page()).toBeInTheDocument();
+    reloaded.mockRestore();
+  });
+
+  it("does not lose the input of a form to Escape, but closes with its button", async () => {
+    server();
+    show("/devices");
+    const settings = await openFromMenu("Settings");
+    const email = within(settings).getByLabelText(/New email address/);
+    await userEvent.type(email, "new@example.com");
+    await userEvent.keyboard("{Escape}");
+    expect(email).toHaveValue("new@example.com");
+
+    // Without input there is nothing to lose.
+    await userEvent.clear(email);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(settings).not.toBeInTheDocument());
+  });
+
+  it("gives way to the login when the session ends, also over a page without login", async () => {
+    let account: typeof testAccount | null = testAccount;
+    fakeServer((request) =>
+      account === null && request.path !== "/app/api/session"
+        ? { status: 401 }
+        : { body: { account, texts: {}, serverLanguage: "en" } },
+    );
+    show("/privacy");
+    await screen.findByRole("heading", { level: 1, name: "Privacy policy" });
+    const settings = await openFromMenu("Settings");
+    account = null;
+    await userEvent.click(within(settings).getByLabelText("Imperial"));
+    expect(
+      await screen.findByRole("heading", { name: "Log in" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no administration to someone who is not an admin", async () => {
+    const requests = fakeServer(() => ({ body: { account: testAccount } }));
+    show("/admin");
+    expect(
+      await screen.findByRole("dialog", { name: "Page not found" }),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.path.includes("/admin/"))).toBe(false);
+  });
+
+  it("says itself that the server cannot be reached, as what is behind it cannot be used", async () => {
+    server();
+    show("/devices");
+    const settings = await openFromMenu("Settings");
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    window.dispatchEvent(new Event("visibilitychange"));
+    expect(
+      await within(settings).findByText(
+        "The server cannot be reached.",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("The server cannot be reached.")).toHaveLength(
+      1,
     );
   });
 

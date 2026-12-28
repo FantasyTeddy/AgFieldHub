@@ -93,9 +93,14 @@ export function DevicesPage() {
             </ul>
           )}
           <div>
-            <Button component={Link} to="/devices/new">
-              {t("devices.add")}
-            </Button>
+            {keyShown ? (
+              // Like the rows: leaving would lose the key.
+              <Button disabled>{t("devices.add")}</Button>
+            ) : (
+              <Button component={Link} to="/devices/new">
+                {t("devices.add")}
+              </Button>
+            )}
           </div>
         </Page>
       )}

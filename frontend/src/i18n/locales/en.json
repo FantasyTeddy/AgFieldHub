@@ -63,8 +63,8 @@
     },
     "tasks": {
       "conflict": "{{first}} and {{second}} both changed: {{parts}}.",
-      "replaced_one": "A device replaced another change.",
-      "replaced_other": "Devices replaced {{count}} other changes.",
+      "toCheck_one": "1 upload to check.",
+      "toCheck_other": "{{count}} uploads to check.",
       "notApplied_one": "An upload was not applied.",
       "notApplied_other": "{{count}} uploads were not applied.",
       "duplicate": "It may be the same field as {{other}}.",

@@ -377,6 +377,35 @@ describe("notices and attention entries", () => {
     expect(screen.queryByText("Version 2 (replaced)")).not.toBeInTheDocument();
   });
 
+  it("ends the comparison on the map with the entry", async () => {
+    let entries: unknown[] = [notice];
+    fakeServer((request) => {
+      if (request.method === "POST") {
+        entries = [];
+        return { body: { versionId: null, number: null } };
+      }
+      if (request.path === `/app/api/fields/${fieldId}/entries`) {
+        return { body: { currentVersionId: "v3", entries } };
+      }
+      if (request.path.endsWith("/state")) {
+        return { body: state };
+      }
+      return request.path === `/app/api/fields/${fieldId}`
+        ? { body: detail }
+        : { body: { account: testAccount } };
+    });
+    renderAt(`/fields/${fieldId}`, <App />);
+    const map = await screen.findByRole("region", { name: "Map of North" });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Show on map" }),
+    );
+    await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(map).toHaveTextContent("0 dashed"));
+    expect(screen.queryByText("Version 2 (replaced)")).not.toBeInTheDocument();
+  });
+
   it("refreshes and says so when the upload was checked elsewhere", async () => {
     const requests = serverWithEntries([notice], () => ({
       status: 409,

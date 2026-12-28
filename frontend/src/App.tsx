@@ -1,4 +1,4 @@
-import { useMantineColorScheme } from "@mantine/core";
+import { Text, useMantineColorScheme } from "@mantine/core";
 import { usePrefetchQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Suspense,
@@ -8,8 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import type { ColorScheme } from "./api/client.ts";
 import {
+  createPath,
   Outlet,
   Route,
   Routes,
@@ -24,12 +26,14 @@ import { siteTextsQuery } from "./api/siteTexts.ts";
 import { textDraftsKey } from "./api/textDrafts.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
+import { AppWindow, WindowBody } from "./layout/AppWindow.tsx";
 import { SheetPage } from "./layout/Stage.tsx";
 import {
   adminPaths,
   isWindowPath,
   PageFrameContext,
   useStepsBack,
+  useTabTitle,
 } from "./layout/windows.ts";
 import { LegalPage } from "./pages/LegalPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
@@ -92,20 +96,35 @@ function Frame({
   const account = useAccount();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
-  // Without login there is no window: the login page is shown at its address.
+  // Without login there is no window: the login page is shown at its address, whatever page lies behind.
   const behindWindow = windowOpen && account !== null;
   const frame = useMemo(
     () => ({ behindWindow, navigationType }),
     [behindWindow, navigationType],
   );
-  return account === null ? (
-    <Outlet />
-  ) : (
+  if (account === null) {
+    return windowOpen ? <RequireLogin /> : <Outlet />;
+  }
+  return (
     <AccountContext value={account}>
       <PageFrameContext value={frame}>
         <AppLayout />
       </PageFrameContext>
     </AccountContext>
+  );
+}
+
+/** What someone who is not an admin sees at an address of the administration. */
+function NoAdminWindow({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const title = t("notFound.title");
+  useTabTitle(title);
+  return (
+    <AppWindow title={title} onClose={onClose}>
+      <WindowBody>
+        <Text>{t("notFound.text")}</Text>
+      </WindowBody>
+    </AppWindow>
   );
 }
 
@@ -121,7 +140,15 @@ function Windows({ onClose }: { onClose: () => void }) {
             element={<SettingsWindow onClose={onClose} />}
           />
           {/* One element for all its pages, so that the window stays while the user goes from one to another. */}
-          <Route element={<AdminWindow onClose={onClose} />}>
+          <Route
+            element={
+              account.isAdmin ? (
+                <AdminWindow onClose={onClose} />
+              ) : (
+                <NoAdminWindow onClose={onClose} />
+              )
+            }
+          >
             {adminPaths.map((path) => (
               <Route key={path} path={path} element={null} />
             ))}
@@ -158,9 +185,19 @@ function useFocusBack(windowOpen: boolean) {
   }, [windowOpen]);
 }
 
+const pageBehindKey = "pageBehindWindow";
+
+/** The page behind the window from before the user reloaded; null when the window was opened in another way. */
+function pageBeforeReload(): string | null {
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry && "type" in entry && entry.type === "reload"
+    ? sessionStorage.getItem(pageBehindKey)
+    : null;
+}
+
 /**
- * The page behind an open window: the one the user came from, or the overview when the window was opened directly, for
- * example from a bookmark. Closing the window leads back to it.
+ * The page behind an open window: the one the user came from, also after reloading, or the overview when the window was
+ * opened directly, for example from a bookmark. Closing the window leads back to it.
  */
 function usePageBehind(windowOpen: boolean) {
   const location = useLocation();
@@ -170,15 +207,32 @@ function usePageBehind(windowOpen: boolean) {
   }
   const navigate = useNavigate();
   const stepsBack = useStepsBack();
+  const [first] = useState(() => (windowOpen ? pageBeforeReload() : null));
+  useEffect(() => {
+    if (windowOpen && behind) {
+      sessionStorage.setItem(pageBehindKey, createPath(behind));
+    } else if (!windowOpen) {
+      sessionStorage.removeItem(pageBehindKey);
+    }
+  }, [windowOpen, behind]);
+  // Going back takes a moment: a second click on "Close" must not go back again.
+  const closing = useRef(false);
+  useEffect(() => {
+    closing.current = false;
+  }, [location]);
   const close = useCallback(() => {
+    if (closing.current) {
+      return;
+    }
+    closing.current = true;
     const steps = behind && stepsBack(behind.key);
     if (steps) {
       void navigate(-steps);
     } else {
-      void navigate(behind ?? "/", { replace: true });
+      void navigate(behind ?? first ?? "/", { replace: true });
     }
-  }, [behind, navigate, stepsBack]);
-  return { page: windowOpen ? (behind ?? "/") : location, close };
+  }, [behind, first, navigate, stepsBack]);
+  return { page: windowOpen ? (behind ?? first ?? "/") : location, close };
 }
 
 /**

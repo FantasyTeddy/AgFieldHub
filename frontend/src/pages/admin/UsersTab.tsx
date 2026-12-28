@@ -26,7 +26,7 @@ import {
   type InvitationInfo,
   type NewInvitation,
 } from "../../api/admin.ts";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import {
   emailProblems,
   useFormErrors,
@@ -221,7 +221,7 @@ function RegistrationSection() {
   const { data: settings, error } = useQuery(settingsQuery);
   const setRegistration = useSetRegistration();
   if (!settings) {
-    return <ErrorAlert error={error} />;
+    return <LoadError error={error} />;
   }
   return (
     <WindowSection title={t("admin.registration.title")}>
@@ -322,7 +322,7 @@ export function UsersTab({
           </Stack>
         </div>
       )}
-      <ErrorAlert error={users.error ?? invitations.error} />
+      <LoadError error={users.error ?? invitations.error} />
       {users.data === undefined ? (
         <Loading />
       ) : users.data.total === 0 && shownInvitations.length === 0 ? (

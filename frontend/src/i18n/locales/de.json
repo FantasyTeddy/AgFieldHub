@@ -63,8 +63,8 @@
     },
     "tasks": {
       "conflict": "Von {{first}} und {{second}} geändert: {{parts}}.",
-      "replaced_one": "Ein Gerät hat eine andere Änderung ersetzt.",
-      "replaced_other": "Geräte haben {{count}} andere Änderungen ersetzt.",
+      "toCheck_one": "1 Upload zu prüfen.",
+      "toCheck_other": "{{count}} Uploads zu prüfen.",
       "notApplied_one": "Ein Upload wurde nicht übernommen.",
       "notApplied_other": "{{count}} Uploads wurden nicht übernommen.",
       "duplicate": "Vielleicht dasselbe Feld wie {{other}}.",

@@ -83,7 +83,8 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
       ...openEntries.map((entry): Task => {
         const parts = [
           ...(entry.notices > 0
-            ? [t("dashboard.tasks.replaced", { count: entry.notices })]
+            ? // A replaced change, added lines or a field back from the trash; its page says which.
+              [t("dashboard.tasks.toCheck", { count: entry.notices })]
             : []),
           ...(entry.attentionEntries > 0
             ? [

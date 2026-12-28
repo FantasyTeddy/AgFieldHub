@@ -314,7 +314,7 @@ describe("dashboard", () => {
     ).toEqual([
       "NorthChooseFendt 724 and John Deere 6R both changed: boundary and guidance line “AB 1”.",
       "SouthChoose2 open conflicts",
-      "SouthCheckDevices replaced 2 other changes. An upload was not applied.",
+      "SouthCheck2 uploads to check. An upload was not applied.",
       "EastCheckIt may be the same field as North.",
     ]);
     // One conflict leads to its choices, several to the field.

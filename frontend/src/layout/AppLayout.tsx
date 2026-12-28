@@ -133,7 +133,8 @@ export function AppLayout() {
               ))}
             </nav>
           )}
-          <UnreachableNote />
+          {/* An open window has its own. */}
+          {!behindWindow && <UnreachableNote />}
           <Content />
         </div>
         <Stage />
