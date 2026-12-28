@@ -43,7 +43,9 @@ To change who can connect or the port, run Setup again and choose "Change settin
    sudo apt install ./agfieldhub_<version>_arm64.deb
    ```
 
-3. The installation ends with the address and the set-up code.
+3. The installation ends with the address and the set-up code. If a note follows that the download is "performed unsandboxed as root", it is harmless.
+
+If the Raspberry Pi has no screen, see [Without a screen](#without-a-screen).
 
 Other devices in the network can connect at once. If the `ufw` firewall is on, allow it with `sudo ufw allow 5080/tcp`.
 
@@ -68,6 +70,30 @@ sudo systemctl restart agfieldhub
 ```
 
 `sudo apt remove agfieldhub` removes the program and keeps settings and data. `sudo apt purge agfieldhub` also deletes the settings, but never the data. To delete the data, with all backups in it, use `sudo rm -r /var/lib/agfieldhub`.
+
+### Without a screen
+
+A Raspberry Pi or server without a screen and keyboard is installed from another computer over SSH. SSH must be switched on; Raspberry Pi Imager offers this when it writes the SD card. In the commands, replace `<user>` with your user name on the Raspberry Pi and `<address>` with its name or IP address.
+
+1. Download the package on your computer. In the folder of the download, copy it to the Raspberry Pi. This works in a terminal on Linux and macOS, and in PowerShell on Windows:
+
+   ```sh
+   scp agfieldhub_<version>_arm64.deb <user>@<address>:/tmp/
+   ```
+
+2. Connect to the Raspberry Pi:
+
+   ```sh
+   ssh <user>@<address>
+   ```
+
+3. Install the package there:
+
+   ```sh
+   sudo apt install /tmp/agfieldhub_<version>_arm64.deb
+   ```
+
+The installation shows the address and the set-up code. Open the address in the browser of your computer. Updates are installed in the same way.
 
 ## Docker
 
