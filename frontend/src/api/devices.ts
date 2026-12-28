@@ -24,6 +24,19 @@ export function deviceQuery(id: string) {
   });
 }
 
+/** What a device did last (DEV-06). Below the fields' key, so that a change of a field refreshes it. */
+export function deviceActivityQuery(id: string) {
+  return queryOptions({
+    queryKey: ["fields", "deviceActivity", id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/devices/{id}/activity", {
+          params: { path: { id } },
+        }),
+      ),
+  });
+}
+
 function useUpdateDevice() {
   const queryClient = useQueryClient();
   return (device: DeviceInfo) => {

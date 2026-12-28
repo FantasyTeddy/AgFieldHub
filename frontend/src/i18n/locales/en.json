@@ -9,7 +9,7 @@
   },
   "nav": {
     "label": "Main navigation",
-    "dashboard": "Dashboard",
+    "dashboard": "Overview",
     "fields": "Fields",
     "devices": "Devices",
     "settings": "Settings",
@@ -45,49 +45,38 @@
     "submit": "Create admin account"
   },
   "dashboard": {
-    "title": "Dashboard",
-    "status": {
-      "conflict": "Needs a decision",
-      "review": "To review",
-      "calm": "All clear",
-      "resolve_one": "Resolve the conflict",
-      "resolve_other": "Resolve the conflicts",
-      "reviewAll": "Show the fields to review",
-      "duplicates": "Show the possible duplicates",
-      "openFields": "Open the fields"
+    "title": "Overview",
+    "noDevices": "No devices connected.",
+    "heading": {
+      "conflicts_one": "1 conflict",
+      "conflicts_other": "{{count}} conflicts",
+      "toCheck_one": "1 field to check",
+      "toCheck_other": "{{count}} fields to check",
+      "calm": "Everything is up to date"
     },
     "attention": {
       "title": "Needs your attention",
-      "none": "Everything is up to date.",
       "notices_one": "{{count}} notice",
       "notices_other": "{{count}} notices",
       "attentionEntries_one": "{{count}} upload not applied",
-      "attentionEntries_other": "{{count}} uploads not applied",
-      "duplicate": "<first>{{first}}</first> and <second>{{second}}</second> may be the same field",
-      "conflictLink_one": "Resolve the conflict in {{field}}",
-      "conflictLink_other": "Resolve the {{count}} conflicts in {{field}}",
-      "conflicts": "Conflicts",
-      "toReview": "To review",
-      "duplicates": "Possible duplicates",
-      "conflictText_one": "Two devices changed the same parts. Choose which variant to keep.",
-      "conflictText_other": "{{count}} conflicts: devices changed the same parts. Choose which variants to keep.",
-      "resolve": "Resolve",
-      "review": "Review",
-      "reviewLink": "Review {{field}}",
-      "duplicateText": "Same name or overlapping boundaries. Fields are never merged automatically.",
+      "attentionEntries_other": "{{count}} uploads not applied"
+    },
+    "tasks": {
+      "conflict": "{{first}} and {{second}} both changed: {{parts}}.",
+      "replaced_one": "A device replaced another change.",
+      "replaced_other": "Devices replaced {{count}} other changes.",
+      "notApplied_one": "An upload was not applied.",
+      "notApplied_other": "{{count}} uploads were not applied.",
+      "duplicate": "It may be the same field as {{other}}.",
+      "choose": "Choose",
+      "check": "Check",
+      "chooseFor": "Choose for {{field}}",
+      "checkFor": "Check {{field}}",
       "more_one": "Show 1 more",
       "more_other": "Show {{count}} more",
-      "less": "Show fewer",
-      "nothing": "Nothing needs your attention."
-    },
-    "devices": {
-      "title": "Devices",
-      "none": "No devices connected.",
-      "all": "All devices"
+      "less": "Show fewer"
     },
     "activity": {
-      "title": "Recent activity",
-      "none": "Nothing has happened yet.",
       "device": {
         "Upload": "{{device}} uploaded <field>{{field}}</field> (version {{number}})",
         "Deletion": "{{device}} moved <field>{{field}}</field> to the trash",
@@ -116,51 +105,18 @@
       }
     },
     "welcome": {
-      "connectTitle": "Connect your first tractor",
-      "connectText": "Each AgOpenGPS installation, for example the tablet in a tractor, is added here as a device with its own key. Its fields then appear here when it uploads them.",
-      "agShareTitle": "Moving from AgShare",
-      "agShareIntro": "AgOpenGPS can use AgFieldHub instead of AgShare. Your fields come along from the tractors:",
-      "agShareStep1": "While the tractor still uses AgShare, download the fields it should keep that exist only on AgShare: field dialog → “AgShare Download” → open the field.",
-      "agShareStep2": "Add the tractor here as a device and enter the server address and key in AgOpenGPS (File menu → “AgShare API”).",
-      "agShareStep3": "Upload its fields: field dialog → “AgShare Upload” → select the fields → upload.",
-      "agShareStep4": "Repeat this for each tractor. A field that the tractors got from AgShare becomes one field here; fields created separately on each tractor arrive as separate fields and are marked as possible duplicates.",
-      "agShareNote": "AgShare itself is not changed; delete your fields there yourself if you no longer need them."
-    },
-    "summary": {
-      "conflicts_one": "1 conflict",
-      "conflicts_other": "{{count}} conflicts",
-      "entries_one": "1 upload to check",
-      "entries_other": "{{count}} uploads to check",
-      "duplicates_one": "1 possible duplicate",
-      "duplicates_other": "{{count}} possible duplicates",
-      "waiting_one": "{{things}} is waiting for you.",
-      "waiting_other": "{{things}} are waiting for you."
-    },
-    "tiles": {
-      "conflicts": "Open conflicts",
-      "conflictFields_one": "in 1 field",
-      "conflictFields_other": "in {{count}} fields",
-      "noConflicts": "None open",
-      "review": "To review",
-      "nothingToReview": "Nothing to review",
-      "fields": "Fields",
-      "area": "{{area}} in total",
-      "devices": "Devices"
+      "title": "Connect your first tractor",
+      "text": "Each AgOpenGPS installation, for example the tablet in a tractor, is added here as a device with its own key. Its fields then appear here when it uploads them."
     }
   },
   "fields": {
     "title": "Fields",
-    "intro": "Fields come from AgOpenGPS. Every upload that changes a field is kept as a version.",
     "empty": "No fields yet. Fields appear here once a device uploads them from AgOpenGPS.",
-    "view": {
-      "label": "View",
-      "list": "List",
-      "map": "Map"
-    },
-    "lastChanged": "Changed {{time}}",
     "conflict": "Conflict",
-    "duplicate": "Possible duplicate of {{names}}",
-    "duplicateHelp": "Fields with the same name or overlapping boundaries are marked as possible duplicates. They are never merged automatically.",
+    "duplicate": {
+      "title": "This may be the same field as <field>{{other}}</field>",
+      "help": "They have the same name, or their boundaries overlap. Fields are never merged automatically."
+    },
     "noBoundary": "No boundary",
     "mapLabel": "Map of all fields",
     "back": "All fields",
@@ -169,22 +125,17 @@
       "mapLabel": "Map of {{name}}",
       "area": "Area",
       "lines": "Guidance lines",
-      "created": "Created",
       "historyTitle": "History",
-      "historyHelp": "Every upload that changed the field is kept as a version, so earlier states can always be viewed. Consecutive versions from the same device form one upload.",
+      "historyHelp": "Every upload that changed the field is kept as a version. Choose one to see it on the map or to restore it.",
       "version": "Version {{number}}",
-      "current": "Current",
+      "current": "In use now",
       "unknownDevice": "Unknown device",
       "noChanges": "No changes",
-      "compare": "Compare with the current version",
       "comparing": "Version {{number}} compared with the current version",
       "noDifferences": "The current version has the same content.",
-      "differencesIntro": "In the current version:",
-      "closeCompare": "End comparison",
+      "closeCompare": "Back to the current one",
       "firstVersion": "Field created",
-      "legendCurrentBoundary": "Current boundary",
-      "legendCurrentLines": "Current guidance lines",
-      "restore": "Restore this version",
+      "restore": "Restore version {{number}}",
       "restored": "Version {{number}} restored as version {{newNumber}}. Devices receive it with their next download.",
       "restoredVersion": "Version {{number}} restored",
       "webInterface": "Web interface",
@@ -200,7 +151,7 @@
       "restoredFromTrash": "Restored from the trash (deleted by {{source}} on {{time}})",
       "restoredFromTrashUnknown": "Restored from the trash",
       "restoredFromTrashWeb": "Restored from the trash (deleted in the web interface on {{time}})",
-      "versions": "Versions"
+      "onlyCurrent": "Only in the current version"
     },
     "parts": {
       "Name": "Name",
@@ -218,41 +169,39 @@
     "change": "{{part}} {{change}}",
     "legend": {
       "field": "Field",
-      "conflict": "Open conflict",
-      "review": "To review",
-      "duplicate": "Possible duplicate",
-      "boundary": "Boundary",
+      "conflict": "Conflict",
+      "check": "To check",
       "line": "Guidance line"
     },
     "conflicts": {
       "title": "Conflict from {{time}}",
-      "explanation": "{{upload}} and {{other}} changed the same parts of this field independently, without knowing each other's change. Both variants are kept in the history. Until you decide, devices download the field as it is now.",
-      "mapLabel": "Version {{upload}} and version {{other}} on a map",
-      "legendBoundary": "Boundary of version {{number}} ({{source}})",
-      "legendLines": "Guidance lines of version {{number}}",
-      "legendOther": "Version {{number}} ({{source}})",
-      "choose": "Choose which variant to keep for each part:",
-      "variant": "Version {{number}} from {{source}}, {{time}}",
-      "current": "The current value (changed again later)",
-      "inUse": "In use",
-      "chooseAll": "Choose a variant for each part to resolve the conflict.",
-      "resolve": "Resolve conflict",
-      "resolveTitle": "Resolve the conflict?",
+      "explanation": "{{upload}} and {{other}} changed the same parts without knowing of each other. Choose what to keep; all versions stay in the history. Until then, devices download the version in use.",
+      "mapLabel": "The versions of {{name}} on a map",
+      "inUse": "in use now",
+      "resolve": "Keep this choice",
+      "resolveTitle": "Keep this choice?",
       "resolveSummary": "A new version with your choices becomes the current version. Nothing is deleted.",
       "resolveSummaryUnchanged": "The values in use stay as they are, and the conflict is closed.",
       "resolveActionText": "Devices keep their own copy until they download the field again. If a device uploads its unchanged copy before that, your choice stays.",
       "resolveDetails": "Both variants stay in the history. All other parts keep their current values.",
       "resolved": "Conflict resolved. Version {{number}} is now the current version.",
       "closed": "Conflict resolved. The values in use stay.",
-      "currentOnMap": "Dotted on the map",
       "outdated": "The field changed while you were deciding, so your choices were cleared. Choose again with the latest state.",
       "inTrash": "This field is in the trash. Restore it from the trash to resolve the conflict.",
       "nameValue": "“{{name}}”",
-      "pageTitle": "Resolve a conflict",
+      "pageTitle": "Two versions of {{name}}",
       "parts": "In conflict: {{parts}}.",
-      "open": "Resolve the conflict",
+      "open": "Choose",
       "notOpen": "This conflict is resolved.",
-      "legendLater": "Current value (changed again later)"
+      "removed": "removed",
+      "changedAgainBy": "Changed again by {{source}}",
+      "changedAgain": "Changed again later",
+      "chooseFirst_one": "Choose a version first",
+      "chooseFirst_other": "Choose for each part first",
+      "shown": "In use now",
+      "notShown": "Other version",
+      "yourChoice": "Your choice",
+      "leftOut": "Left out"
     },
     "entries": {
       "title": "Needs your attention",
@@ -268,7 +217,6 @@
       "dismiss": "Dismiss",
       "apply": "Apply the uploaded value",
       "showMap": "Show on map",
-      "closeMap": "Close",
       "confirmAll": "Mark all as checked",
       "restoreTitle": "Restore the replaced variant?",
       "restoreSummary": "A new version undoes these changes of the upload and takes the values of version {{other}} again: {{parts}}. Earlier versions stay in the history.",
@@ -285,42 +233,42 @@
       "confirmedAll_one": "{{count}} upload checked.",
       "confirmedAll_other": "{{count}} uploads checked.",
       "legendReplaced": "Version {{number}} (replaced)",
-      "legendUpload": "Upload from {{device}} (not applied)",
+      "legendUpload": "Upload, not applied",
       "concerns": "In the upload: {{parts}}",
       "linesAddedTitle": "{{device}} added guidance lines",
       "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
       "moveToTrashAgain": "Move to the trash again"
     },
     "notTheSame": "Not the same field",
-    "summary_one": "1 field · {{area}}",
-    "summary_other": "{{count}} fields · {{area}}",
+    "summary_one": "1 field, {{area}}",
+    "summary_other": "{{count}} fields, {{area}}",
     "search": "Search fields",
     "filter": {
-      "label": "Show",
+      "label": "Filter",
       "all": "All",
       "conflicts": "Conflicts",
-      "review": "To review",
-      "duplicates": "Possible duplicates"
+      "review": "To check",
+      "duplicates": "Possible duplicates",
+      "active": "Filter: {{filter}}"
     },
     "status": {
-      "review": "To review",
+      "review": "To check",
       "duplicate": "Possible duplicate"
     },
-    "column": {
-      "field": "Field",
-      "status": "Status",
-      "area": "Area",
-      "changed": "Changed"
-    },
-    "group": {
-      "conflicts": "Conflicts first",
-      "others": "All other fields"
-    },
-    "noMatch": "No fields match."
+    "noMatch": "No fields match.",
+    "count_one": "1 field",
+    "count_other": "{{count}} fields",
+    "compared": {
+      "missing": "{{part}} is missing",
+      "only": "{{part}} exists only in this version",
+      "different": "{{part}} is different",
+      "name": "The name is “{{name}}”",
+      "smaller": "The boundary is smaller, {{area}} instead of {{current}}",
+      "larger": "The boundary is larger, {{area}} instead of {{current}}"
+    }
   },
   "devices": {
     "title": "Devices",
-    "intro": "A device is one AgOpenGPS installation, for example the tablet in a tractor. Each device has its own key.",
     "add": "Add device",
     "empty": "No devices yet. Add a device for each AgOpenGPS installation that should synchronize its fields.",
     "neverSeen": "Never connected",
@@ -331,7 +279,6 @@
       "title": "Connecting AgOpenGPS",
       "text": "Enter this address in AgOpenGPS on every device, together with the key of that device."
     },
-    "agShareSummary": "How your fields come along from the tractors, in four steps",
     "notFound": "This device does not exist.",
     "new": {
       "title": "Add device",
@@ -360,7 +307,7 @@
       "name": "Name",
       "save": "Save",
       "saved": "Name saved.",
-      "created": "Created {{time}}",
+      "created": "created {{time}}",
       "keyTitle": "API key",
       "keyHelp": "Replacing the key makes the old key stop working at once. Do this if the key is lost or the tablet is replaced. For another AgOpenGPS installation, add a new device instead.",
       "revokeHelp": "A revoked key is rejected. The device keeps its history, and a new key makes it usable again.",
@@ -375,6 +322,14 @@
       "revokeSummary": "The key is rejected from now on. The device keeps its history.",
       "revokeWarning": "AgOpenGPS can no longer synchronize with this key",
       "revokeDetails": "A new key makes the device usable again."
+    },
+    "changes": {
+      "title": "Last changes",
+      "none": "This device has not changed anything yet.",
+      "uploaded": "Uploaded {{field}}, version {{number}}",
+      "conflict": "Conflict in {{field}}",
+      "deleted": "Moved {{field}} to the trash",
+      "restored": "Uploaded {{field}} from the trash, version {{number}}"
     }
   },
   "settings": {
@@ -764,10 +719,10 @@
     "showAll": "Show all",
     "server": "Server",
     "conflicts": "Conflicts",
-    "toReview": "To review",
+    "toReview": "To check",
     "duplicates": "Possible duplicates",
-    "resolve": "Resolve",
-    "review": "Review",
+    "resolve": "Choose",
+    "review": "Check",
     "look": "Look",
     "backups": "Backups",
     "duplicate": "{{first}} and {{second}}",
@@ -782,5 +737,26 @@
     "notice": "Legal notice",
     "back": "Back to AgFieldHub",
     "empty": "This page has not been filled in."
+  },
+  "agShare": {
+    "title": "Moving from AgShare",
+    "intro": "AgOpenGPS can use AgFieldHub instead of AgShare. Your fields come along from the tractors.",
+    "download": {
+      "title": "Download what exists only on AgShare",
+      "text": "While the tractor still uses AgShare: field dialog → “AgShare Download” → open the field."
+    },
+    "add": {
+      "title": "Add the tractor here",
+      "text": "Add it as a device, then enter the server address and the key in AgOpenGPS: File menu → “AgShare API”."
+    },
+    "upload": {
+      "title": "Upload its fields",
+      "text": "Field dialog → “AgShare Upload” → select the fields → upload."
+    },
+    "repeat": {
+      "title": "Repeat this for each tractor",
+      "text": "A field that the tractors got from AgShare becomes one field here. Fields that were created separately on each tractor are marked as possible duplicates."
+    },
+    "note": "AgShare itself is not changed. Delete your fields there yourself if you no longer need them."
   }
 }

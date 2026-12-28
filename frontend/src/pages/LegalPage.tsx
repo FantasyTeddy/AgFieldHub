@@ -11,8 +11,8 @@ import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { OperatorText } from "../components/OperatorText.tsx";
 import { Page } from "../components/Page.tsx";
-import { Panel } from "../components/Panel.tsx";
 import { PublicFrame } from "../layout/PublicFrame.tsx";
+import { Sheet } from "../layout/Stage.tsx";
 
 /** The privacy policy or the legal notice (ACC-10): a page of the app when logged in, otherwise a panel on its own. */
 export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
@@ -23,13 +23,13 @@ export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
     return <PublicLegalPage kind={kind} title={title} />;
   }
   return (
-    <Page title={title}>
-      <Panel>
-        <Box p="md" maw={760}>
+    <Sheet>
+      <Page title={title}>
+        <Box maw={760}>
           <LegalText kind={kind} />
         </Box>
-      </Panel>
-    </Page>
+      </Page>
+    </Sheet>
   );
 }
 

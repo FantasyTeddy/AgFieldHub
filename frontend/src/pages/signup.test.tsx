@@ -56,7 +56,10 @@ describe("sign-up (ACC-02)", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     expect(
       requests.find((request) => request.path === "/app/api/registration")

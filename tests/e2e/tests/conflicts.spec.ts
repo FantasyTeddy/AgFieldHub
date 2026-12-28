@@ -54,15 +54,13 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: texts.fields.conflicts.pageTitle,
+      name: texts.fields.conflicts.pageTitle.replace("{{name}}", "North"),
     }),
   ).toBeVisible();
 
   // Both variants are on the map: the upload, and the other variant dashed (CON-04).
   const map = page.getByRole("region", {
-    name: texts.fields.conflicts.mapLabel
-      .replace("{{upload}}", "3")
-      .replace("{{other}}", "2"),
+    name: texts.fields.conflicts.mapLabel.replace("{{name}}", "North"),
   });
   await expect(map.locator("path.leaflet-interactive")).toHaveCount(2);
 
@@ -72,12 +70,7 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   });
   await boundary
     .getByRole("radio", {
-      name: new RegExp(
-        texts.fields.conflicts.variant
-          .replace("{{number}}", "2")
-          .replace("{{source}}", "Fendt 724")
-          .replace(", {{time}}", ""),
-      ),
+      name: /^Fendt 724/,
     })
     .check();
   await page
@@ -98,7 +91,7 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   ).toBeVisible();
 
   await expect(
-    page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)),
+    page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)).first(),
   ).toBeVisible();
 
   // The count is gone from the bell.

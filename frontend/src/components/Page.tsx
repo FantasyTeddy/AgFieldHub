@@ -5,11 +5,12 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
- * A page with its heading and, below it, an optional short description. The heading is also the title of the browser
- * tab.
+ * A page with its heading and, below it, an optional short description.
  */
 export function Page({
   title,
+  tabTitle = title,
+  level = 1,
   description,
   back,
   badges,
@@ -17,6 +18,10 @@ export function Page({
   children,
 }: {
   title: string;
+  /** The title of the browser tab, if the heading does not name the page; null when another part of the page sets it. */
+  tabTitle?: string | null;
+  /** 2 for the details beside a list, which has the heading of the page. */
+  level?: 1 | 2;
   description?: ReactNode;
   /** A link back to the page above, shown above the title. */
   back?: { to: string; label: string };
@@ -29,8 +34,10 @@ export function Page({
   const { t } = useTranslation();
   const name = t("app.name");
   useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
+    if (tabTitle !== null) {
+      document.title = `${tabTitle} – ${name}`;
+    }
+  }, [tabTitle, name]);
 
   return (
     <Stack gap="lg">
@@ -54,8 +61,9 @@ export function Page({
             {/* Smaller on narrow phones, where a long German word would not fit. With a wide font it still does not: it
                 breaks then, because a page wider than the screen is hard to use. */}
             <Title
-              order={1}
-              fz="clamp(1.25rem, 8vw, var(--mantine-h1-font-size))"
+              order={level}
+              fz="clamp(1.375rem, 7vw, 1.6875rem)"
+              lh={1.2}
               style={{ overflowWrap: "anywhere" }}
             >
               {title}

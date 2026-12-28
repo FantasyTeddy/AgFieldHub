@@ -19,7 +19,10 @@ async function logInAsAdmin(page: Page, server: FreshServer, texts: Texts) {
     .fill(admin.password);
   await page.getByRole("button", { name: texts.login.submit }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    page.getByRole("heading", {
+      level: 1,
+      name: texts.dashboard.welcome.title,
+    }),
   ).toBeVisible();
 }
 
@@ -175,7 +178,10 @@ test.describe("email (ACC-05)", () => {
       .getByRole("button", { name: texts.invitation.submit })
       .click();
     await expect(
-      invited.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      invited.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await context.close();
   });
@@ -213,7 +219,10 @@ test.describe("email (ACC-05)", () => {
       .fill("a new password for the admin");
     await visitor.getByRole("button", { name: texts.reset.submit }).click();
     await expect(
-      visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      visitor.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await context.close();
   });
@@ -278,7 +287,10 @@ test.describe("email (ACC-05)", () => {
       .fill(password);
     await visitor.getByRole("button", { name: texts.confirm.submit }).click();
     await expect(
-      visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      visitor.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await context.close();
   });

@@ -1,38 +1,37 @@
-/* A pale box with a coloured bar at the left edge (design pass, M3). The text keeps the text colour, so it has the
-   same contrast as elsewhere (NFR-09). */
+/* A box about something that needs the user. As on the map, the yellow edge says how urgent it is: wide for a conflict,
+   thin for something to check. The text keeps the text colour, so it has the same contrast as elsewhere (NFR-09). */
 .callout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-md);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: 14px;
+  border: 1px solid transparent;
   border-radius: var(--mantine-radius-md);
-  border: 1px solid;
+  background: var(--app-quiet);
 }
 
-/* The edge says how urgent it is: solid yellow for a conflict, thin for the rest. */
 .callout[data-tone="conflict"] {
-  background: var(--app-notice-surface);
   border-color: var(--app-notice-edge);
   box-shadow: inset 6px 0 0 #ffd02e;
+  padding-left: 20px;
 }
 
-.callout[data-tone="trash"] {
-  background: var(--app-quiet);
-  border-color: transparent;
+.callout[data-tone="check"] {
+  border-color: var(--app-notice-edge);
 }
 
-.icon {
-  color: inherit;
+.callout:not([data-tone="trash"]) .icon {
+  color: var(--app-notice-text);
 }
 
 .text {
-  flex: 1 1 260px;
   min-width: 0;
 }
 
 .actions {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
+  margin-top: 4px;
 }

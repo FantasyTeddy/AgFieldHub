@@ -134,9 +134,9 @@ function useGroups(attention: Attention | undefined): Group[] {
           second: pair.otherName,
         }),
         text: t("bell.duplicateText"),
-        action: t("bell.look"),
-        // Possible duplicates are marked as not the same field on the Fields page (VER-07).
-        to: "/fields",
+        action: t("bell.review"),
+        // There, the two can be compared and marked as not the same field (VER-07).
+        to: `/fields/${pair.fieldId}`,
       })),
     });
   }

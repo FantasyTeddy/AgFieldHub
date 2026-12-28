@@ -40,17 +40,20 @@ test("a notice's replaced variant is restored and an attention entry applied, an
   );
   await expect(section).toContainText(noticeTitle);
 
-  // The replaced variant on a map, in a dialog.
-  await section
-    .getByRole("button", { name: texts.fields.entries.showMap })
-    .click();
-  const mapDialog = page.getByRole("dialog", { name: noticeTitle });
-  await expect(
-    mapDialog.getByRole("region").locator("path.leaflet-interactive"),
-  ).toHaveCount(2);
-  await mapDialog
-    .getByRole("button", { name: texts.fields.entries.closeMap })
-    .click();
+  // The replaced variant on the map, dashed beside the field.
+  const outlines = page
+    .getByRole("region", {
+      name: texts.fields.detail.mapLabel.replace("{{name}}", "North"),
+    })
+    .locator("path.leaflet-interactive");
+  await expect(outlines).toHaveCount(1);
+  const show = section.getByRole("button", {
+    name: texts.fields.entries.showMap,
+  });
+  await show.click();
+  await expect(outlines).toHaveCount(2);
+  await show.click();
+  await expect(outlines).toHaveCount(1);
 
   // Restore the first device's boundary.
   await section
@@ -66,7 +69,9 @@ test("a notice's replaced variant is restored and an attention entry applied, an
     page.getByText(texts.fields.entries.restored.replace("{{number}}", "4")),
   ).toBeVisible();
   await expect(
-    page.getByText(new RegExp(`^${texts.fields.detail.variantRestored}, `)),
+    page
+      .getByText(new RegExp(`^${texts.fields.detail.variantRestored}, `))
+      .first(),
   ).toBeVisible();
   const restored = await second.eastEdge(id);
   expect(restored).toBeLessThan(widest);

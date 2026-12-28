@@ -44,50 +44,10 @@ describe("devices", () => {
     const items = within(list).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Fendt 724");
     expect(items[0]).toHaveTextContent("Never connected");
-    expect(items[1]).toHaveTextContent("Last seen 5 minutes ago");
+    expect(items[1]).toHaveTextContent("5 minutes ago");
   });
 
-  it("folds the guide for moving from AgShare once there are fields (UI-08)", async () => {
-    let fields: object[] = [];
-    const requests = fakeServer((request) =>
-      request.path === "/app/api/devices"
-        ? { body: [device] }
-        : request.path === "/app/api/fields"
-          ? { body: fields }
-          : { body: { account: testAccount } },
-    );
-
-    // Without fields the move is still ahead: the guide is open.
-    const first = renderAt("/devices", <App />);
-    const guide = await screen.findByRole("button", {
-      name: /^Moving from AgShare/,
-    });
-    await waitFor(() => expect(guide).toHaveAttribute("aria-expanded", "true"));
-    expect(screen.getByText(/^Upload its fields/)).toBeVisible();
-    await userEvent.click(guide);
-    expect(guide).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/^Upload its fields/)).not.toBeInTheDocument();
-    first.unmount();
-
-    // With fields it is folded, and opens on request.
-    fields = [{ id: "f1" }];
-    requests.length = 0;
-    renderAt("/devices", <App />);
-    const folded = await screen.findByRole("button", {
-      name: /^Moving from AgShare/,
-    });
-    // Only once the fields have arrived is it decided.
-    await waitFor(() =>
-      expect(requests.some((r) => r.path === "/app/api/fields")).toBe(true),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(folded).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(/^Upload its fields/)).not.toBeInTheDocument();
-    await userEvent.click(folded);
-    expect(screen.getByText(/^Upload its fields/)).toBeVisible();
-  });
-
-  it("opens a device inside the list, one at a time (DEV-01)", async () => {
+  it("shows a device beside the list, and another one when it is chosen there (DEV-01)", async () => {
     const office = {
       ...device,
       id: "0195a1b2-0000-7000-8000-0000000000d2",
@@ -97,32 +57,69 @@ describe("devices", () => {
     fakeServer((request) =>
       request.path === "/app/api/devices"
         ? { body: [device, office] }
-        : { body: { account: testAccount } },
+        : request.path.endsWith("/activity")
+          ? { body: [] }
+          : { body: { account: testAccount } },
     );
-    // The address of a device shows the list with that device open.
     renderAt(`/devices/${device.id}`, <App />);
 
-    const fendt = await screen.findByRole("button", { name: /^Fendt 724/ });
-    expect(fendt).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText(/^Name/)).toHaveValue("Fendt 724");
+    const fendt = await screen.findByRole("link", { name: /^Fendt 724/ });
+    expect(fendt).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByLabelText(/^Name/)).toHaveValue("Fendt 724");
     expect(screen.getByRole("button", { name: "Revoke key" })).toBeVisible();
+    expect(
+      await screen.findByText("This device has not changed anything yet."),
+    ).toBeInTheDocument();
 
-    const other = screen.getByRole("button", { name: /^Office/ });
-    expect(other).toHaveAttribute("aria-expanded", "false");
+    const other = screen.getByRole("link", { name: /^Office/ });
+    expect(other).not.toHaveAttribute("aria-current");
     await userEvent.click(other);
 
-    expect(other).toHaveAttribute("aria-expanded", "true");
-    expect(fendt).toHaveAttribute("aria-expanded", "false");
+    expect(other).toHaveAttribute("aria-current", "page");
+    expect(fendt).not.toHaveAttribute("aria-current");
     expect(screen.getByLabelText(/^Name/)).toHaveValue("Office");
     // A revoked key can be replaced, not revoked again.
     expect(screen.getByRole("button", { name: "Replace key" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Revoke key" }),
     ).not.toBeInTheDocument();
+  });
 
-    await userEvent.click(other);
-    expect(other).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText(/^Name/)).not.toBeInTheDocument();
+  it("lists what a device did last, each leading to its field (DEV-06)", async () => {
+    const entry = {
+      time: "2026-11-17T10:00:00+00:00",
+      fieldId: "f1",
+      fieldName: "Mill Field",
+      deviceId: device.id,
+      deviceName: device.name,
+      versionNumber: 3,
+    };
+    fakeServer((request) =>
+      request.path === "/app/api/devices"
+        ? { body: [device] }
+        : request.path === `/app/api/devices/${device.id}/activity`
+          ? {
+              body: [
+                { ...entry, kind: "Restoration" },
+                { ...entry, kind: "Deletion", versionNumber: null },
+                { ...entry, kind: "Conflict" },
+                { ...entry, kind: "Upload" },
+              ],
+            }
+          : { body: { account: testAccount } },
+    );
+    renderAt(`/devices/${device.id}`, <App />);
+
+    const changes = await screen.findByRole("region", { name: "Last changes" });
+    const links = await within(changes).findAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Uploaded Mill Field from the trash, version 3",
+      "Moved Mill Field to the trash",
+      "Conflict in Mill Field",
+      "Uploaded Mill Field, version 3",
+    ]);
+    expect(links[3]).toHaveAttribute("href", "/fields/f1");
+    expect(changes).toHaveTextContent(/version 3Nov 17, 2026/);
   });
 
   it("says when the device of an address does not exist", async () => {
@@ -136,10 +133,9 @@ describe("devices", () => {
     expect(
       await screen.findByText("This device does not exist."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Fendt 724/ })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(
+      screen.getByRole("link", { name: /^Fendt 724/ }),
+    ).not.toHaveAttribute("aria-current");
   });
 
   it("guides through the set-up and confirms the first contact (DEV-02, DEV-04)", async () => {
@@ -154,6 +150,18 @@ describe("devices", () => {
             ...device,
             lastSeenAt: contacted ? new Date().toISOString() : null,
           },
+        };
+      }
+      if (request.path === "/app/api/devices") {
+        return {
+          body: requests.some((r) => r.method === "POST")
+            ? [
+                {
+                  ...device,
+                  lastSeenAt: contacted ? new Date().toISOString() : null,
+                },
+              ]
+            : [],
         };
       }
       return { body: { account: testAccount } };
@@ -189,12 +197,21 @@ describe("devices", () => {
         expect(screen.getByText("Fendt 724 is connected.")).toBeInTheDocument(),
       { timeout: 5000 },
     );
+    // The list beside it knows too, and does not take the key away before the user is done.
+    const listed = await screen.findByRole("link", { name: /^Fendt 724/ });
+    await waitFor(() => expect(listed).not.toHaveTextContent(/Never/));
+    expect(listed).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(screen.getByRole("link", { name: "Done" }));
+    expect(listed).not.toHaveAttribute("aria-disabled");
   });
 
   it("replaces the key after asking, and shows the new key on its own (DEV-05)", async () => {
     const seen = "2026-11-17T11:00:00+00:00";
     let contacted = false;
     fakeServer((request) => {
+      if (request.path.endsWith("/activity")) {
+        return { body: [] };
+      }
       if (request.path === `/app/api/devices/${device.id}/key`) {
         return { body: { device: { ...device, lastSeenAt: seen }, apiKey } };
       }
@@ -237,12 +254,14 @@ describe("devices", () => {
     );
 
     expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
-    // Nothing else is offered next to the new key, for example revoking it, and no row closes it by accident.
+    // Nothing else is offered next to the new key, for example revoking it, and the list cannot take it away by accident.
     expect(
       screen.queryByRole("button", { name: "Revoke key" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Fendt 724/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: /^Office/ })).toBeDisabled();
+    const office = screen.getByRole("link", { name: /^Office/ });
+    expect(office).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(office);
+    expect(screen.getByLabelText("API key")).toHaveValue(apiKey);
     // The earlier contact does not count; the next one does.
     expect(
       screen.getByText(/Waiting for the first contact/),
@@ -258,7 +277,9 @@ describe("devices", () => {
     expect(
       await screen.findByRole("button", { name: "Revoke key" }),
     ).toBeInTheDocument();
-    expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Office/ })).toBeEnabled();
+    expect(
+      screen.queryByRole("textbox", { name: "API key" }),
+    ).not.toBeInTheDocument();
+    expect(office).not.toHaveAttribute("aria-disabled");
   });
 });

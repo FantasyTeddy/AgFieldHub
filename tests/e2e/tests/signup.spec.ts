@@ -48,7 +48,10 @@ test.describe("sign-up (ACC-02)", () => {
       .fill(admin.password);
     await page.getByRole("button", { name: texts.login.submit }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await page.goto(`${server.url}/admin`);
     // The choice shows once the server has saved it.
@@ -75,7 +78,10 @@ test.describe("sign-up (ACC-02)", () => {
       .fill("the password of the new farmer");
     await visitor.getByRole("button", { name: texts.signUp.submit }).click();
     await expect(
-      visitor.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      visitor.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await visitorContext.close();
   });

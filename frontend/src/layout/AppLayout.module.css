@@ -14,134 +14,138 @@
   top: var(--mantine-spacing-xs);
 }
 
-/* The grey ground behind the panels (design pass, M3). */
-.shell,
-.main {
+/* The panel scrolls by itself; the map beside it stays. */
+.shell {
+  display: grid;
+  grid-template-columns: min(420px, 52vw) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
   background: var(--app-ground);
 }
 
-/* The page is at most this wide; the header lines up with it. */
-.content,
-.headerInner {
-  max-width: 73.75rem;
-  margin-inline: auto;
-}
-
-/* The header has its padding inside, the content has it around it. */
-.headerInner {
-  max-width: calc(73.75rem + 2 * var(--mantine-spacing-md));
-}
-
-@media (min-width: 48em) {
-  .content {
-    padding-top: var(--mantine-spacing-sm);
-  }
-}
-
-/* The header carries the brand: dark green with white text in both colour schemes. */
-.header {
-  background: #0d3832;
-  color: #fff;
-  border-bottom: 0;
-}
-
-.headerInner {
+.panel {
   display: flex;
-  align-items: stretch;
-  gap: var(--mantine-spacing-lg);
-  height: 100%;
-  padding-inline: var(--mantine-spacing-md);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  z-index: 1;
 }
 
-.headerInner > :first-child {
-  align-self: center;
-}
-
-.brand {
-  --app-brand-mark: #8fcf9b;
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+  padding: 16px 24px 10px;
 }
 
 .account {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
+  gap: 2px;
   min-width: 0;
 }
 
-/* The primary colour would not show on the green: everything in the header has a white focus ring. */
-.header :focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -3px;
-}
-
-/* The account menu opens inside the header, but on its own white or grey surface: there the usual ring. */
-.header [data-menu-dropdown] :focus-visible {
-  outline-color: var(--mantine-primary-color-filled);
-}
-
 .topNav {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+  padding: 0 16px 16px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
 }
 
-.topItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-  /* The same width above as below keeps the label in the middle. */
-  border-block: 3px solid transparent;
-  color: #a9c2bd;
-  font-size: var(--mantine-font-size-sm);
-  white-space: nowrap;
+.navItem {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 9px 4px;
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
 }
 
-.topItem:hover {
-  background: rgb(255 255 255 / 0.1);
-  color: #fff;
+.navItem:hover {
+  background: var(--mantine-color-default-hover);
 }
 
-.topItem[data-active] {
-  color: #fff;
+.topNav .navItem[aria-current] {
+  background: var(--app-selected);
+  color: var(--app-on-selected);
   font-weight: 700;
-  border-bottom-color: #8fcf9b;
 }
 
-/* A light ring keeps the red count apart from the green. */
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
 
 .main:focus {
   outline: none;
 }
 
-.bottomItem {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 100%;
-  min-width: 0;
-  color: var(--mantine-color-dimmed);
-}
+@media (max-width: 48em) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
 
-.bottomItem[data-active] {
-  /* The anchor colour is lighter in the dark scheme, so it keeps its contrast there (NFR-09). */
-  color: var(--mantine-color-anchor);
-  font-weight: 700;
-}
+  .panel {
+    flex: 1 0 auto;
+  }
 
-.bottomItem:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -4px;
-}
+  .shell:has(> [data-stage="map"]:not([data-comparing])) .panel {
+    margin-top: -18px;
+    border-radius: 18px 18px 0 0;
+  }
 
-.bottomLabel {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  /* A light page takes the rest of the screen; the panel is only as high as its content. */
+  .shell:has(> [data-stage="sheet"]) .panel {
+    flex: none;
+  }
 
-/* The count of open conflicts sits on the upper right of the icon. */
+  .header {
+    padding: 14px 20px 4px;
+  }
+
+  .main {
+    overflow: visible;
+    padding: 12px 20px 26px;
+  }
+
+  .main:empty {
+    padding: 0 0 8px;
+  }
+
+  .bottomNav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  .bottomNav .navItem {
+    height: 60px;
+    border-radius: 0;
+    color: var(--mantine-color-dimmed);
+  }
+
+  .bottomNav .navItem[aria-current] {
+    box-shadow: inset 0 3px #8fcf9b;
+    color: var(--mantine-color-text);
+    font-weight: 700;
+  }
+
+  .bottomNav .navItem:focus-visible {
+    outline-offset: -4px;
+  }
+}

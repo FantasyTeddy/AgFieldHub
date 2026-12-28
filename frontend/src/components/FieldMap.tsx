@@ -1,18 +1,22 @@
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useMediaQuery } from "@mantine/hooks";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Boundary, FieldState, Point } from "../api/fields.ts";
-import { mapColors as colors } from "./mapColors.ts";
+import classes from "./FieldMap.module.css";
+
+/**
+ * What a field needs: a conflict is solid yellow, a possible duplicate and entries to check have a yellow edge. The more
+ * yellow, the more urgent.
+ */
+export type FieldMarker = "conflict" | "duplicate" | "review";
 
 /** A field outline on an overview map. */
 export interface MapField {
   id: string;
   name: string;
   boundary: Boundary | null | undefined;
-  /** Drawn in its own colour: yellow for an open conflict, darker yellow for a possible duplicate and for entries to review. */
-  marker?: "conflict" | "duplicate" | "review";
+  marker?: FieldMarker;
 }
 
 export interface FieldMapProps {
@@ -21,18 +25,12 @@ export interface FieldMapProps {
   /** Outlines of several fields; each can be selected. */
   fields?: MapField[];
   onSelect?: (id: string) => void;
-  /** The content of one field: boundary, holes and guidance lines. */
+  /** The content of one field, drawn solid: boundary, holes and guidance lines. */
   state?: FieldState;
-  /** A second state drawn dashed on top, for comparison. */
-  compare?: FieldState;
-  /** A third state drawn dotted, for example the current value of a conflict's part that was changed again later. */
-  later?: FieldState;
-  height?: number;
-  /**
-   * For a map that is passed while scrolling a page, such as the one on the dashboard: the mouse wheel scrolls the page
-   * and does not zoom the map. The zoom buttons and the keyboard still do.
-   */
-  passive?: boolean;
+  /** Other states of the same field, drawn dashed: what is not in use, or not chosen. */
+  others?: FieldState[];
+  /** Solid yellow, for a field in conflict. */
+  conflict?: boolean;
 }
 
 const toLatLng = (point: Point): L.LatLngTuple => [point.lat, point.lon];
@@ -57,33 +55,72 @@ function polygon(boundary: Boundary, options: L.PolylineOptions) {
   );
 }
 
-/**
- * The layers of a field's content. The current state has its boundary and its guidance lines in their own colours; a
- * compared state is drawn dashed in one colour.
- */
-function stateLayers(
-  state: FieldState,
-  boundaryColor: string,
-  lineColor: string,
-  dashArray?: string,
-) {
-  const dashed = dashArray !== undefined;
+/** Later ones are drawn on top: a small field in conflict must not be hidden by another field. */
+const order = { field: 0, duplicate: 1, review: 1, conflict: 2 };
+
+/** The fields of an overview, each with what to draw below it and the outline that can be selected. */
+function fieldLayers(field: MapField & { boundary: Boundary }) {
+  const marker = field.marker ?? "field";
+  const check = marker === "review" || marker === "duplicate";
+  return {
+    // The yellow edge of a field to check has a dark line around it, so that it shows on any ground.
+    below: check
+      ? [
+          polygon(field.boundary, {
+            className: classes.edge,
+            weight: 7,
+            fill: false,
+            interactive: false,
+          }),
+        ]
+      : [],
+    outline: polygon(field.boundary, {
+      className:
+        marker === "conflict"
+          ? classes.conflict
+          : check
+            ? classes.check
+            : classes.field,
+      weight: check ? 3.5 : 2,
+      fillOpacity: 0.92,
+    }),
+  };
+}
+
+/** The layers of a field's content: solid, or dashed for what is not in use. */
+function stateLayers(state: FieldState, conflict: boolean, dashed: boolean) {
   const layers: L.Layer[] = [];
   if (state.boundary) {
     layers.push(
       polygon(state.boundary, {
-        color: boundaryColor,
-        weight: 2,
-        fillOpacity: dashed ? 0 : 0.15,
-        dashArray,
+        className: dashed
+          ? classes.other
+          : conflict
+            ? classes.conflict
+            : classes.field,
+        weight: 2.5,
+        fillOpacity: dashed ? 0 : 0.92,
+        dashArray: dashed ? "7 5" : undefined,
       }),
     );
   }
+  const dashArray = dashed ? "7 6" : undefined;
+  const weight = dashed ? 2.5 : 4;
   for (const line of state.guidanceLines) {
+    const points = line.points.map(toLatLng);
+    // Each line has an edge in the opposite colour, so that it shows on the field and beside it.
     layers.push(
-      L.polyline(line.points.map(toLatLng), {
-        color: lineColor,
-        weight: 3,
+      L.polyline(points, {
+        className: conflict ? classes.conflictLineEdge : classes.lineEdge,
+        weight: weight + 3,
+        lineCap: dashed ? "butt" : "round",
+        dashArray,
+        interactive: false,
+      }),
+      L.polyline(points, {
+        className: conflict ? classes.conflictLine : classes.line,
+        weight,
+        lineCap: dashed ? "butt" : "round",
         dashArray,
       }).bindTooltip(asText(line.name)),
     );
@@ -91,28 +128,81 @@ function stateLayers(
   return layers;
 }
 
+interface Label {
+  name: string;
+  conflict: boolean;
+  outline: L.Polygon;
+}
+
+/** About as wide as a name is on the map, without measuring each: that would be slow with hundreds of fields. */
+const widthOf = (name: string) => name.length * 8 + 6;
+
+/**
+ * Writes the names on the fields that have room for them, without overlaps. The other fields show theirs when the mouse is
+ * on them.
+ */
+function drawLabels(map: L.Map, group: L.LayerGroup, labels: Label[]) {
+  group.clearLayers();
+  const taken: L.Bounds[] = [];
+  const view = map.getPixelBounds();
+  for (const { name, conflict, outline } of labels) {
+    outline.unbindTooltip();
+    const bounds = outline.getBounds();
+    const pixels = L.bounds(
+      map.project(bounds.getNorthWest()),
+      map.project(bounds.getSouthEast()),
+    );
+    const center = map.project(outline.getCenter());
+    const half = L.point(widthOf(name) / 2, 11);
+    const box = L.bounds(center.subtract(half), center.add(half));
+    const size = pixels.getSize();
+    if (
+      size.x * 1.25 > half.x * 2 &&
+      size.y > 18 &&
+      view.intersects(box) &&
+      !taken.some((other) => other.intersects(box))
+    ) {
+      taken.push(box);
+      group.addLayer(
+        L.tooltip({
+          permanent: true,
+          direction: "center",
+          className: conflict ? classes.conflictLabel : classes.label,
+          opacity: 1,
+        })
+          .setLatLng(outline.getCenter())
+          .setContent(asText(name)),
+      );
+    } else {
+      outline.bindTooltip(asText(name), { sticky: true });
+    }
+  }
+}
+
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
  * A map with OpenStreetMap as background (UI-06). The map images are the only resources loaded from another server
- * (NFR-13). Leaflet is used directly, without a React wrapper (ADR-0034).
+ * (NFR-13); the style sheet turns them grey, so that the fields stand out. Leaflet is used directly, without a React
+ * wrapper (ADR-0034). The map fills its container.
  */
 export function FieldMap({
   label,
   fields,
   onSelect,
   state,
-  compare,
-  later,
-  height = 320,
-  passive = false,
+  others,
+  conflict = false,
 }: FieldMapProps) {
   const { t } = useTranslation();
-  // On phones, a lower map leaves room to scroll the page past it.
-  const phone = useMediaQuery("(max-width: 48em)", undefined, {
-    getInitialValueInEffect: false,
-  });
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const content = useRef<L.FeatureGroup | null>(null);
+  const labels = useRef<Label[]>([]);
+  /** The area to show, until the map has a size to show it in, and the last one shown. */
+  const pending = useRef<L.LatLngBounds | null>(null);
+  const shown = useRef<L.LatLngBounds | null>(null);
   const select = useRef(onSelect);
   useEffect(() => {
     select.current = onSelect;
@@ -120,21 +210,46 @@ export function FieldMap({
 
   // The map is created once; its content follows the props below.
   useEffect(() => {
-    if (container.current === null) {
+    const element = container.current;
+    if (element === null) {
       return undefined;
     }
-    const created = L.map(container.current, { zoomSnap: 0.5 });
+    const animate = !reducedMotion();
+    const created = L.map(element, {
+      zoomSnap: 0.5,
+      zoomAnimation: animate,
+      fadeAnimation: animate,
+      markerZoomAnimation: animate,
+    });
+    created.attributionControl.setPrefix(false);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(created);
     content.current = L.featureGroup().addTo(created);
+    const labelGroup = L.layerGroup().addTo(created);
+    created.on("zoomend moveend", () =>
+      drawLabels(created, labelGroup, labels.current),
+    );
+    created.setView([47, 8], 6);
     map.current = created;
+    const fit = () => {
+      created.invalidateSize({ pan: false });
+      if (pending.current !== null && element.clientWidth > 0) {
+        fitTo(created, pending.current);
+        pending.current = null;
+      }
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
     return () => {
+      observer.disconnect();
       created.remove();
       map.current = null;
       content.current = null;
+      labels.current = [];
+      shown.current = null;
     };
   }, []);
 
@@ -145,65 +260,61 @@ export function FieldMap({
       return;
     }
     group.clearLayers();
-    for (const field of fields ?? []) {
-      if (!field.boundary) {
-        continue;
-      }
-      const layer = polygon(field.boundary, {
-        color: field.marker ? colors[field.marker] : colors.field,
-        weight: 2,
-        fillOpacity: 0.2,
-      }).bindTooltip(asText(field.name));
-      layer.on("click", () => select.current?.(field.id));
+    labels.current = [];
+    const drawn = (fields ?? [])
+      .filter((field): field is MapField & { boundary: Boundary } =>
+        Boolean(field.boundary),
+      )
+      .toSorted(
+        (a, b) => order[a.marker ?? "field"] - order[b.marker ?? "field"],
+      );
+    for (const field of drawn) {
+      const { below, outline } = fieldLayers(field);
+      outline.on("click", () => select.current?.(field.id));
+      [...below, outline].forEach((layer) => group.addLayer(layer));
+      labels.current.push({
+        name: field.name,
+        conflict: field.marker === "conflict",
+        outline,
+      });
+    }
+    // The names of fields that need the user come first where there is not room for all.
+    labels.current.reverse();
+    for (const layer of [
+      ...(state ? stateLayers(state, conflict, false) : []),
+      ...(others ?? []).flatMap((other) => stateLayers(other, conflict, true)),
+    ]) {
       group.addLayer(layer);
     }
-    if (state) {
-      stateLayers(state, colors.field, colors.line).forEach((layer) =>
-        group.addLayer(layer),
-      );
-    }
-    if (compare) {
-      stateLayers(compare, colors.compare, colors.compare, "6 6").forEach(
-        (layer) => group.addLayer(layer),
-      );
-    }
-    if (later) {
-      stateLayers(later, colors.later, colors.later, "2 6").forEach((layer) =>
-        group.addLayer(layer),
-      );
-    }
     const bounds = group.getBounds();
-    if (bounds.isValid()) {
-      current.fitBounds(bounds, { padding: [16, 16] });
-    } else {
-      current.setView([47, 8], 6);
+    // Choosing another part of a conflict draws the same area again: the map then keeps the user's zoom.
+    if (bounds.isValid() && !shown.current?.equals(bounds)) {
+      shown.current = bounds;
+      if (current.getContainer().clientWidth > 0) {
+        fitTo(current, bounds);
+      } else {
+        pending.current = bounds;
+      }
     }
-  }, [fields, state, compare, later]);
-
-  useEffect(() => {
-    if (passive) {
-      map.current?.scrollWheelZoom.disable();
-    } else {
-      map.current?.scrollWheelZoom.enable();
-    }
-  }, [passive]);
-
-  const mapHeight = phone ? Math.min(height, 260) : height;
-  useEffect(() => {
-    map.current?.invalidateSize();
-  }, [mapHeight]);
+    current.fire("moveend");
+  }, [fields, state, others, conflict]);
 
   return (
     <section
       ref={container}
       aria-label={label}
       aria-roledescription={t("map.roleDescription")}
-      style={{
-        height: mapHeight,
-        width: "100%",
-        borderRadius: 8,
-        zIndex: 0,
-      }}
+      className={classes.map}
     />
   );
+}
+
+/** Shows the whole area, with room for the legend above it. */
+function fitTo(map: L.Map, bounds: L.LatLngBounds) {
+  map.fitBounds(bounds, {
+    // On a narrow map, the legend can take two lines.
+    paddingTopLeft: [24, map.getSize().x < 480 ? 68 : 52],
+    paddingBottomRight: [24, 36],
+    maxZoom: 18,
+  });
 }

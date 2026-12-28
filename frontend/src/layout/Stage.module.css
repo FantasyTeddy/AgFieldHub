@@ -1,0 +1,83 @@
+.stage {
+  position: relative;
+  min-width: 0;
+  background: var(--app-ground);
+}
+
+.map,
+.sheet {
+  position: absolute;
+  inset: 0;
+}
+
+.stage:not([data-stage="map"]) .map,
+.stage:not([data-stage="sheet"]) .sheet {
+  display: none;
+}
+
+.sheet {
+  overflow-y: auto;
+}
+
+.page {
+  max-width: 60rem;
+  padding: 34px 44px;
+}
+
+.legend {
+  position: absolute;
+  top: var(--mantine-spacing-md);
+  right: var(--mantine-spacing-md);
+  z-index: 1;
+  max-width: calc(100% - 90px);
+  border-radius: var(--mantine-radius-sm);
+}
+
+@media (max-width: 48em) {
+  .stage[data-stage="empty"] {
+    display: none;
+  }
+
+  /* The map comes first on phones, and the panel lies over its lower edge. */
+  .stage[data-stage="map"] {
+    order: -1;
+    height: 38vh;
+    height: 38svh;
+    min-height: 200px;
+  }
+
+  /* The panel covers the lower edge of the map; the credit of the map images stays above it. */
+  .stage:not([data-comparing]) :global(.leaflet-bottom) {
+    bottom: 18px;
+  }
+
+  .stage[data-comparing] {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .stage[data-stage="sheet"] {
+    flex: 1;
+  }
+
+  .sheet {
+    position: static;
+    overflow: visible;
+  }
+
+  .page {
+    padding: 22px 20px 30px;
+  }
+
+  /* The list says it in words. A comparison has no other place that explains the lines. */
+  .stage:not([data-comparing]) .legend {
+    display: none;
+  }
+
+  .legend {
+    top: 10px;
+    right: 10px;
+    max-width: calc(100% - 66px);
+  }
+}

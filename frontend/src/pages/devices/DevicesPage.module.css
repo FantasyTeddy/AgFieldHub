@@ -1,89 +1,58 @@
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 .device {
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-
-.device:first-child {
-  border-top: 0;
-}
-
-/* The heading only gives the row its place in the outline; the button inside looks like a list row. */
-.heading {
-  margin: 0;
-  font: inherit;
-}
-
-.toggle {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--mantine-spacing-sm);
-  width: 100%;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border: 0;
-  background: none;
+  gap: 2px 12px;
+  margin: 0 -14px;
+  padding: 10px 14px;
+  border-radius: var(--mantine-radius-md);
   color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  text-decoration: none;
 }
 
-.toggle:hover:not(:disabled) {
+.device:hover {
   background: var(--mantine-color-default-hover);
 }
 
-/* While a new key is shown, the rows stay as they are; they keep their look, as nothing is wrong with them. */
-.toggle:disabled {
+.device[aria-current] {
+  background: var(--app-quiet);
+}
+
+.device[aria-disabled] {
   cursor: default;
+  opacity: 0.6;
 }
 
-.toggle:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -2px;
-}
-
-.labels {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.name {
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
-.status {
+.state {
+  grid-column: 2;
+  color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-sm);
-  color: var(--mantine-color-dimmed);
 }
 
-.chevron {
-  flex: none;
-  color: var(--mantine-color-dimmed);
-}
-
-.toggle[aria-expanded="true"] .chevron {
-  transform: rotate(180deg);
-}
-
-/* The opened device lies on the ground colour, set back from the rows; its content lines up with the names. */
-.body {
-  padding: var(--mantine-spacing-md);
-  padding-left: calc(
-    var(--mantine-spacing-md) + 40px + var(--mantine-spacing-sm)
-  );
+/* The parts of a light page, between thin lines. */
+.section {
+  padding-top: 22px;
   border-top: 1px solid var(--mantine-color-default-border);
-  background: var(--app-ground);
 }
 
-@media (max-width: 48em) {
-  .body {
-    padding-left: var(--mantine-spacing-md);
-  }
+.changes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.changes time {
+  flex: none;
+  max-width: 45%;
+  color: var(--mantine-color-dimmed);
 }

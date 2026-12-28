@@ -12,8 +12,19 @@ import {
 
 // Leaflet needs a real layout; the end-to-end tests cover the map.
 vi.mock("../../components/FieldMap.tsx", () => ({
-  FieldMap: ({ label }: { label: string }) => (
-    <section aria-label={label}>map</section>
+  FieldMap: ({
+    label,
+    state: solid,
+    others = [],
+  }: {
+    label: string;
+    state?: { guidanceLines: { points: { lat: number }[] }[] };
+    others?: { guidanceLines: { points: { lat: number }[] }[] }[];
+  }) => (
+    // Which variant's line is drawn solid and which dashed, by its latitude.
+    <section aria-label={label}>
+      {`solid ${solid?.guidanceLines.map((line) => line.points[0]?.lat).join() ?? ""}, dashed ${others.flatMap((other) => other.guidanceLines.map((line) => line.points[0]?.lat)).join()}`}
+    </section>
   ),
 }));
 
@@ -24,7 +35,11 @@ const state = {
   name: "North",
   origin: { lat: 47, lon: 8 },
   boundary: null,
-  guidanceLines: [],
+  guidanceLines: [] as {
+    name: string;
+    type: string;
+    points: { lat: number; lon: number }[];
+  }[],
 };
 
 const detail = {
@@ -165,31 +180,44 @@ describe("conflicts", () => {
 
     expect(
       await screen.findByText(
-        "In conflict: Boundary and guidance line “AB 1”.",
+        "In conflict: boundary and guidance line “AB 1”.",
       ),
     ).toBeInTheDocument();
     // The choices are on their own page, so that the field page stays clear.
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Resolve the conflict" }),
-    ).toHaveAttribute("href", `/fields/${fieldId}/conflicts/c1`);
+    expect(screen.getByRole("link", { name: "Choose" })).toHaveAttribute(
+      "href",
+      `/fields/${fieldId}/conflicts/c1`,
+    );
   });
 
   it("resolves a conflict with a choice for each part, none preselected (CON-04, CON-05, UI-08)", async () => {
-    const requests = serverWithConflict(twoParts, () => ({
-      body: { versionId: "v4", number: 4 },
-    }));
+    const line1 = (lat: number) => ({
+      ...state,
+      guidanceLines: [{ name: "AB 1", type: "AB", points: [{ lat, lon: 8 }] }],
+    });
+    const requests = serverWithConflict(
+      {
+        ...twoParts,
+        upload: { ...twoParts.upload, state: line1(48) },
+        other: { ...twoParts.other, state: line1(49) },
+      },
+      () => ({ body: { versionId: "v4", number: 4 } }),
+      { ...detail, state: line1(48) },
+    );
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     // Both variants and what a conflict means are shown.
     expect(
       await screen.findByText(
-        /Second tractor and Fendt 724 changed the same parts of this field independently/,
+        /Second tractor and Fendt 724 changed the same parts without knowing of each other/,
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Version 3 and version 2 on a map" }),
-    ).toBeInTheDocument();
+    const map = await screen.findByRole("region", {
+      name: "The versions of North on a map",
+    });
+    // Without a choice, the version in use is solid.
+    expect(map).toHaveTextContent("solid 48, dashed 49");
     const boundary = screen.getByRole("radiogroup", { name: "Boundary" });
     const line = screen.getByRole("radiogroup", {
       name: "Guidance line “AB 1”",
@@ -199,19 +227,29 @@ describe("conflicts", () => {
     }
     // Without a later change, only the two variants can be chosen.
     expect(within(boundary).getAllByRole("radio")).toHaveLength(2);
-    const resolve = screen.getByRole("button", { name: "Resolve conflict" });
-    expect(resolve).toBeDisabled();
+    // The button says what is missing.
+    const missing = () =>
+      screen.queryByRole("button", { name: "Choose for each part first" });
+    expect(missing()).toBeDisabled();
 
     await userEvent.click(
-      within(boundary).getByRole("radio", { name: /Version 2 from Fendt 724/ }),
+      within(boundary).getByRole("radio", { name: /^Fendt 724/ }),
     );
-    expect(resolve).toBeDisabled();
+    expect(missing()).toBeDisabled();
+    // The map follows every choice.
+    await userEvent.click(
+      within(line).getByRole("radio", { name: /Fendt 724/ }),
+    );
+    expect(map).toHaveTextContent("solid 49, dashed 48");
     await userEvent.click(
       within(line).getByRole("radio", {
-        name: /Version 3 from Second tractor/,
+        name: /^Second tractor/,
       }),
     );
-    await userEvent.click(resolve);
+    expect(map).toHaveTextContent("solid 48, dashed 49");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keep this choice" }),
+    );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
       "A new version with your choices becomes the current version.",
@@ -220,7 +258,7 @@ describe("conflicts", () => {
       "Download the field again on every device",
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Resolve conflict" }),
+      within(dialog).getByRole("button", { name: "Keep this choice" }),
     );
 
     expect(
@@ -249,12 +287,12 @@ describe("conflicts", () => {
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     const current = await screen.findByRole("radio", {
-      name: /The current value \(changed again later\)/,
+      name: /^Changed again later/,
     });
-    expect(current).toHaveAccessibleName(/In use/);
+    expect(current).toHaveAccessibleName(/in use now/);
     await userEvent.click(current);
     await userEvent.click(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Keep this choice" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
@@ -262,7 +300,7 @@ describe("conflicts", () => {
     );
     expect(dialog).not.toHaveTextContent("Download the field again");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Resolve conflict" }),
+      within(dialog).getByRole("button", { name: "Keep this choice" }),
     );
 
     expect(
@@ -293,14 +331,14 @@ describe("conflicts", () => {
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
+      await screen.findByRole("radio", { name: /^Fendt 724/ }),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Keep this choice" }),
     );
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Resolve conflict",
+        name: "Keep this choice",
       }),
     );
 
@@ -314,13 +352,13 @@ describe("conflicts", () => {
     );
     // The latest state offers the later value, and the old choice is gone: it was made against values no longer current.
     expect(
-      await screen.findByRole("radio", { name: /The current value/ }),
+      await screen.findByRole("radio", { name: /^Changed again later/ }),
     ).toBeInTheDocument();
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).not.toBeChecked();
     }
     expect(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Choose a version first" }),
     ).toBeDisabled();
     expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
   });
@@ -343,7 +381,7 @@ describe("conflicts", () => {
     );
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
     await userEvent.click(
-      await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
+      await screen.findByRole("radio", { name: /^Fendt 724/ }),
     );
 
     // Another device uploads meanwhile; the page refreshes when the window gets the focus again.
@@ -354,25 +392,21 @@ describe("conflicts", () => {
     expect(
       await screen.findByText(/your choices were cleared/),
     ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Fendt 724/ })).not.toBeChecked();
     expect(
-      screen.getByRole("radio", { name: /Version 2 from Fendt 724/ }),
-    ).not.toBeChecked();
-    expect(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Choose a version first" }),
     ).toBeDisabled();
 
-    await userEvent.click(
-      screen.getByRole("radio", { name: /Version 2 from Fendt 724/ }),
-    );
+    await userEvent.click(screen.getByRole("radio", { name: /^Fendt 724/ }));
     expect(
       screen.queryByText(/your choices were cleared/),
     ).not.toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Keep this choice" }),
     );
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Resolve conflict",
+        name: "Keep this choice",
       }),
     );
     await waitFor(() =>
@@ -402,12 +436,12 @@ describe("conflicts", () => {
     const name = await screen.findByRole("radiogroup", { name: "Name" });
     expect(
       within(name).getByRole("radio", {
-        name: /Version 3 from Second tractor/,
+        name: /^Second tractor/,
       }),
-    ).toHaveAccessibleDescription("“North B”");
+    ).toHaveAccessibleName(/“North B”/);
     expect(
-      within(name).getByRole("radio", { name: /Version 2 from Fendt 724/ }),
-    ).toHaveAccessibleDescription("“North A”");
+      within(name).getByRole("radio", { name: /^Fendt 724/ }),
+    ).toHaveAccessibleName(/“North A”/);
     expect(
       screen.getByRole("radiogroup", { name: "Guidance line without name" }),
     ).toBeInTheDocument();
@@ -426,7 +460,7 @@ describe("conflicts", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Resolve conflict" }),
+      screen.queryByRole("button", { name: /Keep this choice|first/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -438,14 +472,14 @@ describe("conflicts", () => {
     renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("radio", { name: /Version 2 from Fendt 724/ }),
+      await screen.findByRole("radio", { name: /^Fendt 724/ }),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Resolve conflict" }),
+      screen.getByRole("button", { name: "Keep this choice" }),
     );
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Resolve conflict",
+        name: "Keep this choice",
       }),
     );
 

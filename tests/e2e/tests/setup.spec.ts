@@ -55,7 +55,10 @@ test.describe("first start (ACC-01)", () => {
       await page.getByRole("button", { name: texts.setup.submit }).click();
 
       await expect(
-        page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+        page.getByRole("heading", {
+          level: 1,
+          name: texts.dashboard.welcome.title,
+        }),
       ).toBeVisible();
 
       // After a reload, the server is set up: the login page, no set-up page.
@@ -88,7 +91,10 @@ test.describe("first start (ACC-01)", () => {
     );
     await page.getByRole("button", { name: texts.setup.submit }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
   });
 });

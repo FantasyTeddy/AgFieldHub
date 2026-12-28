@@ -46,48 +46,37 @@
   },
   "dashboard": {
     "title": "Übersicht",
-    "status": {
-      "conflict": "Entscheidung nötig",
-      "review": "Zu prüfen",
-      "calm": "Alles in Ordnung",
-      "resolve_one": "Konflikt lösen",
-      "resolve_other": "Konflikte lösen",
-      "reviewAll": "Zu prüfende Felder anzeigen",
-      "duplicates": "Mögliche Duplikate anzeigen",
-      "openFields": "Felder öffnen"
+    "noDevices": "Keine Geräte verbunden.",
+    "heading": {
+      "conflicts_one": "1 Konflikt",
+      "conflicts_other": "{{count}} Konflikte",
+      "toCheck_one": "1 Feld zu prüfen",
+      "toCheck_other": "{{count}} Felder zu prüfen",
+      "calm": "Alles ist auf dem neuesten Stand"
     },
     "attention": {
       "title": "Bitte prüfen",
-      "none": "Alles ist auf dem neuesten Stand.",
       "notices_one": "{{count}} Hinweis",
       "notices_other": "{{count}} Hinweise",
       "attentionEntries_one": "{{count}} Upload nicht übernommen",
-      "attentionEntries_other": "{{count}} Uploads nicht übernommen",
-      "duplicate": "<first>{{first}}</first> und <second>{{second}}</second> sind vielleicht dasselbe Feld",
-      "conflictLink_one": "Konflikt in {{field}} lösen",
-      "conflictLink_other": "Die {{count}} Konflikte in {{field}} lösen",
-      "conflicts": "Konflikte",
-      "toReview": "Zu prüfen",
-      "duplicates": "Mögliche Duplikate",
-      "conflictText_one": "Zwei Geräte haben dieselben Teile geändert. Wählen Sie, welche Variante gilt.",
-      "conflictText_other": "{{count}} Konflikte: Geräte haben dieselben Teile geändert. Wählen Sie, welche Varianten gelten.",
-      "resolve": "Lösen",
-      "review": "Prüfen",
-      "reviewLink": "{{field}} prüfen",
-      "duplicateText": "Gleicher Name oder überlappende Feldgrenzen. Felder werden nie automatisch zusammengeführt.",
-      "more_one": "1 weiteren anzeigen",
-      "more_other": "{{count}} weitere anzeigen",
-      "less": "Weniger anzeigen",
-      "nothing": "Nichts braucht Ihre Aufmerksamkeit."
+      "attentionEntries_other": "{{count}} Uploads nicht übernommen"
     },
-    "devices": {
-      "title": "Geräte",
-      "none": "Keine Geräte verbunden.",
-      "all": "Alle Geräte"
+    "tasks": {
+      "conflict": "Von {{first}} und {{second}} geändert: {{parts}}.",
+      "replaced_one": "Ein Gerät hat eine andere Änderung ersetzt.",
+      "replaced_other": "Geräte haben {{count}} andere Änderungen ersetzt.",
+      "notApplied_one": "Ein Upload wurde nicht übernommen.",
+      "notApplied_other": "{{count}} Uploads wurden nicht übernommen.",
+      "duplicate": "Vielleicht dasselbe Feld wie {{other}}.",
+      "choose": "Wählen",
+      "check": "Prüfen",
+      "chooseFor": "Für {{field}} wählen",
+      "checkFor": "{{field}} prüfen",
+      "more_one": "1 weiteres anzeigen",
+      "more_other": "{{count}} weitere anzeigen",
+      "less": "Weniger anzeigen"
     },
     "activity": {
-      "title": "Letzte Aktivitäten",
-      "none": "Noch ist nichts geschehen.",
       "device": {
         "Upload": "{{device}} hat <field>{{field}}</field> hochgeladen (Version {{number}})",
         "Deletion": "{{device}} hat <field>{{field}}</field> in den Papierkorb verschoben",
@@ -116,51 +105,18 @@
       }
     },
     "welcome": {
-      "connectTitle": "Den ersten Traktor verbinden",
-      "connectText": "Jede AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor, wird hier als Gerät mit eigenem Schlüssel hinzugefügt. Seine Felder erscheinen hier, sobald es sie hochlädt.",
-      "agShareTitle": "Umstieg von AgShare",
-      "agShareIntro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder kommen von den Traktoren mit:",
-      "agShareStep1": "Solange der Traktor noch AgShare verwendet, laden Sie die Felder herunter, die er behalten soll und die nur auf AgShare liegen: Feld-Dialog → „AgShare Download“ → Feld öffnen.",
-      "agShareStep2": "Fügen Sie den Traktor hier als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein (Datei-Menü → „AgShare API“).",
-      "agShareStep3": "Laden Sie seine Felder hoch: Feld-Dialog → „AgShare Upload“ → Felder auswählen → hochladen.",
-      "agShareStep4": "Wiederholen Sie das für jeden Traktor. Ein Feld, das die Traktoren von AgShare erhalten haben, wird hier ein Feld; Felder, die auf jedem Traktor einzeln angelegt wurden, kommen als getrennte Felder an und werden als mögliche Duplikate markiert.",
-      "agShareNote": "AgShare selbst wird nicht verändert; löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
-    },
-    "summary": {
-      "conflicts_one": "1 Konflikt",
-      "conflicts_other": "{{count}} Konflikte",
-      "entries_one": "1 zu prüfender Upload",
-      "entries_other": "{{count}} zu prüfende Uploads",
-      "duplicates_one": "1 mögliches Duplikat",
-      "duplicates_other": "{{count}} mögliche Duplikate",
-      "waiting_one": "{{things}} wartet auf Sie.",
-      "waiting_other": "{{things}} warten auf Sie."
-    },
-    "tiles": {
-      "conflicts": "Offene Konflikte",
-      "conflictFields_one": "in 1 Feld",
-      "conflictFields_other": "in {{count}} Feldern",
-      "noConflicts": "Keine offen",
-      "review": "Zu prüfen",
-      "nothingToReview": "Nichts zu prüfen",
-      "fields": "Felder",
-      "area": "{{area}} insgesamt",
-      "devices": "Geräte"
+      "title": "Den ersten Traktor verbinden",
+      "text": "Jede AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor, wird hier als Gerät mit eigenem Schlüssel hinzugefügt. Seine Felder erscheinen hier, sobald es sie hochlädt."
     }
   },
   "fields": {
     "title": "Felder",
-    "intro": "Felder kommen aus AgOpenGPS. Jeder Upload, der ein Feld verändert, bleibt als Version erhalten.",
     "empty": "Noch keine Felder. Felder erscheinen hier, sobald ein Gerät sie aus AgOpenGPS hochlädt.",
-    "view": {
-      "label": "Ansicht",
-      "list": "Liste",
-      "map": "Karte"
-    },
-    "lastChanged": "Geändert {{time}}",
     "conflict": "Konflikt",
-    "duplicate": "Mögliches Duplikat von {{names}}",
-    "duplicateHelp": "Felder mit demselben Namen oder überlappenden Feldgrenzen werden als mögliche Duplikate markiert. Sie werden nie automatisch zusammengeführt.",
+    "duplicate": {
+      "title": "Das ist vielleicht dasselbe Feld wie <field>{{other}}</field>",
+      "help": "Sie haben denselben Namen, oder ihre Feldgrenzen überlappen. Felder werden nie automatisch zusammengeführt."
+    },
     "noBoundary": "Keine Feldgrenze",
     "mapLabel": "Karte aller Felder",
     "back": "Alle Felder",
@@ -169,22 +125,17 @@
       "mapLabel": "Karte von {{name}}",
       "area": "Fläche",
       "lines": "Führungslinien",
-      "created": "Erstellt",
       "historyTitle": "Verlauf",
-      "historyHelp": "Jeder Upload, der das Feld verändert hat, bleibt als Version erhalten, damit frühere Stände jederzeit angesehen werden können. Aufeinanderfolgende Versionen desselben Geräts bilden einen Upload.",
+      "historyHelp": "Jeder Upload, der das Feld verändert hat, bleibt als Version erhalten. Wählen Sie eine, um sie auf der Karte zu sehen oder wiederherzustellen.",
       "version": "Version {{number}}",
-      "current": "Aktuell",
+      "current": "Jetzt in Verwendung",
       "unknownDevice": "Unbekanntes Gerät",
       "noChanges": "Keine Änderungen",
-      "compare": "Mit der aktuellen Version vergleichen",
       "comparing": "Version {{number}} im Vergleich zur aktuellen Version",
       "noDifferences": "Die aktuelle Version hat denselben Inhalt.",
-      "differencesIntro": "In der aktuellen Version:",
-      "closeCompare": "Vergleich beenden",
+      "closeCompare": "Zurück zur aktuellen",
       "firstVersion": "Feld erstellt",
-      "legendCurrentBoundary": "Aktuelle Feldgrenze",
-      "legendCurrentLines": "Aktuelle Führungslinien",
-      "restore": "Diese Version wiederherstellen",
+      "restore": "Version {{number}} wiederherstellen",
       "restored": "Version {{number}} als Version {{newNumber}} wiederhergestellt. Geräte erhalten sie mit ihrem nächsten Download.",
       "restoredVersion": "Version {{number}} wiederhergestellt",
       "webInterface": "Weboberfläche",
@@ -200,7 +151,7 @@
       "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
       "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt",
       "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)",
-      "versions": "Versionen"
+      "onlyCurrent": "Nur in der aktuellen Version"
     },
     "parts": {
       "Name": "Name",
@@ -218,41 +169,39 @@
     "change": "{{part}} {{change}}",
     "legend": {
       "field": "Feld",
-      "conflict": "Offener Konflikt",
-      "review": "Zu prüfen",
-      "duplicate": "Mögliches Duplikat",
-      "boundary": "Feldgrenze",
+      "conflict": "Konflikt",
+      "check": "Zu prüfen",
       "line": "Führungslinie"
     },
     "conflicts": {
       "title": "Konflikt vom {{time}}",
-      "explanation": "{{upload}} und {{other}} haben dieselben Teile dieses Felds unabhängig voneinander geändert, ohne die Änderung des anderen zu kennen. Beide Varianten bleiben im Verlauf erhalten. Bis Sie entscheiden, laden Geräte das Feld so herunter, wie es jetzt ist.",
-      "mapLabel": "Version {{upload}} und Version {{other}} auf einer Karte",
-      "legendBoundary": "Feldgrenze von Version {{number}} ({{source}})",
-      "legendLines": "Führungslinien von Version {{number}}",
-      "legendOther": "Version {{number}} ({{source}})",
-      "choose": "Wählen Sie für jeden Teil, welche Variante bleiben soll:",
-      "variant": "Version {{number}} von {{source}}, {{time}}",
-      "current": "Der aktuelle Wert (später erneut geändert)",
-      "inUse": "In Verwendung",
-      "chooseAll": "Wählen Sie für jeden Teil eine Variante, um den Konflikt zu lösen.",
-      "resolve": "Konflikt lösen",
-      "resolveTitle": "Konflikt lösen?",
+      "explanation": "{{upload}} und {{other}} haben dieselben Teile geändert, ohne voneinander zu wissen. Wählen Sie, was bleibt; alle Versionen bleiben im Verlauf. Bis dahin laden Geräte die verwendete Version herunter.",
+      "mapLabel": "Die Versionen von {{name}} auf einer Karte",
+      "inUse": "jetzt in Verwendung",
+      "resolve": "Auswahl behalten",
+      "resolveTitle": "Diese Auswahl behalten?",
       "resolveSummary": "Eine neue Version mit Ihrer Auswahl wird die aktuelle Version. Es wird nichts gelöscht.",
       "resolveSummaryUnchanged": "Die verwendeten Werte bleiben, wie sie sind, und der Konflikt wird geschlossen.",
       "resolveActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen. Lädt ein Gerät vorher seine unveränderte Kopie hoch, bleibt Ihre Auswahl bestehen.",
       "resolveDetails": "Beide Varianten bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
       "resolved": "Konflikt gelöst. Version {{number}} ist jetzt die aktuelle Version.",
       "closed": "Konflikt gelöst. Die verwendeten Werte bleiben.",
-      "currentOnMap": "Gepunktet auf der Karte",
       "outdated": "Das Feld wurde geändert, während Sie entschieden haben; Ihre Auswahl wurde deshalb zurückgesetzt. Wählen Sie mit dem neuesten Stand erneut.",
       "inTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es aus dem Papierkorb wieder her, um den Konflikt zu lösen.",
       "nameValue": "„{{name}}“",
-      "pageTitle": "Konflikt lösen",
+      "pageTitle": "Zwei Versionen von {{name}}",
       "parts": "Im Konflikt: {{parts}}.",
-      "open": "Konflikt lösen",
+      "open": "Wählen",
       "notOpen": "Dieser Konflikt ist gelöst.",
-      "legendLater": "Aktueller Wert (später erneut geändert)"
+      "removed": "entfernt",
+      "changedAgainBy": "Erneut geändert von {{source}}",
+      "changedAgain": "Später erneut geändert",
+      "chooseFirst_one": "Zuerst eine Version wählen",
+      "chooseFirst_other": "Zuerst für jeden Teil wählen",
+      "shown": "Jetzt in Verwendung",
+      "notShown": "Andere Version",
+      "yourChoice": "Ihre Auswahl",
+      "leftOut": "Nicht gewählt"
     },
     "entries": {
       "title": "Bitte prüfen",
@@ -268,7 +217,6 @@
       "dismiss": "Verwerfen",
       "apply": "Hochgeladenen Wert übernehmen",
       "showMap": "Auf der Karte zeigen",
-      "closeMap": "Schließen",
       "confirmAll": "Alle als geprüft markieren",
       "restoreTitle": "Ersetzte Variante wiederherstellen?",
       "restoreSummary": "Eine neue Version macht diese Änderungen des Uploads rückgängig und übernimmt wieder die Werte von Version {{other}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
@@ -285,42 +233,42 @@
       "confirmedAll_one": "{{count}} Upload geprüft.",
       "confirmedAll_other": "{{count}} Uploads geprüft.",
       "legendReplaced": "Version {{number}} (ersetzt)",
-      "legendUpload": "Upload von {{device}} (nicht übernommen)",
+      "legendUpload": "Upload, nicht übernommen",
       "concerns": "Im Upload: {{parts}}",
       "linesAddedTitle": "{{device}} hat Führungslinien hinzugefügt",
       "linesAddedText": "{{device}} hat Führungslinien unter einem Namen hinzugefügt, den bereits andere Führungslinien tragen. Die älteren Führungslinien wurden behalten und sind vielleicht veraltet. Um Führungslinien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
       "moveToTrashAgain": "Wieder in den Papierkorb"
     },
     "notTheSame": "Nicht dasselbe Feld",
-    "summary_one": "1 Feld · {{area}}",
-    "summary_other": "{{count}} Felder · {{area}}",
+    "summary_one": "1 Feld, {{area}}",
+    "summary_other": "{{count}} Felder, {{area}}",
     "search": "Felder suchen",
     "filter": {
-      "label": "Anzeigen",
+      "label": "Filter",
       "all": "Alle",
       "conflicts": "Konflikte",
       "review": "Zu prüfen",
-      "duplicates": "Mögliche Duplikate"
+      "duplicates": "Mögliche Duplikate",
+      "active": "Filter: {{filter}}"
     },
     "status": {
       "review": "Zu prüfen",
       "duplicate": "Mögliches Duplikat"
     },
-    "column": {
-      "field": "Feld",
-      "status": "Status",
-      "area": "Fläche",
-      "changed": "Geändert"
-    },
-    "group": {
-      "conflicts": "Konflikte zuerst",
-      "others": "Alle anderen Felder"
-    },
-    "noMatch": "Keine Felder gefunden."
+    "noMatch": "Keine Felder gefunden.",
+    "count_one": "1 Feld",
+    "count_other": "{{count}} Felder",
+    "compared": {
+      "missing": "{{part}} fehlt",
+      "only": "{{part}} gibt es nur in dieser Version",
+      "different": "{{part}} ist anders",
+      "name": "Der Name ist „{{name}}“",
+      "smaller": "Die Feldgrenze ist kleiner, {{area}} statt {{current}}",
+      "larger": "Die Feldgrenze ist größer, {{area}} statt {{current}}"
+    }
   },
   "devices": {
     "title": "Geräte",
-    "intro": "Ein Gerät ist eine AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor. Jedes Gerät hat einen eigenen Schlüssel.",
     "add": "Gerät hinzufügen",
     "empty": "Noch keine Geräte. Fügen Sie für jede AgOpenGPS-Installation, die ihre Felder synchronisieren soll, ein Gerät hinzu.",
     "neverSeen": "Noch nie verbunden",
@@ -331,7 +279,6 @@
       "title": "AgOpenGPS verbinden",
       "text": "Tragen Sie diese Adresse in AgOpenGPS auf jedem Gerät ein, zusammen mit dem Schlüssel dieses Geräts."
     },
-    "agShareSummary": "Wie Ihre Felder von den Traktoren mitkommen, in vier Schritten",
     "notFound": "Dieses Gerät gibt es nicht.",
     "new": {
       "title": "Gerät hinzufügen",
@@ -360,7 +307,7 @@
       "name": "Name",
       "save": "Speichern",
       "saved": "Name gespeichert.",
-      "created": "Erstellt {{time}}",
+      "created": "erstellt am {{time}}",
       "keyTitle": "API-Schlüssel",
       "keyHelp": "Wenn Sie den Schlüssel ersetzen, funktioniert der alte Schlüssel sofort nicht mehr. Tun Sie das, wenn der Schlüssel verloren geht oder das Tablet ersetzt wird. Fügen Sie für eine weitere AgOpenGPS-Installation stattdessen ein neues Gerät hinzu.",
       "revokeHelp": "Ein gesperrter Schlüssel wird abgewiesen. Das Gerät behält seinen Verlauf, und ein neuer Schlüssel macht es wieder nutzbar.",
@@ -375,6 +322,14 @@
       "revokeSummary": "Der Schlüssel wird ab sofort abgewiesen. Das Gerät behält seinen Verlauf.",
       "revokeWarning": "AgOpenGPS kann mit diesem Schlüssel nicht mehr synchronisieren",
       "revokeDetails": "Ein neuer Schlüssel macht das Gerät wieder nutzbar."
+    },
+    "changes": {
+      "title": "Letzte Änderungen",
+      "none": "Dieses Gerät hat noch nichts geändert.",
+      "uploaded": "{{field}} hochgeladen, Version {{number}}",
+      "conflict": "Konflikt in {{field}}",
+      "deleted": "{{field}} in den Papierkorb verschoben",
+      "restored": "{{field}} aus dem Papierkorb geholt, Version {{number}}"
     }
   },
   "settings": {
@@ -766,7 +721,7 @@
     "conflicts": "Konflikte",
     "toReview": "Zu prüfen",
     "duplicates": "Mögliche Duplikate",
-    "resolve": "Lösen",
+    "resolve": "Wählen",
     "review": "Prüfen",
     "look": "Ansehen",
     "backups": "Sicherungen",
@@ -782,5 +737,26 @@
     "notice": "Impressum",
     "back": "Zurück zu AgFieldHub",
     "empty": "Diese Seite ist nicht ausgefüllt."
+  },
+  "agShare": {
+    "title": "Umstieg von AgShare",
+    "intro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder kommen von den Traktoren mit.",
+    "download": {
+      "title": "Herunterladen, was nur auf AgShare liegt",
+      "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → Feld öffnen."
+    },
+    "add": {
+      "title": "Den Traktor hier hinzufügen",
+      "text": "Fügen Sie ihn als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein: Datei-Menü → „AgShare API“."
+    },
+    "upload": {
+      "title": "Seine Felder hochladen",
+      "text": "Feld-Dialog → „AgShare Upload“ → Felder auswählen → hochladen."
+    },
+    "repeat": {
+      "title": "Für jeden Traktor wiederholen",
+      "text": "Ein Feld, das die Traktoren von AgShare erhalten haben, wird hier ein Feld. Felder, die auf jedem Traktor einzeln angelegt wurden, werden als mögliche Duplikate markiert."
+    },
+    "note": "AgShare selbst wird nicht verändert. Löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
   }
 }

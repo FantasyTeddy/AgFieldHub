@@ -108,3 +108,6 @@ export function useConfirmAll(fieldId: string) {
     ...useRefresh(),
   });
 }
+
+/** Identifies an entry: a receipt can have a notice and an attention entry. */
+export const entryKey = (entry: Entry) => `${entry.receiptId}:${entry.kind}`;

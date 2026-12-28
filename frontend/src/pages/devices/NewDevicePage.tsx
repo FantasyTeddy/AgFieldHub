@@ -1,7 +1,6 @@
 import {
   Alert,
   Button,
-  Card,
   Group,
   List,
   Loader,
@@ -11,17 +10,19 @@ import {
   Title,
 } from "@mantine/core";
 import { IconCircleCheck, IconInfoCircle } from "@tabler/icons-react";
-import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
   deviceQuery,
+  devicesQuery,
   useCreateDevice,
   type DeviceInfo,
 } from "../../api/devices.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { Page } from "../../components/Page.tsx";
+import { DeviceSheet } from "./DeviceSheet.tsx";
+import { useKeyShown } from "./devicesContext.ts";
 import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
 import { isThisComputer } from "../../components/connection.ts";
 import { CopyableValue, KeyDisplay } from "./KeyDisplay.tsx";
@@ -65,14 +66,9 @@ export function ConnectInstructions({ apiKey }: { apiKey: string }) {
  * Waits for the device's next request with its key and confirms it without reloading the page (DEV-02). The device is
  * the one returned with the key: any later contact must have used that key, because a replaced key stops working.
  */
-export function FirstContact({
-  device: withKey,
-  done,
-}: {
-  device: DeviceInfo;
-  done?: ReactNode;
-}) {
+export function FirstContact({ device: withKey }: { device: DeviceInfo }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const contacted = (device: DeviceInfo | undefined) =>
     !!device?.lastSeenAt && device.lastSeenAt !== withKey.lastSeenAt;
   const { data: device } = useQuery({
@@ -80,18 +76,26 @@ export function FirstContact({
     initialData: withKey,
     refetchInterval: (query) => (contacted(query.state.data) ? false : 3000),
   });
+  const isContacted = contacted(device);
+  // The list beside it says when each device was last seen.
+  useEffect(() => {
+    if (isContacted) {
+      void queryClient.invalidateQueries({
+        queryKey: devicesQuery.queryKey,
+        exact: true,
+      });
+    }
+  }, [isContacted, queryClient]);
 
   // An output element announces the change to screen readers.
   return (
     <output style={{ display: "block" }}>
-      {contacted(device) ? (
+      {isContacted ? (
         <Alert
           color="green"
           icon={<IconCircleCheck aria-hidden />}
           title={t("devices.new.connected", { name: device.name })}
-        >
-          {done}
-        </Alert>
+        />
       ) : (
         <Group gap="sm">
           <Loader size="sm" aria-hidden />
@@ -114,49 +118,43 @@ export function NewDevicePage() {
   }
 
   const created = create.data;
+  useKeyShown(created !== undefined);
   return (
-    <Page
-      title={t("devices.new.title")}
-      back={{ to: "/devices", label: t("devices.back") }}
-    >
+    <DeviceSheet title={t("devices.new.title")}>
       <Alert icon={<IconInfoCircle aria-hidden />} maw={640}>
         {t("devices.new.recommendation")}
       </Alert>
       {created === undefined ? (
-        <Card withBorder padding="md" maw={640}>
-          <form onSubmit={submit} noValidate>
-            <Stack>
-              <ErrorAlert error={create.error} />
-              <TextInput
-                label={t("devices.new.name")}
-                description={t("devices.new.nameHint")}
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.currentTarget.value)}
-              />
-              <div>
-                <Button type="submit" loading={create.isPending}>
-                  {t("devices.new.create")}
-                </Button>
-              </div>
-            </Stack>
-          </form>
-        </Card>
+        <form onSubmit={submit} noValidate>
+          <Stack maw={640}>
+            <ErrorAlert error={create.error} />
+            <TextInput
+              label={t("devices.new.name")}
+              description={t("devices.new.nameHint")}
+              required
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.currentTarget.value)}
+            />
+            <div>
+              <Button type="submit" loading={create.isPending}>
+                {t("devices.new.create")}
+              </Button>
+            </div>
+          </Stack>
+        </form>
       ) : (
         <Stack maw={640}>
-          <Title order={2}>{t("devices.new.connectTitle")}</Title>
+          <Title order={3}>{t("devices.new.connectTitle")}</Title>
           <ConnectInstructions apiKey={created.apiKey} />
-          <FirstContact
-            device={created.device}
-            done={
-              <Button component={Link} to="/devices" mt="xs">
-                {t("devices.new.done")}
-              </Button>
-            }
-          />
+          <FirstContact device={created.device} />
+          <div>
+            <Button component={Link} to="/devices">
+              {t("devices.new.done")}
+            </Button>
+          </div>
         </Stack>
       )}
-    </Page>
+    </DeviceSheet>
   );
 }

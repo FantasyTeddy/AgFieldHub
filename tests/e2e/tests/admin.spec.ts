@@ -14,7 +14,10 @@ async function userBrowser(browser: Browser, locale: string | undefined) {
 async function logInAsAdmin(page: Page, texts: Texts) {
   await logIn(page, admin, texts);
   await expect(
-    page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    page.getByRole("heading", {
+      level: 1,
+      name: texts.dashboard.welcome.title,
+    }),
   ).toBeVisible();
 }
 
@@ -83,7 +86,7 @@ test.describe("admin area (ACC-07)", () => {
     await expect(
       userPage.getByRole("heading", {
         level: 1,
-        name: texts.dashboard.title,
+        name: texts.dashboard.welcome.title,
       }),
     ).toBeVisible();
     await context.close();
@@ -127,7 +130,7 @@ test.describe("admin area (ACC-07)", () => {
     await expect(
       userPage.getByRole("heading", {
         level: 1,
-        name: texts.dashboard.title,
+        name: texts.dashboard.welcome.title,
       }),
     ).toBeVisible();
     await context.close();
@@ -173,7 +176,10 @@ test.describe("admin area (ACC-07)", () => {
       .getByRole("button", { name: texts.invitation.submit })
       .click();
     await expect(
-      invited.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      invited.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await context.close();
 

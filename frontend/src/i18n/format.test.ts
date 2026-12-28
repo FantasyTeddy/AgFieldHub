@@ -3,6 +3,7 @@ import {
   formatArea,
   formatDay,
   formatLocale,
+  formatMoment,
   formatRelativeTime,
 } from "./format.ts";
 
@@ -40,6 +41,19 @@ describe("formatting (LANG-03)", () => {
     );
     expect(formatDay(new Date(2026, 10, 17, 12, 0), "en", now)).toBe(
       "Nov 17, 2026",
+    );
+  });
+
+  it("writes a time within a sentence: today and yesterday in words, else the date", () => {
+    const now = new Date(2026, 10, 19, 15, 0);
+    expect(formatMoment(new Date(2026, 10, 19, 14, 46), "en-GB", now)).toBe(
+      "today, 14:46",
+    );
+    expect(formatMoment(new Date(2026, 10, 18, 23, 55), "de", now)).toBe(
+      "gestern, 23:55",
+    );
+    expect(formatMoment(new Date(2026, 10, 17, 9, 5), "de", now)).toBe(
+      "17.11.2026, 09:05",
     );
   });
 });

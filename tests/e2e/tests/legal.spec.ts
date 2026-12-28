@@ -36,7 +36,10 @@ test.describe("legal pages (ACC-10)", () => {
       .fill(admin.password);
     await page.getByRole("button", { name: texts.login.submit }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
 
     await page.goto(`${server.url}/admin`);

@@ -90,6 +90,25 @@ export function formatDay(
   return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
 }
 
+/** A point in time within a sentence: "today, 2:46 PM", "yesterday, 5:20 PM", else the date with the time. */
+export function formatMoment(
+  time: Date,
+  language: string,
+  now: Date = new Date(),
+): string {
+  const days = daysAgo(time, now);
+  if (days !== 0 && days !== 1) {
+    return new Intl.DateTimeFormat(language, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(time);
+  }
+  const day = new Intl.RelativeTimeFormat(language, {
+    numeric: "auto",
+  }).format(-days, "day");
+  return `${day}, ${new Intl.DateTimeFormat(language, { timeStyle: "short" }).format(time)}`;
+}
+
 /** Formatting of dates, times and areas in the user's language and unit system (LANG-03). */
 export function useFormat() {
   const { i18n } = useTranslation();
@@ -104,6 +123,7 @@ export function useFormat() {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(new Date(value)),
+    moment: (value: string | Date) => formatMoment(new Date(value), language),
     date: (value: string | Date) =>
       new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(
         new Date(value),

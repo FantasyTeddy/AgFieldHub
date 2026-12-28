@@ -34,6 +34,15 @@ const east = "0195a1b2-0000-7000-8000-0000000000f3";
 const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
 const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3_600_000).toISOString();
 
+const conflictDetails = {
+  upload: { deviceId: "d2", deviceName: "John Deere 6R" },
+  other: { deviceId: "d1", deviceName: "Fendt 724" },
+  parts: [
+    { part: "Boundary", lineName: null },
+    { part: "GuidanceLine", lineName: "AB 1" },
+  ],
+};
+
 const dashboard = {
   fieldCount: 3,
   conflicts: [
@@ -42,18 +51,21 @@ const dashboard = {
       fieldId: north,
       fieldName: "North",
       createdAt: hourAgo,
+      ...conflictDetails,
     },
     {
       conflictId: "c2",
       fieldId: south,
       fieldName: "South",
       createdAt: hourAgo,
+      ...conflictDetails,
     },
     {
       conflictId: "c3",
       fieldId: south,
       fieldName: "South",
       createdAt: hourAgo,
+      ...conflictDetails,
     },
   ],
   possibleDuplicates: [
@@ -97,13 +109,34 @@ const square = {
 
 /** The field list, which has the areas and boundaries the dashboard shows. */
 const fields = [
-  { id: north, name: "North", area: 12_000, boundary: square },
-  { id: south, name: "South", area: 8_000, boundary: square },
-  { id: east, name: "East", area: 5_000, boundary: null },
+  // North has both a conflict and an entry.
+  {
+    id: north,
+    name: "North",
+    area: 12_000,
+    boundary: square,
+    openConflicts: 1,
+    openEntries: 1,
+  },
+  {
+    id: south,
+    name: "South",
+    area: 8_000,
+    boundary: square,
+    openConflicts: 0,
+    openEntries: 3,
+  },
+  {
+    id: east,
+    name: "East",
+    area: 5_000,
+    boundary: null,
+    openConflicts: 0,
+    openEntries: 0,
+  },
 ].map((field) => ({
   ...field,
   lastChangedAt: hourAgo,
-  openConflicts: 0,
   possibleDuplicates: [],
 }));
 
@@ -141,32 +174,31 @@ describe("dashboard", () => {
       screen.getByRole("heading", { name: "Moving from AgShare" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/field dialog → “AgShare Upload”/),
+      screen.getByText(/Field dialog → “AgShare Upload”/),
     ).toBeInTheDocument();
   });
 
-  it("says below the title what is waiting (UI-02)", async () => {
+  it("says in the heading what is waiting, below it the fields and their area (UI-02)", async () => {
     server(dashboard);
 
     renderAt("/", <App />);
 
     expect(
-      await screen.findByText(
-        "3 conflicts, 3 uploads to check, and 1 possible duplicate are waiting for you.",
-      ),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "3 conflicts, 2 fields to check",
+      }),
     ).toBeInTheDocument();
+    // The total area comes from the field list.
+    expect(
+      await screen.findByRole("link", { name: "3 fields, 2.5 ha" }),
+    ).toHaveAttribute("href", "/fields");
+    // The tab keeps the name of the page.
+    expect(document.title).toMatch(/^Overview/);
   });
 
-  it("shows the fields on a map, marking those in conflict and those to review (UI-02)", async () => {
-    server({
-      ...dashboard,
-      conflicts: [dashboard.conflicts[0]],
-      // North has both a conflict and an entry.
-      openEntries: [
-        ...dashboard.openEntries,
-        { fieldId: north, fieldName: "North", notices: 1, attentionEntries: 0 },
-      ],
-    });
+  it("shows the fields on a map, marking those in conflict and those to check (UI-02)", async () => {
+    server(dashboard);
 
     renderAt("/", <App />);
 
@@ -179,32 +211,6 @@ describe("dashboard", () => {
           .map((item) => item.textContent),
       ).toEqual(["North: conflict", "South: review"]),
     );
-  });
-
-  it("leads from the status to several conflicts in the field list, and straight to a single one", async () => {
-    server(dashboard);
-    const { unmount } = renderAt("/", <App />);
-    expect(
-      await screen.findByRole("link", { name: "Resolve the conflicts" }),
-    ).toHaveAttribute("href", "/fields?filter=conflicts");
-    expect(screen.getByText("Needs a decision")).toBeInTheDocument();
-    unmount();
-
-    server({ ...dashboard, conflicts: [dashboard.conflicts[0]] });
-    renderAt("/", <App />);
-    expect(
-      await screen.findByRole("link", { name: "Resolve the conflict" }),
-    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
-  });
-
-  it("leads from the status to the fields to review when there is no conflict", async () => {
-    server({ ...dashboard, conflicts: [] });
-
-    renderAt("/", <App />);
-
-    expect(
-      await screen.findByRole("link", { name: "Show the fields to review" }),
-    ).toHaveAttribute("href", "/fields?filter=review");
   });
 
   it("follows new fields on the map while it stays open (UI-02)", async () => {
@@ -229,7 +235,7 @@ describe("dashboard", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent);
       await waitFor(async () =>
-        expect(await shown()).toEqual(["North: conflict", "South: conflict"]),
+        expect(await shown()).toEqual(["North: conflict", "South: review"]),
       );
 
       // A device uploads a new field; the page stays open.
@@ -239,6 +245,8 @@ describe("dashboard", () => {
           ...fields[0],
           id: "0195a1b2-0000-7000-8000-0000000000f4",
           name: "West",
+          openConflicts: 0,
+          openEntries: 0,
         },
       ];
       await vi.advanceTimersByTimeAsync(15_000);
@@ -249,85 +257,46 @@ describe("dashboard", () => {
     }
   });
 
-  it("leads from the number to review to the list of things to do on the page (UI-02)", async () => {
-    const scrolled: Element[] = [];
-    Element.prototype.scrollIntoView = function (this: Element) {
-      scrolled.push(this);
-    };
-    try {
-      server(dashboard);
-      renderAt("/", <App />);
-
-      await userEvent.click(
-        await screen.findByRole("link", { name: /^To review 3/ }),
-      );
-
-      const attention = screen.getByRole("region", {
-        name: "Needs your attention",
-      });
-      expect(scrolled).toEqual([attention]);
-      expect(attention).toHaveFocus();
-    } finally {
-      // @ts-expect-error jsdom has no scrollIntoView of its own.
-      delete Element.prototype.scrollIntoView;
-    }
-  });
-
-  it("asks to review possible duplicates when nothing else is waiting (UI-02)", async () => {
+  it("asks to check possible duplicates when nothing else is waiting (UI-02)", async () => {
     server({ ...dashboard, conflicts: [], openEntries: [] });
 
     renderAt("/", <App />);
 
     expect(
-      await screen.findByText("1 possible duplicate is waiting for you."),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "1 field to check",
+      }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("All clear")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Show the possible duplicates" }),
-    ).toHaveAttribute("href", "/fields?filter=duplicates");
+    expect(screen.getByRole("link", { name: "Check East" })).toHaveAttribute(
+      "href",
+      `/fields/${east}`,
+    );
   });
 
-  it("uses the singular for a single thing that is waiting", async () => {
+  it("uses the singular for a single conflict, and counts a field to check once", async () => {
     server({
       ...dashboard,
       conflicts: [dashboard.conflicts[0]],
-      openEntries: [],
-      possibleDuplicates: [],
+      // South has an entry and is a possible duplicate too.
+      possibleDuplicates: [
+        {
+          fieldId: south,
+          name: "South",
+          otherFieldId: north,
+          otherName: "North",
+        },
+      ],
     });
 
     renderAt("/", <App />);
 
     expect(
-      await screen.findByText("1 conflict is waiting for you."),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the numbers, each leading to where it is handled (UI-02)", async () => {
-    server(dashboard);
-
-    renderAt("/", <App />);
-
-    const conflicts = await screen.findByRole("link", {
-      name: "Open conflicts 3 in 2 fields",
-    });
-    expect(conflicts).toHaveAttribute("href", "/fields?filter=conflicts");
-    // Only numbers that need attention are coloured.
-    expect(within(conflicts).getByText("3")).toHaveAttribute(
-      "data-tone",
-      "alert",
-    );
-    expect(
-      screen.getByRole("link", {
-        name: "To review 3 2 notices, 1 upload not applied",
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "1 conflict, 1 field to check",
       }),
-    ).toHaveAttribute("href", "/#attention");
-    // The total area comes from the field list.
-    expect(
-      await screen.findByRole("link", { name: "Fields 3 2.5 ha in total" }),
-    ).toHaveAttribute("href", "/fields");
-    expect(
-      screen.getByRole("link", { name: "Devices 1 Last seen 1 hour ago" }),
-    ).toHaveAttribute("href", "/devices");
+    ).toBeInTheDocument();
   });
 
   it("lists conflicts first, then entries, then possible duplicates, each with its action (UI-02)", async () => {
@@ -340,28 +309,27 @@ describe("dashboard", () => {
     });
     expect(
       within(attention)
-        .getAllByRole("heading", { level: 3 })
-        .map((heading) => heading.textContent),
-    ).toEqual(["Conflicts", "To review", "Possible duplicates"]);
-    // One conflict leads to its resolution, several to the field.
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "NorthChooseFendt 724 and John Deere 6R both changed: boundary and guidance line “AB 1”.",
+      "SouthChoose2 open conflicts",
+      "SouthCheckDevices replaced 2 other changes. An upload was not applied.",
+      "EastCheckIt may be the same field as North.",
+    ]);
+    // One conflict leads to its choices, several to the field.
     expect(
-      within(attention).getByRole("link", {
-        name: "Resolve the conflict in North",
-      }),
+      within(attention).getByRole("link", { name: "Choose for North" }),
     ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
     expect(
-      within(attention).getByRole("link", {
-        name: "Resolve the 2 conflicts in South",
-      }),
+      within(attention).getByRole("link", { name: "Choose for South" }),
     ).toHaveAttribute("href", `/fields/${south}`);
-    expect(attention).toHaveTextContent(
-      "2 conflicts: devices changed the same parts.",
-    );
     expect(
-      within(attention).getByRole("link", { name: "Review South" }),
+      within(attention).getByRole("link", { name: "Check South" }),
     ).toHaveAttribute("href", `/fields/${south}`);
-    expect(attention).toHaveTextContent("2 notices, 1 upload not applied");
-    expect(attention).toHaveTextContent("East and North may be the same field");
+    expect(
+      within(attention).getByRole("link", { name: "Check East" }),
+    ).toHaveAttribute("href", `/fields/${east}`);
   });
 
   it("shows the first entries and the others on request", async () => {
@@ -371,7 +339,7 @@ describe("dashboard", () => {
       notices: 1,
       attentionEntries: 0,
     }));
-    server({ ...dashboard, openEntries: entries });
+    server({ ...dashboard, openEntries: entries, possibleDuplicates: [] });
 
     renderAt("/", <App />);
 
@@ -379,13 +347,13 @@ describe("dashboard", () => {
       name: "Needs your attention",
     });
     expect(
-      within(attention).queryByRole("link", { name: "Review E" }),
+      within(attention).queryByRole("link", { name: "Check E" }),
     ).not.toBeInTheDocument();
     await userEvent.click(
       within(attention).getByRole("button", { name: "Show 2 more" }),
     );
     expect(
-      within(attention).getByRole("link", { name: "Review F" }),
+      within(attention).getByRole("link", { name: "Check F" }),
     ).toBeInTheDocument();
     expect(
       within(attention).getByRole("button", { name: "Show fewer" }),
@@ -398,21 +366,22 @@ describe("dashboard", () => {
     renderAt("/", <App />);
 
     const devices = await screen.findByRole("region", { name: "Devices" });
-    expect(devices).toHaveTextContent("Fendt 724Last seen 1 hour ago");
-    const activity = screen.getByRole("region", { name: "Recent activity" });
+    expect(devices).toHaveTextContent("Fendt 7241 hour ago");
     expect(
-      within(activity)
-        .getAllByRole("heading", { level: 3 })
-        .map((heading) => heading.textContent),
-    ).toEqual([
-      formatDay(new Date(hourAgo), "en"),
-      formatDay(new Date(threeDaysAgo), "en"),
-    ]);
-    expect(activity).toHaveTextContent("Fendt 724 uploaded North (version 3)");
-    expect(activity).toHaveTextContent("You moved East to the trash");
-    expect(
-      within(activity).getByRole("link", { name: "East" }),
-    ).toHaveAttribute("href", `/fields/${east}`);
+      within(devices).getByRole("link", { name: "Fendt 724" }),
+    ).toHaveAttribute("href", "/devices/d1");
+    const newest = screen.getByRole("region", {
+      name: formatDay(new Date(hourAgo), "en"),
+    });
+    expect(newest).toHaveTextContent("Fendt 724 uploaded North (version 3)");
+    const older = screen.getByRole("region", {
+      name: formatDay(new Date(threeDaysAgo), "en"),
+    });
+    expect(older).toHaveTextContent("You moved East to the trash");
+    expect(within(older).getByRole("link", { name: "East" })).toHaveAttribute(
+      "href",
+      `/fields/${east}`,
+    );
   });
 
   it("says when everything is up to date", async () => {
@@ -425,33 +394,14 @@ describe("dashboard", () => {
     renderAt("/", <App />);
 
     expect(
-      await screen.findByText("Everything is up to date."),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Everything is up to date",
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Nothing needs your attention."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("All clear")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open the fields" }),
-    ).toHaveAttribute("href", "/fields");
-    const conflicts = screen.getByRole("link", {
-      name: "Open conflicts 0 None open",
-    });
-    expect(within(conflicts).getByText("0")).toHaveAttribute(
-      "data-tone",
-      "neutral",
-    );
-    // The number still leads to the panel, which says that nothing is waiting.
-    Element.prototype.scrollIntoView = () => undefined;
-    try {
-      await userEvent.click(screen.getByRole("link", { name: /^To review 0/ }));
-      expect(
-        screen.getByRole("region", { name: "Needs your attention" }),
-      ).toHaveFocus();
-    } finally {
-      // @ts-expect-error jsdom has no scrollIntoView of its own.
-      delete Element.prototype.scrollIntoView;
-    }
+      screen.queryByRole("region", { name: "Needs your attention" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the guide while there are no fields, also after the first device was added (UI-08)", async () => {
@@ -463,35 +413,16 @@ describe("dashboard", () => {
       await screen.findByRole("heading", { name: "Moving from AgShare" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/field dialog → “AgShare Upload”/),
+      screen.getByText(/Field dialog → “AgShare Upload”/),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Fendt 724" })).toBeInTheDocument();
-  });
-
-  it("marks a pair as not the same field (VER-07)", async () => {
-    const requests = server(dashboard);
-    renderAt("/", <App />);
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Not the same field" }),
-    );
-
-    await waitFor(() =>
-      expect(
-        requests.some(
-          (r) =>
-            r.method === "POST" &&
-            r.path === `/app/api/fields/${east}/duplicates/${north}/dismiss`,
-        ),
-      ).toBe(true),
-    );
   });
 
   it("leaves the AgShare guide to the devices page once there are fields (UI-08)", async () => {
     server(dashboard);
     renderAt("/", <App />);
 
-    await screen.findByRole("region", { name: "Recent activity" });
+    await screen.findByRole("region", { name: "Devices" });
     expect(screen.queryByText("Moving from AgShare")).not.toBeInTheDocument();
   });
 });

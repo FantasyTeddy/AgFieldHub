@@ -47,7 +47,7 @@ M3, M4 and M5 all build on M2. They are planned in this order, but parts of them
 ### M3: Web interface
 
 - **Goal:** a farmer can use AgFieldHub through the web interface:
-  - login, dashboard, fields with map and history;
+  - login, overview, fields with map and history;
   - restoring versions, resolving conflicts, the trash;
   - devices, with the set-up wizard and live confirmation;
   - account settings;

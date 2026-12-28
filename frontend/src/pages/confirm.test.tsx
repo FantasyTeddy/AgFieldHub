@@ -51,7 +51,10 @@ describe("confirming a signed-up address (ACC-02)", () => {
     await confirmWith("the password of the new farmer");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     const confirms = requests.filter(
       (request) => request.path === "/app/api/registration/confirm",

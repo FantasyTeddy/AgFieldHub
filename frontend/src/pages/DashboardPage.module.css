@@ -1,208 +1,28 @@
-.panelBody {
-  padding-bottom: var(--mantine-spacing-xs);
-}
-
-/* ---- The farm: map and status ---- */
-
-.farm {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.farmMap {
-  min-width: 0;
-}
-
-/* The map fills its side of the panel; the panel has the round corners. */
-.farmMap > section {
-  border-radius: 0 !important;
-}
-
-.farmLegend {
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-}
-
-.status {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-lg);
-  min-width: 0;
-}
-
-.farm[data-map] .status {
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-
-@media (min-width: 62em) {
-  .farm[data-map] {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  }
-
-  .farm[data-map] .status {
-    border-top: 0;
-    border-left: 1px solid var(--mantine-color-default-border);
-  }
-}
-
-.eyebrow {
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mantine-color-dimmed);
-}
-
-.eyebrow[data-state="conflict"] {
-  color: var(--app-notice-text);
-}
-
-.eyebrow[data-state="calm"] {
-  color: var(--mantine-color-anchor);
-}
-
-.headline {
-  font-size: 1.375rem;
-  line-height: 1.25;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  margin-top: auto;
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-
-.stat {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--mantine-radius-sm);
-}
-
-.stat:hover .statValue {
-  text-decoration: underline;
-}
-
-.stat:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-
-.statValue {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- Rows ---- */
-
-.groupLabel {
-  margin: 0;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mantine-color-dimmed);
-}
-
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.row,
-.deviceRow {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-
-.rows > li:first-child {
-  border-top: 0;
-}
-
-/* A conflict is marked by a yellow bar at the left edge, as in the field list (design pass, M3). */
-.row[data-conflict] {
-  box-shadow: inset 4px 0 0 #ffd02e;
-}
-
-.rowText {
-  flex: 1;
-  min-width: 0;
-}
-
-.rowAction {
-  flex: none;
-}
-
-/* On a phone the button goes below the text, aligned with it. */
-@media (max-width: 48em) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  .rowText {
-    flex-basis: calc(100% - 40px - var(--mantine-spacing-sm));
-  }
-
-  .rowAction {
-    margin-left: calc(40px + var(--mantine-spacing-sm));
-  }
-}
-
-.more {
-  display: block;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  min-height: 44px;
-  color: var(--mantine-color-anchor);
-  font-size: var(--mantine-font-size-sm);
-  text-decoration: underline;
-}
-
-.more:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: -2px;
-}
-
-/* ---- Devices ---- */
-
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--mantine-color-gray-5);
-}
-
-.dot[data-seen] {
-  background: var(--mantine-primary-color-filled);
-}
-
-/* ---- Activity ---- */
-
-.activityList {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--mantine-spacing-md);
-}
-
+.devices,
 .activity {
   display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.devices li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.activity li {
+  display: grid;
   /* Wide enough for "12:58 PM". */
-  grid-template-columns: 4.25rem minmax(0, 1fr);
-  gap: var(--mantine-spacing-xs);
-  padding: 5px 0;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 12px;
 }
 
 .activity time {
+  color: var(--mantine-color-dimmed);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

@@ -13,6 +13,8 @@ import { useTranslation } from "react-i18next";
  */
 export function ConfirmButton({
   label,
+  action = label,
+  fullWidth,
   title,
   summary,
   highlight,
@@ -24,8 +26,10 @@ export function ConfirmButton({
   color,
   variant = "default",
 }: {
-  /** The text of the button and of the dialog's action. */
+  /** The text of the button and, without another text, of the dialog's action. */
   label: string;
+  action?: string;
+  fullWidth?: boolean;
   /** The question in the dialog's title. */
   title: string;
   /** What happens, in one sentence. */
@@ -78,15 +82,17 @@ export function ConfirmButton({
   );
   const confirmButton = (
     <Button color={color} loading={busy} fullWidth={phone} onClick={confirm}>
-      {label}
+      {action}
     </Button>
   );
   return (
     <>
       <Button
-        variant={variant}
+        // A red edge announces what deletes or revokes; the dialog asks with a red button.
+        variant={variant === "default" && color ? "outline" : variant}
         color={color}
         disabled={disabled}
+        fullWidth={fullWidth}
         size={size}
         aria-describedby={describedBy}
         onClick={() => setOpen(true)}

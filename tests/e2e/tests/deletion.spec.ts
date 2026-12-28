@@ -7,7 +7,10 @@ test("a user deletes their account, is told when, and cancels the deletion at lo
 }) => {
   await logIn(page, user, texts);
   await expect(
-    page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+    page.getByRole("heading", {
+      level: 1,
+      name: texts.dashboard.welcome.title,
+    }),
   ).toBeVisible();
 
   await page.goto("/settings");

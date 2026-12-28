@@ -1,94 +1,131 @@
-/* The map with its legend and the key figures below it. */
-.mapPanel {
-  overflow: hidden;
-}
-
-.legend {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-}
-
 .facts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--mantine-color-default-border);
-}
-
-.fact {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-left: 1px solid var(--mantine-color-default-border);
-}
-
-.fact:first-child {
-  border-left: 0;
-}
-
-@media (max-width: 36em) {
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fact:nth-child(3) {
-    border-left: 0;
-  }
-
-  .fact:nth-child(n + 3) {
-    border-top: 1px solid var(--mantine-color-default-border);
-  }
-}
-
-/* ---- History as a timeline: uploads, each with its versions ---- */
-
-.uploads,
-.versions {
-  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs) 28px;
   margin: 0;
-  padding: 0;
 }
 
-.upload + .upload {
-  margin-top: var(--mantine-spacing-sm);
+.facts > div {
+  display: flex;
+  flex-direction: column-reverse;
 }
 
-.source {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mantine-color-dimmed);
-  margin-bottom: 4px;
+.facts dt {
+  font-size: var(--mantine-font-size-sm);
 }
+
+.facts dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+}
+
+/* ---- History as a timeline ---- */
 
 .version {
   position: relative;
-  padding: 0 0 var(--mantine-spacing-sm) 26px;
+  padding: 8px 12px 8px 36px;
 }
 
 /* The line that joins the versions of an upload. */
 .version::before {
   content: "";
   position: absolute;
-  left: 6px;
-  top: 6px;
-  bottom: -6px;
-  border-left: 2px solid var(--mantine-color-default-border);
+  left: 17px;
+  top: 20px;
+  bottom: -14px;
+  border-left: 2px solid var(--app-control-border);
 }
 
 .version:last-child::before {
   display: none;
 }
 
-/* The point of a version; filled for the current one. */
+/* The point of a version, filled for the one the map shows. */
 .version::after {
   content: "";
   position: absolute;
-  left: 0;
-  top: 5px;
+  left: 11px;
+  top: 14px;
   width: 14px;
   height: 14px;
+  border: 2px solid var(--mantine-color-text);
   border-radius: 50%;
   background: var(--mantine-color-body);
-  border: 2px solid var(--mantine-color-dimmed);
 }
 
-.version[data-current]::after {
-  background: var(--mantine-primary-color-filled);
-  border-color: var(--mantine-primary-color-filled);
+.version[data-open]::after,
+ol:not(:has([data-open])) > .version[data-current]::after {
+  background: var(--mantine-color-text);
+}
+
+.version[data-open] {
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-quiet);
+}
+
+/* The whole row opens the version. */
+.open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--mantine-radius-md);
+}
+
+.version[data-open] .open::after {
+  bottom: auto;
+  height: 56px;
+}
+
+.version:not([data-open]):has(> .open:hover) {
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default-hover);
+}
+
+.change {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.compared:focus {
+  outline: none;
+}
+
+.differences {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comparison {
+  scroll-margin-block: 80px 24px;
+}
+
+/* On phones, the map at the top and the navigation at the bottom cover the page. */
+@media (max-width: 48em) {
+  .comparison {
+    scroll-margin-block: calc(38vh + 60px)
+      calc(76px + env(safe-area-inset-bottom));
+  }
 }

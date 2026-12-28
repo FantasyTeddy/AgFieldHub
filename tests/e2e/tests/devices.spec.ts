@@ -48,14 +48,14 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
 
   // The list shows when the device was last seen (DEV-03), and the key is not shown again (DEV-05).
   await page.getByRole("link", { name: texts.devices.new.done }).click();
+  await expect(page).toHaveURL(/\/devices$/);
   const item = page.getByRole("listitem").filter({ hasText: name });
   await expect(item).toBeVisible();
   await expect(item).not.toContainText(texts.devices.neverSeen);
   await expect(page.getByText(apiKey)).toHaveCount(0);
 
   // A new key replaces the old one (DEV-05). It is shown on its own until the device has used it.
-  // The device opens inside the list.
-  await item.getByRole("button", { name }).click();
+  await item.getByRole("link", { name }).click();
   await page
     .getByRole("button", { name: texts.devices.detail.replaceKey })
     .click();
@@ -83,7 +83,11 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
     .getByRole("dialog")
     .getByRole("button", { name: texts.devices.detail.revoke })
     .click();
-  await expect(page.getByText(texts.devices.revoked)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: texts.devices.detail.revoke }),
+  ).toHaveCount(0);
+  await page.goto("/devices");
+  await expect(item).toContainText(texts.devices.revoked);
   expect(await connectionTest(agOpenGps, newKey)).toBe(401);
 
   await agOpenGps.dispose();

@@ -24,7 +24,9 @@ export interface ReceivedRequest {
  * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
  *
  * Every page asks what needs attention, for the bell in its header (UI-03). The fake server answers that itself, with the given
- * conflicts and other entries, so that handlers need not know about it.
+ * conflicts and other entries, so that handlers need not know about it. The page of a field asks for the other fields too, for
+ * possible duplicates: a handler that answers a request for the fields with an account, as it does for paths it does not
+ * know, has no fields.
  */
 export function fakeServer(
   handler: (
@@ -80,6 +82,13 @@ export function fakeServer(
             }
           : ((await handler(request)) ?? { status: 404 });
     const status = response.status ?? 200;
+    if (
+      request.path === "/app/api/fields" &&
+      status === 200 &&
+      !Array.isArray(response.body)
+    ) {
+      response.body = [];
+    }
     return new Response(
       response.body === undefined ? null : JSON.stringify(response.body),
       {

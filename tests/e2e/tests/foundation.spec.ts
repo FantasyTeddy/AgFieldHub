@@ -32,7 +32,8 @@ test.describe("login and navigation", () => {
     for (const [label, heading] of [
       [texts.nav.fields, texts.fields.title],
       [texts.nav.devices, texts.devices.title],
-      [texts.nav.dashboard, texts.dashboard.title],
+      // A new account sees its first steps.
+      [texts.nav.dashboard, texts.dashboard.welcome.title],
     ] as const) {
       await navigation.getByRole("link", { name: label }).click();
       await expect(
@@ -135,7 +136,10 @@ test.describe("login and navigation", () => {
 
     await logIn(page, user, texts);
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await page.goto("/settings");
     await expect(

@@ -10,11 +10,21 @@ vi.mock("../../components/FieldMap.tsx", () => ({
   FieldMap: ({
     label,
     fields,
+    state: shown,
+    others = [],
   }: {
     label: string;
     fields?: { name: string; marker?: string }[];
+    state?: { guidanceLines: { name: string }[] };
+    others?: { name: string; guidanceLines: { name: string }[] }[];
   }) => (
     <section aria-label={label}>
+      <p>{`solid: ${shown?.guidanceLines.map((line) => line.name).join() ?? ""}`}</p>
+      {others.map((other) => (
+        <p
+          key={other.name}
+        >{`dashed: ${other.name} ${other.guidanceLines.map((line) => line.name).join()}`}</p>
+      ))}
       <ul>
         {(fields ?? []).map((field) => (
           <li
@@ -124,21 +134,16 @@ describe("fields", () => {
 
     renderAt("/fields", <App />);
 
-    const table = await screen.findByRole("table");
-    const rows = within(table)
-      .getAllByRole("row")
-      .filter((row) => within(row).queryByRole("link") !== null);
+    const list = await screen.findByRole("list", { name: "Fields" });
+    const rows = within(list).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("North");
     expect(rows[0]).toHaveTextContent("1.25 ha");
-    expect(rows[0]).toHaveTextContent("2 hours ago");
     expect(rows[0]).toHaveTextContent("Conflict");
-    expect(rows[0]).toHaveTextContent("Possible duplicate of North copy");
+    expect(rows[0]).toHaveTextContent("Possible duplicate");
     expect(rows[1]).not.toHaveTextContent("Conflict");
-    expect(rows[1]).toHaveTextContent("To review");
-    expect(screen.getByText("2 fields · 2.5 ha")).toBeInTheDocument();
-    // The mark is explained wherever it is shown (UI-08).
+    expect(rows[1]).toHaveTextContent("To check");
     expect(
-      screen.getByText(/marked as possible duplicates/),
+      screen.getByRole("heading", { level: 1, name: "2 fields, 2.5 ha" }),
     ).toBeInTheDocument();
   });
 
@@ -172,8 +177,6 @@ describe("fields", () => {
     );
     renderAt("/fields", <App />);
 
-    await userEvent.click(await screen.findByText("Map"));
-
     const map = await screen.findByRole("region", {
       name: "Map of all fields",
     });
@@ -182,14 +185,11 @@ describe("fields", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
+      "Hill: conflict",
       "Brook: review",
       "Copy: duplicate",
-      "Hill: conflict",
       "Meadow: field",
     ]);
-    expect(
-      screen.getByText("To review", { selector: "li *" }),
-    ).toBeInTheDocument();
   });
 
   it("shows the fields in conflict first, the others by name with numbers by value (UI-04, LANG-03)", async () => {
@@ -217,32 +217,12 @@ describe("fields", () => {
 
     renderAt("/fields", <App />);
 
-    const table = await screen.findByRole("table");
-    // Each row by its field name; the rows that head a group by their text.
+    const list = await screen.findByRole("list", { name: "Fields" });
     expect(
-      within(table)
-        .getAllByRole("row")
-        .slice(1)
-        .map(
-          (row) =>
-            within(row).queryByRole("link")?.textContent ?? row.textContent,
-        ),
-    ).toEqual([
-      "Conflicts first",
-      "Hill",
-      "All other fields",
-      "Äcker",
-      "ahorn",
-      "Demo 2",
-      "Demo 10",
-      "Zelg",
-    ]);
-    // Each group is a row group headed by its name (NFR-09).
-    expect(table.querySelectorAll("tbody")).toHaveLength(2);
-    expect(screen.getByText("Conflicts first").closest("th")).toHaveAttribute(
-      "scope",
-      "rowgroup",
-    );
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Hill", "Äcker", "ahorn", "Demo 2", "Demo 10", "Zelg"]);
   });
 
   it("filters the list by status, also from the address, and searches by name (UI-04)", async () => {
@@ -268,16 +248,35 @@ describe("fields", () => {
     renderAt("/fields?filter=conflicts", <App />);
 
     const names = async () =>
-      within(await screen.findByRole("table"))
+      within(await screen.findByRole("list", { name: "Fields" }))
         .getAllByRole("link")
         .map((link) => link.textContent);
     expect(await names()).toEqual(["Hill"]);
-    expect(screen.getByRole("radio", { name: "Conflicts 1" })).toBeChecked();
-
-    await userEvent.click(screen.getByRole("radio", { name: "To review 1" }));
+    // The button says what the list is narrowed to.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter: Conflicts" }),
+    );
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Conflicts (1)" }),
+    ).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: "To check (1)" }),
+    );
     expect(await names()).toEqual(["Brook"]);
+    // The map shows the same fields as the list.
+    const map = screen.getByRole("region", { name: "Map of all fields" });
+    expect(
+      within(map)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Brook: review"]);
 
-    await userEvent.click(screen.getByRole("radio", { name: "All 3" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Filter: To check" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "All (3)" }),
+    );
     await userEvent.type(
       screen.getByRole("textbox", { name: "Search fields" }),
       "MEA",
@@ -304,7 +303,7 @@ describe("fields", () => {
     expect(await screen.findAllByText(/3\.09 ac/)).toHaveLength(2);
   });
 
-  it("shows the key figures below the map and leads back to the list (UI-05)", async () => {
+  it("shows the key figures and the history and leads back to the list (UI-05)", async () => {
     fakeServer((request) => {
       if (request.path === `/app/api/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
@@ -328,19 +327,21 @@ describe("fields", () => {
     expect(screen.getByText("Guidance lines").nextSibling).toHaveTextContent(
       "1",
     );
-    // Versions of all uploads together.
-    expect(screen.getByText("Versions").nextSibling).toHaveTextContent("2");
-    expect(screen.getByText("Created").nextSibling).toHaveTextContent(
-      "Nov 17, 2026",
-    );
-    // The history: each upload's device above its versions, newest first.
+    // The history, newest first, with what changed, when and from where.
     const history = screen.getByRole("region", { name: "History" });
     expect(
       within(history)
         .getAllByRole("listitem")
         .filter((item) => item.querySelector("ol") === null)
-        .map((item) => within(item).getByText(/^Version \d$/).textContent),
-    ).toEqual(["Version 2", "Version 1"]);
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringMatching(
+        /^Guidance line “AB 1” added Version 2, Nov 17, 2026, .*, Fendt 724, in use now$/,
+      ),
+      expect.stringMatching(
+        /^Field created Version 1, Nov 17, 2026, .*, Unknown device$/,
+      ),
+    ]);
   });
 
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
@@ -374,18 +375,14 @@ describe("fields", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "North" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Fendt 724")).toBeInTheDocument();
-    expect(screen.getByText("Unknown device")).toBeInTheDocument();
-    expect(screen.getByText("Guidance line “AB 1” added")).toBeInTheDocument();
-    // The current version cannot be compared with itself.
-    expect(
-      screen.getAllByRole("button", {
-        name: "Compare with the current version",
-      }),
-    ).toHaveLength(1);
+    // The map shows the field as it is. The current version cannot be compared with itself.
+    const map = () => screen.getByRole("region", { name: "Map of North" });
+    expect(await screen.findByText("solid: AB 1")).toBeInTheDocument();
+    const history = screen.getByRole("region", { name: "History" });
+    expect(within(history).getAllByRole("button")).toHaveLength(1);
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Compare with the current version" }),
+      within(history).getByRole("button", { name: /Version 1/ }),
     );
 
     // The comparison takes the keyboard focus (NFR-09).
@@ -393,23 +390,81 @@ describe("fields", () => {
       name: "Version 1 compared with the current version",
     });
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(screen.getByText("In the current version:")).toBeInTheDocument();
+    expect(
+      screen.getByText("Guidance line “AB 1” is missing"),
+    ).toBeInTheDocument();
     expect(requests.some((r) => r.path.endsWith("/versions/v1"))).toBe(true);
+    // The map shows version 1, dashed what only the current version has; the figures are those of version 1.
+    expect(map()).toHaveTextContent("solid: dashed: North AB 1");
+    expect(screen.getByText("Guidance lines").nextSibling).toHaveTextContent(
+      "0",
+    );
+
     await userEvent.click(
-      screen.getByRole("button", { name: "End comparison" }),
+      screen.getByRole("button", { name: "Back to the current one" }),
     );
     // The focus returns to the button that opened it.
     await waitFor(() =>
       expect(
-        screen.getByRole("button", {
-          name: "Compare with the current version",
-        }),
+        within(history).getByRole("button", { name: /Version 1/ }),
       ).toHaveFocus(),
     );
-    expect(
-      screen.getByRole("region", { name: "Map of North" }),
-    ).toBeInTheDocument();
+    expect(map()).toHaveTextContent("solid: AB 1");
+    expect(map()).not.toHaveTextContent("dashed");
   });
+
+  it("shows a possible duplicate on the map and marks it as not the same field (VER-07)", async () => {
+    let dismissed = false;
+    const requests = fakeServer((request) => {
+      if (request.method === "POST") {
+        dismissed = true;
+        return { status: 204 };
+      }
+      if (request.path === "/app/api/fields") {
+        return {
+          body: [
+            { ...north, possibleDuplicates: dismissed ? [] : [northCopy.id] },
+            northCopy,
+          ],
+        };
+      }
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v2", entries: [] } };
+      }
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return { body: detail };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt(`/fields/${north.id}`, <App />);
+
+    expect(
+      await screen.findByRole("link", { name: "North copy" }),
+    ).toHaveAttribute("href", `/fields/${northCopy.id}`);
+    // The mark is explained where it is shown (UI-08).
+    expect(
+      screen.getByText(/Fields are never merged automatically/),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/^dashed: North copy/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Not the same field" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: "North copy" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      requests.some(
+        (r) =>
+          r.method === "POST" &&
+          r.path ===
+            `/app/api/fields/${north.id}/duplicates/${northCopy.id}/dismiss`,
+      ),
+    ).toBe(true);
+  });
+
   it("restores a version after explaining what happens to devices (VER-06, UI-08)", async () => {
     const requests = fakeServer((request) => {
       if (request.method === "POST" && request.path.endsWith("/restore")) {
@@ -442,11 +497,11 @@ describe("fields", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Compare with the current version",
+        name: /Version 1/,
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Restore this version" }),
+      await screen.findByRole("button", { name: "Restore version 1" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
@@ -456,7 +511,7 @@ describe("fields", () => {
       "Download the field again on every device",
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Restore this version" }),
+      within(dialog).getByRole("button", { name: "Restore version 1" }),
     );
 
     expect(
@@ -512,15 +567,15 @@ describe("fields", () => {
     renderAt(`/fields/${north.id}`, <App />);
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Compare with the current version",
+        name: /Version 1/,
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Restore this version" }),
+      await screen.findByRole("button", { name: "Restore version 1" }),
     );
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
-      name: "Restore this version",
+      name: "Restore version 1",
     });
 
     await userEvent.click(confirm);

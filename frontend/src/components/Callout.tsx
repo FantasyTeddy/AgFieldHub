@@ -1,11 +1,11 @@
-import { Text, ThemeIcon } from "@mantine/core";
+import { Text } from "@mantine/core";
 import type { Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import classes from "./Callout.module.css";
 
 /**
- * A calm box at the top of a page about the state of what it shows, with what can be done: a field in conflict (red), a
- * field in the trash (amber). It stays as long as the state does, so it is not announced as an alert.
+ * A calm box at the top of a page about the state of what it shows, with what can be done: a field in conflict or
+ * with something to check (yellow), a field in the trash. It stays as long as the state does, so it is not announced as an alert.
  */
 export function Callout({
   tone,
@@ -14,7 +14,7 @@ export function Callout({
   children,
   actions,
 }: {
-  tone: "conflict" | "trash";
+  tone: "conflict" | "check" | "trash";
   icon: Icon;
   title: ReactNode;
   children?: ReactNode;
@@ -22,15 +22,7 @@ export function Callout({
 }) {
   return (
     <div className={classes.callout} data-tone={tone}>
-      <ThemeIcon
-        variant="default"
-        size={40}
-        radius="sm"
-        className={classes.icon}
-        aria-hidden
-      >
-        <Glyph size={22} />
-      </ThemeIcon>
+      <Glyph size={24} className={classes.icon} aria-hidden />
       <div className={classes.text}>
         <Text fw={700}>{title}</Text>
         {children}

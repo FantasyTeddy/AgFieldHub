@@ -1,0 +1,154 @@
+/* The colours of the map and of its legends. They are style sheet variables, so that the map follows the colour scheme. */
+:global(:root) {
+  --map-field: #2a6a5e;
+  --map-outline: #0d2f2b;
+  --map-yellow: #ffd02e;
+  --map-conflict: #ffd02e;
+  --map-dashes: #0d2f2b;
+}
+
+:global(:root[data-mantine-color-scheme="dark"]) {
+  --map-field: #2f7a6b;
+  --map-outline: #eef5f3;
+  /* Less glaring on the dark map. */
+  --map-conflict: #dcb430;
+  --map-dashes: #eef5f3;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #e4e7e6;
+  font: inherit;
+}
+
+:global([data-mantine-color-scheme="dark"]) .map {
+  background: #0b1412;
+}
+
+/* The map images in grey, so that only the fields have a colour. In the dark scheme, inverted. */
+.map :global(.leaflet-tile-pane) {
+  filter: grayscale(1) contrast(0.62) brightness(1.22);
+}
+
+:global([data-mantine-color-scheme="dark"]) .map :global(.leaflet-tile-pane) {
+  filter: grayscale(1) invert(1) brightness(0.62) contrast(0.85);
+}
+
+.map .field {
+  fill: var(--map-field);
+  stroke: var(--map-outline);
+}
+
+.map .check {
+  fill: var(--map-field);
+  stroke: var(--map-yellow);
+}
+
+.map .edge {
+  stroke: #0d2f2b;
+}
+
+.map .conflict {
+  fill: var(--map-conflict);
+  stroke: #0d2f2b;
+}
+
+.map .other {
+  fill: var(--map-dashes);
+  stroke: var(--map-dashes);
+}
+
+.map .line {
+  stroke: #fff;
+}
+
+.map .lineEdge {
+  stroke: #0d2f2b;
+}
+
+.map .conflictLine {
+  stroke: #0d2f2b;
+}
+
+.map .conflictLineEdge {
+  stroke: var(--map-yellow);
+}
+
+.map :global(path.leaflet-interactive):hover {
+  fill-opacity: 1;
+}
+
+.map .label,
+.map .conflictLabel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  pointer-events: none;
+  text-shadow:
+    0 0 3px #0d2f2b,
+    0 0 3px #0d2f2b,
+    0 0 5px #0d2f2b;
+}
+
+/* On a small sign, as dark text would not show where the name is wider than the field. */
+.map .conflictLabel {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--map-conflict);
+  color: #0d2f2b;
+  text-shadow: none;
+}
+
+.map .label::before,
+.map .conflictLabel::before {
+  display: none;
+}
+
+/* The controls in the colours of the panel. */
+.map :global(.leaflet-bar) {
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+.map :global(.leaflet-bar a),
+.map :global(.leaflet-bar a:hover) {
+  width: 36px;
+  height: 36px;
+  border-color: #23514a;
+  background: #0d3832;
+  color: #eef5f3;
+  line-height: 36px;
+}
+
+.map :global(.leaflet-bar a:hover) {
+  background: #1b5148;
+}
+
+.map :global(.leaflet-bar a.leaflet-disabled) {
+  background: #0d3832;
+  color: #6f9089;
+}
+
+.map :global(.leaflet-control-attribution) {
+  padding: 2px 8px;
+  background: #0d3832;
+  color: #eef5f3;
+  font-size: 0.75rem;
+}
+
+.map :global(.leaflet-control-attribution a) {
+  color: inherit;
+}
+
+.map:focus-visible {
+  outline: 3px solid var(--mantine-color-anchor);
+  outline-offset: -3px;
+}

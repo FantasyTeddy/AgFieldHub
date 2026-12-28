@@ -1,0 +1,11 @@
+.dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--app-control-border);
+  border-radius: 50%;
+}
+
+.dot[data-connected] {
+  border-color: var(--app-connected);
+  background: var(--app-connected);
+}

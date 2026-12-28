@@ -90,7 +90,10 @@ describe("deleting an account (ACC-09)", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     expect(
       requests.filter(

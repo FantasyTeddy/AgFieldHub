@@ -82,7 +82,14 @@ export function AccountMenu({ phone }: { phone: boolean }) {
             loading={logout.isPending}
             // A long address is cut off; the menu and the accessible name show it in full.
             maw={320}
-            styles={{ label: { overflow: "hidden", textOverflow: "ellipsis" } }}
+            styles={{
+              label: {
+                display: "block",
+                height: "auto",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              },
+            }}
           >
             {account.email}
           </Button>

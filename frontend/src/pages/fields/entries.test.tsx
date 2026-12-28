@@ -11,8 +11,8 @@ import {
 
 // Leaflet needs a real layout; the end-to-end tests cover the map.
 vi.mock("../../components/FieldMap.tsx", () => ({
-  FieldMap: ({ label }: { label: string }) => (
-    <section aria-label={label}>map</section>
+  FieldMap: ({ label, others = [] }: { label: string; others?: object[] }) => (
+    <section aria-label={label}>{`${others.length} dashed`}</section>
   ),
 }));
 
@@ -353,35 +353,28 @@ describe("notices and attention entries", () => {
     expect(screen.queryByText(/Changed again since/)).not.toBeInTheDocument();
   });
 
-  it("shows the replaced variant on a map in a dialog", async () => {
+  it("shows the replaced variant on the map beside it, until it is hidden again", async () => {
     const requests = serverWithEntries([notice]);
     renderAt(`/fields/${fieldId}`, <App />);
+    const map = await screen.findByRole("region", { name: "Map of North" });
+    expect(map).toHaveTextContent("0 dashed");
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Show on map" }),
-    );
+    const show = await screen.findByRole("button", { name: "Show on map" });
+    expect(show).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(show);
 
-    const dialog = await screen.findByRole("dialog", {
-      name: "Second tractor replaced another change",
-    });
-    expect(
-      await within(dialog).findByRole("region", {
-        name: "Second tractor replaced another change",
-      }),
-    ).toBeInTheDocument();
-    expect(dialog).toHaveTextContent("Version 2 (replaced)");
-    // One way to close it, and every button has a name (NFR-09).
-    const buttons = within(dialog).getAllByRole("button");
-    expect(
-      buttons.map(
-        (button) => button.getAttribute("aria-label") ?? button.textContent,
-      ),
-    ).toEqual(["Close"]);
+    await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
+    expect(show).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Version 2 (replaced)")).toBeInTheDocument();
     expect(
       requests.some(
         (r) => r.path === `/app/api/fields/${fieldId}/entries/r1/Notice/state`,
       ),
     ).toBe(true);
+
+    await userEvent.click(show);
+    expect(map).toHaveTextContent("0 dashed");
+    expect(screen.queryByText("Version 2 (replaced)")).not.toBeInTheDocument();
   });
 
   it("refreshes and says so when the upload was checked elsewhere", async () => {

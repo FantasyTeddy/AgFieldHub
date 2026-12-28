@@ -1,18 +1,8 @@
-import {
-  Button,
-  Card,
-  Grid,
-  Group,
-  List,
-  Loader,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Button, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconTrash } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
@@ -22,141 +12,250 @@ import {
   useRestoreFromTrash,
 } from "../../api/trash.ts";
 import { fieldConflictsQuery } from "../../api/conflicts.ts";
+import { entryKey, entryStateQuery, type Entry } from "../../api/entries.ts";
 import {
   fieldQuery,
+  fieldsQuery,
   useRestoreVersion,
   versionQuery,
   type FieldDetail,
+  type FieldState,
+  type VersionDetail,
   type VersionInfo,
 } from "../../api/fields.ts";
 import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { FieldMap } from "../../components/FieldMap.tsx";
-import { MapLegend } from "../../components/MapLegend.tsx";
-import { mapColors } from "../../components/mapColors.ts";
 import { Loading } from "../../components/Loading.tsx";
+import type { LegendItem } from "../../components/MapLegend.tsx";
 import { Page } from "../../components/Page.tsx";
-import { useFormat } from "../../i18n/format.ts";
-import { ConflictNotice } from "./ConflictPage.tsx";
-import { useDescribeDifference } from "./describe.ts";
-import { inOneSentence, useDeletion } from "./parts.ts";
-import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
-import { EntriesSection } from "./EntriesSection.tsx";
+import list from "../../components/PanelList.module.css";
 import { StatusBadge } from "../../components/StatusBadge.tsx";
+import { useFormat } from "../../i18n/format.ts";
+import { StageMap } from "../../layout/Stage.tsx";
+import { onlyParts } from "./comparison.ts";
+import { ConflictNotice } from "./ConflictPage.tsx";
+import { useDescribeDifference, useDescribeVersion } from "./describe.ts";
+import { DuplicateNotice } from "./DuplicateNotice.tsx";
+import { EntriesSection } from "./EntriesSection.tsx";
+import { inOneSentence, useDeletion, useSource } from "./parts.ts";
+import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import classes from "./FieldPage.module.css";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className={classes.fact}>
-      <Text size="sm" fw={600} c="dimmed">
-        {label}
-      </Text>
-      <Text fw={700} size="lg">
-        {value}
-      </Text>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }
 
-/** A version in the history: what it changed, and a button to compare it with the current one. */
-function VersionItem({
-  version,
-  isCurrent,
-  onCompare,
-}: {
-  version: VersionInfo;
-  isCurrent: boolean;
-  onCompare: (opener: HTMLButtonElement) => void;
-}) {
+/** What a version changed, in words, for example "Boundary changed, guidance line “AB 2” added". */
+function useVersionText(): (version: VersionInfo) => string {
   const { t, i18n } = useTranslation();
   const deletion = useDeletion();
   const format = useFormat();
   const describe = useDescribeDifference();
+  return (version) =>
+    version.number === 1
+      ? t("fields.detail.firstVersion")
+      : inOneSentence(
+          [
+            ...(version.kind === "Restore" && version.restoredVersionNumber
+              ? [
+                  t("fields.detail.restoredVersion", {
+                    number: version.restoredVersionNumber,
+                  }),
+                ]
+              : []),
+            ...(version.kind === "Resolution"
+              ? [t("fields.detail.resolution")]
+              : []),
+            ...(version.restoredFromTrash
+              ? [
+                  version.restoredFromTrash.deletedAt
+                    ? deletion(
+                        version.restoredFromTrash,
+                        {
+                          device: "fields.detail.restoredFromTrash",
+                          web: "fields.detail.restoredFromTrashWeb",
+                        },
+                        {
+                          time: format.dateTime(
+                            version.restoredFromTrash.deletedAt,
+                          ),
+                        },
+                      )
+                    : t("fields.detail.restoredFromTrashUnknown"),
+                ]
+              : []),
+            ...(version.kind === "VariantRestored"
+              ? [t("fields.detail.variantRestored")]
+              : []),
+            ...(version.kind === "AttentionApplied"
+              ? [t("fields.detail.attentionApplied")]
+              : []),
+            ...(version.changes.length === 0
+              ? [t("fields.detail.noChanges")]
+              : version.changes.map(describe)),
+          ],
+          i18n.language,
+        ).join(", ");
+}
+
+/**
+ * How an earlier version differs from the current one, in words, and restoring it (UI-05, VER-06). The map shows it at the
+ * same time.
+ */
+function Comparison({
+  field,
+  version,
+  onClose,
+}: {
+  field: FieldDetail;
+  version: VersionDetail;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const describe = useDescribeVersion(field, version);
+  const restore = useRestoreVersion(field.id);
+  // Keyboard and screen reader users are taken to the comparison when it opens (NFR-09).
+  const heading = useRef<HTMLHeadingElement>(null);
+  const element = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    // With its buttons, not only the heading.
+    element.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <Stack
-      component="li"
-      gap={2}
-      className={classes.version}
-      data-current={isCurrent || undefined}
-    >
-      <Group gap="xs" wrap="wrap">
-        <Text fw={700}>
-          {t("fields.detail.version", { number: version.number })}
-        </Text>
-        {isCurrent && (
-          <StatusBadge status="current">
-            {t("fields.detail.current")}
-          </StatusBadge>
-        )}
-      </Group>
-      <Text size="sm" c="dimmed">
-        {format.dateTime(version.createdAt)}
-      </Text>
-      <Text size="sm">
-        {version.number === 1
-          ? t("fields.detail.firstVersion")
-          : inOneSentence(
-              [
-                ...(version.kind === "Restore" && version.restoredVersionNumber
-                  ? [
-                      t("fields.detail.restoredVersion", {
-                        number: version.restoredVersionNumber,
-                      }),
-                    ]
-                  : []),
-                ...(version.kind === "Resolution"
-                  ? [t("fields.detail.resolution")]
-                  : []),
-                ...(version.restoredFromTrash
-                  ? [
-                      version.restoredFromTrash.deletedAt
-                        ? deletion(
-                            version.restoredFromTrash,
-                            {
-                              device: "fields.detail.restoredFromTrash",
-                              web: "fields.detail.restoredFromTrashWeb",
-                            },
-                            {
-                              time: format.dateTime(
-                                version.restoredFromTrash.deletedAt,
-                              ),
-                            },
-                          )
-                        : t("fields.detail.restoredFromTrashUnknown"),
-                    ]
-                  : []),
-                ...(version.kind === "VariantRestored"
-                  ? [t("fields.detail.variantRestored")]
-                  : []),
-                ...(version.kind === "AttentionApplied"
-                  ? [t("fields.detail.attentionApplied")]
-                  : []),
-                ...(version.changes.length === 0
-                  ? [t("fields.detail.noChanges")]
-                  : version.changes.map(describe)),
-              ],
-              i18n.language,
-            ).join(", ")}
-      </Text>
-      {!isCurrent && (
-        <div>
-          <Button
-            variant="default"
-            size="compact-sm"
-            mt={4}
-            onClick={(event) => onCompare(event.currentTarget)}
-          >
-            {t("fields.detail.compare")}
-          </Button>
-        </div>
+    <Stack gap="xs" mt="xs" ref={element} className={classes.comparison}>
+      <Title order={3} ref={heading} tabIndex={-1} className={classes.compared}>
+        {t("fields.detail.comparing", { number: version.number })}
+      </Title>
+      {version.differencesToCurrent.length === 0 ? (
+        <Text>{t("fields.detail.noDifferences")}</Text>
+      ) : (
+        <ul className={classes.differences}>
+          {version.differencesToCurrent.map((difference) => (
+            <li key={`${difference.part}:${difference.lineName}`}>
+              {describe(difference)}
+            </li>
+          ))}
+        </ul>
       )}
+      <ErrorAlert error={restore.error} />
+      <Group gap="xs">
+        {version.differencesToCurrent.length > 0 && !field.trashedAt && (
+          <ConfirmButton
+            label={t("fields.detail.restore", { number: version.number })}
+            variant="filled"
+            title={t("fields.detail.restoreTitle", {
+              number: version.number,
+            })}
+            summary={t("fields.detail.restoreSummary", {
+              number: version.number,
+            })}
+            highlight={{
+              title: t("fields.detail.restoreAction"),
+              text: t("fields.detail.restoreActionText"),
+            }}
+            details={
+              <>
+                {t("fields.detail.restoreDetails")}
+                {field.openConflicts > 0 &&
+                  ` ${t("fields.detail.restoreConflicts")}`}
+              </>
+            }
+            onConfirm={() =>
+              restore.mutateAsync(version.id).then((restored) => {
+                notifications.show({
+                  color: "green",
+                  message: t("fields.detail.restored", {
+                    number: version.number,
+                    newNumber: restored.number,
+                  }),
+                });
+                onClose();
+              })
+            }
+          />
+        )}
+        <Button variant="default" onClick={onClose}>
+          {t("fields.detail.closeCompare")}
+        </Button>
+      </Group>
     </Stack>
   );
 }
 
-/** A version compared with the current one, on the map and as a list of differences (UI-05). */
-function Comparison({
+/** A version in the history. An earlier one can be opened, which compares it with the current one on the map. */
+function VersionItem({
+  field,
+  version,
+  open,
+  onOpen,
+  onClose,
+}: {
+  field: FieldDetail;
+  version: VersionInfo;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const source = useSource();
+  const text = useVersionText()(version);
+  const isCurrent = version.id === field.currentVersionId;
+  const button = useRef<HTMLButtonElement>(null);
+  const content = (
+    <>
+      <span className={classes.change}>{text}</span>{" "}
+      <span className={classes.when}>
+        {[
+          t("fields.detail.version", { number: version.number }),
+          format.moment(version.createdAt),
+          source(version),
+          ...(isCurrent ? [t("fields.conflicts.inUse")] : []),
+        ].join(", ")}
+      </span>
+    </>
+  );
+  return (
+    <li
+      className={classes.version}
+      data-current={isCurrent || undefined}
+      data-open={open || undefined}
+    >
+      {isCurrent ? (
+        content
+      ) : (
+        <button
+          type="button"
+          ref={button}
+          className={classes.open}
+          aria-expanded={open}
+          onClick={open ? onClose : onOpen}
+        >
+          {content}
+        </button>
+      )}
+      {open && (
+        <OpenVersion
+          field={field}
+          versionId={version.id}
+          onClose={() => {
+            onClose();
+            button.current?.focus();
+          }}
+        />
+      )}
+    </li>
+  );
+}
+
+function OpenVersion({
   field,
   versionId,
   onClose,
@@ -165,112 +264,14 @@ function Comparison({
   versionId: string;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const describe = useDescribeDifference();
   const query = useQuery(versionQuery(field.id, versionId));
-  const restore = useRestoreVersion(field.id);
-  // Keyboard and screen reader users are taken to the comparison when it opens (NFR-09).
-  const heading = useRef<HTMLHeadingElement>(null);
-  const loaded = query.isSuccess;
-  useEffect(() => {
-    if (loaded) {
-      heading.current?.focus();
-    }
-  }, [loaded]);
-
   if (query.isPending) {
     return <Loader size="sm" />;
   }
   if (query.isError) {
     return <ErrorAlert error={query.error} />;
   }
-  const version = query.data;
-  return (
-    <Card withBorder padding="md">
-      <Stack>
-        <Title order={2} ref={heading} tabIndex={-1}>
-          {t("fields.detail.comparing", { number: version.number })}
-        </Title>
-        <FieldMap
-          label={t("fields.detail.comparing", { number: version.number })}
-          state={field.state}
-          compare={version.state}
-        />
-        <MapLegend
-          items={[
-            {
-              color: mapColors.field,
-              label: t("fields.detail.legendCurrentBoundary"),
-            },
-            {
-              color: mapColors.line,
-              label: t("fields.detail.legendCurrentLines"),
-            },
-            {
-              color: mapColors.compare,
-              label: t("fields.detail.version", { number: version.number }),
-              dashed: true,
-            },
-          ]}
-        />
-        {version.differencesToCurrent.length === 0 ? (
-          <Text>{t("fields.detail.noDifferences")}</Text>
-        ) : (
-          <div>
-            <Text>{t("fields.detail.differencesIntro")}</Text>
-            <List>
-              {version.differencesToCurrent.map((difference) => (
-                <List.Item key={`${difference.part}:${difference.lineName}`}>
-                  {describe(difference)}
-                </List.Item>
-              ))}
-            </List>
-          </div>
-        )}
-        <ErrorAlert error={restore.error} />
-        <Group gap="sm">
-          {version.differencesToCurrent.length > 0 && !field.trashedAt && (
-            <ConfirmButton
-              label={t("fields.detail.restore")}
-              variant="filled"
-              title={t("fields.detail.restoreTitle", {
-                number: version.number,
-              })}
-              summary={t("fields.detail.restoreSummary", {
-                number: version.number,
-              })}
-              highlight={{
-                title: t("fields.detail.restoreAction"),
-                text: t("fields.detail.restoreActionText"),
-              }}
-              details={
-                <>
-                  {t("fields.detail.restoreDetails")}
-                  {field.openConflicts > 0 &&
-                    ` ${t("fields.detail.restoreConflicts")}`}
-                </>
-              }
-              onConfirm={() =>
-                restore.mutateAsync(version.id).then((restored) => {
-                  notifications.show({
-                    color: "green",
-                    message: t("fields.detail.restored", {
-                      number: version.number,
-                      newNumber: restored.number,
-                    }),
-                  });
-                  onClose();
-                })
-              }
-            />
-          )}
-          <Button variant="default" onClick={onClose}>
-            {t("fields.detail.closeCompare")}
-          </Button>
-        </Group>
-      </Stack>
-    </Card>
-  );
+  return <Comparison field={field} version={query.data} onClose={onClose} />;
 }
 
 /** The open conflicts of the field, oldest first. */
@@ -342,43 +343,164 @@ function InTrash({ field }: { field: FieldDetail }) {
   );
 }
 
-/** The end of the field page: moving the field to the trash. */
+/** Moving the field to the trash. */
 function DeleteSection({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const move = useMoveToTrash(field.id);
   return (
-    <Card withBorder padding="md">
-      <Stack gap="xs" align="flex-start">
-        <Title order={2}>{t("trash.deleteTitle")}</Title>
-        <Text size="sm" c="dimmed">
-          {t("trash.deleteHelp")}
-        </Text>
-        <ErrorAlert error={move.error} />
-        <MoveToTrashButton
-          field={field}
-          label={t("trash.moveToTrash")}
-          onConfirm={() => move.mutateAsync()}
-        />
-      </Stack>
-    </Card>
+    <div>
+      <ErrorAlert error={move.error} />
+      <MoveToTrashButton
+        field={field}
+        label={t("trash.moveToTrash")}
+        onConfirm={() => move.mutateAsync()}
+      />
+    </div>
   );
 }
+
+/** What the page compares the field with, on the map: an earlier version, or what an entry replaced or did not apply. */
+type Compared =
+  { kind: "version"; id: string } | { kind: "entry"; entry: Entry };
+
+/** The map of the field: alone, beside possible duplicates, or compared with another state (UI-05). */
+function FieldOnMap({
+  field,
+  compared,
+  duplicates,
+}: {
+  field: FieldDetail;
+  compared: Compared | null;
+  duplicates: FieldState[];
+}) {
+  const { t } = useTranslation();
+  const version = useQuery({
+    ...versionQuery(field.id, compared?.kind === "version" ? compared.id : ""),
+    enabled: compared?.kind === "version",
+  }).data;
+  const entry = compared?.kind === "entry" ? compared.entry : null;
+  const entryState = useQuery({
+    // The query of an entry needs one; without it, it does not run.
+    ...entryStateQuery(field.id, entry ?? noEntry),
+    enabled: entry !== null,
+  }).data;
+  const line: LegendItem = { look: "line", label: t("fields.legend.line") };
+
+  const shown = useMemo(() => {
+    if (compared?.kind === "version" && version) {
+      return {
+        state: version.state,
+        others: [
+          onlyParts(
+            field.state,
+            version.differencesToCurrent.filter(
+              (difference) => difference.change !== "Removed",
+            ),
+          ),
+        ],
+      };
+    }
+    if (entry && entryState) {
+      return {
+        state: field.state,
+        others: [onlyParts(entryState, entry.parts)],
+      };
+    }
+    return { state: field.state, others: duplicates };
+  }, [compared, version, entry, entryState, field.state, duplicates]);
+
+  const legend = (): LegendItem[] => {
+    if (compared?.kind === "version" && version) {
+      return [
+        {
+          look: "field",
+          label: t("fields.detail.version", { number: version.number }),
+        },
+        { look: "dashed", label: t("fields.detail.onlyCurrent") },
+      ];
+    }
+    if (entry && entryState) {
+      return [
+        { look: "field", label: t("fields.detail.current") },
+        {
+          look: "dashed",
+          label:
+            entry.kind === "Notice"
+              ? t("fields.entries.legendReplaced", {
+                  number: entry.otherVersionNumber,
+                })
+              : t("fields.entries.legendUpload"),
+        },
+      ];
+    }
+    return [
+      field.openConflicts > 0
+        ? { look: "conflict", label: t("fields.legend.conflict") }
+        : { look: "field", label: t("fields.legend.field") },
+      ...(field.state.guidanceLines.length > 0 ? [line] : []),
+      ...duplicates.map((other): LegendItem => ({
+        look: "dashed",
+        label: other.name,
+      })),
+    ];
+  };
+  return (
+    <StageMap
+      label={t("fields.detail.mapLabel", { name: field.state.name })}
+      {...shown}
+      conflict={field.openConflicts > 0 && compared === null}
+      comparing={compared !== null}
+      legend={legend()}
+    />
+  );
+}
+
+const noEntry: Entry = {
+  receiptId: "",
+  kind: "Notice",
+  receivedAt: "",
+  deviceId: "",
+  deviceName: null,
+  parts: [],
+  versionNumber: 0,
+  otherVersionId: null,
+  otherVersionNumber: null,
+  canRestoreVariant: false,
+  canApply: false,
+  linesAdded: false,
+  canMoveToTrash: false,
+};
 
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [compared, setCompared] = useState<string | null>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (compared === null) {
-      opener.current?.focus();
-    }
-  }, [compared]);
-
-  const versions = field.history.reduce(
-    (count, group) => count + group.versions.length,
-    0,
+  const [compared, setCompared] = useState<Compared | null>(null);
+  const close = () => setCompared(null);
+  // The fields that may be the same are in the field list only.
+  const fields = useQuery(fieldsQuery).data;
+  const duplicates = useMemo(() => {
+    const ids =
+      fields?.find((other) => other.id === field.id)?.possibleDuplicates ?? [];
+    return (fields ?? []).filter((other) => ids.includes(other.id));
+  }, [fields, field.id]);
+  const duplicateStates = useMemo(
+    () =>
+      duplicates.map((other): FieldState => ({
+        name: other.name,
+        origin: field.state.origin,
+        boundary: other.boundary,
+        guidanceLines: [],
+      })),
+    [duplicates, field.state.origin],
   );
+  // The figures are those of what the map shows.
+  const version = useQuery({
+    ...versionQuery(field.id, compared?.kind === "version" ? compared.id : ""),
+    enabled: compared?.kind === "version",
+  }).data;
+  const { state, area } =
+    compared?.kind === "version" && version ? version : field;
+
   return (
     <Page
       title={field.state.name}
@@ -389,107 +511,63 @@ function FieldDetails({ field }: { field: FieldDetail }) {
         )
       }
     >
+      <FieldOnMap
+        field={field}
+        compared={compared}
+        duplicates={duplicateStates}
+      />
       {field.trashedAt && <InTrash field={field} />}
       {field.openConflicts > 0 && <Conflicts field={field} />}
-      <EntriesSection field={field} />
-
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 7 }}>
-          {compared === null ? (
-            <Card withBorder padding={0} className={classes.mapPanel}>
-              <FieldMap
-                label={t("fields.detail.mapLabel", { name: field.state.name })}
-                state={field.state}
-              />
-              <div className={classes.legend}>
-                <MapLegend
-                  items={[
-                    {
-                      color: mapColors.field,
-                      label: t("fields.legend.boundary"),
-                    },
-                    { color: mapColors.line, label: t("fields.legend.line") },
-                  ]}
-                />
-              </div>
-              <div className={classes.facts}>
-                <Fact
-                  label={t("fields.detail.area")}
-                  value={
-                    field.state.boundary
-                      ? format.area(field.area)
-                      : t("fields.noBoundary")
-                  }
-                />
-                <Fact
-                  label={t("fields.detail.lines")}
-                  value={String(field.state.guidanceLines.length)}
-                />
-                <Fact
-                  label={t("fields.detail.versions")}
-                  value={String(versions)}
-                />
-                <Fact
-                  label={t("fields.detail.created")}
-                  value={format.date(field.createdAt)}
-                />
-              </div>
-            </Card>
-          ) : (
-            <Comparison
-              field={field}
-              versionId={compared}
-              onClose={() => setCompared(null)}
-            />
-          )}
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 5 }}>
-          <Stack gap="lg">
-            <Card
-              withBorder
-              padding="md"
-              component="section"
-              aria-labelledby="history-title"
-            >
-              <Stack gap="xs">
-                <Title order={2} id="history-title">
-                  {t("fields.detail.historyTitle")}
-                </Title>
-                <Text size="sm" c="dimmed">
-                  {t("fields.detail.historyHelp")}
-                </Text>
-                <ol className={classes.uploads}>
-                  {field.history.map((group) => (
-                    <li key={group.versions[0]?.id} className={classes.upload}>
-                      <Text size="xs" fw={700} className={classes.source}>
-                        {group.deviceId === null
-                          ? t("fields.detail.webInterface")
-                          : (group.deviceName ??
-                            t("fields.detail.unknownDevice"))}
-                      </Text>
-                      <ol className={classes.versions}>
-                        {group.versions.map((version) => (
-                          <VersionItem
-                            key={version.id}
-                            version={version}
-                            isCurrent={version.id === field.currentVersionId}
-                            onCompare={(button) => {
-                              opener.current = button;
-                              setCompared(version.id);
-                              window.scrollTo({ top: 0, behavior: "smooth" });
-                            }}
-                          />
-                        ))}
-                      </ol>
-                    </li>
-                  ))}
-                </ol>
-              </Stack>
-            </Card>
-            {!field.trashedAt && <DeleteSection field={field} />}
-          </Stack>
-        </Grid.Col>
-      </Grid>
+      {duplicates.map((other) => (
+        <DuplicateNotice key={other.id} id={field.id} other={other} />
+      ))}
+      <EntriesSection
+        field={field}
+        shown={compared?.kind === "entry" ? entryKey(compared.entry) : null}
+        onShow={(entry) =>
+          setCompared(entry === null ? null : { kind: "entry", entry })
+        }
+      />
+      <dl className={classes.facts}>
+        <Fact
+          label={t("fields.detail.area")}
+          value={state.boundary ? format.area(area) : t("fields.noBoundary")}
+        />
+        <Fact
+          label={t("fields.detail.lines")}
+          value={String(state.guidanceLines.length)}
+        />
+      </dl>
+      <section aria-labelledby="history-title">
+        <Title order={2} id="history-title" className={list.heading}>
+          {t("fields.detail.historyTitle")}
+        </Title>
+        <Text size="sm" c="dimmed" mb="sm">
+          {t("fields.detail.historyHelp")}
+        </Text>
+        {/* Consecutive versions of the same device form one upload; a line joins them (UI-05). */}
+        <ol className={list.list}>
+          {field.history.map((group) => (
+            <li key={group.versions[0]?.id}>
+              <ol className={list.list}>
+                {group.versions.map((item) => (
+                  <VersionItem
+                    key={item.id}
+                    field={field}
+                    version={item}
+                    open={
+                      compared?.kind === "version" && compared.id === item.id
+                    }
+                    onOpen={() => setCompared({ kind: "version", id: item.id })}
+                    onClose={close}
+                  />
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {!field.trashedAt && <DeleteSection field={field} />}
     </Page>
   );
 }

@@ -46,54 +46,53 @@ test("fields are listed, shown on a map, and their history compared (UI-04, UI-0
     }),
   );
 
-  // The list: each field with its area; overlapping fields are marked as possible duplicates (VER-07). Wider screens
-  // show a table, phones a list.
+  // The list: each field with its area; overlapping fields are marked as possible duplicates (VER-07).
   await page.goto("/fields");
-  const entries = page.getByRole("row").or(page.getByRole("listitem"));
+  const entries = page
+    .getByRole("list", { name: texts.fields.title })
+    .getByRole("listitem");
   const north = entries.filter({
     has: page.getByRole("link", { name: "North", exact: true }),
   });
-  await expect(north).toContainText(
-    texts.fields.duplicate.replace("{{names}}", "North copy"),
-  );
+  await expect(north).toContainText(texts.fields.status.duplicate);
   const south = entries.filter({
     has: page.getByRole("link", { name: "South", exact: true }),
   });
   await expect(south).toBeVisible();
-  await expect(south).not.toContainText(
-    texts.fields.duplicate.replace("{{names}}", ""),
-  );
+  await expect(south).not.toContainText(texts.fields.status.duplicate);
 
-  // The map shows the outlines (UI-04).
-  await page.getByText(texts.fields.view.map, { exact: true }).click();
+  // The map beside it shows the outlines (UI-04).
   const map = page.getByRole("region", { name: texts.fields.mapLabel });
   await expect(map).toBeVisible();
   await expect(map.locator("path.leaflet-interactive")).toHaveCount(3);
 
   // The field page: the history with what each version changed (UI-05).
-  await page.getByText(texts.fields.view.list, { exact: true }).click();
   await north.getByRole("link", { name: "North", exact: true }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "North" }),
   ).toBeVisible();
+  const line = texts.fields.parts.GuidanceLine.replace("{{name}}", "AB 2");
   const lineAdded = texts.fields.change
-    .replace(
-      "{{part}}",
-      texts.fields.parts.GuidanceLine.replace("{{name}}", "AB 2"),
-    )
+    .replace("{{part}}", line)
     .replace("{{change}}", texts.fields.changes.Added);
   await expect(page.getByText(lineAdded)).toBeVisible();
 
   // Comparing the first version with the current one.
-  await page.getByRole("button", { name: texts.fields.detail.compare }).click();
+  await page
+    .getByRole("button", {
+      name: new RegExp(texts.fields.detail.version.replace("{{number}}", "1")),
+    })
+    .click();
   await expect(
     page.getByRole("heading", {
       name: texts.fields.detail.comparing.replace("{{number}}", "1"),
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("listitem").filter({ hasText: lineAdded }).first(),
+    page.getByText(texts.fields.compared.missing.replace("{{part}}", line)),
   ).toBeVisible();
+  // The other field, which may be the same one, is not on the map of the comparison.
+  await expect(page.locator("path.leaflet-interactive")).toHaveCount(3);
 
   await agOpenGps.dispose();
 });
@@ -111,7 +110,6 @@ test("other users' fields cannot be opened", async ({
 
 test("field and line names are shown as text, never as HTML", async ({
   loggedIn: page,
-  texts,
   playwright,
   baseURL,
   clientAddress,
@@ -131,7 +129,6 @@ test("field and line names are shown as text, never as HTML", async ({
 
   // Hovering over the field and the line on the maps shows their names as tooltips.
   await page.goto("/fields");
-  await page.getByText(texts.fields.view.map, { exact: true }).click();
   const fieldOutline = page.locator("path.leaflet-interactive").first();
   await fieldOutline.hover();
   await expect(page.locator(".leaflet-tooltip")).toHaveText(name);
@@ -186,13 +183,16 @@ test("an earlier version is restored, and a device downloads it (VER-06)", async
 
   await page.goto("/fields");
   await page.getByRole("link", { name: "North", exact: true }).click();
-  await page.getByRole("button", { name: texts.fields.detail.compare }).click();
-  await page.getByRole("button", { name: texts.fields.detail.restore }).click();
+  await page
+    .getByRole("button", {
+      name: new RegExp(texts.fields.detail.version.replace("{{number}}", "1")),
+    })
+    .click();
+  const restore = texts.fields.detail.restore.replace("{{number}}", "1");
+  await page.getByRole("button", { name: restore }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(texts.fields.detail.restoreAction);
-  await dialog
-    .getByRole("button", { name: texts.fields.detail.restore })
-    .click();
+  await dialog.getByRole("button", { name: restore }).click();
 
   await expect(
     page.getByText(
@@ -207,8 +207,12 @@ test("an earlier version is restored, and a device downloads it (VER-06)", async
     "{{number}}",
     "1",
   );
-  await expect(page.getByText(new RegExp(`^${restoredEntry}, `))).toBeVisible();
-  await expect(page.getByText(texts.fields.detail.webInterface)).toBeVisible();
+  const newest = page
+    .getByRole("region", { name: texts.fields.detail.historyTitle })
+    .getByRole("listitem")
+    .first();
+  await expect(newest).toContainText(`${restoredEntry}, `);
+  await expect(newest).toContainText(texts.fields.detail.webInterface);
 
   // The device's next download has the restored, smaller boundary.
   expect(await download()).toBeLessThan(before);

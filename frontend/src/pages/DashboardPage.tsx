@@ -1,24 +1,7 @@
-import {
-  Anchor,
-  Button,
-  Card,
-  Grid,
-  SimpleGrid,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-  UnstyledButton,
-} from "@mantine/core";
-import {
-  IconArrowRight,
-  IconCopy,
-  IconInfoCircle,
-  type Icon,
-} from "@tabler/icons-react";
+import { Anchor, Button, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import {
   dashboardInterval,
@@ -26,555 +9,246 @@ import {
   type Activity,
   type Dashboard,
 } from "../api/dashboard.ts";
-import { fieldsQuery, type Boundary } from "../api/fields.ts";
+import { fieldsQuery } from "../api/fields.ts";
+import { ActivityText } from "../components/ActivityText.tsx";
+import { AgShareGuide } from "../components/AgShareGuide.tsx";
+import { DeviceDot } from "../components/DeviceDot.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
-import { FieldMap, type MapField } from "../components/FieldMap.tsx";
+import type { FieldMarker } from "../components/FieldMap.tsx";
 import { FieldShape } from "../components/FieldShape.tsx";
-import { mapColors } from "../components/mapColors.ts";
-import { MapLegend } from "../components/MapLegend.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { Page } from "../components/Page.tsx";
-import { Panel } from "../components/Panel.tsx";
+import list from "../components/PanelList.module.css";
 import { useFormat, useMinuteTick } from "../i18n/format.ts";
-import { NotTheSame } from "./fields/FieldsPage.tsx";
-import { AgShareCard } from "../components/AgShareGuide.tsx";
+import { Sheet, StageMap } from "../layout/Stage.tsx";
+import { useOverviewLegend } from "./fields/legend.ts";
+import { toMapFields } from "./fields/marker.ts";
+import { useListFormat, usePartName, useSource } from "./fields/parts.ts";
 import classes from "./DashboardPage.module.css";
 
-/** At most this many fields with notices or attention entries are shown before "Show more". */
-const shownEntries = 4;
+/** At most this many fields to check are shown before "Show more". */
+const shownFields = 4;
 
-/** Whether a number needs attention: conflicts in red, things to review in amber, all others neutral. */
-type Tone = "alert" | "warn" | "neutral";
-
-/**
- * Leads to "Needs your attention" on this page: scrolls to it and moves the focus there. The router does not scroll to an
- * anchor by itself.
- */
-function showAttention(event: MouseEvent) {
-  const target = document.getElementById("attention");
-  if (target === null) {
-    return;
-  }
-  event.preventDefault();
-  target.scrollIntoView({ block: "start" });
-  target.focus({ preventScroll: true });
-}
-
-/** A number in the status panel that leads to where it is handled. */
-function Stat({
-  to,
-  label,
-  value,
-  detail,
-  tone,
-  onClick,
-}: {
+/** Something that needs the user: the field, one sentence, and the button that leads to it. */
+interface Task {
+  key: string;
+  fieldId: string;
+  fieldName: string;
+  marker: FieldMarker;
+  text: string;
   to: string;
-  label: string;
-  value: number;
-  detail?: string;
-  tone: Tone;
-  onClick?: (event: MouseEvent) => void;
-}) {
-  return (
-    <Link to={to} className={classes.stat} onClick={onClick}>
-      <Text size="sm" fw={600} c="dimmed">
-        {label}
-      </Text>
-      <Text className={classes.statValue} data-tone={tone}>
-        {value}
-      </Text>
-      {detail && (
-        <Text size="xs" c="dimmed">
-          {detail}
-        </Text>
-      )}
-    </Link>
-  );
 }
 
-/** The numbers: open conflicts, things to review, fields with their area, devices (UI-02). */
-function Stats({ dashboard }: { dashboard: Dashboard }) {
+/** Open conflicts first, then changes to check, then possible duplicates (UI-02). */
+function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
+  conflicts: Task[];
+  checks: Task[];
+} {
   const { t } = useTranslation();
-  const format = useFormat();
-  // The field list has the areas; it is the list the field page shows too, so it is usually cached already.
-  const fields = useQuery(fieldsQuery).data;
-  const conflicts = dashboard.conflicts.length;
-  const conflictFields = new Set(dashboard.conflicts.map((c) => c.fieldId))
-    .size;
-  const notices = dashboard.openEntries.reduce((sum, e) => sum + e.notices, 0);
-  const attention = dashboard.openEntries.reduce(
-    (sum, e) => sum + e.attentionEntries,
-    0,
-  );
-  const area = fields?.reduce((sum, field) => sum + field.area, 0);
-  const lastSeen = dashboard.devices
-    .map((device) => device.lastSeenAt)
-    .filter((time): time is string => typeof time === "string")
-    .sort()
-    .at(-1);
-  return (
-    <div className={classes.stats}>
-      <Stat
-        to="/fields?filter=conflicts"
-        label={t("dashboard.tiles.conflicts")}
-        value={conflicts}
-        detail={
-          conflicts > 0
-            ? t("dashboard.tiles.conflictFields", { count: conflictFields })
-            : t("dashboard.tiles.noConflicts")
-        }
-        tone={conflicts > 0 ? "alert" : "neutral"}
-      />
-      <Stat
-        to="#attention"
-        onClick={showAttention}
-        label={t("dashboard.tiles.review")}
-        value={notices + attention}
-        detail={
-          notices + attention > 0
-            ? [
-                ...(notices > 0
-                  ? [t("dashboard.attention.notices", { count: notices })]
-                  : []),
-                ...(attention > 0
-                  ? [
-                      t("dashboard.attention.attentionEntries", {
-                        count: attention,
-                      }),
-                    ]
-                  : []),
-              ].join(", ")
-            : t("dashboard.tiles.nothingToReview")
-        }
-        tone={notices + attention > 0 ? "warn" : "neutral"}
-      />
-      <Stat
-        to="/fields"
-        label={t("dashboard.tiles.fields")}
-        value={dashboard.fieldCount}
-        detail={
-          area === undefined
-            ? undefined
-            : t("dashboard.tiles.area", { area: format.area(area) })
-        }
-        tone="neutral"
-      />
-      <Stat
-        to="/devices"
-        label={t("dashboard.tiles.devices")}
-        value={dashboard.devices.length}
-        detail={
-          lastSeen
-            ? t("devices.lastSeen", { time: format.relativeTime(lastSeen) })
-            : t("dashboard.devices.none")
-        }
-        tone="neutral"
-      />
-    </div>
-  );
-}
-
-/** The most urgent thing in words, with the button that leads to it, and the numbers (UI-02). */
-function Status({ dashboard }: { dashboard: Dashboard }) {
-  const { t } = useTranslation();
-  const summary = useSummary(dashboard);
-  const { conflicts, openEntries, possibleDuplicates } = dashboard;
-  // Possible duplicates are reviewed too; only when nothing at all is waiting is everything up to date.
-  const state =
-    conflicts.length > 0
-      ? "conflict"
-      : openEntries.length > 0 || possibleDuplicates.length > 0
-        ? "review"
-        : "calm";
-  return (
-    <div className={classes.status}>
-      <Text className={classes.eyebrow} data-state={state}>
-        {t(`dashboard.status.${state}`)}
-      </Text>
-      <Title order={2} className={classes.headline}>
-        {summary}
-      </Title>
-      <div>
-        {state === "conflict" ? (
-          <Button
-            component={Link}
-            // A single conflict leads straight to its resolution, several to the fields in conflict.
-            to={
-              conflicts.length === 1
-                ? `/fields/${conflicts[0].fieldId}/conflicts/${conflicts[0].conflictId}`
-                : "/fields?filter=conflicts"
-            }
-            rightSection={<IconArrowRight size={16} aria-hidden />}
-          >
-            {t("dashboard.status.resolve", { count: conflicts.length })}
-          </Button>
-        ) : state === "review" && openEntries.length > 0 ? (
-          <Button component={Link} to="/fields?filter=review" variant="default">
-            {t("dashboard.status.reviewAll")}
-          </Button>
-        ) : state === "review" ? (
-          <Button
-            component={Link}
-            to="/fields?filter=duplicates"
-            variant="default"
-          >
-            {t("dashboard.status.duplicates")}
-          </Button>
-        ) : (
-          <Button component={Link} to="/fields" variant="default">
-            {t("dashboard.status.openFields")}
-          </Button>
-        )}
-      </div>
-      <Stats dashboard={dashboard} />
-    </div>
-  );
-}
-
-/**
- * The farm at a glance: all fields on the map, those in conflict in red and those with entries to review in blue, next
- * to what is waiting (UI-02). Without any boundary there is no map.
- */
-function Farm({ dashboard }: { dashboard: Dashboard }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const fields = useQuery(fieldsQuery).data;
-  const { conflicts, openEntries } = dashboard;
-  // Kept between the regular refreshes, so that the map keeps the user's zoom until something changes.
-  const mapFields = useMemo<MapField[]>(() => {
-    const inConflict = new Set(conflicts.map((conflict) => conflict.fieldId));
-    const toReview = new Set(openEntries.map((entry) => entry.fieldId));
-    return (fields ?? [])
-      .filter((field) => field.boundary)
-      .map((field) => ({
-        id: field.id,
-        name: field.name,
-        boundary: field.boundary,
-        // An open conflict matters more than entries to review.
-        marker: inConflict.has(field.id)
-          ? "conflict"
-          : toReview.has(field.id)
-            ? "review"
-            : undefined,
-      }));
-  }, [fields, conflicts, openEntries]);
-  return (
-    <Card
-      withBorder
-      padding={0}
-      className={classes.farm}
-      data-map={mapFields.length > 0 || undefined}
-    >
-      {mapFields.length > 0 && (
-        <div className={classes.farmMap}>
-          <FieldMap
-            label={t("fields.mapLabel")}
-            height={340}
-            fields={mapFields}
-            onSelect={(id) => void navigate(`/fields/${id}`)}
-            passive
-          />
-          <div className={classes.farmLegend}>
-            <MapLegend
-              items={[
-                { color: mapColors.field, label: t("fields.legend.field") },
-                {
-                  color: mapColors.conflict,
-                  label: t("fields.legend.conflict"),
-                },
-                {
-                  color: mapColors.review,
-                  label: t("fields.legend.review"),
-                },
-              ]}
-            />
-          </div>
-        </div>
-      )}
-      <Status dashboard={dashboard} />
-    </Card>
-  );
-}
-
-/** One thing to do: a picture, what it is about, and the button that leads to it. */
-function Row({
-  picture,
-  title,
-  text,
-  action,
-  conflict = false,
-}: {
-  picture: ReactNode;
-  title: ReactNode;
-  text: ReactNode;
-  action: ReactNode;
-  conflict?: boolean;
-}) {
-  return (
-    <li className={classes.row} data-conflict={conflict || undefined}>
-      {picture}
-      <div className={classes.rowText}>
-        <Text fw={650}>{title}</Text>
-        <Text size="sm" c="dimmed">
-          {text}
-        </Text>
-      </div>
-      <div className={classes.rowAction}>{action}</div>
-    </li>
-  );
-}
-
-function RowGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <Text component="h3" className={classes.groupLabel}>
-        {label}
-      </Text>
-      <ul className={classes.rows}>{children}</ul>
-    </>
-  );
-}
-
-function KindIcon({ icon: Glyph, color }: { icon: Icon; color: string }) {
-  return (
-    <ThemeIcon variant="light" color={color} size={40} radius="sm" aria-hidden>
-      <Glyph size={22} />
-    </ThemeIcon>
-  );
-}
-
-/** Open conflicts first, then notices and attention entries, then possible duplicates, each with its action (UI-02). */
-function NeedsAttention({ dashboard }: { dashboard: Dashboard }) {
-  const { t } = useTranslation();
-  const [allEntries, setAllEntries] = useState(false);
-  const fields = useQuery(fieldsQuery).data;
-  const boundaries = new Map<string, Boundary | null>(
-    (fields ?? []).map((field) => [field.id, field.boundary]),
-  );
-  const { conflicts, openEntries, possibleDuplicates } = dashboard;
-  const title = t("dashboard.attention.title");
-  if (
-    conflicts.length === 0 &&
-    openEntries.length === 0 &&
-    possibleDuplicates.length === 0
-  ) {
-    return (
-      <Panel title={title} id="attention">
-        <Text p="md">{t("dashboard.attention.nothing")}</Text>
-      </Panel>
-    );
-  }
-  // A field with several conflicts leads to the field, one with a single conflict to its resolution.
-  const conflictsByField = new Map<string, typeof conflicts>();
+  const source = useSource();
+  const partName = usePartName();
+  const listOf = useListFormat();
+  const byField = new Map<string, Dashboard["conflicts"]>();
   for (const conflict of conflicts) {
-    conflictsByField.set(conflict.fieldId, [
-      ...(conflictsByField.get(conflict.fieldId) ?? []),
+    byField.set(conflict.fieldId, [
+      ...(byField.get(conflict.fieldId) ?? []),
       conflict,
     ]);
   }
-  const entries = allEntries ? openEntries : openEntries.slice(0, shownEntries);
-  const hidden = openEntries.length - entries.length;
+  return {
+    conflicts: [...byField.values()].map((ofField) => {
+      const [first] = ofField;
+      return {
+        key: `conflict-${first.fieldId}`,
+        fieldId: first.fieldId,
+        fieldName: first.fieldName,
+        marker: "conflict",
+        text:
+          ofField.length === 1
+            ? t("dashboard.tasks.conflict", {
+                first: source(first.other),
+                second: source(first.upload),
+                parts: listOf(first.parts.map(partName), true),
+              })
+            : t("nav.openConflicts", { count: ofField.length }),
+        // A single conflict leads straight to its choices, several to the field.
+        to:
+          ofField.length === 1
+            ? `/fields/${first.fieldId}/conflicts/${first.conflictId}`
+            : `/fields/${first.fieldId}`,
+      };
+    }),
+    checks: [
+      ...openEntries.map((entry): Task => {
+        const parts = [
+          ...(entry.notices > 0
+            ? [t("dashboard.tasks.replaced", { count: entry.notices })]
+            : []),
+          ...(entry.attentionEntries > 0
+            ? [
+                t("dashboard.tasks.notApplied", {
+                  count: entry.attentionEntries,
+                }),
+              ]
+            : []),
+        ];
+        return {
+          key: `entries-${entry.fieldId}`,
+          fieldId: entry.fieldId,
+          fieldName: entry.fieldName,
+          marker: "review",
+          text: parts.join(" "),
+          to: `/fields/${entry.fieldId}`,
+        };
+      }),
+      ...possibleDuplicates.map((pair): Task => ({
+        key: `duplicate-${pair.fieldId}-${pair.otherFieldId}`,
+        fieldId: pair.fieldId,
+        fieldName: pair.name,
+        marker: "duplicate",
+        text: t("dashboard.tasks.duplicate", { other: pair.otherName }),
+        to: `/fields/${pair.fieldId}`,
+      })),
+    ],
+  };
+}
+
+/** What needs the user, each with its button (UI-02). */
+function Tasks({ dashboard }: { dashboard: Dashboard }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const fields = useQuery(fieldsQuery).data;
+  const { conflicts, checks } = useTasks(dashboard);
+  if (conflicts.length + checks.length === 0) {
+    return null;
+  }
+  const hidden = checks.length - shownFields;
+  const shown = [
+    ...conflicts,
+    ...(all ? checks : checks.slice(0, shownFields)),
+  ];
   return (
-    <Panel title={title} id="attention">
-      <div className={classes.panelBody}>
-        {conflictsByField.size > 0 && (
-          <RowGroup label={t("dashboard.attention.conflicts")}>
-            {[...conflictsByField.values()].map((group) => (
-              <Row
-                key={group[0].fieldId}
-                conflict
-                picture={
-                  <FieldShape
-                    boundary={boundaries.get(group[0].fieldId)}
-                    conflict
-                  />
-                }
-                title={
-                  <Anchor
-                    component={Link}
-                    to={`/fields/${group[0].fieldId}`}
-                    c="inherit"
-                    fw={650}
-                  >
-                    {group[0].fieldName}
-                  </Anchor>
-                }
-                text={t("dashboard.attention.conflictText", {
-                  count: group.length,
-                })}
-                action={
-                  <Button
-                    component={Link}
-                    to={
-                      group.length === 1
-                        ? `/fields/${group[0].fieldId}/conflicts/${group[0].conflictId}`
-                        : `/fields/${group[0].fieldId}`
-                    }
-                    aria-label={t("dashboard.attention.conflictLink", {
-                      count: group.length,
-                      field: group[0].fieldName,
-                    })}
-                  >
-                    {t("dashboard.attention.resolve")}
-                  </Button>
-                }
-              />
-            ))}
-          </RowGroup>
-        )}
-        {openEntries.length > 0 && (
-          <RowGroup label={t("dashboard.attention.toReview")}>
-            {entries.map((entry) => (
-              <Row
-                key={entry.fieldId}
-                picture={<KindIcon icon={IconInfoCircle} color="gray" />}
-                title={
-                  <Anchor
-                    component={Link}
-                    to={`/fields/${entry.fieldId}`}
-                    c="inherit"
-                    fw={650}
-                  >
-                    {entry.fieldName}
-                  </Anchor>
-                }
-                text={[
-                  ...(entry.notices > 0
-                    ? [
-                        t("dashboard.attention.notices", {
-                          count: entry.notices,
-                        }),
-                      ]
-                    : []),
-                  ...(entry.attentionEntries > 0
-                    ? [
-                        t("dashboard.attention.attentionEntries", {
-                          count: entry.attentionEntries,
-                        }),
-                      ]
-                    : []),
-                ].join(", ")}
-                action={
-                  <Button
-                    component={Link}
-                    to={`/fields/${entry.fieldId}`}
-                    variant="default"
-                    aria-label={t("dashboard.attention.reviewLink", {
-                      field: entry.fieldName,
-                    })}
-                  >
-                    {t("dashboard.attention.review")}
-                  </Button>
-                }
-              />
-            ))}
-          </RowGroup>
-        )}
-        {(hidden > 0 || allEntries) && (
-          <UnstyledButton
-            className={classes.more}
-            onClick={() => setAllEntries(!allEntries)}
-            aria-expanded={allEntries}
-          >
-            {allEntries
-              ? t("dashboard.attention.less")
-              : t("dashboard.attention.more", { count: hidden })}
-          </UnstyledButton>
-        )}
-        {possibleDuplicates.length > 0 && (
-          <RowGroup label={t("dashboard.attention.duplicates")}>
-            {possibleDuplicates.map((pair) => (
-              <Row
-                key={`${pair.fieldId}:${pair.otherFieldId}`}
-                picture={<KindIcon icon={IconCopy} color="yellow" />}
-                title={
-                  <Trans
-                    i18nKey="dashboard.attention.duplicate"
-                    values={{ first: pair.name, second: pair.otherName }}
-                    components={{
-                      first: (
-                        <Anchor
-                          component={Link}
-                          to={`/fields/${pair.fieldId}`}
-                          c="inherit"
-                          fw={650}
-                        />
-                      ),
-                      second: (
-                        <Anchor
-                          component={Link}
-                          to={`/fields/${pair.otherFieldId}`}
-                          c="inherit"
-                          fw={650}
-                        />
-                      ),
-                    }}
-                  />
-                }
-                text={t("dashboard.attention.duplicateText")}
-                action={
-                  <NotTheSame id={pair.fieldId} otherId={pair.otherFieldId} />
-                }
-              />
-            ))}
-          </RowGroup>
-        )}
-      </div>
-    </Panel>
+    <section aria-label={t("dashboard.attention.title")}>
+      <ul className={list.list}>
+        {shown.map((task) => (
+          <li key={task.key} className={list.row}>
+            <FieldShape
+              boundary={
+                fields?.find((field) => field.id === task.fieldId)?.boundary
+              }
+              marker={task.marker}
+            />
+            <Anchor
+              component={Link}
+              to={`/fields/${task.fieldId}`}
+              c="inherit"
+              className={list.name}
+            >
+              {task.fieldName}
+            </Anchor>
+            <Button
+              component={Link}
+              to={task.to}
+              size="sm"
+              variant={task.marker === "conflict" ? "filled" : "default"}
+              aria-label={t(
+                task.marker === "conflict"
+                  ? "dashboard.tasks.chooseFor"
+                  : "dashboard.tasks.checkFor",
+                { field: task.fieldName },
+              )}
+            >
+              {t(
+                task.marker === "conflict"
+                  ? "dashboard.tasks.choose"
+                  : "dashboard.tasks.check",
+              )}
+            </Button>
+            <Text size="sm" c="dimmed" className={list.text}>
+              {task.text}
+            </Text>
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 && (
+        <Button
+          variant="subtle"
+          size="compact-md"
+          onClick={() => setAll(!all)}
+          aria-expanded={all}
+        >
+          {all
+            ? t("dashboard.tasks.less")
+            : t("dashboard.tasks.more", { count: hidden })}
+        </Button>
+      )}
+    </section>
   );
 }
 
-/** One activity entry as a sentence, with the field as a link. */
-function ActivityItem({ activity }: { activity: Activity }) {
+/** The heading: what is waiting, for example "1 conflict, 2 fields to check". */
+function useHeading({
+  conflicts,
+  openEntries,
+  possibleDuplicates,
+}: Dashboard): string {
+  const { t } = useTranslation();
+  const toCheck = new Set([
+    ...openEntries.map((entry) => entry.fieldId),
+    ...possibleDuplicates.map((pair) => pair.fieldId),
+  ]).size;
+  const parts = [
+    ...(conflicts.length > 0
+      ? [t("dashboard.heading.conflicts", { count: conflicts.length })]
+      : []),
+    ...(toCheck > 0
+      ? [t("dashboard.heading.toCheck", { count: toCheck })]
+      : []),
+  ];
+  return parts.length === 0 ? t("dashboard.heading.calm") : parts.join(", ");
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <Title order={2} className={list.heading}>
+        {title}
+      </Title>
+      {children}
+    </section>
+  );
+}
+
+/** The devices with when each was last seen (UI-02). */
+function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const device =
-    activity.deviceId === null || activity.deviceId === undefined
-      ? null
-      : (activity.deviceName ?? t("fields.detail.unknownDevice"));
-  // Entries without a device are actions of the user in the web interface.
-  const key =
-    device === null
-      ? (`dashboard.activity.web.${activity.kind}` as const)
-      : (`dashboard.activity.device.${activity.kind}` as const);
   return (
-    <li className={classes.activity}>
-      <Text
-        component="time"
-        dateTime={activity.time}
-        size="sm"
-        c="dimmed"
-        title={format.relativeTime(activity.time)}
-      >
-        {format.time(activity.time)}
-      </Text>
-      <Text size="sm">
-        <Trans
-          i18nKey={key}
-          values={{
-            field: activity.fieldName,
-            device: device ?? "",
-            number: activity.versionNumber ?? "",
-          }}
-          components={{
-            field: (
-              <Anchor
-                component={Link}
-                to={`/fields/${activity.fieldId}`}
-                fw={600}
-              />
-            ),
-          }}
-        />
-      </Text>
-    </li>
+    <ul className={classes.devices}>
+      {devices.map((device) => (
+        <li key={device.id}>
+          <DeviceDot connected={Boolean(device.lastSeenAt)} />
+          <Anchor
+            component={Link}
+            to={`/devices/${device.id}`}
+            c="inherit"
+            className={list.name}
+          >
+            {device.name}
+          </Anchor>
+          <Text c="dimmed">
+            {device.lastSeenAt
+              ? format.relativeTime(device.lastSeenAt)
+              : t("devices.neverSeen")}
+          </Text>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** Recent activity, by day (UI-02). */
-function ActivityPanel({ activity }: { activity: Activity[] }) {
-  const { t } = useTranslation();
+function RecentActivity({ activity }: { activity: Activity[] }) {
   const format = useFormat();
   const days: { day: string; entries: Activity[] }[] = [];
   for (const entry of activity) {
@@ -586,67 +260,22 @@ function ActivityPanel({ activity }: { activity: Activity[] }) {
       days.push({ day, entries: [entry] });
     }
   }
-  return (
-    <Panel title={t("dashboard.activity.title")}>
-      {activity.length === 0 ? (
-        <Text p="md">{t("dashboard.activity.none")}</Text>
-      ) : (
-        <div className={classes.panelBody}>
-          {days.map(({ day, entries }) => (
-            <div key={day}>
-              <Text component="h3" className={classes.groupLabel}>
-                {day}
-              </Text>
-              <ul className={classes.activityList}>
-                {entries.map((entry, index) => (
-                  <ActivityItem
-                    key={`${entry.time}:${index}`}
-                    activity={entry}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-/** The devices with when each was last seen. */
-function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return (
-    <ul className={classes.rows}>
-      {devices.map((device) => (
-        <li key={device.id} className={classes.deviceRow}>
-          <span
-            className={classes.dot}
-            data-seen={device.lastSeenAt ? true : undefined}
-            aria-hidden
-          />
-          <div>
-            <Anchor
-              component={Link}
-              to={`/devices/${device.id}`}
-              c="inherit"
-              fw={650}
-            >
-              {device.name}
-            </Anchor>
-            <Text size="sm" c="dimmed">
-              {device.lastSeenAt
-                ? t("devices.lastSeen", {
-                    time: format.relativeTime(device.lastSeenAt),
-                  })
-                : t("devices.neverSeen")}
-            </Text>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
+  return days.map(({ day, entries }) => (
+    <Section key={day} title={day}>
+      <ul className={classes.activity}>
+        {entries.map((entry, index) => (
+          <li key={`${entry.time}:${index}`}>
+            <time dateTime={entry.time} title={format.relativeTime(entry.time)}>
+              {format.time(entry.time)}
+            </time>
+            <span>
+              <ActivityText activity={entry} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  ));
 }
 
 /**
@@ -657,110 +286,77 @@ function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
 function Welcome({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }}>
-      <Card withBorder padding="md">
-        <Stack gap="xs" align="flex-start">
-          <Title order={2}>{t("dashboard.welcome.connectTitle")}</Title>
-          <Text>{t("dashboard.welcome.connectText")}</Text>
-          {dashboard.devices.length > 0 && (
-            <DeviceList devices={dashboard.devices} />
-          )}
-          <Button component={Link} to="/devices/new">
-            {t("devices.add")}
-          </Button>
-        </Stack>
-      </Card>
-      <AgShareCard />
-    </SimpleGrid>
-  );
-}
-
-function Overview({ dashboard }: { dashboard: Dashboard }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Farm dashboard={dashboard} />
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 7 }}>
-          <NeedsAttention dashboard={dashboard} />
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 5 }}>
-          <Stack gap="lg">
-            <Panel
-              title={t("dashboard.devices.title")}
-              action={
-                <Anchor component={Link} to="/devices" size="sm" fw={600}>
-                  {t("dashboard.devices.all")}
-                </Anchor>
-              }
-            >
-              {dashboard.devices.length === 0 ? (
-                <Stack gap="xs" p="md" align="flex-start">
-                  <Text>{t("dashboard.devices.none")}</Text>
-                  <Button component={Link} to="/devices/new" variant="default">
-                    {t("devices.add")}
-                  </Button>
-                </Stack>
-              ) : (
-                <DeviceList devices={dashboard.devices} />
-              )}
-            </Panel>
-            <ActivityPanel activity={dashboard.activity} />
-          </Stack>
-        </Grid.Col>
-      </Grid>
-    </>
-  );
-}
-
-/** What is waiting, as a sentence: "3 conflicts and 8 entries are waiting for you." */
-function useSummary(dashboard: Dashboard): string {
-  const { t, i18n } = useTranslation();
-  const conflicts = dashboard.conflicts.length;
-  const entries = dashboard.openEntries.reduce(
-    (sum, e) => sum + e.notices + e.attentionEntries,
-    0,
-  );
-  const duplicates = dashboard.possibleDuplicates.length;
-  const parts = [
-    ...(conflicts > 0
-      ? [t("dashboard.summary.conflicts", { count: conflicts })]
-      : []),
-    ...(entries > 0
-      ? [t("dashboard.summary.entries", { count: entries })]
-      : []),
-    ...(duplicates > 0
-      ? [t("dashboard.summary.duplicates", { count: duplicates })]
-      : []),
-  ];
-  if (parts.length === 0) {
-    return t("dashboard.attention.none");
-  }
-  const things = new Intl.ListFormat(i18n.language, {
-    type: "conjunction",
-  }).format(parts);
-  // A single thing takes the singular verb ("1 conflict is waiting"), several the plural.
-  return t("dashboard.summary.waiting", {
-    count: parts.length === 1 ? conflicts + entries + duplicates : 2,
-    things,
-  });
-}
-
-function DashboardContent({ dashboard }: { dashboard: Dashboard }) {
-  const { t } = useTranslation();
-  const empty = dashboard.fieldCount === 0;
-  return (
-    <Page title={t("dashboard.title")}>
-      {empty ? (
-        <Welcome dashboard={dashboard} />
-      ) : (
-        <Overview dashboard={dashboard} />
+    <Page title={t("dashboard.welcome.title")} tabTitle={t("dashboard.title")}>
+      <Text>{t("dashboard.welcome.text")}</Text>
+      {dashboard.devices.length > 0 && (
+        <Section title={t("devices.title")}>
+          <DeviceList devices={dashboard.devices} />
+        </Section>
       )}
+      <div>
+        <Button component={Link} to="/devices/new">
+          {t("devices.add")}
+        </Button>
+      </div>
+      <Sheet label={t("agShare.title")}>
+        <AgShareGuide />
+      </Sheet>
     </Page>
   );
 }
 
-/** The dashboard (UI-02). A new account sees how to connect a device and move from AgShare instead. */
+/** What is waiting, the devices and what happened last, beside the map of all fields (UI-02). */
+function Overview({ dashboard }: { dashboard: Dashboard }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const navigate = useNavigate();
+  const heading = useHeading(dashboard);
+  const fields = useQuery(fieldsQuery).data;
+  // Kept between the regular refreshes, so that the map keeps the user's zoom until something changes.
+  const mapFields = useMemo(() => toMapFields(fields ?? []), [fields]);
+  const legend = useOverviewLegend(mapFields);
+  return (
+    <Page
+      title={heading}
+      tabTitle={t("dashboard.title")}
+      description={
+        <Anchor component={Link} to="/fields" c="inherit" inherit>
+          {fields
+            ? t("fields.summary", {
+                count: dashboard.fieldCount,
+                area: format.area(
+                  fields.reduce((sum, field) => sum + field.area, 0),
+                ),
+              })
+            : t("fields.count", { count: dashboard.fieldCount })}
+        </Anchor>
+      }
+    >
+      <StageMap
+        label={t("fields.mapLabel")}
+        fields={mapFields}
+        onSelect={(id) => void navigate(`/fields/${id}`)}
+        legend={legend}
+      />
+      <Tasks dashboard={dashboard} />
+      <Section title={t("devices.title")}>
+        {dashboard.devices.length === 0 ? (
+          <Stack gap="xs" align="flex-start">
+            <Text>{t("dashboard.noDevices")}</Text>
+            <Button component={Link} to="/devices/new" variant="default">
+              {t("devices.add")}
+            </Button>
+          </Stack>
+        ) : (
+          <DeviceList devices={dashboard.devices} />
+        )}
+      </Section>
+      <RecentActivity activity={dashboard.activity} />
+    </Page>
+  );
+}
+
+/** The overview (UI-02). A new account sees how to connect a device and move from AgShare instead. */
 export function DashboardPage() {
   const query = useQuery(dashboardQuery);
   // The map, the area and the field shapes come from the field list: it is asked again as often as the dashboard, so
@@ -773,5 +369,9 @@ export function DashboardPage() {
   if (query.isError) {
     return <ErrorAlert error={query.error} />;
   }
-  return <DashboardContent dashboard={query.data} />;
+  return query.data.fieldCount === 0 ? (
+    <Welcome dashboard={query.data} />
+  ) : (
+    <Overview dashboard={query.data} />
+  );
 }

@@ -1,31 +1,32 @@
-import { AppShell, Group, Text, UnstyledButton } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import {
-  IconLayoutDashboard,
-  IconMap2,
-  IconTractor,
-  type Icon,
-} from "@tabler/icons-react";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useMatch } from "react-router";
+import {
+  Link,
+  NavigationType,
+  Outlet,
+  useLocation,
+  useMatch,
+  useNavigationType,
+} from "react-router";
 import { Brand } from "../components/Brand.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
-import { AttentionBell } from "./AttentionBell.tsx";
 import classes from "./AppLayout.module.css";
+import { AttentionBell } from "./AttentionBell.tsx";
+import { Stage, StageProvider } from "./Stage.tsx";
+import { mainId, useMainInPanel } from "./stageContext.ts";
 
 interface NavigationItem {
   path: string;
   label: "nav.dashboard" | "nav.fields" | "nav.devices";
-  icon: Icon;
 }
 
 // The main navigation (UI-01). The settings are personal and are reached through the account menu.
 const navigation: NavigationItem[] = [
-  { path: "/", label: "nav.dashboard", icon: IconLayoutDashboard },
-  { path: "/fields", label: "nav.fields", icon: IconMap2 },
-  { path: "/devices", label: "nav.devices", icon: IconTractor },
+  { path: "/", label: "nav.dashboard" },
+  { path: "/fields", label: "nav.fields" },
+  { path: "/devices", label: "nav.devices" },
 ];
 
 /** Whether the current page belongs to the navigation item. */
@@ -33,39 +34,17 @@ function useIsActive(path: string): boolean {
   return useMatch({ path, end: path === "/" }) !== null;
 }
 
-function TopItem({ item }: { item: NavigationItem }) {
+function NavigationLink({ item }: { item: NavigationItem }) {
   const { t } = useTranslation();
   const active = useIsActive(pattern(item));
   return (
-    <UnstyledButton
-      component={Link}
+    <Link
       to={item.path}
-      className={classes.topItem}
-      data-active={active || undefined}
+      className={classes.navItem}
       aria-current={active ? "page" : undefined}
     >
-      <item.icon size={20} aria-hidden />
-      <span>{t(item.label)}</span>
-    </UnstyledButton>
-  );
-}
-
-function BottomItem({ item }: { item: NavigationItem }) {
-  const { t } = useTranslation();
-  const active = useIsActive(pattern(item));
-  return (
-    <UnstyledButton
-      component={Link}
-      to={item.path}
-      className={classes.bottomItem}
-      data-active={active || undefined}
-      aria-current={active ? "page" : undefined}
-    >
-      <item.icon size={24} aria-hidden />
-      <Text size="xs" component="span" className={classes.bottomLabel}>
-        {t(item.label)}
-      </Text>
-    </UnstyledButton>
+      {t(item.label)}
+    </Link>
   );
 }
 
@@ -75,8 +54,46 @@ function pattern(item: NavigationItem): string {
 }
 
 /**
- * The frame of every page: a header in the brand colour with the navigation, and the content. On phones, the navigation
- * is a bar at the bottom (UI-01).
+ * Starts each page at its top. Going back leaves the position alone, so that the user finds their place in a list again.
+ */
+function useScrollToTop(main: RefObject<HTMLElement | null>) {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current !== pathname && navigationType !== NavigationType.Pop) {
+      main.current?.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0 });
+    }
+    shown.current = pathname;
+  }, [pathname, navigationType, main]);
+}
+
+/** The page in the panel. It is the main content, unless the page is a light one on the stage. */
+function Content() {
+  const element = useRef<HTMLDivElement>(null);
+  useScrollToTop(element);
+  const main = useMainInPanel();
+  return (
+    // A div in both cases: another element would start the page anew.
+    <div
+      role={main ? "main" : undefined}
+      id={main ? mainId : undefined}
+      ref={element}
+      tabIndex={-1}
+      className={classes.main}
+    >
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
+    </div>
+  );
+}
+
+/**
+ * The frame of every page: the dark green side panel with the navigation and the page, and beside it the stage with the
+ * map or a light page. On phones, the map is at the top, the panel below it, and the navigation a bar at the bottom
+ * (UI-01).
  */
 export function AppLayout() {
   const { t } = useTranslation();
@@ -86,51 +103,45 @@ export function AppLayout() {
   });
 
   return (
-    <AppShell
-      header={{ height: 56 }}
-      footer={{ height: 64, collapsed: !phone }}
-      padding="md"
-      classNames={{ root: classes.shell, header: classes.header }}
-    >
-      <a href="#main" className={classes.skipLink}>
-        {t("app.skipToContent")}
-      </a>
-      <AppShell.Header>
-        <div className={classes.headerInner}>
-          <div className={classes.brand}>
+    <StageProvider>
+      <div className={classes.shell}>
+        <a href={`#${mainId}`} className={classes.skipLink}>
+          {t("app.skipToContent")}
+        </a>
+        {/* Dark in both colour schemes. */}
+        <div
+          className={`${classes.panel} deep`}
+          data-mantine-color-scheme="dark"
+        >
+          <header className={classes.header}>
             <Brand />
-          </div>
+            <div className={classes.account}>
+              <AttentionBell />
+              <AccountMenu phone={phone} />
+            </div>
+          </header>
           {!phone && (
             <nav aria-label={t("nav.label")} className={classes.topNav}>
               {navigation.map((item) => (
-                <TopItem key={item.path} item={item} />
+                <NavigationLink key={item.path} item={item} />
               ))}
             </nav>
           )}
-          <div className={classes.account}>
-            <AttentionBell />
-            <AccountMenu phone={phone} />
-          </div>
+          <Content />
         </div>
-      </AppShell.Header>
-
-      <AppShell.Main id="main" tabIndex={-1} className={classes.main}>
-        <div className={classes.content}>
-          <Suspense fallback={<Loading />}>
-            <Outlet />
-          </Suspense>
-        </div>
-      </AppShell.Main>
-
-      {phone && (
-        <AppShell.Footer component="nav" aria-label={t("nav.label")}>
-          <Group h="100%" gap={0} grow wrap="nowrap">
+        <Stage />
+        {phone && (
+          <nav
+            aria-label={t("nav.label")}
+            className={`${classes.bottomNav} deep`}
+            data-mantine-color-scheme="dark"
+          >
             {navigation.map((item) => (
-              <BottomItem key={item.path} item={item} />
+              <NavigationLink key={item.path} item={item} />
             ))}
-          </Group>
-        </AppShell.Footer>
-      )}
-    </AppShell>
+          </nav>
+        )}
+      </div>
+    </StageProvider>
   );
 }

@@ -110,7 +110,10 @@ export const test = base.extend<
     await logIn(page, user, texts);
     // A new user has chosen no language, so the interface follows the browser's language, the project's (LANG-01).
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await use(page);
   },

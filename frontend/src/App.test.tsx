@@ -104,7 +104,7 @@ describe("App", () => {
       within(navigation)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Dashboard", "Fields", "Devices"]);
+    ).toEqual(["Overview", "Fields", "Devices"]);
     expect(screen.getByRole("link", { name: "Devices" })).toHaveAttribute(
       "aria-current",
       "page",

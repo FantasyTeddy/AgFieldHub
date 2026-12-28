@@ -1,6 +1,6 @@
 import { useMantineColorScheme } from "@mantine/core";
 import { usePrefetchQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, useEffect } from "react";
+import { useEffect } from "react";
 import type { ColorScheme } from "./api/client.ts";
 import { Outlet, Route, Routes } from "react-router";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
@@ -8,6 +8,7 @@ import { siteTextsQuery } from "./api/siteTexts.ts";
 import { textDraftsKey } from "./api/textDrafts.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
+import { SheetPage } from "./layout/Stage.tsx";
 import { LegalPage } from "./pages/LegalPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { ConfirmEmailPage } from "./pages/ConfirmEmailPage.tsx";
@@ -20,37 +21,15 @@ import { AdminPage } from "./pages/admin/AdminPage.tsx";
 import { operatorTexts } from "./pages/admin/operatorTexts.ts";
 import { TextPage } from "./pages/admin/TextPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
-import { DevicesPage } from "./pages/devices/DevicesPage.tsx";
+import { DevicePage } from "./pages/devices/DeviceDetails.tsx";
+import { ConnectingPage, DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
+import { DashboardPage } from "./pages/DashboardPage.tsx";
+import { ConflictPage } from "./pages/fields/ConflictPage.tsx";
+import { FieldPage } from "./pages/fields/FieldPage.tsx";
+import { FieldsPage } from "./pages/fields/FieldsPage.tsx";
+import { TrashPage } from "./pages/fields/TrashPage.tsx";
 import { NotFoundPage } from "./pages/SimplePages.tsx";
-
-// The dashboard and the field pages bring the map library, so they are loaded only when they are opened: the login page
-// does not wait for it.
-const DashboardPage = lazy(() =>
-  import("./pages/DashboardPage.tsx").then((module) => ({
-    default: module.DashboardPage,
-  })),
-);
-const FieldsPage = lazy(() =>
-  import("./pages/fields/FieldsPage.tsx").then((module) => ({
-    default: module.FieldsPage,
-  })),
-);
-const ConflictPage = lazy(() =>
-  import("./pages/fields/ConflictPage.tsx").then((module) => ({
-    default: module.ConflictPage,
-  })),
-);
-const TrashPage = lazy(() =>
-  import("./pages/fields/TrashPage.tsx").then((module) => ({
-    default: module.TrashPage,
-  })),
-);
-const FieldPage = lazy(() =>
-  import("./pages/fields/FieldPage.tsx").then((module) => ({
-    default: module.FieldPage,
-  })),
-);
 
 /**
  * Shows the web interface in the user's language, or before login in the browser's language (LANG-01).
@@ -150,19 +129,23 @@ export function App() {
             path="fields/:id/conflicts/:conflictId"
             element={<ConflictPage />}
           />
-          <Route path="devices" element={<DevicesPage />} />
-          <Route path="devices/new" element={<NewDevicePage />} />
-          <Route path="devices/:id" element={<DevicesPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="admin" element={<AdminPage />} />
-          {operatorTexts.map((entry) => (
-            <Route
-              key={entry.kind}
-              path={entry.path}
-              element={<TextPage key={entry.kind} entry={entry} />}
-            />
-          ))}
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="devices" element={<DevicesPage />}>
+            <Route index element={<ConnectingPage />} />
+            <Route path="new" element={<NewDevicePage />} />
+            <Route path=":id" element={<DevicePage />} />
+          </Route>
+          <Route element={<SheetPage />}>
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="admin" element={<AdminPage />} />
+            {operatorTexts.map((entry) => (
+              <Route
+                key={entry.kind}
+                path={entry.path}
+                element={<TextPage key={entry.kind} entry={entry} />}
+              />
+            ))}
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

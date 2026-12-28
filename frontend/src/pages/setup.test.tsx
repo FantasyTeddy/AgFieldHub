@@ -58,7 +58,10 @@ describe("first start (ACC-01)", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     const setup = requests.find((request) => request.path === "/app/api/setup");
     expect(setup?.body).toEqual({

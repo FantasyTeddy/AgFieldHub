@@ -389,7 +389,10 @@ describe("invitation page (ACC-02)", () => {
     );
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     expect(
       requests.find((request) => request.path === "/app/api/invitation/accept")
@@ -443,7 +446,10 @@ describe("password reset page (ACC-05)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Set password" }));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     expect(
       requests.find((request) => request.path === "/app/api/password-reset")

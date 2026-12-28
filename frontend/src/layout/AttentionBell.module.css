@@ -37,10 +37,8 @@
 
 .group {
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 4px;
-  font-size: var(--mantine-font-size-xs);
+  font-size: var(--mantine-font-size-sm);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--mantine-color-dimmed);
 }
 

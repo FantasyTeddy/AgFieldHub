@@ -1,21 +1,11 @@
-import {
-  Button,
-  Card,
-  Group,
-  Loader,
-  Modal,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Button, Group, Stack, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconAlertCircle, IconInfoCircle } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   entriesQuery,
-  entryStateQuery,
+  entryKey,
   useConfirmAll,
   useHandleEntry,
   type Entry,
@@ -24,13 +14,12 @@ import {
 import type { FieldDetail } from "../../api/fields.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { FieldMap } from "../../components/FieldMap.tsx";
-import { MapLegend } from "../../components/MapLegend.tsx";
-import { mapColors } from "../../components/mapColors.ts";
+import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
 import { useDescribeDifference } from "./describe.ts";
 import { MoveToTrashButton } from "./TrashButtons.tsx";
 import { useListFormat, usePartName } from "./parts.ts";
+import classes from "./EntriesSection.module.css";
 
 /** The device of an entry: its name, or a placeholder if it was removed. */
 function useDevice(): (entry: Entry) => string {
@@ -38,7 +27,7 @@ function useDevice(): (entry: Entry) => string {
   return (entry) => entry.deviceName ?? t("fields.detail.unknownDevice");
 }
 
-/** The entry's title, as on its card and in its map dialog. */
+/** The entry's title. */
 function useTitle(): (entry: Entry) => string {
   const { t } = useTranslation();
   const device = useDevice();
@@ -50,89 +39,20 @@ function useTitle(): (entry: Entry) => string {
         : t("fields.entries.attentionTitle", { device: device(entry) });
 }
 
-/** The current field with the entry's other state dashed, in a dialog, so that the page stays short. */
-function EntryMap({
-  field,
-  entry,
-  onClose,
-}: {
-  field: FieldDetail;
-  entry: Entry;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const device = useDevice();
-  const title = useTitle();
-  const query = useQuery(entryStateQuery(field.id, entry));
-  return (
-    <Modal
-      opened
-      onClose={onClose}
-      title={title(entry)}
-      size="xl"
-      centered
-      // The dialog ends with its own "Close" button; a second one in the corner would have the same name (NFR-09).
-      withCloseButton={false}
-      // As in the confirmation dialogs.
-      styles={{
-        title: { fontWeight: 700, fontSize: "var(--mantine-font-size-lg)" },
-      }}
-    >
-      <Stack>
-        {query.isPending && <Loader size="sm" />}
-        <ErrorAlert error={query.error} />
-        {query.isSuccess && (
-          <>
-            <FieldMap
-              label={title(entry)}
-              state={field.state}
-              compare={query.data}
-            />
-            <MapLegend
-              items={[
-                {
-                  color: mapColors.field,
-                  label: t("fields.detail.legendCurrentBoundary"),
-                },
-                {
-                  color: mapColors.line,
-                  label: t("fields.detail.legendCurrentLines"),
-                },
-                {
-                  color: mapColors.compare,
-                  dashed: true,
-                  label:
-                    entry.kind === "Notice"
-                      ? t("fields.entries.legendReplaced", {
-                          number: entry.otherVersionNumber,
-                        })
-                      : t("fields.entries.legendUpload", {
-                          device: device(entry),
-                        }),
-                },
-              ]}
-            />
-          </>
-        )}
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            {t("fields.entries.closeMap")}
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
-  );
-}
-
 /** A notice or an attention entry: what happened, and what the user can do (CON-06, UI-08). */
 function EntryCard({
   field,
   entry,
   currentVersionId,
+  shown,
+  onShow,
 }: {
   field: FieldDetail;
   entry: Entry;
   currentVersionId: string;
+  /** The map shows what the entry replaced or did not apply. */
+  shown: boolean;
+  onShow: (show: boolean) => void;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -140,10 +60,9 @@ function EntryCard({
   const title = useTitle();
   const partName = usePartName();
   const describe = useDescribeDifference();
-  const list = useListFormat();
+  const listOf = useListFormat();
   const handle = useHandleEntry(field.id);
   const titleId = `entry-${entry.receiptId}-${entry.kind}`;
-  const [map, setMap] = useState(false);
 
   const open = entry.parts.filter(
     (part) => !part.outdated && part.part !== "Field",
@@ -151,7 +70,7 @@ function EntryCard({
   const outdated = entry.parts.filter((part) => part.outdated);
   const restoredFromTrash = entry.parts.some((part) => part.part === "Field");
   // What the upload did to each part, for example "Guidance line “AB 1” removed".
-  const parts = list(
+  const parts = listOf(
     open.map((part) =>
       // Added lines are described by the text itself; "changed" would contradict it.
       part.change && !entry.linesAdded
@@ -199,16 +118,13 @@ function EntryCard({
   );
 
   return (
-    <Card component="li" withBorder padding="sm">
+    <li className={classes.entry}>
       <Stack gap="xs">
         <Group gap="xs" wrap="nowrap" align="flex-start">
           {notice ? (
-            <IconInfoCircle aria-hidden color="var(--mantine-color-text)" />
+            <IconInfoCircle aria-hidden className={classes.icon} />
           ) : (
-            <IconAlertCircle
-              aria-hidden
-              color="var(--mantine-color-yellow-filled)"
-            />
+            <IconAlertCircle aria-hidden className={classes.icon} />
           )}
           <div>
             <Text fw={600} id={titleId}>
@@ -247,7 +163,7 @@ function EntryCard({
         {outdated.length > 0 && actionable && (
           <Text size="sm" c="dimmed">
             {t("fields.entries.outdated", {
-              parts: list(outdated.map(partName)),
+              parts: listOf(outdated.map(partName)),
             })}
           </Text>
         )}
@@ -296,25 +212,33 @@ function EntryCard({
           )}
           {actionable && (
             <Button
-              variant="subtle"
+              variant={shown ? "light" : "default"}
+              color={shown ? "green" : undefined}
               size="xs"
               aria-describedby={titleId}
-              onClick={() => setMap(true)}
+              aria-pressed={shown}
+              onClick={() => onShow(!shown)}
             >
               {t("fields.entries.showMap")}
             </Button>
           )}
         </Group>
       </Stack>
-      {map && (
-        <EntryMap field={field} entry={entry} onClose={() => setMap(false)} />
-      )}
-    </Card>
+    </li>
   );
 }
 
 /** The open notices and attention entries of a field, newest first (CON-06). Nothing is shown if there are none. */
-export function EntriesSection({ field }: { field: FieldDetail }) {
+export function EntriesSection({
+  field,
+  shown,
+  onShow,
+}: {
+  field: FieldDetail;
+  /** The entry the map shows. */
+  shown: string | null;
+  onShow: (entry: Entry | null) => void;
+}) {
   const { t } = useTranslation();
   const query = useQuery(entriesQuery(field.id));
   const confirmAll = useConfirmAll(field.id);
@@ -331,7 +255,7 @@ export function EntriesSection({ field }: { field: FieldDetail }) {
   return (
     <Stack gap="xs" component="section" aria-labelledby="entries-title">
       <Group justify="space-between" wrap="wrap">
-        <Title order={2} id="entries-title">
+        <Title order={2} id="entries-title" className={list.heading} mb={0}>
           {t("fields.entries.title")}
         </Title>
         {entries.length > 1 && (
@@ -362,10 +286,12 @@ export function EntriesSection({ field }: { field: FieldDetail }) {
       <Stack component="ul" gap="xs" p={0} m={0} style={{ listStyle: "none" }}>
         {entries.map((entry) => (
           <EntryCard
-            key={`${entry.receiptId}:${entry.kind}`}
+            key={entryKey(entry)}
             field={field}
             entry={entry}
             currentVersionId={currentVersionId}
+            shown={entryKey(entry) === shown}
+            onShow={(show) => onShow(show ? entry : null)}
           />
         ))}
       </Stack>

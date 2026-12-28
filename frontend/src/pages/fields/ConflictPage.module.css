@@ -1,0 +1,43 @@
+.label {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-color: var(--app-control-border);
+}
+
+.option:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.option[data-checked] {
+  border-color: var(--app-brand-mark);
+  box-shadow: 0 0 0 1px var(--app-brand-mark);
+}
+
+.value {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.time {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.option .indicator {
+  border-color: var(--app-control-border);
+  background: transparent;
+}
+
+.option[data-checked] .indicator {
+  border-color: var(--app-brand-mark);
+  color: var(--app-brand-mark);
+}

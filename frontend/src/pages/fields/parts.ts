@@ -30,12 +30,30 @@ export function inOneSentence(phrases: string[], language: string): string[] {
 }
 
 /** Joins part names as a list in the user's language, for example "Boundary and guidance line “AB 1”". */
-export function useListFormat(): (items: string[]) => string {
+export function useListFormat(): (
+  items: string[],
+  /** The list continues a sentence, so that its first word is not capitalised either. */
+  inside?: boolean,
+) => string {
   const { i18n } = useTranslation();
-  return (items) =>
+  return (items, inside = false) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
-      inOneSentence(items, i18n.language),
+      inside
+        ? inOneSentence(["", ...items], i18n.language).slice(1)
+        : inOneSentence(items, i18n.language),
     );
+}
+
+/** Who created something: a device, the web interface, or a device that was removed. */
+export function useSource(): (by: {
+  deviceId?: string | null;
+  deviceName?: string | null;
+}) => string {
+  const { t } = useTranslation();
+  return (by) =>
+    by.deviceId === null || by.deviceId === undefined
+      ? t("fields.detail.webInterface")
+      : (by.deviceName ?? t("fields.detail.unknownDevice"));
 }
 
 /**

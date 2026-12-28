@@ -1,8 +1,10 @@
-import { Anchor, Button, Text } from "@mantine/core";
+import { Anchor, Button, Group, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { fieldsQuery } from "../../api/fields.ts";
 import {
   trashQuery,
   useDeletePermanently,
@@ -14,14 +16,17 @@ import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
+import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
+import { StageMap } from "../../layout/Stage.tsx";
+import { useOverviewLegend } from "./legend.ts";
+import { toMapFields } from "./marker.ts";
 import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
-import { FieldShape } from "../../components/FieldShape.tsx";
-import { Panel, PanelItem, PanelList } from "../../components/Panel.tsx";
+import classes from "./TrashPage.module.css";
 
 /** A field in the trash: restore it, or remove it permanently after a confirmation (DEL-01, DEL-03). */
-function TrashCard({ item }: { item: TrashItem }) {
+function TrashEntry({ item }: { item: TrashItem }) {
   const { t } = useTranslation();
   const format = useFormat();
   const deletion = useDeletion();
@@ -29,41 +34,12 @@ function TrashCard({ item }: { item: TrashItem }) {
   const remove = useDeletePermanently(item.id);
   const titleId = `trash-${item.id}`;
   return (
-    <PanelItem
-      picture={<FieldShape boundary={item.boundary} />}
-      actions={
-        <>
-          <Button
-            variant="default"
-            aria-describedby={titleId}
-            loading={restore.isPending}
-            onClick={() => {
-              restore
-                .mutateAsync()
-                .then(() =>
-                  notifications.show({
-                    color: "green",
-                    message: t("trash.restored", { name: item.name }),
-                  }),
-                )
-                .catch(() => undefined);
-            }}
-          >
-            {t("trash.restore")}
-          </Button>
-          <RemoveButton
-            name={item.name}
-            describedBy={titleId}
-            onConfirm={() => remove.mutateAsync(item.trashedAt)}
-          />
-        </>
-      }
-    >
+    <li className={`${list.row} ${classes.item}`}>
       <Anchor
         component={Link}
         to={`/fields/${item.id}`}
         c="inherit"
-        fw={650}
+        className={list.name}
         id={titleId}
       >
         {item.name}
@@ -79,7 +55,32 @@ function TrashCard({ item }: { item: TrashItem }) {
         )}
       </Text>
       <ErrorAlert error={restore.error ?? remove.error} />
-    </PanelItem>
+      <Group gap="xs">
+        <Button
+          variant="default"
+          aria-describedby={titleId}
+          loading={restore.isPending}
+          onClick={() => {
+            restore
+              .mutateAsync()
+              .then(() =>
+                notifications.show({
+                  color: "green",
+                  message: t("trash.restored", { name: item.name }),
+                }),
+              )
+              .catch(() => undefined);
+          }}
+        >
+          {t("trash.restore")}
+        </Button>
+        <RemoveButton
+          name={item.name}
+          describedBy={titleId}
+          onConfirm={() => remove.mutateAsync(item.trashedAt)}
+        />
+      </Group>
+    </li>
   );
 }
 
@@ -88,6 +89,11 @@ export function TrashPage() {
   const { t } = useTranslation();
   const query = useQuery(trashQuery);
   const empty = useEmptyTrash();
+  const navigate = useNavigate();
+  // The map keeps showing the other fields.
+  const fields = useQuery(fieldsQuery).data;
+  const mapFields = useMemo(() => toMapFields(fields ?? []), [fields]);
+  const legend = useOverviewLegend(mapFields);
 
   if (query.isPending) {
     return <Loading />;
@@ -102,10 +108,21 @@ export function TrashPage() {
       back={{ to: "/fields", label: t("fields.back") }}
       description={t("trash.intro")}
     >
+      <StageMap
+        label={t("fields.mapLabel")}
+        fields={mapFields}
+        onSelect={(id) => void navigate(`/fields/${id}`)}
+        legend={legend}
+      />
       {items.length === 0 ? (
         <Text>{t("trash.empty")}</Text>
       ) : (
         <>
+          <ul className={list.list} aria-label={t("trash.title")}>
+            {items.map((item) => (
+              <TrashEntry key={item.id} item={item} />
+            ))}
+          </ul>
           <ErrorAlert error={empty.error} />
           <div>
             <ConfirmButton
@@ -128,13 +145,6 @@ export function TrashPage() {
               }
             />
           </div>
-          <Panel>
-            <PanelList>
-              {items.map((item) => (
-                <TrashCard key={item.id} item={item} />
-              ))}
-            </PanelList>
-          </Panel>
         </>
       )}
     </Page>

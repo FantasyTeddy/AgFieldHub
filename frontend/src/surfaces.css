@@ -1,6 +1,6 @@
 /*
  * The dark green of the side panel and of the pages without login. It is dark in both colour schemes, so what lies on it
- * carries data-mantine-color-scheme="dark" and takes its colours from here (class "deep", see DeepSurface.tsx).
+ * has the class "deep" together with data-mantine-color-scheme="dark" and takes its colours from here.
  * Every pair of text and background has more than 4.5:1, every edge of a control more than 3:1 (NFR-09).
  */
 .deep {
@@ -63,4 +63,19 @@
 /* The primary colour would not show on the green: a light ring marks the focus there. */
 .deep :focus-visible {
   outline-color: #fff;
+}
+
+/* A menu stands out from the panel it opens over. */
+.deep .mantine-Menu-dropdown {
+  border-color: var(--app-control-border);
+  background: var(--app-quiet);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+}
+
+.deep .mantine-Menu-item[data-hovered] {
+  background: var(--mantine-color-dark-4);
+}
+
+.deep .mantine-Menu-divider {
+  border-color: var(--app-control-border);
 }

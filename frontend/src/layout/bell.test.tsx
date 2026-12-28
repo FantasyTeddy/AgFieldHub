@@ -55,7 +55,7 @@ describe("the attention bell (UI-03)", () => {
 
     const conflicts = within(list).getByRole("region", { name: "Conflicts" });
     expect(
-      within(conflicts).getByRole("link", { name: /North.*Resolve/ }),
+      within(conflicts).getByRole("link", { name: /North.*Choose/ }),
     ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
     expect(
       within(conflicts).getByRole("link", { name: /South.*2 open conflicts/ }),
@@ -64,8 +64,8 @@ describe("the attention bell (UI-03)", () => {
       within(list).getByRole("link", { name: /Meadow.*2 uploads not applied/ }),
     ).toHaveAttribute("href", `/fields/${meadow}`);
     expect(
-      within(list).getByRole("link", { name: /North and Meadow.*Look/ }),
-    ).toHaveAttribute("href", "/fields");
+      within(list).getByRole("link", { name: /North and Meadow.*Check/ }),
+    ).toHaveAttribute("href", `/fields/${north}`);
     expect(
       within(list).getByRole("link", { name: "Show all" }),
     ).toHaveAttribute("href", "/");

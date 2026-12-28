@@ -14,7 +14,10 @@ test.describe("account settings", () => {
     const other = await otherContext.newPage();
     await logIn(other, user, texts);
     await expect(
-      other.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      other.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
 
     const newPassword = `${user.password} and more`;
@@ -48,7 +51,10 @@ test.describe("account settings", () => {
 
     await logIn(other, { ...user, password: newPassword }, texts);
     await expect(
-      other.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      other.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
     await otherContext.close();
   });
@@ -77,7 +83,10 @@ test.describe("account settings", () => {
     await page.context().clearCookies();
     await logIn(page, { ...user, email }, texts);
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
   });
 
@@ -110,7 +119,10 @@ test.describe("account settings", () => {
     await page.context().clearCookies();
     await logIn(page, user, texts);
     await expect(
-      page.getByRole("heading", { level: 1, name: texts.dashboard.title }),
+      page.getByRole("heading", {
+        level: 1,
+        name: texts.dashboard.welcome.title,
+      }),
     ).toBeVisible();
   });
 });

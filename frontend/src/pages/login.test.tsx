@@ -124,7 +124,10 @@ describe("login", () => {
     await submitLogin();
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Dashboard" }),
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
     ).toBeInTheDocument();
     // Between the two attempts, the session was fetched again for a new token.
     const order = requests.map(

@@ -19,6 +19,9 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
+Element.prototype.scrollIntoView = () => {};
+Element.prototype.scrollTo = () => {};
+
 class ResizeObserverStub {
   observe() {}
   unobserve() {}
