@@ -20,7 +20,8 @@ import {
   type DeviceInfo,
 } from "../../api/devices.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
+import { useFormErrors } from "../../components/useFormErrors.ts";
 import { useFormat } from "../../i18n/format.ts";
 import { useDevicesContext, useKeyShown } from "./devicesContext.ts";
 import { DeviceSheet } from "./DeviceSheet.tsx";
@@ -30,6 +31,7 @@ import classes from "./DevicesPage.module.css";
 function RenameForm({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const rename = useRenameDevice(device.id);
+  const errors = useFormErrors(rename.error, { name: ["InvalidDeviceName"] });
   const [name, setName] = useState(device.name);
 
   function submit(event: FormEvent) {
@@ -40,10 +42,11 @@ function RenameForm({ device }: { device: DeviceInfo }) {
   return (
     <form onSubmit={submit} noValidate>
       <Stack gap="xs" maw={480}>
-        <ErrorAlert error={rename.error} />
+        <ErrorAlert error={errors.form} />
         <Group align="end" gap="xs" wrap="nowrap">
           <TextInput
             label={t("devices.detail.name")}
+            {...errors.at("name")}
             required
             maxLength={100}
             value={name}
@@ -97,7 +100,7 @@ function LastChanges({ device }: { device: DeviceInfo }) {
       <Title order={3} id="changes-title" fz="lg" mb="xs">
         {t("devices.changes.title")}
       </Title>
-      <ErrorAlert error={query.error} />
+      <LoadError error={query.error} />
       {query.data?.length === 0 && (
         <Text c="dimmed">{t("devices.changes.none")}</Text>
       )}

@@ -13,7 +13,8 @@ import {
   type TrashItem,
 } from "../../api/trash.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { isRefused } from "../../api/reachability.ts";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
@@ -98,8 +99,8 @@ export function TrashPage() {
   if (query.isPending) {
     return <Loading />;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   const items = query.data;
   return (

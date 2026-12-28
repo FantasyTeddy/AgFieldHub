@@ -22,7 +22,8 @@
 /* The edge of a control: an input, an unchecked radio, a grey button, an unselected chip. Mantine sets some of these
    borders inline, so the colour is set directly; the colour scheme attribute raises the rules above Mantine's own. A
    focused input keeps its green edge. */
-[data-mantine-color-scheme] .inputControl:not(:focus, :focus-within),
+[data-mantine-color-scheme]
+  .inputControl:not(:focus, :focus-within, [data-error]),
 [data-mantine-color-scheme] .radioControl:not(:checked),
 [data-mantine-color-scheme] .buttonControl[data-variant="default"],
 [data-mantine-color-scheme] .chipControl:not([data-checked]) {

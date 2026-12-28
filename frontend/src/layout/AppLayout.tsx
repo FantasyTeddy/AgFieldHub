@@ -16,6 +16,7 @@ import classes from "./AppLayout.module.css";
 import { AttentionBell } from "./AttentionBell.tsx";
 import { Stage, StageProvider } from "./Stage.tsx";
 import { mainId, useMainInPanel } from "./stageContext.ts";
+import { UnreachableNote } from "./UnreachableNote.tsx";
 import { PageFrameContext } from "./windows.ts";
 
 interface NavigationItem {
@@ -85,7 +86,7 @@ function Content() {
       tabIndex={-1}
       className={classes.main}
     >
-      <ErrorBoundary place={pathname}>
+      <ErrorBoundary place={pathname} belowNote>
         <Suspense fallback={<Loading />}>
           <Outlet />
         </Suspense>
@@ -132,6 +133,7 @@ export function AppLayout() {
               ))}
             </nav>
           )}
+          <UnreachableNote />
           <Content />
         </div>
         <Stage />

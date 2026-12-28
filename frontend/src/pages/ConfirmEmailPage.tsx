@@ -1,22 +1,13 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Paper,
-  PasswordInput,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
-import { useEffect, useState, type FormEvent } from "react";
+import { Anchor, Button, PasswordInput, Stack, Text } from "@mantine/core";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ApiProblem } from "../api/client.ts";
 import { useConfirmAccount } from "../api/session.ts";
-import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { inputError } from "../components/useFormErrors.ts";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
-import { PublicFrame } from "../layout/PublicFrame.tsx";
+import { PublicPage } from "../layout/PublicPage.tsx";
 
 /**
  * The link of the confirmation mail (ACC-02): confirms the address of a new account with the password chosen at sign-up,
@@ -32,14 +23,9 @@ export function ConfirmEmailPage() {
   const confirm = useConfirmAccount();
   const [password, setPassword] = useState("");
   const title = t("confirm.title");
-  const name = t("app.name");
   const wrongPassword =
     confirm.error instanceof ApiProblem &&
     confirm.error.code === "WrongPassword";
-
-  useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -52,43 +38,34 @@ export function ConfirmEmailPage() {
   }
 
   return (
-    <PublicFrame>
-      <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
-        <form onSubmit={submit} noValidate>
-          <Stack>
-            <Brand />
-            <Title order={1}>{title}</Title>
-            {!userId || !token ? (
-              <Text role="alert">{t("errors.InvalidLink")}</Text>
-            ) : (
-              <>
-                <Text>{t("confirm.intro")}</Text>
-                {wrongPassword ? (
-                  <Alert variant="light" color="red" role="alert">
-                    {t("confirm.wrongPassword")}
-                  </Alert>
-                ) : (
-                  <ErrorAlert error={confirm.error} />
-                )}
-                <PasswordInput
-                  label={t("confirm.password")}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.currentTarget.value)}
-                />
-                <UnencryptedNote place="password" />
-                <Button type="submit" loading={confirm.isPending}>
-                  {t("confirm.submit")}
-                </Button>
-              </>
-            )}
-            <Anchor component={Link} to="/" size="sm">
-              {t("confirm.toLogin")}
-            </Anchor>
-          </Stack>
-        </form>
-      </Paper>
-    </PublicFrame>
+    <PublicPage title={title}>
+      <form onSubmit={submit} noValidate>
+        <Stack>
+          {!userId || !token ? (
+            <Text role="alert">{t("errors.InvalidLink")}</Text>
+          ) : (
+            <>
+              <Text>{t("confirm.intro")}</Text>
+              <ErrorAlert error={wrongPassword ? null : confirm.error} />
+              <PasswordInput
+                label={t("confirm.password")}
+                {...(wrongPassword && inputError(t("confirm.wrongPassword")))}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.currentTarget.value)}
+              />
+              <UnencryptedNote place="password" />
+              <Button type="submit" loading={confirm.isPending}>
+                {t("confirm.submit")}
+              </Button>
+            </>
+          )}
+          <Anchor component={Link} to="/" size="sm">
+            {t("confirm.toLogin")}
+          </Anchor>
+        </Stack>
+      </form>
+    </PublicPage>
   );
 }

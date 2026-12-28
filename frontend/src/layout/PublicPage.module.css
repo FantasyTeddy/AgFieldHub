@@ -1,0 +1,51 @@
+.page {
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 12vh 24px 40px;
+}
+
+.column {
+  width: 100%;
+  max-width: 23.5rem;
+}
+
+.reading {
+  padding-top: 7vh;
+  background: var(--app-ground);
+}
+
+.reading .column {
+  max-width: 46rem;
+}
+
+.brand {
+  margin-bottom: 40px;
+}
+
+/* A button is as wide as its text, also in a stack. */
+.column button[type="submit"] {
+  align-self: flex-start;
+}
+
+.end {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* A link within a text is not told by its colour alone. */
+.end p a {
+  text-decoration: underline;
+}
+
+@media (max-width: 48em) {
+  .page {
+    padding-top: 40px;
+  }
+
+  .brand {
+    margin-bottom: 32px;
+  }
+}

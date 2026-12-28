@@ -1,0 +1,10 @@
+.note {
+  flex: none;
+  margin: 14px 24px 0;
+}
+
+@media (max-width: 48em) {
+  .note {
+    margin: 8px 20px 4px;
+  }
+}

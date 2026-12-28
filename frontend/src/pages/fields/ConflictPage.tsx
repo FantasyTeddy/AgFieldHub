@@ -22,7 +22,8 @@ import {
 } from "../../api/fields.ts";
 import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { isRefused } from "../../api/reachability.ts";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import { FieldShape } from "../../components/FieldShape.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -340,8 +341,12 @@ export function ConflictPage() {
   if (field.error instanceof ApiProblem && field.error.status === 404) {
     return <Page title={t("fields.notFound")} />;
   }
-  if (field.isError || conflicts.isError) {
-    return <ErrorAlert error={field.error ?? conflicts.error} />;
+  if (
+    field.isLoadingError ||
+    conflicts.isLoadingError ||
+    isRefused(field.error ?? conflicts.error)
+  ) {
+    return <LoadError error={field.error ?? conflicts.error} />;
   }
   const conflict = conflicts.data.find((c) => c.id === conflictId);
   const name = field.data.state.name;

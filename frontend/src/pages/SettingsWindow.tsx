@@ -19,6 +19,11 @@ import {
   useSetPreferences,
 } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import {
+  emailProblems,
+  newPasswordProblems,
+  useFormErrors,
+} from "../components/useFormErrors.ts";
 import { useFormat } from "../i18n/format.ts";
 import { languages } from "../i18n/i18n.ts";
 import { AppWindow, WindowBody, WindowSection } from "../layout/AppWindow.tsx";
@@ -29,6 +34,10 @@ function EmailForm() {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const change = useChangeEmail();
+  const errors = useFormErrors(change.error, {
+    email: emailProblems,
+    current: ["WrongPassword"],
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   /** The message about the last change goes away once the user enters something new. */
@@ -56,7 +65,7 @@ function EmailForm() {
     >
       <form onSubmit={submit}>
         <Stack gap="sm">
-          <ErrorAlert error={change.error} />
+          <ErrorAlert error={errors.form} />
           {/* Tells password managers which saved login this form belongs to. */}
           <input
             type="text"
@@ -68,6 +77,7 @@ function EmailForm() {
           />
           <TextInput
             label={t("settings.email.new")}
+            {...errors.at("email")}
             type="email"
             autoComplete="email"
             required
@@ -80,6 +90,7 @@ function EmailForm() {
           />
           <PasswordInput
             label={t("settings.currentPassword")}
+            {...errors.at("current")}
             autoComplete="current-password"
             required
             maw={360}
@@ -108,6 +119,10 @@ function PasswordForm() {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const change = useChangePassword();
+  const errors = useFormErrors(change.error, {
+    next: newPasswordProblems,
+    current: ["WrongPassword"],
+  });
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   /** The message about the last change goes away once the user enters something new. */
@@ -135,7 +150,7 @@ function PasswordForm() {
     >
       <form onSubmit={submit}>
         <Stack gap="sm">
-          <ErrorAlert error={change.error} />
+          <ErrorAlert error={errors.form} />
           {/* Tells password managers which saved login this form belongs to. */}
           <input
             type="text"
@@ -147,6 +162,7 @@ function PasswordForm() {
           />
           <PasswordInput
             label={t("settings.currentPassword")}
+            {...errors.at("current")}
             autoComplete="current-password"
             required
             maw={360}
@@ -158,6 +174,7 @@ function PasswordForm() {
           />
           <PasswordInput
             label={t("settings.password.new")}
+            {...errors.at("next")}
             description={t("settings.password.rules")}
             autoComplete="new-password"
             required
@@ -187,6 +204,7 @@ function DeleteAccountForm() {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const remove = useDeleteAccount();
+  const errors = useFormErrors(remove.error, { current: ["WrongPassword"] });
   const format = useFormat();
   const [password, setPassword] = useState("");
   function submit(event: FormEvent) {
@@ -209,7 +227,7 @@ function DeleteAccountForm() {
     >
       <form onSubmit={submit}>
         <Stack gap="sm">
-          <ErrorAlert error={remove.error} />
+          <ErrorAlert error={errors.form} />
           <input
             type="text"
             name="username"
@@ -220,6 +238,7 @@ function DeleteAccountForm() {
           />
           <PasswordInput
             label={t("settings.currentPassword")}
+            {...errors.at("current")}
             autoComplete="current-password"
             required
             maw={360}

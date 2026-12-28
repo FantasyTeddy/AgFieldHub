@@ -2,15 +2,13 @@ import {
   Alert,
   Anchor,
   Button,
-  Paper,
   PasswordInput,
   Stack,
   Text,
   TextInput,
-  Title,
 } from "@mantine/core";
 import { OperatorText } from "../components/OperatorText.tsx";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiProblem } from "../api/client.ts";
@@ -21,16 +19,14 @@ import {
   useResendConfirmation,
 } from "../api/session.ts";
 import { textFor, useSiteTexts } from "../api/siteTexts.ts";
-import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { useFormat } from "../i18n/format.ts";
-import { PublicFrame } from "../layout/PublicFrame.tsx";
-import classes from "./LoginPage.module.css";
+import { PublicPage } from "../layout/PublicPage.tsx";
 
 /**
  * Login with email address and password (ACC-04). Shown at any address while nobody is logged in. The operator's welcome
- * text (ACC-10) is in a green panel beside the form, or below it on narrow screens.
+ * text (ACC-10) is below the form.
  */
 export function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -52,11 +48,6 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const welcome = textFor(useSiteTexts()?.welcome, i18n.language);
   const title = t("login.title");
-  const name = t("app.name");
-
-  useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -64,103 +55,86 @@ export function LoginPage() {
   }
 
   return (
-    <PublicFrame>
-      <Paper
-        withBorder
-        shadow="sm"
-        className={classes.panel}
-        data-welcome={welcome ? true : undefined}
-      >
-        <form onSubmit={submit} noValidate className={classes.form}>
-          <Stack>
-            <div className={classes.name}>
-              <Brand />
-            </div>
-            <Title order={1}>{title}</Title>
-            {deletionDueAt ? (
-              <Alert variant="light" color="yellow" role="alert">
-                <Stack gap="sm">
-                  <Text size="sm">
-                    {t("login.deletionScheduled", {
-                      date: format.date(deletionDueAt),
-                    })}
-                  </Text>
-                  <div>
-                    <Button
-                      variant="default"
-                      loading={login.isPending}
-                      onClick={() =>
-                        login.mutate({ email, password, cancelDeletion: true })
-                      }
-                    >
-                      {t("login.cancelDeletion")}
-                    </Button>
-                  </div>
-                </Stack>
-              </Alert>
+    <PublicPage
+      title={title}
+      end={
+        // After the form, also for screen readers. The form neither waits for the text nor depends on it.
+        welcome && (
+          <OperatorText text={welcome.text} language={welcome.language} />
+        )
+      }
+    >
+      <form onSubmit={submit} noValidate>
+        <Stack>
+          {deletionDueAt ? (
+            <Alert variant="light" color="yellow" role="alert">
+              <Stack gap="sm">
+                <Text size="sm">
+                  {t("login.deletionScheduled", {
+                    date: format.date(deletionDueAt),
+                  })}
+                </Text>
+                <div>
+                  <Button
+                    variant="default"
+                    loading={login.isPending}
+                    onClick={() =>
+                      login.mutate({ email, password, cancelDeletion: true })
+                    }
+                  >
+                    {t("login.cancelDeletion")}
+                  </Button>
+                </div>
+              </Stack>
+            </Alert>
+          ) : (
+            <ErrorAlert error={login.error} />
+          )}
+          {notConfirmed &&
+            (resend.isSuccess ? (
+              <Text size="sm">{t("login.resent")}</Text>
             ) : (
-              <ErrorAlert error={login.error} />
-            )}
-            {notConfirmed &&
-              (resend.isSuccess ? (
-                <Text size="sm">{t("login.resent")}</Text>
-              ) : (
-                <Button
-                  variant="default"
-                  loading={resend.isPending}
-                  onClick={() =>
-                    resend.mutate({ email, language: i18n.language })
-                  }
-                >
-                  {t("login.resend")}
-                </Button>
-              ))}
-            <TextInput
-              label={t("login.email")}
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-            />
-            <PasswordInput
-              label={t("login.password")}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.currentTarget.value)}
-            />
-            <UnencryptedNote place="password" />
-            <Button type="submit" loading={login.isPending}>
-              {t("login.submit")}
-            </Button>
-            {passwordResetByEmail && (
-              <Anchor
-                component={Link}
-                to="/forgot-password"
-                size="sm"
-                ta="center"
+              <Button
+                variant="default"
+                loading={resend.isPending}
+                onClick={() =>
+                  resend.mutate({ email, language: i18n.language })
+                }
               >
-                {t("login.forgot")}
-              </Anchor>
-            )}
-            {registrationOpen && (
-              <Anchor component={Link} to="/sign-up" size="sm" ta="center">
-                {t("login.signUp")}
-              </Anchor>
-            )}
-          </Stack>
-        </form>
-        {welcome && (
-          // After the form, also for screen readers. The form neither waits for the text nor depends on it.
-          <div className={classes.welcome}>
-            <div className={classes.welcomeName}>
-              <Brand />
-            </div>
-            <OperatorText text={welcome.text} language={welcome.language} />
-          </div>
-        )}
-      </Paper>
-    </PublicFrame>
+                {t("login.resend")}
+              </Button>
+            ))}
+          <TextInput
+            label={t("login.email")}
+            type="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+          />
+          <PasswordInput
+            label={t("login.password")}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+          />
+          <UnencryptedNote place="password" />
+          <Button type="submit" loading={login.isPending}>
+            {t("login.submit")}
+          </Button>
+          {passwordResetByEmail && (
+            <Anchor component={Link} to="/forgot-password" size="sm">
+              {t("login.forgot")}
+            </Anchor>
+          )}
+          {registrationOpen && (
+            <Anchor component={Link} to="/sign-up" size="sm">
+              {t("login.signUp")}
+            </Anchor>
+          )}
+        </Stack>
+      </form>
+    </PublicPage>
   );
 }

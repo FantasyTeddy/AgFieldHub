@@ -27,6 +27,10 @@ import {
   type NewInvitation,
 } from "../../api/admin.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
+import {
+  emailProblems,
+  useFormErrors,
+} from "../../components/useFormErrors.ts";
 import { LinkCard } from "../../components/LinkCard.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { useFormat } from "../../i18n/format.ts";
@@ -103,6 +107,7 @@ function InviteForm({
 }) {
   const { t } = useTranslation();
   const invite = useInvite();
+  const errors = useFormErrors(invite.error, { email: emailProblems });
   const [email, setEmail] = useState("");
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -116,10 +121,11 @@ function InviteForm({
   return (
     <form onSubmit={submit} noValidate>
       <Stack gap="xs">
-        <ErrorAlert error={invite.error} />
+        <ErrorAlert error={errors.form} />
         <Group align="end" gap="xs">
           <TextInput
             label={t("admin.invitations.email")}
+            {...errors.at("email")}
             type="email"
             autoComplete="off"
             required

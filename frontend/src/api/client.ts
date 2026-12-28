@@ -30,6 +30,13 @@ export class ApiProblem extends Error {
   }
 }
 
+/** The server gave no answer at all. */
+export class NoAnswer extends Error {
+  constructor(cause: unknown) {
+    super("The server did not answer.", { cause });
+  }
+}
+
 /** Reads a cookie that the server made readable for the web interface. */
 function readCookie(name: string): string | undefined {
   return document.cookie
@@ -76,7 +83,14 @@ export const api = createClient<paths>({
   baseUrl: window.location.origin,
   credentials: "same-origin",
   // Resolved on each request, so that tests can replace fetch.
-  fetch: (request) => globalThis.fetch(request),
+  fetch: async (request) => {
+    try {
+      return await globalThis.fetch(request);
+    } catch (error) {
+      // What fetch throws without an answer. A request that was given up throws something else.
+      throw error instanceof TypeError ? new NoAnswer(error) : error;
+    }
+  },
 });
 api.use(antiforgery, unauthorized);
 

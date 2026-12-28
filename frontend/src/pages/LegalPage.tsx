@@ -1,20 +1,18 @@
-import { Anchor, Box, Group, Paper, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Group, Text } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAccount } from "../api/session.ts";
 import { siteTextQuery, textFor } from "../api/siteTexts.ts";
-import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { OperatorText } from "../components/OperatorText.tsx";
 import { Page } from "../components/Page.tsx";
-import { PublicFrame } from "../layout/PublicFrame.tsx";
+import { PublicPage } from "../layout/PublicPage.tsx";
 import { Sheet } from "../layout/Stage.tsx";
 
-/** The privacy policy or the legal notice (ACC-10): a page of the app when logged in, otherwise a panel on its own. */
+/** The privacy policy or the legal notice (ACC-10): a page of the app when logged in, otherwise a page on its own. */
 export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
   const { t } = useTranslation();
   const account = useAccount();
@@ -60,45 +58,21 @@ function PublicLegalPage({
   title: string;
 }) {
   const { t } = useTranslation();
-  const name = t("app.name");
-
-  useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
 
   return (
-    <PublicFrame>
-      <Paper
-        withBorder
-        shadow="sm"
-        p="lg"
-        w="100%"
-        maw={760}
+    <PublicPage title={title} reading>
+      <Anchor
+        component={Link}
+        to="/"
+        size="sm"
         style={{ alignSelf: "flex-start" }}
       >
-        <Stack>
-          <Brand />
-          <Anchor
-            component={Link}
-            to="/"
-            size="sm"
-            style={{ alignSelf: "flex-start" }}
-          >
-            <Group gap={4} component="span">
-              <IconArrowLeft size={16} aria-hidden />
-              {t("legal.back")}
-            </Group>
-          </Anchor>
-          {/* Smaller on phones: "Datenschutzerklärung" is one word and would run out of the panel. */}
-          <Title
-            order={1}
-            fz="clamp(1.25rem, 6vw, var(--mantine-h1-font-size))"
-          >
-            {title}
-          </Title>
-          <LegalText kind={kind} />
-        </Stack>
-      </Paper>
-    </PublicFrame>
+        <Group gap={4} component="span">
+          <IconArrowLeft size={16} aria-hidden />
+          {t("legal.back")}
+        </Group>
+      </Anchor>
+      <LegalText kind={kind} />
+    </PublicPage>
   );
 }

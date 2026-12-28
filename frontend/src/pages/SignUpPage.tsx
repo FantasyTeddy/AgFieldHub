@@ -2,22 +2,24 @@ import {
   Alert,
   Anchor,
   Button,
-  Paper,
   PasswordInput,
   Stack,
   Text,
   TextInput,
-  Title,
 } from "@mantine/core";
 import { IconMailCheck } from "@tabler/icons-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { useRegistrationOpen, useSignUp } from "../api/session.ts";
-import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import {
+  emailProblems,
+  newPasswordProblems,
+  useFormErrors,
+} from "../components/useFormErrors.ts";
 import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
-import { PublicFrame } from "../layout/PublicFrame.tsx";
+import { PublicPage } from "../layout/PublicPage.tsx";
 
 /** Signing up without an invitation, while the admin allows it (ACC-02). */
 export function SignUpPage() {
@@ -25,14 +27,13 @@ export function SignUpPage() {
   const navigate = useNavigate();
   const open = useRegistrationOpen();
   const signUp = useSignUp();
+  const errors = useFormErrors(signUp.error, {
+    email: emailProblems,
+    password: newPasswordProblems,
+  });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const title = t("signUp.title");
-  const name = t("app.name");
-
-  useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -49,53 +50,51 @@ export function SignUpPage() {
   }
 
   return (
-    <PublicFrame>
-      <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
-        <form onSubmit={submit} noValidate>
-          <Stack>
-            <Brand />
-            <Title order={1}>{title}</Title>
-            {signUp.data?.confirmationSent ? (
-              <Alert
-                variant="light"
-                color="green"
-                icon={<IconMailCheck aria-hidden />}
-              >
-                {t("signUp.checkMail", { email })}
-              </Alert>
-            ) : open ? (
-              <>
-                <ErrorAlert error={signUp.error} />
-                <TextInput
-                  label={t("signUp.email")}
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.currentTarget.value)}
-                />
-                <PasswordInput
-                  label={t("signUp.password")}
-                  description={t("signUp.rules")}
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.currentTarget.value)}
-                />
-                <UnencryptedNote place="password" />
-                <Button type="submit" loading={signUp.isPending}>
-                  {t("signUp.submit")}
-                </Button>
-              </>
-            ) : (
-              <Text role="alert">{t("signUp.closed")}</Text>
-            )}
-            <Anchor component={Link} to="/" size="sm">
-              {t("signUp.haveAccount")}
-            </Anchor>
-          </Stack>
-        </form>
-      </Paper>
-    </PublicFrame>
+    <PublicPage title={title}>
+      <form onSubmit={submit} noValidate>
+        <Stack>
+          {signUp.data?.confirmationSent ? (
+            <Alert
+              variant="light"
+              color="green"
+              icon={<IconMailCheck aria-hidden />}
+            >
+              {t("signUp.checkMail", { email })}
+            </Alert>
+          ) : open ? (
+            <>
+              <ErrorAlert error={errors.form} />
+              <TextInput
+                label={t("signUp.email")}
+                {...errors.at("email")}
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+              />
+              <PasswordInput
+                label={t("signUp.password")}
+                {...errors.at("password")}
+                description={t("signUp.rules")}
+                autoComplete="new-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.currentTarget.value)}
+              />
+              <UnencryptedNote place="password" />
+              <Button type="submit" loading={signUp.isPending}>
+                {t("signUp.submit")}
+              </Button>
+            </>
+          ) : (
+            <Text role="alert">{t("signUp.closed")}</Text>
+          )}
+          <Anchor component={Link} to="/" size="sm">
+            {t("signUp.haveAccount")}
+          </Anchor>
+        </Stack>
+      </form>
+    </PublicPage>
   );
 }

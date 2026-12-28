@@ -21,6 +21,7 @@ import {
   type DeviceInfo,
 } from "../../api/devices.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { useFormErrors } from "../../components/useFormErrors.ts";
 import { DeviceSheet } from "./DeviceSheet.tsx";
 import { useKeyShown } from "./devicesContext.ts";
 import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
@@ -110,6 +111,7 @@ export function FirstContact({ device: withKey }: { device: DeviceInfo }) {
 export function NewDevicePage() {
   const { t } = useTranslation();
   const create = useCreateDevice();
+  const errors = useFormErrors(create.error, { name: ["InvalidDeviceName"] });
   const [name, setName] = useState("");
 
   function submit(event: FormEvent) {
@@ -127,9 +129,10 @@ export function NewDevicePage() {
       {created === undefined ? (
         <form onSubmit={submit} noValidate>
           <Stack maw={640}>
-            <ErrorAlert error={create.error} />
+            <ErrorAlert error={errors.form} />
             <TextInput
               label={t("devices.new.name")}
+              {...errors.at("name")}
               description={t("devices.new.nameHint")}
               required
               maxLength={100}

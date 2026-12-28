@@ -1,21 +1,11 @@
-import {
-  Alert,
-  Anchor,
-  Button,
-  Paper,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Alert, Anchor, Button, Stack, Text, TextInput } from "@mantine/core";
 import { IconMailCheck } from "@tabler/icons-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useRequestPasswordReset } from "../api/session.ts";
-import { Brand } from "../components/Brand.tsx";
 import { ErrorAlert } from "../components/ErrorText.tsx";
-import { PublicFrame } from "../layout/PublicFrame.tsx";
+import { PublicPage } from "../layout/PublicPage.tsx";
 
 /**
  * A forgotten password (ACC-05): a reset link by email. The answer never tells whether an account with the address
@@ -26,11 +16,6 @@ export function ForgotPasswordPage() {
   const request = useRequestPasswordReset();
   const [email, setEmail] = useState("");
   const title = t("forgot.title");
-  const name = t("app.name");
-
-  useEffect(() => {
-    document.title = `${title} – ${name}`;
-  }, [title, name]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -38,43 +23,39 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <PublicFrame>
-      <Paper withBorder shadow="sm" p="lg" w="100%" maw={400}>
-        <form onSubmit={submit} noValidate>
-          <Stack>
-            <Brand />
-            <Title order={1}>{title}</Title>
-            {request.isSuccess ? (
-              <Alert
-                variant="light"
-                color="green"
-                icon={<IconMailCheck aria-hidden />}
-              >
-                {t("forgot.sent")}
-              </Alert>
-            ) : (
-              <>
-                <Text>{t("forgot.intro")}</Text>
-                <ErrorAlert error={request.error} />
-                <TextInput
-                  label={t("forgot.email")}
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.currentTarget.value)}
-                />
-                <Button type="submit" loading={request.isPending}>
-                  {t("forgot.submit")}
-                </Button>
-              </>
-            )}
-            <Anchor component={Link} to="/" size="sm">
-              {t("forgot.back")}
-            </Anchor>
-          </Stack>
-        </form>
-      </Paper>
-    </PublicFrame>
+    <PublicPage title={title}>
+      <form onSubmit={submit} noValidate>
+        <Stack>
+          {request.isSuccess ? (
+            <Alert
+              variant="light"
+              color="green"
+              icon={<IconMailCheck aria-hidden />}
+            >
+              {t("forgot.sent")}
+            </Alert>
+          ) : (
+            <>
+              <Text>{t("forgot.intro")}</Text>
+              <ErrorAlert error={request.error} />
+              <TextInput
+                label={t("forgot.email")}
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.currentTarget.value)}
+              />
+              <Button type="submit" loading={request.isPending}>
+                {t("forgot.submit")}
+              </Button>
+            </>
+          )}
+          <Anchor component={Link} to="/" size="sm">
+            {t("forgot.back")}
+          </Anchor>
+        </Stack>
+      </form>
+    </PublicPage>
   );
 }

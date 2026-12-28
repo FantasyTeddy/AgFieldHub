@@ -210,6 +210,25 @@ test("after the session has ended, the user can log in again without reloading (
   ).toBeVisible();
 });
 
+test("without the server, the page stays and says so until the server is back", async ({
+  loggedIn: page,
+  texts,
+}) => {
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toBeVisible();
+  const note = page.getByRole("alert").filter({
+    hasText: texts.unreachable.title,
+  });
+  await page.route("**/app/api/**", (route) => route.abort());
+  // The next regular question gets no answer.
+  await expect(note).toBeVisible({ timeout: 25_000 });
+  await expect(heading).toBeVisible();
+
+  await page.unroute("**/app/api/**");
+  await note.getByRole("button", { name: texts.unreachable.tryAgain }).click();
+  await expect(note).toBeHidden();
+});
+
 test("the account menu works on devices that ask for reduced motion (NFR-09)", async ({
   loggedIn: page,
   texts,

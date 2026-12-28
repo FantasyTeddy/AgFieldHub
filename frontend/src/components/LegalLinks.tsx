@@ -12,13 +12,7 @@ export function LegalLinks() {
     return null;
   }
   return (
-    <Group
-      component="nav"
-      aria-label={t("legal.label")}
-      justify="center"
-      gap="lg"
-      py="md"
-    >
+    <Group component="nav" aria-label={t("legal.label")} gap="lg" mt="lg">
       {texts.privacyPolicy && (
         <Anchor component={Link} to="/privacy" size="sm">
           {t("legal.privacy")}

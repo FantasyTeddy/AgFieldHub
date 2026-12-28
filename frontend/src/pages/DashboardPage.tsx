@@ -13,7 +13,8 @@ import { fieldsQuery } from "../api/fields.ts";
 import { ActivityText } from "../components/ActivityText.tsx";
 import { AgShareGuide } from "../components/AgShareGuide.tsx";
 import { DeviceDot } from "../components/DeviceDot.tsx";
-import { ErrorAlert } from "../components/ErrorText.tsx";
+import { isRefused } from "../api/reachability.ts";
+import { LoadError } from "../components/ErrorText.tsx";
 import type { FieldMarker } from "../components/FieldMap.tsx";
 import { FieldShape } from "../components/FieldShape.tsx";
 import { Loading } from "../components/Loading.tsx";
@@ -366,8 +367,8 @@ export function DashboardPage() {
   if (query.isPending) {
     return <Loading />;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   return query.data.fieldCount === 0 ? (
     <Welcome dashboard={query.data} />

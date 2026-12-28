@@ -151,6 +151,8 @@ export const theme = createTheme({
     // Things to click or type into have an edge of at least 3:1 against their background (NFR-09 review). Dividers
     // stay light.
     Input: Input.extend({ classNames: { input: classes.inputControl } }),
+    // Said by screen readers when it appears.
+    InputError: Input.Error.extend({ defaultProps: { role: "alert" } }),
     Radio: Radio.extend({ classNames: { radio: classes.radioControl } }),
     Button: Button.extend({
       // Named, because Mantine asks for the colours above only when a variant is given.

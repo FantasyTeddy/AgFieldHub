@@ -332,7 +332,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - a deletion cancelled within 7 days leaves all data intact.
 - **ACC-10: Legal pages** (agreed; discovery; amended 2026-12-25)
   - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked on all pages without login and, when logged in, in the account menu.
-  - The operator can also enter a short welcome text for the login page, shown beside the login form, or below it on narrow screens.
+  - The operator can also enter a short welcome text for the login page, shown below the login form.
   - Each text can be entered in any of the languages of the web interface. Visitors whose language is missing see it in the server language (ACC-07), or else in English or the first language it is written in.
   - AgFieldHub provides a privacy policy template, in English and German, that describes the data AgFieldHub stores and processes. The operator adds their own details.
   - It also provides a short legal notice template, in English and German, that lists the usual details for the operator to complete.

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
@@ -28,6 +28,56 @@ describe("settings", () => {
         colorScheme: "Auto",
       }),
     );
+  });
+
+  it.each([
+    ["WrongPassword", 400, "Current password", /current password is wrong/],
+    ["EmailTaken", 409, "New email address", /already uses this email/],
+  ])(
+    "says a problem with an input at the input (%s)",
+    async (code, status, label, text) => {
+      fakeServer((request) =>
+        request.method === "PUT"
+          ? { status, body: { code } }
+          : { body: { account: testAccount } },
+      );
+      renderAt("/settings", <App />);
+      const form = within(
+        await screen.findByRole("group", { name: "Email address" }),
+      );
+      await userEvent.type(
+        form.getByLabelText(/New email address/),
+        "new@example.com",
+      );
+      await userEvent.type(form.getByLabelText(/Current password/), "wrong");
+      await userEvent.click(form.getByRole("button", { name: /Change/ }));
+
+      const input = form.getByLabelText(new RegExp(label));
+      await waitFor(() => expect(input).toHaveAccessibleDescription(text));
+      expect(input).toBeInvalid();
+      // Once, and not at the other input.
+      expect(form.getAllByRole("alert")).toHaveLength(1);
+    },
+  );
+
+  it("says a problem without an input of its own above the form", async () => {
+    fakeServer((request) =>
+      request.method === "PUT"
+        ? {
+            status: 429,
+            body: { code: "TooManyAttempts", retryAfterSeconds: 20 },
+          }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/settings", <App />);
+    const form = within(
+      await screen.findByRole("group", { name: "Email address" }),
+    );
+    await userEvent.type(form.getByLabelText(/New email address/), "n@e.ch");
+    await userEvent.type(form.getByLabelText(/Current password/), "wrong");
+    await userEvent.click(form.getByRole("button", { name: /Change/ }));
+    expect(await form.findByRole("alert")).toHaveTextContent(/20 seconds/);
+    expect(form.getByLabelText(/Current password/)).toBeValid();
   });
 
   it("logs out from the account menu on every page", async () => {

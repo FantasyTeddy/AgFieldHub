@@ -25,7 +25,8 @@ import {
 } from "../../api/fields.ts";
 import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { isRefused } from "../../api/reachability.ts";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import type { LegendItem } from "../../components/MapLegend.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -268,8 +269,8 @@ function OpenVersion({
   if (query.isPending) {
     return <Loader size="sm" />;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   return <Comparison field={field} version={query.data} onClose={onClose} />;
 }
@@ -280,8 +281,8 @@ function Conflicts({ field }: { field: FieldDetail }) {
   if (query.isPending) {
     return <Loader size="sm" />;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   return query.data.map((conflict) => (
     <ConflictNotice key={conflict.id} fieldId={field.id} conflict={conflict} />
@@ -584,8 +585,8 @@ export function FieldPage() {
   if (query.error instanceof ApiProblem && query.error.status === 404) {
     return <Page title={t("fields.notFound")} />;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   return <FieldDetails key={query.data.id} field={query.data} />;
 }

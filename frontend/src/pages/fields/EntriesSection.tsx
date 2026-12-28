@@ -13,7 +13,8 @@ import {
 } from "../../api/entries.ts";
 import type { FieldDetail } from "../../api/fields.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { isRefused } from "../../api/reachability.ts";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
 import { useDescribeDifference } from "./describe.ts";
@@ -245,8 +246,8 @@ export function EntriesSection({
   if (query.isPending) {
     return null;
   }
-  if (query.isError) {
-    return <ErrorAlert error={query.error} />;
+  if (query.isLoadingError || isRefused(query.error)) {
+    return <LoadError error={query.error} />;
   }
   const { entries, currentVersionId } = query.data;
   if (entries.length === 0) {
