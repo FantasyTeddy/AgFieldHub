@@ -30,6 +30,23 @@ export function formatRelativeTime(
   return format.format(0, "second");
 }
 
+/**
+ * The locale for dates and numbers in a language. English alone would mean the date order and the 12-hour clock of the
+ * United States, so the regional English of the browser is used, and British English if it has none.
+ */
+export function formatLocale(
+  language: string,
+  preferred: readonly string[] = navigator.languages,
+): string {
+  if (language !== "en") {
+    return language;
+  }
+  return (
+    preferred.find((locale) => locale.toLowerCase().startsWith("en-")) ??
+    "en-GB"
+  );
+}
+
 const squareMetresPerAcre = 4046.8564224;
 
 /** An area in hectares or acres, depending on the unit system (LANG-03). */
@@ -76,7 +93,7 @@ export function formatDay(
 /** Formatting of dates, times and areas in the user's language and unit system (LANG-03). */
 export function useFormat() {
   const { i18n } = useTranslation();
-  const language = i18n.language;
+  const language = formatLocale(i18n.language);
   // Outside pages that require a login, there is no account; metric is the default.
   const unitSystem = useContext(AccountContext)?.unitSystem ?? "Metric";
   return {

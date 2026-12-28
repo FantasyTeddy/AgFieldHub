@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatArea, formatDay, formatRelativeTime } from "./format.ts";
+import {
+  formatArea,
+  formatDay,
+  formatLocale,
+  formatRelativeTime,
+} from "./format.ts";
 
 // LANG-03: numbers and units follow the language and the unit system.
 describe("formatting (LANG-03)", () => {
@@ -14,6 +19,13 @@ describe("formatting (LANG-03)", () => {
     const fiveMinutesAgo = new Date("2026-11-17T11:55:00Z");
     expect(formatRelativeTime(fiveMinutesAgo, "en", now)).toBe("5 minutes ago");
     expect(formatRelativeTime(fiveMinutesAgo, "de", now)).toBe("vor 5 Minuten");
+  });
+
+  it("uses the regional English of the browser, else British English", () => {
+    expect(formatLocale("en", ["de-CH", "en-US", "en"])).toBe("en-US");
+    expect(formatLocale("en", ["en-AU"])).toBe("en-AU");
+    expect(formatLocale("en", ["en", "de-CH"])).toBe("en-GB");
+    expect(formatLocale("de", ["en-US"])).toBe("de");
   });
 
   it("names the day of a time: today, yesterday, else the date", () => {

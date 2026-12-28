@@ -219,11 +219,13 @@
 
 .activity {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
+  /* Wide enough for "12:58 PM". */
+  grid-template-columns: 4.25rem minmax(0, 1fr);
   gap: var(--mantine-spacing-xs);
   padding: 5px 0;
 }
 
 .activity time {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
