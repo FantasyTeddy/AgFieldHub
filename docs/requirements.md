@@ -270,6 +270,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - the device set-up,
     - moving from AgShare,
     - what a restore and a conflict mean.
+  - When the server cannot be reached, the page keeps what it shows and says so, with the time of the last answer. It loads again once the server is back. (Added 2026-12-28.)
   - There is no separate user manual in v1.
   - Acceptance: review of each workflow.
 - **UI-09: Account settings** (agreed; discovery)
