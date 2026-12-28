@@ -40,7 +40,7 @@ import { Page } from "../../components/Page.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference } from "./describe.ts";
-import { useDeletion } from "./parts.ts";
+import { inOneSentence, useDeletion } from "./parts.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import { EntriesSection } from "./EntriesSection.tsx";
 import { StatusBadge } from "../../components/StatusBadge.tsx";
@@ -69,7 +69,7 @@ function VersionItem({
   isCurrent: boolean;
   onCompare: (opener: HTMLButtonElement) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const deletion = useDeletion();
   const format = useFormat();
   const describe = useDescribeDifference();
@@ -96,45 +96,48 @@ function VersionItem({
       <Text size="sm">
         {version.number === 1
           ? t("fields.detail.firstVersion")
-          : [
-              ...(version.kind === "Restore" && version.restoredVersionNumber
-                ? [
-                    t("fields.detail.restoredVersion", {
-                      number: version.restoredVersionNumber,
-                    }),
-                  ]
-                : []),
-              ...(version.kind === "Resolution"
-                ? [t("fields.detail.resolution")]
-                : []),
-              ...(version.restoredFromTrash
-                ? [
-                    version.restoredFromTrash.deletedAt
-                      ? deletion(
-                          version.restoredFromTrash,
-                          {
-                            device: "fields.detail.restoredFromTrash",
-                            web: "fields.detail.restoredFromTrashWeb",
-                          },
-                          {
-                            time: format.dateTime(
-                              version.restoredFromTrash.deletedAt,
-                            ),
-                          },
-                        )
-                      : t("fields.detail.restoredFromTrashUnknown"),
-                  ]
-                : []),
-              ...(version.kind === "VariantRestored"
-                ? [t("fields.detail.variantRestored")]
-                : []),
-              ...(version.kind === "AttentionApplied"
-                ? [t("fields.detail.attentionApplied")]
-                : []),
-              ...(version.changes.length === 0
-                ? [t("fields.detail.noChanges")]
-                : version.changes.map(describe)),
-            ].join(", ")}
+          : inOneSentence(
+              [
+                ...(version.kind === "Restore" && version.restoredVersionNumber
+                  ? [
+                      t("fields.detail.restoredVersion", {
+                        number: version.restoredVersionNumber,
+                      }),
+                    ]
+                  : []),
+                ...(version.kind === "Resolution"
+                  ? [t("fields.detail.resolution")]
+                  : []),
+                ...(version.restoredFromTrash
+                  ? [
+                      version.restoredFromTrash.deletedAt
+                        ? deletion(
+                            version.restoredFromTrash,
+                            {
+                              device: "fields.detail.restoredFromTrash",
+                              web: "fields.detail.restoredFromTrashWeb",
+                            },
+                            {
+                              time: format.dateTime(
+                                version.restoredFromTrash.deletedAt,
+                              ),
+                            },
+                          )
+                        : t("fields.detail.restoredFromTrashUnknown"),
+                    ]
+                  : []),
+                ...(version.kind === "VariantRestored"
+                  ? [t("fields.detail.variantRestored")]
+                  : []),
+                ...(version.kind === "AttentionApplied"
+                  ? [t("fields.detail.attentionApplied")]
+                  : []),
+                ...(version.changes.length === 0
+                  ? [t("fields.detail.noChanges")]
+                  : version.changes.map(describe)),
+              ],
+              i18n.language,
+            ).join(", ")}
       </Text>
       {!isCurrent && (
         <div>

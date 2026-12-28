@@ -74,6 +74,15 @@ describe("backups in the admin area (OPS-03)", () => {
     );
   });
 
+  it("counts a single backup in the singular", async () => {
+    server(() => ({ ...ok, kept: 1 }));
+    renderAt("/admin", <App />);
+
+    await userEvent.click(await screen.findByRole("tab", { name: "Backups" }));
+
+    expect(await screen.findByText(/ 1 backup kept, /)).toBeInTheDocument();
+  });
+
   it("marks the tab and gives the reason when backups failed", async () => {
     server(() => ({
       ...ok,

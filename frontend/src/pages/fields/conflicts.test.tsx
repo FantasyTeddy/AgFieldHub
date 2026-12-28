@@ -165,7 +165,7 @@ describe("conflicts", () => {
 
     expect(
       await screen.findByText(
-        "In conflict: Boundary and Guidance line “AB 1”.",
+        "In conflict: Boundary and guidance line “AB 1”.",
       ),
     ).toBeInTheDocument();
     // The choices are on their own page, so that the field page stays clear.

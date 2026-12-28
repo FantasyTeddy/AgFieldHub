@@ -17,11 +17,25 @@ export function usePartName(): (part: {
         : t("fields.parts.GuidanceLineUnnamed");
 }
 
-/** Joins names as a list in the user's language, for example "Boundary and Guidance line “AB 1”". */
+/**
+ * Prepares phrases that each begin with a capital letter for one sentence: in English, only the first keeps it. German
+ * phrases stay as they are, as they begin with nouns.
+ */
+export function inOneSentence(phrases: string[], language: string): string[] {
+  return language === "en"
+    ? phrases.map((phrase, index) =>
+        index === 0 ? phrase : phrase.charAt(0).toLowerCase() + phrase.slice(1),
+      )
+    : phrases;
+}
+
+/** Joins part names as a list in the user's language, for example "Boundary and guidance line “AB 1”". */
 export function useListFormat(): (items: string[]) => string {
   const { i18n } = useTranslation();
   return (items) =>
-    new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(items);
+    new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
+      inOneSentence(items, i18n.language),
+    );
 }
 
 /**
