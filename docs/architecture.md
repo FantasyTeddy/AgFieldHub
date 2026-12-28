@@ -104,6 +104,14 @@ The derived state is a JSON document with the complete field content after the v
 
 Originals are stored in the data folder under the hash of their content (for example `originals/ab/cd/abcd…`). Files are written once and never changed or moved. Files that no version refers to any more are removed by a cleanup task (section 6.4).
 
+### 2.5 Writing to the disk
+
+On an SD card, each write that must be safe against a power loss takes long, and all writes run one after another. Three rules keep the waiting short on a Raspberry Pi (NFR-03):
+
+- **Only what was promised waits for the disk:** an upload, and everything done in the web interface, is on the disk before it is answered. What the server only notes, when a device was last seen and which version it read, is not waited for. A power loss of the server can undo the notes of the last seconds, but does not damage the database. If the note of a read is lost, the server does not know that version as a possible base of the device (section 3.2); all versions remain available.
+- **No checkpoints within requests:** SQLite first writes changes to a log, whose content must be moved into the database file from time to time. By default, SQLite does this within the request that fills the log. Here, a background task does it every second if there is something to move, in small portions, while reads and writes continue.
+- **Small notes have small rows:** SQLite writes a changed row as a whole. The versions a device read are therefore in a table of their own, not beside the states of the device base, which are large.
+
 ## 3. Core algorithms
 
 Decisions are recorded in [ADR-0016](adr/0016-change-detection-and-combination.md).
@@ -324,6 +332,8 @@ A backup:
 2. adds all original files, the keys and a description (AgFieldHub version, time, contents);
 3. writes everything into one zip file in the backup destination;
 4. deletes old backups according to the retention policy.
+
+While the server runs, a backup writes in portions of 1 MB and pauses after each for as long as it took, so that requests are answered meanwhile. The backup before an update does not pause, as no requests are answered yet.
 
 The retention policy keeps the newest backup of each of the last 7 days and of each of the 4 calendar weeks (Monday to Sunday) before the current week; days and weeks are those of the server's time zone. It deletes only files named like AgFieldHub's daily backups. Backups made before an update have their own name and are kept apart: the two newest are kept. Backups are not encrypted. They contain password and key hashes and the keys that protect cookies, so they must be protected like the data folder.
 

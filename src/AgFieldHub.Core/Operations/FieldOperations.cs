@@ -130,7 +130,9 @@ public sealed class FieldOperations(
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
-        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        // Only what the device read is recorded. The answer does not wait for the disk: reads are the most frequent requests, and
+        // an SD card needs long for each write that must be safe.
+        await using var transaction = await store.BeginQuickTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null)

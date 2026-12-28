@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225070736_ServerLanguage";
+    public override string LastMigrationId => "20261228145154_DeviceReads";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,6 +161,11 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("FieldId");
 
                 b.ToTable("DeviceBases");
+
+                b.SplitToTable("DeviceReads", null, t =>
+                    {
+                        t.Property("ReadVersions");
+                    });
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.DismissedDuplicate", b =>
@@ -840,6 +845,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("AgFieldHub.Core.Domain.Field", null)
                     .WithMany()
                     .HasForeignKey("FieldId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.DeviceBase", null)
+                    .WithOne()
+                    .HasForeignKey("AgFieldHub.Core.Domain.DeviceBase", "DeviceId", "FieldId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

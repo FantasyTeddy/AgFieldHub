@@ -31,8 +31,9 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         await db.DismissedDuplicates.Where(row => row.FieldId == fieldId || row.OtherFieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
         await db.Conflicts.Where(conflict => conflict.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
         await db.Receipts.Where(receipt => receipt.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
-        await db.DeviceBases.Where(deviceBase => deviceBase.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
         await db.Versions.Where(version => version.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
+
+        // The database deletes the device bases, which are in two tables, with the field.
         await db.Fields.Where(field => field.Id == fieldId).ExecuteDeleteAsync(cancellationToken);
     }
 
@@ -108,12 +109,33 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public async Task<IStoreTransaction> BeginTransactionAsync(CancellationToken cancellationToken) =>
         new EfStoreTransaction(await db.Database.BeginTransactionAsync(cancellationToken));
 
+    public async Task<IStoreTransaction> BeginQuickTransactionAsync(CancellationToken cancellationToken)
+    {
+        await ConnectionSettings.OpenForQuickWriteAsync(db, cancellationToken);
+        try
+        {
+            return new EfStoreTransaction(await db.Database.BeginTransactionAsync(cancellationToken), opened: db);
+        }
+        catch
+        {
+            await db.Database.CloseConnectionAsync();
+            throw;
+        }
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
-    private sealed class EfStoreTransaction(IDbContextTransaction transaction) : IStoreTransaction
+    private sealed class EfStoreTransaction(IDbContextTransaction transaction, AgFieldHubDbContext? opened = null) : IStoreTransaction
     {
         public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
 
-        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            await transaction.DisposeAsync();
+            if (opened is not null)
+            {
+                await opened.Database.CloseConnectionAsync();
+            }
+        }
     }
 }

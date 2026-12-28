@@ -372,9 +372,9 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             .ExecuteDeleteAsync(cancellationToken);
         await db.Conflicts.Where(conflict => fields.Contains(conflict.FieldId)).ExecuteDeleteAsync(cancellationToken);
         await db.Receipts.Where(receipt => fields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId)).ExecuteDeleteAsync(cancellationToken);
-        await db.DeviceBases.Where(deviceBase => fields.Contains(deviceBase.FieldId) || devices.Contains(deviceBase.DeviceId))
-            .ExecuteDeleteAsync(cancellationToken);
         await db.Versions.Where(version => fields.Contains(version.FieldId)).ExecuteDeleteAsync(cancellationToken);
+
+        // The database deletes the device bases, which are in two tables, with their field or device.
         await db.Fields.Where(field => field.UserId == id).ExecuteDeleteAsync(cancellationToken);
         await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
         await db.Devices.Where(device => device.UserId == id).ExecuteDeleteAsync(cancellationToken);

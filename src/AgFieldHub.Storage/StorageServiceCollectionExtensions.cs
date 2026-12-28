@@ -26,7 +26,7 @@ public static partial class StorageServiceCollectionExtensions
                 // hand. That does not apply here: InitializeAgFieldHubStorageAsync puts the previous database back, or starts
                 // a new one over.
                 .ConfigureWarnings(warnings => warnings.Log((RelationalEventId.NonTransactionalMigrationOperationWarning, LogLevel.Debug)))
-                .AddInterceptors(provider.GetServices<IInterceptor>()));
+                .AddInterceptors([ConnectionSettings.Instance, .. provider.GetServices<IInterceptor>()]));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
         services.AddScoped<IAccountStore, EfAccountStore>();
@@ -40,6 +40,7 @@ public static partial class StorageServiceCollectionExtensions
         services.AddSingleton<MaintenanceLock>();
         services.AddSingleton<InstanceLock>();
         services.AddSingleton<BackupWriter>();
+        services.AddSingleton<DatabaseCheckpoint>();
         services.AddScoped<OriginalCleanup>();
         return services;
     }
@@ -158,7 +159,7 @@ public static partial class StorageServiceCollectionExtensions
 
         // The database file is also copied aside: after a failure it is put back, so the previous version can run again. The
         // copy gets its name only when complete, so an interrupted copy is never put back.
-        BackupWriter.CopyDatabase(dataFolder.DatabaseFile, GetAsidePath(dataFolder));
+        BackupWriter.CopyDatabase(dataFolder.DatabaseFile, GetAsidePath(dataFolder), cancellationToken: cancellationToken);
         try
         {
             await db.Database.MigrateAsync(cancellationToken);

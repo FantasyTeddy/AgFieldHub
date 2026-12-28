@@ -68,6 +68,7 @@ internal static class AgFieldHubApplication
         {
             // Runs after the storage is ready: hosted services start in the order they are added.
             services.AddHostedService<FirstStart>();
+            services.AddHostedService<CheckpointService>();
             services.AddHostedService<MaintenanceService>();
             services.AddHostedService(provider => provider.GetRequiredService<UpdateChecker>());
         }

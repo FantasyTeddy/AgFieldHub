@@ -16,7 +16,7 @@ public interface IDeviceStore
 
     void Add(Device device);
 
-    /// <summary>Records a request of the device, without loading it.</summary>
+    /// <summary>Records a request of the device, without loading it. A power loss within the next seconds can undo it.</summary>
     Task SetLastSeenAsync(Guid deviceId, DateTimeOffset time, CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

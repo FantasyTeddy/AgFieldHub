@@ -170,6 +170,10 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
                     (first, second) => first!.Count == second!.Count && first.All(pair => second.Contains(pair)),
                     reads => reads.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
                     reads => reads.ToDictionary(pair => pair.Key, pair => pair.Value)));
+
+            // In a table of its own: SQLite writes a changed row as a whole, and the states are large. Each read of a field would
+            // otherwise write about 100 KB to note a few bytes, which an SD card cannot keep up with (NFR-03).
+            deviceBase.SplitToTable("DeviceReads", reads => reads.Property(b => b.ReadVersions));
         });
 
         builder.Entity<Conflict>(conflict =>

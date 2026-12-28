@@ -75,6 +75,12 @@ public interface IFieldStore
     /// </summary>
     Task<IStoreTransaction> BeginTransactionAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Like <see cref="BeginTransactionAsync"/>, but committing does not wait until the changes are on the disk: a power loss
+    /// within the next seconds can undo them. Never for data that a client or user was told is saved.
+    /// </summary>
+    Task<IStoreTransaction> BeginQuickTransactionAsync(CancellationToken cancellationToken);
+
     /// <summary>Saves all changes. Within a transaction, they become permanent only when it is committed.</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

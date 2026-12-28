@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace AgFieldHub.Storage.Maintenance;
 
@@ -110,16 +111,19 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
         var path = GetFreePath(folder, createdAt, kind);
         var partial = path + ".partial";
         var databaseCopy = path + ".db.partial";
+
+        // Before an update, no requests are answered yet, so nothing needs to get its turn.
+        var pace = new DiskPace(considerate: kind == BackupKind.Daily);
         try
         {
             // SQLite's online backup copies a consistent state while the server keeps running. Originals are never changed
             // and only the cleanup deletes them, which cannot run now, so every original the copy refers to is still there.
-            CopyDatabase(dataFolder.DatabaseFile, databaseCopy);
+            CopyDatabase(dataFolder.DatabaseFile, databaseCopy, pace, cancellationToken);
             var migration = ReadLastMigration(databaseCopy);
 
             await using (var stream = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
             {
-                await using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+                await using (var zip = new ZipArchive(new PacedStream(stream, pace), ZipArchiveMode.Create, leaveOpen: true))
                 {
                     await AddFileAsync(zip, databaseCopy, BackupFile.DatabaseEntry, cancellationToken);
                     var originals = await AddFolderAsync(zip, dataFolder.OriginalsFolder, BackupFile.OriginalsPrefix, cancellationToken);
@@ -160,8 +164,10 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
     /// a partial copy, also after a power loss. What an interrupted copy leaves starts with the destination name followed by
     /// <see cref="CopySuffix"/>.
     /// </remarks>
-    internal static void CopyDatabase(string source, string destination)
+    internal static void CopyDatabase(
+        string source, string destination, DiskPace? pace = null, CancellationToken cancellationToken = default)
     {
+        pace ??= new DiskPace(considerate: false);
         var temporary = destination + CopySuffix;
         using (var from = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString()))
         using (var to = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString()))
@@ -179,7 +185,7 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
                 timeout.ExecuteNonQuery();
             }
 
-            from.BackupDatabase(to);
+            CopyPages(from, to, temporary, pace, cancellationToken);
             using var command = to.CreateCommand();
             command.CommandText = "PRAGMA journal_mode=DELETE;";
             command.ExecuteNonQuery();
@@ -187,6 +193,42 @@ public sealed class BackupWriter(DataFolder dataFolder, MaintenanceLock maintena
 
         File.Move(temporary, destination, overwrite: true);
     }
+
+    /// <summary>
+    /// Copies the pages in portions. The open transaction keeps the source as it was at the start: without it, SQLite would
+    /// start over whenever the server writes between two portions.
+    /// </summary>
+    private static void CopyPages(SqliteConnection from, SqliteConnection to, string file, DiskPace pace, CancellationToken cancellationToken)
+    {
+        using var transaction = from.BeginTransaction(deferred: true);
+        using (var command = from.CreateCommand())
+        {
+            // A deferred transaction starts with its first read.
+            command.CommandText = "SELECT COUNT(*) FROM sqlite_master;";
+            command.ExecuteScalar();
+        }
+
+        using var backup = raw.sqlite3_backup_init(to.Handle, "main", from.Handle, "main");
+        if (backup.IsInvalid)
+        {
+            SqliteException.ThrowExceptionForRC(raw.sqlite3_errcode(to.Handle), to.Handle);
+        }
+
+        using var written = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        int result;
+        while ((result = raw.sqlite3_backup_step(backup, PagesPerPortion)) == raw.SQLITE_OK)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            pace.AfterWriting(written, PagesPerPortion * 4096);
+        }
+
+        if (result != raw.SQLITE_DONE)
+        {
+            SqliteException.ThrowExceptionForRC(result, to.Handle);
+        }
+    }
+
+    private const int PagesPerPortion = 256;
 
     /// <summary>How long the database copy waits for a lock held by another connection.</summary>
     internal static readonly TimeSpan BusyTimeout = TimeSpan.FromSeconds(30);
