@@ -48,7 +48,7 @@ async function openBell(name: RegExp | string) {
 describe("the attention bell (UI-03)", () => {
   it("lists what needs attention in groups, each leading to where it is done", async () => {
     fakeServer(() => ({ body: { account: testAccount } }), { attention });
-    renderAt("/settings", <App />);
+    renderAt("/", <App />);
 
     // Two fields in conflict, one to review, one pair of possible duplicates.
     const list = await openBell("Needs your attention: 4 things");
@@ -90,7 +90,7 @@ describe("the attention bell (UI-03)", () => {
       },
       { attention: { backups: failedBackups } },
     );
-    renderAt("/settings", <App />);
+    renderAt("/", <App />);
 
     const list = await openBell("Needs your attention: 1 thing");
     const server = within(list).getByRole("region", { name: "Server" });
@@ -121,7 +121,7 @@ describe("the attention bell (UI-03)", () => {
       // The fake server answers the bell itself unless told otherwise.
       { attentionFails: true },
     );
-    renderAt("/settings", <App />);
+    renderAt("/", <App />);
 
     const list = await openBell("Needs your attention");
 
@@ -133,7 +133,7 @@ describe("the attention bell (UI-03)", () => {
 
   it("says when nothing needs attention", async () => {
     fakeServer(() => ({ body: { account: testAccount } }));
-    renderAt("/settings", <App />);
+    renderAt("/", <App />);
 
     const list = await openBell("Needs your attention");
 

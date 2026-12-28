@@ -93,6 +93,9 @@ public interface IAccountStore
     Task<(IReadOnlyList<AccountSummary> Accounts, int Total)> ListAsync(
         string? search, int skip, int take, CancellationToken cancellationToken);
 
+    /// <summary>One account as the list of the admin area has it (ACC-07); null if there is none with this id.</summary>
+    Task<AccountSummary?> FindSummaryAsync(Guid id, CancellationToken cancellationToken);
+
     /// <summary>
     /// A token for a password reset link (ACC-05). It is valid for <see cref="PasswordResetLifetime"/> and ends when the
     /// password changes, so it can be used once. Null if the account does not exist.

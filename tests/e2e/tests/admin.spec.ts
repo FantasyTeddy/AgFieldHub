@@ -60,7 +60,7 @@ test.describe("admin area (ACC-07)", () => {
     await (
       await findRow(page, texts, user.email)
     )
-      .getByRole("button", { name: new RegExp(user.email) })
+      .getByRole("link", { name: new RegExp(user.email) })
       .click();
     await page
       .getByRole("button", { name: texts.admin.users.resetLink, exact: true })
@@ -101,19 +101,25 @@ test.describe("admin area (ACC-07)", () => {
   }) => {
     await logInAsAdmin(page, texts);
     await page.goto("/admin");
-    const row = (await findRow(page, texts, user.email)).getByRole("button", {
-      name: new RegExp(user.email),
-    });
-    await row.click();
+    await (
+      await findRow(page, texts, user.email)
+    )
+      .getByRole("link", { name: new RegExp(user.email) })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: user.email }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: texts.admin.users.disable, exact: true })
       .click();
-    const dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog", {
+      name: texts.admin.users.disableTitle.replace("{{email}}", user.email),
+    });
     await dialog
       .getByRole("button", { name: texts.admin.users.disable, exact: true })
       .click();
     await expect(dialog).toBeHidden();
-    await expect(row).toContainText(texts.admin.users.disabled);
+    await expect(page.getByText(texts.admin.users.disabledNote)).toBeVisible();
 
     const context = await userBrowser(browser, locale);
     const userPage = await context.newPage();
@@ -125,7 +131,7 @@ test.describe("admin area (ACC-07)", () => {
     await page
       .getByRole("button", { name: texts.admin.users.enable, exact: true })
       .click();
-    await expect(row).not.toContainText(texts.admin.users.disabled);
+    await expect(page.getByText(texts.admin.users.disabledNote)).toHaveCount(0);
     await logIn(userPage, user, texts);
     await expect(
       userPage.getByRole("heading", {
@@ -188,7 +194,7 @@ test.describe("admin area (ACC-07)", () => {
     const row = await findRow(page, texts, email);
     await expect(row).not.toContainText(texts.admin.users.invited);
     await expect(
-      row.getByRole("button", { name: new RegExp(email) }),
+      row.getByRole("link", { name: new RegExp(email) }),
     ).toBeVisible();
   });
 

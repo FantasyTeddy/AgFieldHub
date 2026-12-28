@@ -1,5 +1,5 @@
 import { useMediaQuery } from "@mantine/hooks";
-import { Suspense, useEffect, useRef, type RefObject } from "react";
+import { Suspense, use, useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Link,
@@ -7,15 +7,16 @@ import {
   Outlet,
   useLocation,
   useMatch,
-  useNavigationType,
 } from "react-router";
 import { Brand } from "../components/Brand.tsx";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
 import classes from "./AppLayout.module.css";
 import { AttentionBell } from "./AttentionBell.tsx";
 import { Stage, StageProvider } from "./Stage.tsx";
 import { mainId, useMainInPanel } from "./stageContext.ts";
+import { PageFrameContext } from "./windows.ts";
 
 interface NavigationItem {
   path: string;
@@ -58,7 +59,7 @@ function pattern(item: NavigationItem): string {
  */
 function useScrollToTop(main: RefObject<HTMLElement | null>) {
   const { pathname } = useLocation();
-  const navigationType = useNavigationType();
+  const { navigationType } = use(PageFrameContext);
   const shown = useRef(pathname);
   useEffect(() => {
     if (shown.current !== pathname && navigationType !== NavigationType.Pop) {
@@ -72,6 +73,7 @@ function useScrollToTop(main: RefObject<HTMLElement | null>) {
 /** The page in the panel. It is the main content, unless the page is a light one on the stage. */
 function Content() {
   const element = useRef<HTMLDivElement>(null);
+  const { pathname } = useLocation();
   useScrollToTop(element);
   const main = useMainInPanel();
   return (
@@ -83,9 +85,11 @@ function Content() {
       tabIndex={-1}
       className={classes.main}
     >
-      <Suspense fallback={<Loading />}>
-        <Outlet />
-      </Suspense>
+      <ErrorBoundary place={pathname}>
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }
@@ -97,6 +101,7 @@ function Content() {
  */
 export function AppLayout() {
   const { t } = useTranslation();
+  const { behindWindow } = use(PageFrameContext);
   // Mantine's "sm" breakpoint. Read synchronously, so that the first render already has the right navigation.
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
@@ -104,7 +109,7 @@ export function AppLayout() {
 
   return (
     <StageProvider>
-      <div className={classes.shell}>
+      <div className={classes.shell} inert={behindWindow}>
         <a href={`#${mainId}`} className={classes.skipLink}>
           {t("app.skipToContent")}
         </a>

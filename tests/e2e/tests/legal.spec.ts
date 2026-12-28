@@ -63,6 +63,10 @@ test.describe("legal pages (ACC-10)", () => {
     await text.fill("The server of **Hof Meier**");
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
     await expect(edit(texts.admin.texts.welcome.title)).toBeFocused();
+    await page
+      .getByRole("dialog", { name: texts.admin.title })
+      .getByRole("button", { name: texts.app.close })
+      .click();
     // In the account menu for everyone who is logged in.
     await page.getByRole("button", { name: texts.account.menu }).click();
     await page.getByRole("menuitem", { name: texts.legal.privacy }).click();

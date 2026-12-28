@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
@@ -138,6 +138,12 @@ describe("deleting an account (ACC-09)", () => {
       if (request.path === "/app/api/admin/users") {
         return { body: { users, page: 1, pageSize: 25, total: users.length } };
       }
+      const one = users.find(
+        ({ id }) => request.path === `/app/api/admin/users/${id}`,
+      );
+      if (one) {
+        return { body: one };
+      }
       if (request.path === "/app/api/admin/invitations") {
         return { body: [] };
       }
@@ -158,11 +164,9 @@ describe("deleting an account (ACC-09)", () => {
     const carla = rows.find((row) => row.textContent?.includes("carla@"))!;
     expect(carla).toHaveTextContent("Deleted on Nov 29, 2026");
 
+    await userEvent.click(within(carla).getByRole("link"));
     await userEvent.click(
-      within(carla).getByRole("button", { expanded: false }),
-    );
-    await userEvent.click(
-      await within(carla).findByRole("button", { name: "Cancel deletion" }),
+      await screen.findByRole("button", { name: "Cancel deletion" }),
     );
     expect(
       requests.find(
@@ -172,12 +176,12 @@ describe("deleting an account (ACC-09)", () => {
       ),
     ).toBeDefined();
 
-    const beat = rows.find((row) => row.textContent?.includes("beat@"))!;
+    await userEvent.click(screen.getByRole("link", { name: "All users" }));
     await userEvent.click(
-      within(beat).getByRole("button", { expanded: false }),
+      await screen.findByRole("link", { name: "Manage: beat@example.com" }),
     );
     await userEvent.click(
-      await within(beat).findByRole("button", { name: "Delete account" }),
+      await screen.findByRole("button", { name: "Delete account" }),
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Delete beat@example.com?",
@@ -185,7 +189,7 @@ describe("deleting an account (ACC-09)", () => {
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete account" }),
     );
-    await screen.findByRole("list", { name: "Users" });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(
       requests.find(
         (request) =>

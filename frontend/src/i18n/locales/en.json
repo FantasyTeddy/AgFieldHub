@@ -337,11 +337,11 @@
     "display": "Display",
     "language": "Language",
     "unitSystem": "Units",
-    "metric": "Metric (meters, hectares)",
-    "imperial": "Imperial (feet, acres)",
+    "metric": "Metric",
+    "imperial": "Imperial",
     "saved": "Settings saved.",
     "colorScheme": "Appearance",
-    "colorAuto": "Automatic (like this device)",
+    "colorAuto": "Automatic",
     "colorLight": "Light",
     "colorDark": "Dark",
     "currentPassword": "Current password",
@@ -365,7 +365,10 @@
       "help": "Your account is locked at once and deleted after 7 days, with all its fields, versions and devices. Until then you can cancel the deletion by logging in.",
       "submit": "Delete account",
       "done": "Your account will be deleted on {{date}}. Until then you can cancel the deletion by logging in."
-    }
+    },
+    "metricHelp": "Meters and hectares.",
+    "imperialHelp": "Feet and acres.",
+    "colorAutoHelp": "Like this device."
   },
   "languages": {
     "en": "English",
@@ -374,7 +377,7 @@
   "notFound": {
     "title": "Page not found",
     "text": "This page does not exist.",
-    "home": "Go to the dashboard"
+    "home": "Go to the overview"
   },
   "errors": {
     "Antiforgery": "Your session has changed. Reload the page and try again.",
@@ -445,8 +448,6 @@
     "emptied_other": "{{count}} fields deleted permanently.",
     "inTrash": "In the trash since {{time}}, deleted by {{source}}",
     "inTrashText": "Devices no longer see this field. Restore it to bring it back with its full history.",
-    "deleteTitle": "Delete field",
-    "deleteHelp": "Moves the field to the trash, where it can be restored or deleted permanently.",
     "moveToTrash": "Move to trash",
     "moveTitle": "Move “{{name}}” to the trash?",
     "moveSummary": "Devices no longer see the field in their list. You can restore it from the trash at any time.",
@@ -458,7 +459,7 @@
   },
   "admin": {
     "title": "Administration",
-    "intro": "Accounts and the server. You see the accounts of other users, never their fields.",
+    "intro": "You see the accounts of other users, never their fields.",
     "tabs": {
       "users": "Users",
       "server": "Server",
@@ -502,7 +503,15 @@
       "deleteSummary": "The account is locked at once and deleted for good after 7 days, with all its fields, versions and devices.",
       "deleteHighlight": "Until then, you or its user can cancel the deletion.",
       "deleteDetails": "With email set up, its user gets a mail about it. Data in backups disappears as old backups are deleted.",
-      "cancelDeletion": "Cancel deletion"
+      "cancelDeletion": "Cancel deletion",
+      "manage": "Manage",
+      "manageOf": "Manage: {{email}}",
+      "back": "All users",
+      "password": "Password",
+      "passwordHelp": "For someone who cannot log in any more.",
+      "disableHelp": "The user is logged out and cannot log in, and their devices stop synchronizing. Nothing is deleted.",
+      "deleteHelp": "Locked at once and deleted for good after 7 days, with all fields, versions and devices. Until then, you or the user can cancel it.",
+      "notFound": "Account not found"
     },
     "link": {
       "resetTitle": "Password reset link for {{email}}",
@@ -532,7 +541,6 @@
       "showLink": "Show link"
     },
     "server": {
-      "title": "Server",
       "address": {
         "title": "Server address",
         "label": "Address",
@@ -588,7 +596,6 @@
       "cancel": "Cancel"
     },
     "backups": {
-      "title": "Backups",
       "now": "Back up now",
       "running": "Backing up…",
       "ok": "Last backup {{time}}",
@@ -605,7 +612,8 @@
       "folder": "Folder",
       "keptLabel": "Kept",
       "kept": "7 days, 4 weeks, 2 before updates",
-      "copy": "Copy backups to another place regularly, for example a USB drive. A backup next to the data does not help if the disk fails."
+      "copy": "Copy backups to another place regularly, for example a USB drive. A backup next to the data does not help if the disk fails.",
+      "daily": "Daily backup"
     },
     "texts": {
       "title": "Login page and legal pages",
@@ -613,7 +621,6 @@
       "edit": "Edit",
       "editOf": "Edit: {{text}}",
       "save": "Save",
-      "back": "Administration",
       "text": "Text",
       "preview": "Preview",
       "write": "Write",

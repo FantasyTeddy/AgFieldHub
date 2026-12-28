@@ -34,18 +34,14 @@ internal static class AdminEndpoints
             var you = WebApiUser.GetUserId(context);
             var number = Math.Max(page ?? 1, 1);
             var (list, total) = await accounts.ListAsync(search, (number - 1) * AdminUserPage.Size, AdminUserPage.Size, context.RequestAborted);
-            return TypedResults.Ok(new AdminUserPage(list.Select(account => new AdminUser(
-                account.Id,
-                account.Email,
-                account.IsAdmin,
-                account.DisabledAt,
-                CreatedAt(account.Id),
-                account.Devices,
-                account.Fields,
-                account.Id == you,
-                account.ConfirmationPending,
-                account.DeletionDueAt)).ToArray(), number, AdminUserPage.Size, total));
+            return TypedResults.Ok(new AdminUserPage(
+                list.Select(account => ToUser(account, you)).ToArray(), number, AdminUserPage.Size, total));
         });
+
+        admin.MapGet("/users/{id:guid}", async Task<Results<Ok<AdminUser>, NotFound>> (Guid id, HttpContext context, IAccountStore accounts) =>
+            await accounts.FindSummaryAsync(id, context.RequestAborted) is { } account
+                ? TypedResults.Ok(ToUser(account, WebApiUser.GetUserId(context)))
+                : TypedResults.NotFound());
 
         admin.MapPut("/users/{id:guid}/disabled", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, DisabledRequest request, HttpContext context, AccountAdministration administration) =>
@@ -342,6 +338,18 @@ internal static class AdminEndpoints
     /// </summary>
     internal static string Origin(HttpContext context) =>
         $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}";
+
+    private static AdminUser ToUser(AccountSummary account, Guid you) => new(
+        account.Id,
+        account.Email,
+        account.IsAdmin,
+        account.DisabledAt,
+        CreatedAt(account.Id),
+        account.Devices,
+        account.Fields,
+        account.Id == you,
+        account.ConfirmationPending,
+        account.DeletionDueAt);
 
     /// <summary>When an account was created: its id is a version 7 GUID, which begins with the time in milliseconds.</summary>
     private static DateTimeOffset CreatedAt(Guid id)

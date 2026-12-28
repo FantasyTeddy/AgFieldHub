@@ -109,6 +109,31 @@ public sealed class AdminTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task One_account_is_as_in_the_list_and_only_for_admins()
+    {
+        var device = await _factory.AddUserWithDeviceAsync();
+        var user = await _factory.AddUserAsync();
+        using var userBrowser = await _factory.CreateLoggedInClientAsync(user);
+        var (admin, browser) = await AdminAsync();
+        using var _ = browser;
+
+        var listed = Assert.Single(await UsersAsync(browser), one => one.Id == device.UserId);
+        Assert.Equal(listed, await browser.GetJsonAsync<AdminUserDto>($"/app/api/admin/users/{device.UserId}"));
+        Assert.Equal(1, listed.Devices);
+        Assert.True((await browser.GetJsonAsync<AdminUserDto>($"/app/api/admin/users/{admin.Id}")).IsYou);
+
+        using (var response = await browser.GetAsync($"/app/api/admin/users/{Guid.NewGuid()}"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        using (var response = await userBrowser.GetAsync($"/app/api/admin/users/{user.Id}"))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Disabling_and_enabling_an_account()
     {
         var user = await _factory.AddUserAsync();

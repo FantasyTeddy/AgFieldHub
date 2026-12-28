@@ -1,12 +1,4 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Loader,
-  Stack,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
+import { Button, Group, Loader, Stack, Text, ThemeIcon } from "@mantine/core";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   IconAlertTriangle,
@@ -21,9 +13,10 @@ import {
   type BackupStatus,
 } from "../../api/admin.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import { Panel } from "../../components/Panel.tsx";
 import { useFormat } from "../../i18n/format.ts";
-import classes from "./AdminPage.module.css";
+import { WindowSection } from "../../layout/AppWindow.tsx";
+import { useTabTitle } from "../../layout/windows.ts";
+import classes from "./Admin.module.css";
 
 function BackupState({ status }: { status: BackupStatus }) {
   const { t } = useTranslation();
@@ -40,7 +33,7 @@ function BackupState({ status }: { status: BackupStatus }) {
   const [color, icon, title, help] =
     status.problem === "Failed"
       ? ([
-          "red",
+          "yellow",
           <IconAlertTriangle key="icon" size={18} aria-hidden />,
           t("admin.backups.failed", { count: status.failuresInARow }),
           status.lastBackupAt
@@ -93,34 +86,37 @@ export function BackupsTab() {
   const { t } = useTranslation();
   const { data: status } = useSuspenseQuery(backupsQuery);
   const backUp = useBackUpNow();
+  useTabTitle(t("admin.title"));
   return (
-    <Panel
-      title={t("admin.backups.title")}
-      action={
-        <Button
-          variant="default"
-          leftSection={<IconDatabaseExport size={18} aria-hidden />}
-          loading={backUp.isPending}
-          disabled={status.running}
-          onClick={() => backUp.mutate()}
-        >
-          {t("admin.backups.now")}
-        </Button>
-      }
-    >
-      <Stack gap="md" p="md">
-        <ErrorAlert error={backUp.error} />
-        <BackupState status={status} />
-        <dl className={classes.facts}>
-          <dt>{t("admin.backups.folder")}</dt>
-          <dd className={classes.wrap}>{status.folder}</dd>
-          <dt>{t("admin.backups.keptLabel")}</dt>
-          <dd>{t("admin.backups.kept")}</dd>
-        </dl>
-        <Alert variant="light" color="gray">
-          {t("admin.backups.copy")}
-        </Alert>
-      </Stack>
-    </Panel>
+    <>
+      <WindowSection title={t("admin.backups.daily")}>
+        <Stack gap="md">
+          <ErrorAlert error={backUp.error} />
+          <BackupState status={status} />
+          <Group>
+            <Button
+              variant="default"
+              leftSection={<IconDatabaseExport size={18} aria-hidden />}
+              loading={backUp.isPending}
+              disabled={status.running}
+              onClick={() => backUp.mutate()}
+            >
+              {t("admin.backups.now")}
+            </Button>
+          </Group>
+        </Stack>
+      </WindowSection>
+      <WindowSection title={t("admin.backups.keptLabel")}>
+        <Text>{t("admin.backups.kept")}</Text>
+      </WindowSection>
+      <WindowSection title={t("admin.backups.folder")}>
+        <Stack gap="xs">
+          <Text className={classes.wrap}>{status.folder}</Text>
+          <Text size="sm" c="dimmed">
+            {t("admin.backups.copy")}
+          </Text>
+        </Stack>
+      </WindowSection>
+    </>
   );
 }

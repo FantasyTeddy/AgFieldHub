@@ -234,9 +234,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.7 Web interface (UI)
 
-- **UI-01: Navigation** (agreed; discovery)
+- **UI-01: Navigation** (agreed; discovery; amended 2026-12-28)
   - The main navigation is Overview, Fields and Devices. On phones, it is a bar at the bottom of the screen.
-  - The settings are reached through the account menu, as are the guide and the form for reporting problems on GitHub.
+  - The settings and, for admins, the administration are reached through the account menu, as are the guide and the form for reporting problems on GitHub. Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
   - Import, export and the trash are reached from Fields.
   - Acceptance: review against this structure.
 - **UI-02: Overview** (agreed; discovery; amended 2026-12-28)

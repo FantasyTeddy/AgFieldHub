@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
@@ -59,6 +59,12 @@ function server(account: typeof testAccount) {
     if (request.path === "/app/api/admin/users") {
       return { body: { users, page: 1, pageSize: 50, total: users.length } };
     }
+    const one = users.find(
+      ({ id }) => request.path === `/app/api/admin/users/${id}`,
+    );
+    if (one) {
+      return { body: one };
+    }
     if (request.path === "/app/api/admin/invitations") {
       return request.method === "POST"
         ? {
@@ -117,9 +123,9 @@ describe("admin area (ACC-07)", () => {
     ).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Users" });
     expect(within(list).getByText("beat@example.com")).toBeInTheDocument();
-    expect(
-      within(list).getByText("2 devices · 14 fields", { exact: false }),
-    ).toBeInTheDocument();
+    const row = within(list).getByText("beat@example.com").closest("li");
+    expect(row).toHaveTextContent("2 devices");
+    expect(row).toHaveTextContent("14 fields");
   });
 
   it("marks accounts whose address is not confirmed yet (ACC-02)", async () => {
@@ -138,9 +144,11 @@ describe("admin area (ACC-07)", () => {
     const requests = server(admin);
     renderAt("/admin", <App />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /beat@example.com/ }),
+      await screen.findByRole("link", { name: "Manage: beat@example.com" }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Disable" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Disable" }),
+    );
     const dialog = await screen.findByRole("dialog", {
       name: "Disable beat@example.com?",
     });
@@ -148,7 +156,7 @@ describe("admin area (ACC-07)", () => {
       within(dialog).getByRole("button", { name: "Disable" }),
     );
 
-    await screen.findByRole("button", { name: /beat@example.com/ });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
     const put = requests.find((request) => request.method === "PUT");
     expect(put?.path).toBe(`/app/api/admin/users/${users[1].id}/disabled`);
     expect(put?.body).toEqual({ disabled: true });
@@ -158,10 +166,12 @@ describe("admin area (ACC-07)", () => {
     server(admin);
     renderAt("/admin", <App />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /beat@example.com/ }),
+      await screen.findByRole("link", { name: "Manage: beat@example.com" }),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Create password reset link" }),
+      await screen.findByRole("button", {
+        name: "Create password reset link",
+      }),
     );
 
     const card = await screen.findByRole("region", {
@@ -180,12 +190,14 @@ describe("admin area (ACC-07)", () => {
     renderAt("/admin", <App />);
     await userEvent.click(
       within(await screen.findByRole("list", { name: "Users" })).getByRole(
-        "button",
-        { name: /farmer@example.com/ },
+        "link",
+        { name: "Manage: farmer@example.com" },
       ),
     );
 
-    expect(screen.getByText(/This is your own account/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/This is your own account/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Disable" }),
     ).not.toBeInTheDocument();

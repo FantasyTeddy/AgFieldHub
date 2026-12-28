@@ -337,11 +337,11 @@
     "display": "Anzeige",
     "language": "Sprache",
     "unitSystem": "Einheiten",
-    "metric": "Metrisch (Meter, Hektar)",
-    "imperial": "Imperial (Fuß, Acres)",
+    "metric": "Metrisch",
+    "imperial": "Imperial",
     "saved": "Einstellungen gespeichert.",
     "colorScheme": "Darstellung",
-    "colorAuto": "Automatisch (wie dieses Gerät)",
+    "colorAuto": "Automatisch",
     "colorLight": "Hell",
     "colorDark": "Dunkel",
     "currentPassword": "Aktuelles Passwort",
@@ -365,7 +365,10 @@
       "help": "Ihr Konto wird sofort gesperrt und nach 7 Tagen gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie die Löschung abbrechen, indem Sie sich anmelden.",
       "submit": "Konto löschen",
       "done": "Ihr Konto wird am {{date}} gelöscht. Bis dahin können Sie die Löschung abbrechen, indem Sie sich anmelden."
-    }
+    },
+    "metricHelp": "Meter und Hektar.",
+    "imperialHelp": "Fuß und Acres.",
+    "colorAutoHelp": "Wie dieses Gerät."
   },
   "languages": {
     "en": "English",
@@ -445,8 +448,6 @@
     "emptied_other": "{{count}} Felder endgültig gelöscht.",
     "inTrash": "Seit {{time}} im Papierkorb, gelöscht von {{source}}",
     "inTrashText": "Geräte sehen dieses Feld nicht mehr. Stellen Sie es wieder her, um es mit dem ganzen Verlauf zurückzuholen.",
-    "deleteTitle": "Feld löschen",
-    "deleteHelp": "Verschiebt das Feld in den Papierkorb, wo es wiederhergestellt oder endgültig gelöscht werden kann.",
     "moveToTrash": "In den Papierkorb verschieben",
     "moveTitle": "„{{name}}“ in den Papierkorb verschieben?",
     "moveSummary": "Geräte sehen das Feld nicht mehr in ihrer Liste. Sie können es jederzeit aus dem Papierkorb wiederherstellen.",
@@ -458,7 +459,7 @@
   },
   "admin": {
     "title": "Administration",
-    "intro": "Konten und Server. Sie sehen die Konten anderer Benutzer, nie deren Felder.",
+    "intro": "Sie sehen die Konten anderer Benutzer, nie deren Felder.",
     "tabs": {
       "users": "Benutzer",
       "server": "Server",
@@ -502,7 +503,15 @@
       "deleteSummary": "Das Konto wird sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten.",
       "deleteHighlight": "Bis dahin können Sie oder die Person die Löschung abbrechen.",
       "deleteDetails": "Mit eingerichteter E-Mail erhält die Person eine Nachricht dazu. Daten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden.",
-      "cancelDeletion": "Löschung abbrechen"
+      "cancelDeletion": "Löschung abbrechen",
+      "manage": "Verwalten",
+      "manageOf": "Verwalten: {{email}}",
+      "back": "Alle Benutzer",
+      "password": "Passwort",
+      "passwordHelp": "Für alle, die sich nicht mehr anmelden können.",
+      "disableHelp": "Der Benutzer wird abgemeldet und kann sich nicht mehr anmelden; seine Geräte synchronisieren nicht mehr. Es wird nichts gelöscht.",
+      "deleteHelp": "Sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie oder die Person es abbrechen.",
+      "notFound": "Konto nicht gefunden"
     },
     "link": {
       "resetTitle": "Link für ein neues Passwort für {{email}}",
@@ -532,7 +541,6 @@
       "showLink": "Link anzeigen"
     },
     "server": {
-      "title": "Server",
       "address": {
         "title": "Serveradresse",
         "label": "Adresse",
@@ -588,7 +596,6 @@
       "cancel": "Abbrechen"
     },
     "backups": {
-      "title": "Sicherungen",
       "now": "Jetzt sichern",
       "running": "Sicherung läuft …",
       "ok": "Letzte Sicherung {{time}}",
@@ -605,7 +612,8 @@
       "folder": "Ordner",
       "keptLabel": "Aufbewahrt",
       "kept": "7 Tage, 4 Wochen, 2 vor Updates",
-      "copy": "Kopieren Sie Sicherungen regelmäßig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt."
+      "copy": "Kopieren Sie Sicherungen regelmäßig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt.",
+      "daily": "Tägliche Sicherung"
     },
     "texts": {
       "title": "Anmeldeseite und rechtliche Seiten",
@@ -613,7 +621,6 @@
       "edit": "Bearbeiten",
       "editOf": "Bearbeiten: {{text}}",
       "save": "Speichern",
-      "back": "Administration",
       "text": "Text",
       "preview": "Vorschau",
       "write": "Schreiben",

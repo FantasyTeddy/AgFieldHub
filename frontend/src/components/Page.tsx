@@ -1,8 +1,8 @@
 import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { useEffect, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
+import { useTabTitle } from "../layout/windows.ts";
 
 /**
  * A page with its heading and, below it, an optional short description.
@@ -31,13 +31,7 @@ export function Page({
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const name = t("app.name");
-  useEffect(() => {
-    if (tabTitle !== null) {
-      document.title = `${tabTitle} – ${name}`;
-    }
-  }, [tabTitle, name]);
+  useTabTitle(tabTitle);
 
   return (
     <Stack gap="lg">

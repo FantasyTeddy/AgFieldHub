@@ -65,7 +65,7 @@ describe("settings", () => {
         ? { status: 500 }
         : { body: { account: testAccount } },
     );
-    renderAt("/settings", <App />);
+    renderAt("/", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -79,9 +79,7 @@ describe("settings", () => {
     expect(
       await screen.findByText(/Something went wrong\./),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Settings" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Overview" })).toBeInTheDocument();
   });
 
   it("changes the email address after the current password, and shows the new one (UI-09)", async () => {

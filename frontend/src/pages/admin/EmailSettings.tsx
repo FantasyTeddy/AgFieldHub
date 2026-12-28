@@ -8,12 +8,11 @@ import {
   Stack,
   Text,
   TextInput,
-  Title,
 } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
-import classes from "./AdminPage.module.css";
+import classes from "./Admin.module.css";
 import { useTranslation } from "react-i18next";
 import {
   useClearEmail,
@@ -25,6 +24,7 @@ import { useRequiredAccount } from "../../api/session.ts";
 import type { components } from "../../api/schema.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { WindowSection } from "../../layout/AppWindow.tsx";
 
 type Current = components["schemas"]["EmailSettingsInfo"];
 type Security = components["schemas"]["SmtpSecurity"];
@@ -188,67 +188,68 @@ export function EmailSettingsSection({ current }: { current: Current | null }) {
   const clear = useClearEmail();
 
   return (
-    <Stack gap="sm">
-      <Title order={3}>{t("admin.email.title")}</Title>
-      {editing ? (
-        <EmailForm current={current} onDone={close} />
-      ) : current === null ? (
-        <>
-          <Text size="sm" c="dimmed">
-            {t("admin.email.notSet")}
-          </Text>
-          <Group>
-            <Button
-              ref={editButton}
-              variant="default"
-              onClick={() => setEditing(true)}
-            >
-              {t("admin.email.setUp")}
-            </Button>
-          </Group>
-        </>
-      ) : (
-        <>
-          <Text size="sm">
-            {t("admin.email.summary", {
-              sender: current.senderAddress,
-              host: current.host,
-            })}
-          </Text>
-          <ErrorAlert error={test.error ?? clear.error} />
-          {test.isSuccess && (
-            <Alert
-              variant="light"
-              color="green"
-              icon={<IconCheck aria-hidden />}
-            >
-              {t("admin.email.testSent", { email: account.email })}
-            </Alert>
-          )}
-          <Group gap="xs">
-            <Button
-              variant="default"
-              loading={test.isPending}
-              onClick={() => test.mutate()}
-            >
-              {t("admin.email.test")}
-            </Button>
-            <Button
-              ref={editButton}
-              variant="default"
-              onClick={() => setEditing(true)}
-            >
-              {t("admin.email.change")}
-            </Button>
-            <ConfirmButton
-              label={t("admin.email.switchOff")}
-              title={t("admin.email.switchOffTitle")}
-              summary={t("admin.email.switchOffSummary")}
-              onConfirm={() => clear.mutateAsync()}
-            />
-          </Group>
-        </>
-      )}
-    </Stack>
+    <WindowSection title={t("admin.email.title")}>
+      <Stack gap="sm">
+        {editing ? (
+          <EmailForm current={current} onDone={close} />
+        ) : current === null ? (
+          <>
+            <Text size="sm" c="dimmed">
+              {t("admin.email.notSet")}
+            </Text>
+            <Group>
+              <Button
+                ref={editButton}
+                variant="default"
+                onClick={() => setEditing(true)}
+              >
+                {t("admin.email.setUp")}
+              </Button>
+            </Group>
+          </>
+        ) : (
+          <>
+            <Text size="sm">
+              {t("admin.email.summary", {
+                sender: current.senderAddress,
+                host: current.host,
+              })}
+            </Text>
+            <ErrorAlert error={test.error ?? clear.error} />
+            {test.isSuccess && (
+              <Alert
+                variant="light"
+                color="green"
+                icon={<IconCheck aria-hidden />}
+              >
+                {t("admin.email.testSent", { email: account.email })}
+              </Alert>
+            )}
+            <Group gap="xs">
+              <Button
+                variant="default"
+                loading={test.isPending}
+                onClick={() => test.mutate()}
+              >
+                {t("admin.email.test")}
+              </Button>
+              <Button
+                ref={editButton}
+                variant="default"
+                onClick={() => setEditing(true)}
+              >
+                {t("admin.email.change")}
+              </Button>
+              <ConfirmButton
+                label={t("admin.email.switchOff")}
+                title={t("admin.email.switchOffTitle")}
+                summary={t("admin.email.switchOffSummary")}
+                onConfirm={() => clear.mutateAsync()}
+              />
+            </Group>
+          </>
+        )}
+      </Stack>
+    </WindowSection>
   );
 }

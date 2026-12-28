@@ -1,15 +1,14 @@
 import {
   Badge,
   Button,
-  Card,
   Chip,
   createTheme,
   defaultVariantColorsResolver,
-  Fieldset,
   Input,
   Menu,
   Paper,
   Radio,
+  SegmentedControl,
   Switch,
   type CSSVariablesResolver,
   type MantineColorsTuple,
@@ -80,6 +79,7 @@ const surfaces: Partial<Record<string, [background: string, text: string]>> = {
   red: ["var(--app-error-surface)", "var(--app-on-error-surface)"],
   yellow: ["var(--app-notice-surface)", "var(--app-on-notice-surface)"],
   green: ["var(--app-selected)", "var(--app-on-selected)"],
+  field: ["var(--app-selected)", "var(--app-on-selected)"],
   gray: ["var(--app-quiet)", "var(--mantine-color-text)"],
 };
 
@@ -146,15 +146,6 @@ export const theme = createTheme({
     // Badges in normal case, as the rest of the text (design pass, M3).
     Badge: Badge.extend({ styles: { label: { textTransform: "none" } } }),
     Menu: Menu.extend({ classNames: { item: classes.menuItem } }),
-    Card: Card.extend({
-      defaultProps: { radius: "md" },
-      classNames: { root: classes.panel },
-    }),
-    // A group of settings is a panel with its name as a heading inside, like the other panels.
-    Fieldset: Fieldset.extend({
-      defaultProps: { radius: "md" },
-      classNames: { root: classes.fieldset, legend: classes.legend },
-    }),
     // A dialog's heading row is not a page banner: as an HTML header it counted as a second one (NFR-09 review).
     ModalHeader: { defaultProps: { component: "div" } },
     // Things to click or type into have an edge of at least 3:1 against their background (NFR-09 review). Dividers
@@ -167,6 +158,15 @@ export const theme = createTheme({
       classNames: { root: classes.buttonControl },
     }),
     Chip: Chip.extend({ classNames: { label: classes.chipControl } }),
+    // All choices have an edge, and the chosen one is green, like the page that is open in the navigation.
+    SegmentedControl: SegmentedControl.extend({
+      classNames: {
+        root: classes.choices,
+        control: classes.choice,
+        label: classes.choiceLabel,
+        indicator: classes.chosen,
+      },
+    }),
     Switch: Switch.extend({ classNames: { track: classes.switchTrack } }),
     Paper: Paper.extend({
       defaultProps: { radius: "md" },
@@ -188,6 +188,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   light: {
     "--mantine-color-text": "#0d2f2b",
     "--mantine-color-dimmed": "#4b625f",
+    "--mantine-color-placeholder": "#4b625f",
     "--mantine-color-anchor": "#17594c",
     "--mantine-color-error": "#a82413",
     "--mantine-color-default-border": "#d0dad7",
@@ -216,6 +217,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   dark: {
     "--mantine-color-text": "#eef5f3",
     "--mantine-color-dimmed": "#a9bebb",
+    "--mantine-color-placeholder": "#a9bebb",
     "--mantine-color-anchor": "#8fcf9b",
     "--mantine-color-error": "#ff9a8a",
     "--mantine-color-field-filled": "#3b8a78",

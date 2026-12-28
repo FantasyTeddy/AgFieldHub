@@ -1,14 +1,36 @@
 import { useMantineColorScheme } from "@mantine/core";
 import { usePrefetchQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ColorScheme } from "./api/client.ts";
-import { Outlet, Route, Routes } from "react-router";
+import {
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  type Location,
+  type NavigationType,
+} from "react-router";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
 import { siteTextsQuery } from "./api/siteTexts.ts";
 import { textDraftsKey } from "./api/textDrafts.ts";
 import { browserLanguage, i18n, isLanguage } from "./i18n/i18n.ts";
 import { AppLayout } from "./layout/AppLayout.tsx";
 import { SheetPage } from "./layout/Stage.tsx";
+import {
+  adminPaths,
+  isWindowPath,
+  PageFrameContext,
+  useStepsBack,
+} from "./layout/windows.ts";
 import { LegalPage } from "./pages/LegalPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { ConfirmEmailPage } from "./pages/ConfirmEmailPage.tsx";
@@ -17,10 +39,8 @@ import { InvitationPage } from "./pages/InvitationPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { SignUpPage } from "./pages/SignUpPage.tsx";
 import { SetupPage } from "./pages/SetupPage.tsx";
-import { AdminPage } from "./pages/admin/AdminPage.tsx";
-import { operatorTexts } from "./pages/admin/operatorTexts.ts";
-import { TextPage } from "./pages/admin/TextPage.tsx";
-import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { AdminWindow } from "./pages/admin/AdminWindow.tsx";
+import { SettingsWindow } from "./pages/SettingsWindow.tsx";
 import { DevicePage } from "./pages/devices/DeviceDetails.tsx";
 import { ConnectingPage, DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
@@ -62,17 +82,103 @@ function useColorScheme(scheme: ColorScheme | undefined) {
  * The frame of the app for a logged-in user, in the user's language and colours; without login, the page alone. It is the
  * same for all these pages: going from one to another must not replace it, which would lose the focus.
  */
-function Frame() {
+function Frame({
+  windowOpen,
+  navigationType,
+}: {
+  windowOpen: boolean;
+  navigationType: NavigationType;
+}) {
   const account = useAccount();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
+  // Without login there is no window: the login page is shown at its address.
+  const behindWindow = windowOpen && account !== null;
+  const frame = useMemo(
+    () => ({ behindWindow, navigationType }),
+    [behindWindow, navigationType],
+  );
   return account === null ? (
     <Outlet />
   ) : (
     <AccountContext value={account}>
-      <AppLayout />
+      <PageFrameContext value={frame}>
+        <AppLayout />
+      </PageFrameContext>
     </AccountContext>
   );
+}
+
+/** The settings or the administration over the page, for a logged-in user. */
+function Windows({ onClose }: { onClose: () => void }) {
+  const account = useAccount();
+  return (
+    account !== null && (
+      <AccountContext value={account}>
+        <Routes>
+          <Route
+            path="settings"
+            element={<SettingsWindow onClose={onClose} />}
+          />
+          {/* One element for all its pages, so that the window stays while the user goes from one to another. */}
+          <Route element={<AdminWindow onClose={onClose} />}>
+            {adminPaths.map((path) => (
+              <Route key={path} path={path} element={null} />
+            ))}
+          </Route>
+        </Routes>
+      </AccountContext>
+    )
+  );
+}
+
+/** Gives the focus back to what opened a window: the button of the menu, or a link. */
+function useFocusBack(windowOpen: boolean) {
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (windowOpen) {
+      return undefined;
+    }
+    const element = opener.current;
+    opener.current = null;
+    if (element?.isConnected) {
+      element.focus();
+    }
+    const remember = ({ target }: FocusEvent) => {
+      // What is in a menu is gone once it closes; the focus belongs to its button then.
+      if (
+        target instanceof HTMLElement &&
+        !target.closest('[role="menu"], [role="dialog"]')
+      ) {
+        opener.current = target;
+      }
+    };
+    document.addEventListener("focusin", remember);
+    return () => document.removeEventListener("focusin", remember);
+  }, [windowOpen]);
+}
+
+/**
+ * The page behind an open window: the one the user came from, or the overview when the window was opened directly, for
+ * example from a bookmark. Closing the window leads back to it.
+ */
+function usePageBehind(windowOpen: boolean) {
+  const location = useLocation();
+  const [behind, setBehind] = useState<Location | null>(null);
+  if (!windowOpen && behind !== location) {
+    setBehind(location);
+  }
+  const navigate = useNavigate();
+  const stepsBack = useStepsBack();
+  const close = useCallback(() => {
+    const steps = behind && stepsBack(behind.key);
+    if (steps) {
+      void navigate(-steps);
+    } else {
+      void navigate(behind ?? "/", { replace: true });
+    }
+  }, [behind, navigate, stepsBack]);
+  return { page: windowOpen ? (behind ?? "/") : location, close };
 }
 
 /**
@@ -109,45 +215,55 @@ export function App() {
   // Together with the session: the login page then has its welcome text sooner, and moves less.
   usePrefetchQuery(siteTextsQuery);
   useUnsavedTextsWarning();
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const windowOpen = isWindowPath(pathname);
+  const { page, close } = usePageBehind(windowOpen);
+  useFocusBack(windowOpen);
   return (
-    <Routes>
-      {/* Reached from a link, without login. */}
-      <Route path="reset-password" element={<ResetPasswordPage />} />
-      <Route path="invitation" element={<InvitationPage />} />
-      <Route path="sign-up" element={<SignUpPage />} />
-      <Route path="forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="confirm-email" element={<ConfirmEmailPage />} />
-      <Route element={<Frame />}>
-        <Route path="privacy" element={<LegalPage kind="PrivacyPolicy" />} />
-        <Route path="legal-notice" element={<LegalPage kind="LegalNotice" />} />
-        <Route element={<RequireLogin />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="fields" element={<FieldsPage />} />
-          <Route path="fields/trash" element={<TrashPage />} />
-          <Route path="fields/:id" element={<FieldPage />} />
+    <>
+      <Routes location={page}>
+        {/* Reached from a link, without login. */}
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        <Route path="invitation" element={<InvitationPage />} />
+        <Route path="sign-up" element={<SignUpPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="confirm-email" element={<ConfirmEmailPage />} />
+        <Route
+          element={
+            <Frame windowOpen={windowOpen} navigationType={navigationType} />
+          }
+        >
+          <Route path="privacy" element={<LegalPage kind="PrivacyPolicy" />} />
           <Route
-            path="fields/:id/conflicts/:conflictId"
-            element={<ConflictPage />}
+            path="legal-notice"
+            element={<LegalPage kind="LegalNotice" />}
           />
-          <Route path="devices" element={<DevicesPage />}>
-            <Route index element={<ConnectingPage />} />
-            <Route path="new" element={<NewDevicePage />} />
-            <Route path=":id" element={<DevicePage />} />
-          </Route>
-          <Route element={<SheetPage />}>
-            <Route path="settings" element={<SettingsPage />} />
-            <Route path="admin" element={<AdminPage />} />
-            {operatorTexts.map((entry) => (
-              <Route
-                key={entry.kind}
-                path={entry.path}
-                element={<TextPage key={entry.kind} entry={entry} />}
-              />
-            ))}
-            <Route path="*" element={<NotFoundPage />} />
+          <Route element={<RequireLogin />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="fields" element={<FieldsPage />} />
+            <Route path="fields/trash" element={<TrashPage />} />
+            <Route path="fields/:id" element={<FieldPage />} />
+            <Route
+              path="fields/:id/conflicts/:conflictId"
+              element={<ConflictPage />}
+            />
+            <Route path="devices" element={<DevicesPage />}>
+              <Route index element={<ConnectingPage />} />
+              <Route path="new" element={<NewDevicePage />} />
+              <Route path=":id" element={<DevicePage />} />
+            </Route>
+            <Route element={<SheetPage />}>
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+      {windowOpen && (
+        <Suspense fallback={null}>
+          <Windows onClose={close} />
+        </Suspense>
+      )}
+    </>
   );
 }

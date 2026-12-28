@@ -306,7 +306,7 @@ Without HTTPS, the web interface says beside the server address that the connect
 
 Without a configured address, AgFieldHub listens on `http://localhost:5080`, so only the computer it runs on can reach it.
 
-The admin area has the tabs Users, Backups and Server. Where something new goes follows this rule:
+The admin area has the tabs Users, Server and Backups. An account and a text of the operator have pages of their own below their tab. Where something new goes follows this rule:
 
 1. A tab is for something the admin comes back to, with its own list, state or actions.
 2. A setting is next to what it controls: who can create an account is on the Users tab, next to the invitations.

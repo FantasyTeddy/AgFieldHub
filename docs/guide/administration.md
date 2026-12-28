@@ -1,6 +1,6 @@
 # Administration
 
-The page "Administration" is in the account menu of admins. It has the tabs "Users", "Backups" and "Server".
+"Administration" is in the account menu of admins. It opens as a window with the tabs "Users", "Server" and "Backups".
 
 ## Email
 
@@ -27,7 +27,7 @@ Each person should have an account of their own. All devices of a farm that shar
 
 ## Forgotten passwords
 
-- **Users:** with email set up, they use "Forgot your password?" on the login page. Otherwise, an admin creates a link under "Users".
+- **Users:** with email set up, they use "Forgot your password?" on the login page. Otherwise, an admin creates a link under "Users", "Manage".
 - **Admins without email:** run this command on the server. It shows a new password, which you can change in the settings after logging in. How to run commands is described under [Commands](installation.md#commands).
 
   ```sh
@@ -56,7 +56,7 @@ The log files in the folder `logs` of the data folder contain IP addresses. They
 
 ## Deleting accounts
 
-Users can delete their account in the settings, and admins can delete any account. The account is locked at once and deleted after 7 days, with all its fields, versions and devices. Until then, the user or an admin can cancel this.
+Users can delete their account in the settings, and admins can delete any account under "Users", "Manage". The account is locked at once and deleted after 7 days, with all its fields, versions and devices. Until then, the user or an admin can cancel this.
 
 Backups made earlier still contain the account. The daily and weekly backups are deleted after about five weeks. Backups made before updates stay until two newer ones exist, which can take much longer. Copies in other places stay until you delete them.
 

@@ -82,7 +82,7 @@ describe("legal pages (ACC-10)", () => {
       account: testAccount,
       overview: { privacyPolicy: true, legalNotice: true },
     });
-    renderAt("/settings", <App />);
+    renderAt("/devices", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: /farmer@example.com/ }),
@@ -101,7 +101,7 @@ describe("legal pages (ACC-10)", () => {
 
   it("keeps the frame of the app when a legal page opens, so that the focus stays", async () => {
     server({ account: testAccount, overview: { legalNotice: true } });
-    renderAt("/settings", <App />);
+    renderAt("/devices", <App />);
     const menu = await screen.findByRole("button", {
       name: /farmer@example.com/,
     });
@@ -117,7 +117,7 @@ describe("legal pages (ACC-10)", () => {
 
   it("has only the filled-in page in the account menu", async () => {
     server({ account: testAccount, overview: { legalNotice: true } });
-    renderAt("/settings", <App />);
+    renderAt("/devices", <App />);
     await userEvent.click(
       await screen.findByRole("button", { name: /farmer@example.com/ }),
     );
@@ -281,7 +281,10 @@ describe("editing a text", () => {
       "Hello",
     );
     // Only the language that is written has a tab.
-    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    const languages = screen.getByRole("tablist", {
+      name: "Languages of the text",
+    });
+    expect(within(languages).getAllByRole("tab")).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Add language" }));
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Deutsch" }),
@@ -447,7 +450,7 @@ describe("editing a text", () => {
     await userEvent.type(textbox(), "Not saved");
     expect(leave()).toBe(false);
 
-    await userEvent.click(screen.getByRole("link", { name: "Administration" }));
+    await userEvent.click(screen.getByRole("link", { name: "Server" }));
     await screen.findByRole("link", { name: "Edit: Legal notice" });
     // The browser still asks: the text is only kept in this page.
     expect(leave()).toBe(false);

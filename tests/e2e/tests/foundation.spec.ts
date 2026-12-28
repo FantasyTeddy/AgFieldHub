@@ -83,9 +83,9 @@ test.describe("login and navigation", () => {
     await page.goto("/settings");
 
     await page
-      .getByRole("combobox", { name: texts.settings.language, exact: true })
+      .getByRole("radiogroup", { name: texts.settings.language })
+      .getByText(texts.languages[other])
       .click();
-    await page.getByRole("option", { name: texts.languages[other] }).click();
 
     const otherTexts = allTexts[other];
     await expect(
@@ -165,14 +165,17 @@ test("the colour scheme follows the device or the user's choice (UI-09)", async 
   // A chosen scheme applies regardless of the device, also after reloading.
   await page.goto("/settings");
   const dark = page.getByRole("radio", { name: texts.settings.colorDark });
-  await dark.click();
+  const schemes = page.getByRole("radiogroup", {
+    name: texts.settings.colorScheme,
+  });
+  await schemes.getByText(texts.settings.colorDark).click();
   await expect(dark).toBeChecked();
   await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
   await page.reload();
   await expect(html).toHaveAttribute("data-mantine-color-scheme", "dark");
 
   const auto = page.getByRole("radio", { name: texts.settings.colorAuto });
-  await auto.click();
+  await schemes.getByText(texts.settings.colorAuto).click();
   await expect(auto).toBeChecked();
   await expect(html).toHaveAttribute("data-mantine-color-scheme", "light");
 });

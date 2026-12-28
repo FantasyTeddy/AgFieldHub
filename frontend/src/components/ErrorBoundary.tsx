@@ -18,16 +18,32 @@ function ErrorView({ error, retry }: { error: unknown; retry: () => void }) {
 
 interface State {
   error: unknown;
+  /** The page the error belongs to. */
+  place?: string;
 }
 
 class Boundary extends Component<
-  { onReset: () => void; children: ReactNode },
+  { place?: string; onReset: () => void; children: ReactNode },
   State
 > {
-  override state: State = { error: null };
+  override state: State = { error: null, place: this.props.place };
 
-  static getDerivedStateFromError(error: unknown): State {
+  static getDerivedStateFromError(error: unknown): Partial<State> {
     return { error };
+  }
+
+  /** Another page starts without the error of the one before. */
+  static getDerivedStateFromProps(
+    { place }: { place?: string },
+    state: State,
+  ): State | null {
+    return place === state.place ? null : { error: null, place };
+  }
+
+  override componentDidUpdate(before: { place?: string }) {
+    if (before.place !== this.props.place) {
+      this.props.onReset();
+    }
   }
 
   override render() {
@@ -46,11 +62,25 @@ class Boundary extends Component<
   }
 }
 
-/** Shows a failed load, for example when the server cannot be reached, with a button to try again. */
-export function ErrorBoundary({ children }: { children: ReactNode }) {
+/**
+ * Shows a failed load, for example when the server cannot be reached, with a button to try again. What is around it, such
+ * as the navigation or a window over the page, stays usable.
+ */
+export function ErrorBoundary({
+  place,
+  children,
+}: {
+  /** Which page is inside: the error goes away with the page that had it. */
+  place?: string;
+  children: ReactNode;
+}) {
   return (
     <QueryErrorResetBoundary>
-      {({ reset }) => <Boundary onReset={reset}>{children}</Boundary>}
+      {({ reset }) => (
+        <Boundary place={place} onReset={reset}>
+          {children}
+        </Boundary>
+      )}
     </QueryErrorResetBoundary>
   );
 }

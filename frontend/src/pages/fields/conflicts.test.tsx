@@ -143,7 +143,7 @@ describe("conflicts", () => {
       ],
     });
 
-    renderAt("/settings", <App />);
+    renderAt("/fields", <App />);
 
     expect(
       await screen.findByRole("button", {
@@ -157,10 +157,10 @@ describe("conflicts", () => {
   it("shows no count without conflicts (UI-03)", async () => {
     fakeServer(() => ({ body: { account: testAccount } }));
 
-    renderAt("/settings", <App />);
+    renderAt("/fields", <App />);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Settings" }),
+      await screen.findByRole("heading", { level: 1, name: "Fields" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "Needs your attention" }),

@@ -230,22 +230,23 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         }
 
         var total = await matching.CountAsync(cancellationToken);
-        var accounts = await matching
-            .OrderByDescending(user => user.Id)
-            .Skip(skip)
-            .Take(take)
-            .Select(user => new AccountSummary(
-                user.Id,
-                user.Email ?? string.Empty,
-                user.IsAdmin,
-                user.DisabledAt,
-                db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
-                db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null),
-                user.ConfirmationPending,
-                user.DeletionDueAt))
-            .ToListAsync(cancellationToken);
+        var accounts = await Summaries(matching.OrderByDescending(user => user.Id).Skip(skip).Take(take)).ToListAsync(cancellationToken);
         return (accounts, total);
     }
+
+    public Task<AccountSummary?> FindSummaryAsync(Guid id, CancellationToken cancellationToken) =>
+        Summaries(db.Users.AsNoTracking().Where(user => user.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+    private IQueryable<AccountSummary> Summaries(IQueryable<AgFieldHubUser> accounts) =>
+        accounts.Select(user => new AccountSummary(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.IsAdmin,
+            user.DisabledAt,
+            db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
+            db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null),
+            user.ConfirmationPending,
+            user.DeletionDueAt));
 
     public async Task<string?> CreatePasswordResetTokenAsync(Guid id, CancellationToken cancellationToken, bool replaceEarlier = false)
     {

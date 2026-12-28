@@ -19,36 +19,6 @@
     0 1px 3px rgb(16 24 20 / 0.05);
 }
 
-/* A fieldset as a panel: white on the grey ground, its legend a heading inside it. */
-.fieldset {
-  /* Browsers give a fieldset a margin of 2 px at the sides; without it, it lines up with the heading. */
-  margin-inline: 0;
-  background: var(--mantine-color-body);
-  padding: var(--mantine-spacing-md);
-}
-
-:global([data-mantine-color-scheme="light"]) .fieldset {
-  border-color: transparent;
-  box-shadow:
-    0 1px 2px rgb(16 24 20 / 0.06),
-    0 1px 3px rgb(16 24 20 / 0.05);
-}
-
-/* Floated, so that it sits inside the box instead of on its border. */
-.legend {
-  float: left;
-  width: 100%;
-  padding: 0;
-  margin-bottom: var(--mantine-spacing-sm);
-  font-size: var(--mantine-h2-font-size);
-  font-weight: 700;
-  line-height: var(--mantine-h2-line-height);
-}
-
-.legend + * {
-  clear: both;
-}
-
 /* The edge of a control: an input, an unchecked radio, a grey button, an unselected chip. Mantine sets some of these
    borders inline, so the colour is set directly; the colour scheme attribute raises the rules above Mantine's own. A
    focused input keeps its green edge. */
@@ -62,4 +32,35 @@
 /* A switch has no edge: when it is off, its whole track has that contrast. */
 [data-mantine-color-scheme] input:not(:checked, :disabled) + .switchTrack {
   --switch-bg: var(--app-control-border);
+}
+
+/* A choice between a few values, as one row of joined buttons. */
+.choices {
+  padding: 0;
+  border: 1px solid var(--app-control-border);
+  background: var(--mantine-color-body);
+}
+
+.choice + .choice {
+  border-inline-start: 1px solid var(--app-control-border);
+}
+
+.choice::before {
+  display: none;
+}
+
+[data-mantine-color-scheme] .choiceLabel {
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+[data-mantine-color-scheme] .choiceLabel[data-active] {
+  color: var(--app-on-selected);
+  font-weight: 700;
+}
+
+.chosen {
+  border-radius: 0;
+  background: var(--app-selected);
+  box-shadow: none;
 }

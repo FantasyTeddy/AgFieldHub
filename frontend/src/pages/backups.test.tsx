@@ -147,7 +147,7 @@ describe("backups in the admin area (OPS-03)", () => {
 
     await userEvent.click(await screen.findByRole("tab", { name: "Server" }));
 
-    const about = await screen.findByRole("region", { name: "Server" });
+    const about = await screen.findByRole("tabpanel", { name: "Server" });
     expect(
       within(about).getByText("AgFieldHub 1.0.0+abc1234"),
     ).toBeInTheDocument();

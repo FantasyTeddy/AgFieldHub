@@ -26,7 +26,7 @@ export interface ReceivedRequest {
  * Every page asks what needs attention, for the bell in its header (UI-03). The fake server answers that itself, with the given
  * conflicts and other entries, so that handlers need not know about it. The page of a field asks for the other fields too, for
  * possible duplicates: a handler that answers a request for the fields with an account, as it does for paths it does not
- * know, has no fields.
+ * know, has no fields. In the same way it has an empty overview, which lies behind a window that is opened directly.
  */
 export function fakeServer(
   handler: (
@@ -88,6 +88,13 @@ export function fakeServer(
       !Array.isArray(response.body)
     ) {
       response.body = [];
+    }
+    if (
+      request.path === "/app/api/dashboard" &&
+      status === 200 &&
+      !("fieldCount" in Object(response.body))
+    ) {
+      response.body = emptyDashboard;
     }
     return new Response(
       response.body === undefined ? null : JSON.stringify(response.body),

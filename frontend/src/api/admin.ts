@@ -187,6 +187,19 @@ export function adminUsersQuery(search: string, page: number) {
   });
 }
 
+/** One account. Its key begins like that of the list, so that a change refreshes both. */
+export function adminUserQuery(id: string) {
+  return queryOptions({
+    queryKey: ["admin", "users", { id }],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/admin/users/{id}", {
+          params: { path: { id } },
+        }),
+      ),
+  });
+}
+
 function useRefreshUsers() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: ["admin", "users"] });

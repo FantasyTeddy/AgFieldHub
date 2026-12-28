@@ -1,16 +1,14 @@
 import {
   Button,
-  Fieldset,
-  Grid,
+  Input,
   PasswordInput,
-  Radio,
-  Select,
+  SegmentedControl,
   Stack,
   Text,
   TextInput,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColorScheme, UnitSystem } from "../api/client.ts";
 import {
@@ -21,9 +19,10 @@ import {
   useSetPreferences,
 } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
-import { Page } from "../components/Page.tsx";
 import { useFormat } from "../i18n/format.ts";
 import { languages } from "../i18n/i18n.ts";
+import { AppWindow, WindowBody, WindowSection } from "../layout/AppWindow.tsx";
+import { useTabTitle } from "../layout/windows.ts";
 
 /** The email address, which is also the login, confirmed with the current password (UI-09). */
 function EmailForm() {
@@ -51,12 +50,12 @@ function EmailForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.email.title")}>
+    <WindowSection
+      title={t("settings.email.title")}
+      help={t("settings.email.current", { email: account.email })}
+    >
       <form onSubmit={submit}>
-        <Stack>
-          <Text size="sm">
-            {t("settings.email.current", { email: account.email })}
-          </Text>
+        <Stack gap="sm">
           <ErrorAlert error={change.error} />
           {/* Tells password managers which saved login this form belongs to. */}
           <input
@@ -72,6 +71,7 @@ function EmailForm() {
             type="email"
             autoComplete="email"
             required
+            maw={360}
             value={email}
             onChange={(event) => {
               setEmail(event.currentTarget.value);
@@ -82,6 +82,7 @@ function EmailForm() {
             label={t("settings.currentPassword")}
             autoComplete="current-password"
             required
+            maw={360}
             value={password}
             onChange={(event) => {
               setPassword(event.currentTarget.value);
@@ -89,7 +90,7 @@ function EmailForm() {
             }}
           />
           <div>
-            <Button type="submit" loading={change.isPending}>
+            <Button type="submit" variant="default" loading={change.isPending}>
               {t("settings.email.save")}
             </Button>
           </div>
@@ -98,7 +99,7 @@ function EmailForm() {
           </Text>
         </Stack>
       </form>
-    </Fieldset>
+    </WindowSection>
   );
 }
 
@@ -128,10 +129,12 @@ function PasswordForm() {
     );
   }
   return (
-    <Fieldset legend={t("settings.password.title")}>
+    <WindowSection
+      title={t("settings.password.title")}
+      help={t("settings.password.help")}
+    >
       <form onSubmit={submit}>
-        <Stack>
-          <Text size="sm">{t("settings.password.help")}</Text>
+        <Stack gap="sm">
           <ErrorAlert error={change.error} />
           {/* Tells password managers which saved login this form belongs to. */}
           <input
@@ -146,6 +149,7 @@ function PasswordForm() {
             label={t("settings.currentPassword")}
             autoComplete="current-password"
             required
+            maw={360}
             value={current}
             onChange={(event) => {
               setCurrent(event.currentTarget.value);
@@ -157,6 +161,7 @@ function PasswordForm() {
             description={t("settings.password.rules")}
             autoComplete="new-password"
             required
+            maw={360}
             value={next}
             onChange={(event) => {
               setNext(event.currentTarget.value);
@@ -164,7 +169,7 @@ function PasswordForm() {
             }}
           />
           <div>
-            <Button type="submit" loading={change.isPending}>
+            <Button type="submit" variant="default" loading={change.isPending}>
               {t("settings.password.save")}
             </Button>
           </div>
@@ -173,7 +178,7 @@ function PasswordForm() {
           </Text>
         </Stack>
       </form>
-    </Fieldset>
+    </WindowSection>
   );
 }
 
@@ -198,10 +203,12 @@ function DeleteAccountForm() {
     });
   }
   return (
-    <Fieldset legend={t("settings.delete.title")}>
+    <WindowSection
+      title={t("settings.delete.title")}
+      help={t("settings.delete.help")}
+    >
       <form onSubmit={submit}>
-        <Stack>
-          <Text size="sm">{t("settings.delete.help")}</Text>
+        <Stack gap="sm">
           <ErrorAlert error={remove.error} />
           <input
             type="text"
@@ -215,26 +222,72 @@ function DeleteAccountForm() {
             label={t("settings.currentPassword")}
             autoComplete="current-password"
             required
+            maw={360}
             value={password}
             onChange={(event) => setPassword(event.currentTarget.value)}
           />
           <div>
-            <Button type="submit" color="red" loading={remove.isPending}>
+            <Button
+              type="submit"
+              variant="outline"
+              color="red"
+              loading={remove.isPending}
+            >
               {t("settings.delete.submit")}
             </Button>
           </div>
         </Stack>
       </form>
-    </Fieldset>
+    </WindowSection>
   );
 }
 
-/** Account settings (UI-09). */
-export function SettingsPage() {
+/** A choice between a few values, all of them in view. */
+function Choice<T extends string>({
+  label,
+  help,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  help?: string;
+  value: T;
+  options: { value: T; label: string }[];
+  disabled: boolean;
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <Input.Wrapper
+      label={label}
+      labelElement="div"
+      labelProps={{ id }}
+      description={help}
+      descriptionProps={{ mt: 6 }}
+      inputWrapperOrder={["label", "input", "description"]}
+    >
+      <div>
+        <SegmentedControl
+          aria-labelledby={id}
+          value={value}
+          data={options}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      </div>
+    </Input.Wrapper>
+  );
+}
+
+/** Account settings (UI-09), as a window. */
+export function SettingsWindow({ onClose }: { onClose: () => void }) {
   // Until the user chooses a language, the shown one is the browser's (LANG-01).
   const { t, i18n } = useTranslation();
   const account = useRequiredAccount();
   const preferences = useSetPreferences();
+  useTabTitle(t("settings.title"));
 
   function save(change: {
     language?: string;
@@ -250,74 +303,61 @@ export function SettingsPage() {
   }
 
   return (
-    <Page title={t("settings.title")}>
-      {/* How the pages look on the left, how the user signs in on the right; below each other on narrow screens. */}
-      <Grid gap="lg">
-        <Grid.Col span={{ base: 12, md: 5 }}>
-          <Fieldset legend={t("settings.display")}>
-            <Stack>
-              <ErrorAlert error={preferences.error} />
-              <Select
-                label={t("settings.language")}
-                data={languages.map((language) => ({
-                  value: language,
-                  label: t(`languages.${language}`),
-                }))}
-                value={i18n.language}
-                onChange={(language) => language && save({ language })}
-                allowDeselect={false}
-                disabled={preferences.isPending}
-              />
-              <Radio.Group
-                label={t("settings.unitSystem")}
-                disabled={preferences.isPending}
-                value={account.unitSystem}
-                onChange={(value) =>
-                  save({
-                    unitSystem: value === "Imperial" ? "Imperial" : "Metric",
-                  })
-                }
-              >
-                <Stack gap="xs" mt="xs">
-                  <Radio value="Metric" label={t("settings.metric")} />
-                  <Radio value="Imperial" label={t("settings.imperial")} />
-                </Stack>
-              </Radio.Group>
-              <Radio.Group
-                label={t("settings.colorScheme")}
-                disabled={preferences.isPending}
-                value={account.colorScheme}
-                onChange={(value) =>
-                  save({
-                    colorScheme:
-                      value === "Dark"
-                        ? "Dark"
-                        : value === "Light"
-                          ? "Light"
-                          : "Auto",
-                  })
-                }
-              >
-                <Stack gap="xs" mt="xs">
-                  <Radio value="Auto" label={t("settings.colorAuto")} />
-                  <Radio value="Light" label={t("settings.colorLight")} />
-                  <Radio value="Dark" label={t("settings.colorDark")} />
-                </Stack>
-              </Radio.Group>
-              <Text size="sm" c="dimmed" aria-live="polite">
-                {preferences.isSuccess ? t("settings.saved") : ""}
-              </Text>
-            </Stack>
-          </Fieldset>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 7 }}>
-          <Stack gap="lg">
-            <EmailForm />
-            <PasswordForm />
-            <DeleteAccountForm />
+    <AppWindow title={t("settings.title")} onClose={onClose}>
+      <WindowBody>
+        <WindowSection title={t("settings.display")}>
+          <Stack gap="md">
+            <ErrorAlert error={preferences.error} />
+            <Choice
+              label={t("settings.language")}
+              value={i18n.language}
+              options={languages.map((language) => ({
+                value: language,
+                label: t(`languages.${language}`),
+              }))}
+              disabled={preferences.isPending}
+              onChange={(language) => save({ language })}
+            />
+            <Choice
+              label={t("settings.unitSystem")}
+              help={
+                account.unitSystem === "Imperial"
+                  ? t("settings.imperialHelp")
+                  : t("settings.metricHelp")
+              }
+              value={account.unitSystem}
+              options={[
+                { value: "Metric", label: t("settings.metric") },
+                { value: "Imperial", label: t("settings.imperial") },
+              ]}
+              disabled={preferences.isPending}
+              onChange={(unitSystem) => save({ unitSystem })}
+            />
+            <Choice
+              label={t("settings.colorScheme")}
+              help={
+                account.colorScheme === "Auto"
+                  ? t("settings.colorAutoHelp")
+                  : undefined
+              }
+              value={account.colorScheme}
+              options={[
+                { value: "Auto", label: t("settings.colorAuto") },
+                { value: "Light", label: t("settings.colorLight") },
+                { value: "Dark", label: t("settings.colorDark") },
+              ]}
+              disabled={preferences.isPending}
+              onChange={(colorScheme) => save({ colorScheme })}
+            />
+            <Text size="sm" c="dimmed" aria-live="polite">
+              {preferences.isSuccess ? t("settings.saved") : ""}
+            </Text>
           </Stack>
-        </Grid.Col>
-      </Grid>
-    </Page>
+        </WindowSection>
+        <EmailForm />
+        <PasswordForm />
+        <DeleteAccountForm />
+      </WindowBody>
+    </AppWindow>
   );
 }

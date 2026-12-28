@@ -1,12 +1,4 @@
-import {
-  Anchor,
-  Group,
-  Stack,
-  Switch,
-  Text,
-  ThemeIcon,
-  Title,
-} from "@mantine/core";
+import { Anchor, Group, Stack, Switch, Text, ThemeIcon } from "@mantine/core";
 import {
   IconAlertTriangle,
   IconArrowUp,
@@ -23,7 +15,8 @@ import {
 } from "../../api/admin.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { useFormat } from "../../i18n/format.ts";
-import classes from "./AdminPage.module.css";
+import { WindowSection } from "../../layout/AppWindow.tsx";
+import classes from "./Admin.module.css";
 
 /** Where new versions are published. AgFieldHub never updates itself (OPS-06). */
 const releases = "https://github.com/FantasyTeddy/AgFieldHub/releases";
@@ -94,22 +87,23 @@ export function VersionSection() {
   const { data: updates } = useSuspenseQuery(updatesQuery);
   const setUpdateCheck = useSetUpdateCheck();
   return (
-    <Stack gap="md">
-      <Stack gap="sm">
-        <Title order={3}>{t("admin.updates.title")}</Title>
+    <WindowSection title={t("admin.updates.title")}>
+      <Stack gap="md">
         <Text className={classes.wrap}>AgFieldHub {about.version}</Text>
+        <ErrorAlert error={setUpdateCheck.error} />
+        {updates.enabled && <UpdateState status={updates} />}
+        <Switch
+          label={t("admin.updates.enable")}
+          // Mantine's label contains the description too, which would be read out twice.
+          aria-label={t("admin.updates.enable")}
+          description={t("admin.updates.enableHelp")}
+          checked={updates.enabled}
+          disabled={setUpdateCheck.isPending}
+          onChange={(event) =>
+            setUpdateCheck.mutate(event.currentTarget.checked)
+          }
+        />
       </Stack>
-      <ErrorAlert error={setUpdateCheck.error} />
-      {updates.enabled && <UpdateState status={updates} />}
-      <Switch
-        label={t("admin.updates.enable")}
-        // Mantine's label contains the description too, which would be read out twice.
-        aria-label={t("admin.updates.enable")}
-        description={t("admin.updates.enableHelp")}
-        checked={updates.enabled}
-        disabled={setUpdateCheck.isPending}
-        onChange={(event) => setUpdateCheck.mutate(event.currentTarget.checked)}
-      />
-    </Stack>
+    </WindowSection>
   );
 }

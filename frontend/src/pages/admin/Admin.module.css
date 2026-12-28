@@ -1,0 +1,175 @@
+/* Action buttons may break their text onto two lines, so that a long translation never runs off a phone screen. */
+.actions button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--button-height);
+}
+
+.actions button :global(.mantine-Button-label) {
+  white-space: normal;
+  text-align: center;
+}
+
+/* Read by screen readers, not shown: for example a help line that is shown once for two inputs. */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The operator's texts: the name and state, and the way to the page that edits it. */
+.texts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.texts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+}
+
+.texts li a {
+  flex: none;
+}
+
+.textsLabel {
+  min-width: 0;
+}
+
+/* The tabs lie below the heading of the window; what they show scrolls. */
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tabList {
+  flex: none;
+  padding: 0 22px;
+}
+
+.tabList::before {
+  display: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.search {
+  flex: 0 1 22rem;
+  min-width: 14rem;
+}
+
+/* The invitation form and a new link, above the users. */
+.invite {
+  margin-bottom: var(--mantine-spacing-lg);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.user,
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: 10px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.invitation {
+  flex-wrap: wrap;
+}
+
+.user .email,
+.labels {
+  flex: 1;
+  min-width: 0;
+}
+
+.invitation .labels {
+  flex-basis: 16rem;
+}
+
+.email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--mantine-spacing-xs);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex: 0 0 6rem;
+  text-align: right;
+}
+
+.status {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.below {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-top: 24px;
+}
+
+@media (max-width: 48em) {
+  .tabList {
+    padding: 0 10px;
+  }
+
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .user {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--mantine-spacing-md);
+  }
+
+  .user .email,
+  .count {
+    grid-column: 1;
+  }
+
+  .count {
+    text-align: left;
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  .user > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+}
+
+/* Long paths and messages break anywhere rather than widen the page. */
+.wrap {
+  overflow-wrap: anywhere;
+}
