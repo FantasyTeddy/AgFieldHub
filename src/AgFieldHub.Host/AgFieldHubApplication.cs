@@ -211,6 +211,8 @@ internal static class AgFieldHubApplication
         app.UseDefaultFiles();
         app.UseStaticFiles();
 
+        // Knows by now whether the client uses HTTPS, also behind a trusted proxy.
+        app.UseSchemeCookies();
         app.UseAuthentication();
         app.UseAuthorization();
 

@@ -42,7 +42,8 @@ function readCookie(name: string): string | undefined {
 const antiforgery: Middleware = {
   onRequest({ request }) {
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      const token = readCookie("XSRF-TOKEN");
+      // Over HTTPS, the server's cookies have a prefix. An older one without it may be left from HTTP.
+      const token = readCookie("__Host-XSRF-TOKEN") ?? readCookie("XSRF-TOKEN");
       if (token !== undefined) {
         request.headers.set("X-XSRF-TOKEN", decodeURIComponent(token));
       }

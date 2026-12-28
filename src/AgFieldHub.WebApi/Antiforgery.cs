@@ -15,7 +15,7 @@ internal static class Antiforgery
 {
     public const string HeaderName = "X-XSRF-TOKEN";
 
-    /// <summary>The cookie that holds the request token for the web interface.</summary>
+    /// <summary>The cookie that holds the request token for the web interface. Over HTTPS, it has a prefix (<see cref="SchemeCookies"/>).</summary>
     public const string RequestTokenCookie = "XSRF-TOKEN";
 
     /// <summary>

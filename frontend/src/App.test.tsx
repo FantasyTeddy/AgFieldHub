@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
 import { fakeServer, renderAt, testAccount } from "./test/render.tsx";
 
@@ -48,6 +48,24 @@ describe("App", () => {
     });
     // The antiforgery token from the cookie is sent in a header (ADR-0018).
     expect(login.headers.get("X-XSRF-TOKEN")).toBe("token/value");
+  });
+
+  it("sends the antiforgery token of HTTPS rather than an older one of HTTP", async () => {
+    const requests = fakeServer(() => ({ body: { account: null } }));
+    vi.spyOn(document, "cookie", "get").mockReturnValue(
+      "XSRF-TOKEN=old; __Host-XSRF-TOKEN=token%2Fvalue",
+    );
+    renderAt("/", <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Log in" }),
+    );
+
+    await waitFor(() => {
+      const login = requests.find((request) => request.method === "POST");
+      expect(login?.headers.get("X-XSRF-TOKEN")).toBe("token/value");
+    });
+    vi.restoreAllMocks();
   });
 
   it("shows why a login failed", async () => {

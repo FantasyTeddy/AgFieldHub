@@ -201,6 +201,7 @@ Decisions are recorded in [ADR-0018](adr/0018-authentication-and-secrets.md).
 
 - Login with email and password through ASP.NET Core Identity.
 - After login, the browser holds an HTTP-only cookie that refers to a server-side session. Sessions last 30 days and are extended with each use.
+- Over HTTPS, all cookies are secure and their names start with `__Host-`. Over HTTP, they have other names: a browser does not let an HTTP page replace a secure cookie, so with the same names nobody could log in after going back from HTTPS to HTTP.
 - The server can end sessions: a password change ends the user's other sessions, and disabling a user ends all of theirs.
 - Requests that change data are protected against cross-site request forgery by ASP.NET Core's built-in mechanisms.
 - Passwords: at least 12 characters, no rules about character types, common passwords rejected. Stored with Identity's password hashing.

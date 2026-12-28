@@ -98,6 +98,25 @@ public sealed class TrustedProxyTests
         Assert.DoesNotContain(log.Messages, message => message.Contains("X-Forwarded-For", StringComparison.Ordinal));
     }
 
+    /// <summary>The proxy handles HTTPS, so the browser gets the cookies of HTTPS (<see cref="AgFieldHub.WebApi.SchemeCookies"/>).</summary>
+    [Fact]
+    public async Task Behind_a_trusted_proxy_with_HTTPS_the_cookies_are_those_of_HTTPS()
+    {
+        await using var factory = new AgFieldHubFactory
+        {
+            ConnectionAddress = Proxy,
+            Settings = { ["AgFieldHub:TrustedProxies:0"] = "10.0.0.1" },
+        };
+        using var client = factory.CreateDefaultClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/app/api/session");
+        request.Headers.Add("X-Forwarded-For", "192.0.2.1");
+        request.Headers.Add("X-Forwarded-Proto", "https");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.All(response.Headers.GetValues("Set-Cookie"), cookie => Assert.StartsWith("__Host-", cookie, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("not an address")]
     [InlineData("10.0.0.0/33")]

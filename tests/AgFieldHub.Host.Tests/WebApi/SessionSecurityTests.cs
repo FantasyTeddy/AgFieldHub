@@ -72,6 +72,59 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
         Assert.All(cookies, cookie => Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// A browser neither sends a secure cookie over HTTP nor lets an HTTP page replace it. With the same names, nobody could
+    /// log in any more after going back from HTTPS to HTTP at the same address.
+    /// </summary>
+    [Fact]
+    public async Task HTTP_and_HTTPS_use_cookies_of_different_names()
+    {
+        var user = await factory.AddUserAsync();
+        using var https = new WebClient(factory, https: true);
+        using var http = new WebClient(factory);
+
+        (await https.LoginAsync(user.Email, AgFieldHubFactory.Password)).Dispose();
+        (await http.LoginAsync(user.Email, AgFieldHubFactory.Password)).Dispose();
+
+        var secure = https.Cookies.GetAllCookies().ToList();
+        var plain = http.Cookies.GetAllCookies().ToList();
+        Assert.Equal(3, secure.Count);
+        Assert.Equal(3, plain.Count);
+        Assert.All(secure, cookie => Assert.True(cookie.Secure && cookie.Name.StartsWith("__Host-", StringComparison.Ordinal)));
+        Assert.Empty(secure.Select(cookie => cookie.Name).Intersect(plain.Select(cookie => cookie.Name)));
+    }
+
+    [Fact]
+    [Requirement("ACC-04")]
+    public async Task Login_and_logout_work_over_HTTPS()
+    {
+        var user = await factory.AddUserAsync();
+        using var client = new WebClient(factory, https: true);
+
+        using var login = await client.LoginAsync(user.Email, AgFieldHubFactory.Password);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Equal(user.Email, (await client.OpenAsync()).Account?.Email);
+
+        using var logout = await client.DeleteAsync("/app/api/session");
+        Assert.True(logout.IsSuccessStatusCode);
+        Assert.Null((await client.OpenAsync()).Account);
+        Assert.DoesNotContain(client.Cookies.GetAllCookies(), cookie => cookie.Name.Contains("Session", StringComparison.Ordinal));
+    }
+
+    /// <summary>Anyone in the network can set a plain cookie through an HTTP page, so it does not count over HTTPS.</summary>
+    [Fact]
+    public async Task A_session_cookie_of_HTTP_does_not_count_over_HTTPS()
+    {
+        var user = await factory.AddUserAsync();
+        using var http = await factory.CreateLoggedInClientAsync(user);
+        var session = http.Cookies.GetAllCookies().Single(cookie => cookie.Name == "AgFieldHub.Session");
+        using var https = new WebClient(factory, https: true);
+        https.Cookies.Add(new Uri("https://localhost/"), new Cookie(session.Name, session.Value));
+
+        Assert.NotNull((await http.OpenAsync()).Account);
+        Assert.Null((await https.OpenAsync()).Account);
+    }
+
     [Theory]
     [InlineData("/")]
     [InlineData("/fields")]

@@ -17,10 +17,12 @@ public sealed class WebClient : IDisposable
     };
 
     private readonly HttpClient _client;
+    private readonly string _tokenCookie;
 
-    public WebClient(AgFieldHubFactory factory)
+    public WebClient(AgFieldHubFactory factory, bool https = false)
     {
-        _client = factory.CreateDefaultClient(new CookieContainerHandler(Cookies));
+        _client = factory.CreateDefaultClient(new Uri(https ? "https://localhost/" : "http://localhost/"), new CookieContainerHandler(Cookies));
+        _tokenCookie = https ? "__Host-XSRF-TOKEN" : "XSRF-TOKEN";
     }
 
     public CookieContainer Cookies { get; } = new();
@@ -60,7 +62,7 @@ public sealed class WebClient : IDisposable
             request.Content = JsonContent.Create(body, options: Json);
         }
 
-        var token = AntiforgeryTokenOverride ?? Cookies.GetCookies(new Uri("http://localhost/"))["XSRF-TOKEN"]?.Value;
+        var token = AntiforgeryTokenOverride ?? Cookies.GetCookies(_client.BaseAddress!)[_tokenCookie]?.Value;
         if (SendAntiforgeryToken && token is not null)
         {
             request.Headers.Add("X-XSRF-TOKEN", token);
