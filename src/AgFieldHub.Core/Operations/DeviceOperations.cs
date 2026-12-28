@@ -4,7 +4,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>Devices and their API keys (DEV-01 to DEV-05).</summary>
-public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
+public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, TimeProvider time)
 {
     /// <summary>A device name without surrounding white space, or null if it is empty or too long.</summary>
     public static string? NormaliseName(string? name)
@@ -28,6 +28,7 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
             CreatedAt = now,
         };
 
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
         store.Add(device);
         await store.SaveChangesAsync(cancellationToken);
         return new NewDevice(device, key);
@@ -50,11 +51,12 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
     }
 
     /// <summary>Records that the device made a request with its valid key (DEV-02, DEV-03).</summary>
-    public Task RecordContactAsync(Device device, CancellationToken cancellationToken)
+    public async Task RecordContactAsync(Device device, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         device.LastSeenAt = now;
-        return store.SetLastSeenAsync(device.Id, now, cancellationToken);
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        await store.SetLastSeenAsync(device.Id, now, cancellationToken);
     }
 
     public Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -67,6 +69,7 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
     public async Task<Device?> RenameAsync(Guid userId, Guid deviceId, string name, CancellationToken cancellationToken)
     {
         var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
         var device = await store.FindAsync(userId, deviceId, cancellationToken);
         if (device is null)
         {
@@ -81,6 +84,7 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
     /// <summary>Revokes the device's key, so that its requests are rejected (DEV-01). Returns null if there is no such device.</summary>
     public async Task<Device?> RevokeAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
     {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
         var device = await store.FindAsync(userId, deviceId, cancellationToken);
         if (device is null)
         {
@@ -98,6 +102,7 @@ public sealed class DeviceOperations(IDeviceStore store, TimeProvider time)
     /// </summary>
     public async Task<NewDevice?> ReplaceKeyAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
     {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
         var device = await store.FindAsync(userId, deviceId, cancellationToken);
         if (device is null)
         {
