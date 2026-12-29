@@ -778,8 +778,7 @@
     "repeat": {
       "title": "Für jeden Traktor wiederholen",
       "text": "Ein Feld, das die Traktoren von AgShare erhalten haben, wird hier ein Feld. Felder, die auf jedem Traktor einzeln angelegt wurden, werden als mögliche Duplikate markiert."
-    },
-    "note": "AgShare selbst wird nicht verändert. Löschen Sie Ihre Felder dort selbst, wenn Sie sie nicht mehr brauchen."
+    }
   },
   "unreachable": {
     "title": "Der Server ist nicht erreichbar.",

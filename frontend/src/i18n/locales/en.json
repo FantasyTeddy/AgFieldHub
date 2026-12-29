@@ -778,8 +778,7 @@
     "repeat": {
       "title": "Repeat this for each tractor",
       "text": "A field that the tractors got from AgShare becomes one field here. Fields that were created separately on each tractor are marked as possible duplicates."
-    },
-    "note": "AgShare itself is not changed. Delete your fields there yourself if you no longer need them."
+    }
   },
   "unreachable": {
     "title": "The server cannot be reached.",

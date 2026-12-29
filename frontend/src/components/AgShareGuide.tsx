@@ -28,7 +28,6 @@ export function AgShareGuide() {
           </li>
         ))}
       </ol>
-      <Text c="dimmed">{t("agShare.note")}</Text>
     </Stack>
   );
 }
