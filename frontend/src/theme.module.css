@@ -6,6 +6,11 @@
   cursor: pointer;
 }
 
+/* Opening a menu puts the focus on its first item. Someone who uses the mouse would take that for a selection. */
+.menuItem:not(:hover, :focus-visible) {
+  --menu-item-hover: transparent;
+}
+
 /* Panels: in the light scheme a white surface with a soft shadow on the grey ground, in the dark scheme a border. */
 :global([data-mantine-color-scheme="light"]) .panel[data-with-border] {
   border-color: transparent;
