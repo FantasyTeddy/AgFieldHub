@@ -434,6 +434,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/email-change/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailChangeConfirmationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SessionInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/registration/confirmation": {
         parameters: {
             query?: never;
@@ -828,7 +894,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AccountInfo"];
+                        "application/json": components["schemas"]["EmailChangeResult"];
                     };
                 };
                 /** @description Bad Request */
@@ -3498,10 +3564,23 @@ export interface components {
             otherFieldId: string;
             otherName: string;
         };
+        /** @description The account, new address and token of the link that confirms a new address, and the password of the account. */
+        EmailChangeConfirmationRequest: {
+            /** Format: uuid */
+            userId: string;
+            email: string;
+            token: string;
+            password: null | string;
+        };
         /** @description A new email address, confirmed with the current password. */
         EmailChangeRequest: {
             email: string;
             currentPassword: string;
+        };
+        /** @description The account, with its new address or, if a link was sent to that address first, still with the present one. */
+        EmailChangeResult: {
+            account: components["schemas"]["AccountInfo"];
+            confirmationSent: boolean;
         };
         EmailSettingsInfo: {
             host: string;

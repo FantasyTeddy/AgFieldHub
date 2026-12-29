@@ -378,7 +378,8 @@
       "current": "Current address: {{email}}. You use it to log in.",
       "new": "New email address",
       "save": "Change email address",
-      "saved": "Email address changed. Log in with the new address from now on."
+      "saved": "Email address changed. Log in with the new address from now on.",
+      "sent": "A link was sent to {{email}}. The address changes once you open the link and enter your password. The link works for 24 hours."
     },
     "password": {
       "title": "Password",
@@ -747,7 +748,10 @@
     "intro": "Enter the password you chose when you created the account.",
     "password": "Password",
     "submit": "Confirm and log in",
-    "wrongPassword": "This is not the password chosen when the account was created. If you did not create it yourself, use “Forgot your password?” on the login page to set your own."
+    "wrongPassword": "This is not the password chosen when the account was created. If you did not create it yourself, use “Forgot your password?” on the login page to set your own.",
+    "changeTitle": "Confirm your new email address",
+    "changeIntro": "Enter the password of your account. Its email address, with which you log in, then changes to {{email}}.",
+    "changeWrongPassword": "This is not the password of the account."
   },
   "bell": {
     "label": "Needs your attention",

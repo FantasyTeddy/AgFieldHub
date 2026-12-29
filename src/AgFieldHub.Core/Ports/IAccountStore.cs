@@ -20,6 +20,20 @@ public interface IAccountStore
     Task<AccountChange> ChangeEmailAsync(Guid id, string currentPassword, string newEmail, CancellationToken cancellationToken);
 
     /// <summary>
+    /// A token for the link that confirms a new email address, after the checks of <see cref="ChangeEmailAsync"/>; nothing
+    /// changes yet. It ends the links made before, so that only the last address asked for can be confirmed.
+    /// </summary>
+    Task<(AccountChange Change, string? Token)> CreateEmailChangeTokenAsync(
+        Guid id, string currentPassword, string newEmail, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the email address with a token of that link and the password: whoever receives a link sent to a mistyped
+    /// address does not know it, and must not get the account.
+    /// </summary>
+    Task<AccountChange> ConfirmEmailChangeAsync(
+        Guid id, string newEmail, string token, string password, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Changes the password after checking the current one (UI-09). The new password must meet the password rules
     /// (ADR-0018). A wrong password counts towards the account's lockout, as at login.
     /// </summary>
@@ -182,6 +196,9 @@ public enum AccountChangeResult
 
     /// <summary>The new password is on the list of commonly used passwords.</summary>
     PasswordTooCommon,
+
+    /// <summary>The link that confirms a new address has expired, was used already or was replaced by a later one.</summary>
+    InvalidLink,
 
     NotFound,
 }

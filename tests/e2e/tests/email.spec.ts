@@ -294,4 +294,49 @@ test.describe("email (ACC-05)", () => {
     ).toBeVisible();
     await context.close();
   });
+
+  test("a new address of an account is confirmed with a link sent to it (UI-09)", async ({
+    page,
+    browser,
+    texts,
+    locale,
+  }) => {
+    await logInAsAdmin(page, server, texts);
+    await setUpEmail(page, server, texts, smtpPort);
+    await page.goto(`${server.url}/settings`);
+    const email = "changed+address@example.com";
+    const form = page.getByRole("group", { name: texts.settings.email.title });
+    await form
+      .getByRole("textbox", { name: texts.settings.email.new })
+      .fill(email);
+    await form
+      .getByRole("textbox", { name: texts.settings.currentPassword })
+      .fill(admin.password);
+    await form.getByRole("button", { name: texts.settings.email.save }).click();
+    await expect(
+      form.getByText(texts.settings.email.sent.replace("{{email}}", email)),
+    ).toBeVisible();
+
+    const raw = (await smtp.mailTo(email)).raw.replace(/=\n/g, "");
+    const link = raw
+      .match(/http:\/\/\S+\/confirm-email#\S+/)?.[0]
+      ?.replace(/=3D/g, "=");
+    expect(link).toBeDefined();
+    // On a device without a login.
+    const context = await browser.newContext({ locale });
+    const visitor = await context.newPage();
+    await visitor.goto(link!);
+    await visitor
+      .getByRole("textbox", { name: texts.confirm.password, exact: true })
+      .fill(admin.password);
+    await visitor.getByRole("button", { name: texts.confirm.submit }).click();
+    await visitor.waitForURL(`${server.url}/`);
+    await visitor.goto(`${server.url}/settings`);
+    await expect(
+      visitor.getByText(
+        texts.settings.email.current.replace("{{email}}", email),
+      ),
+    ).toBeVisible();
+    await context.close();
+  });
 });

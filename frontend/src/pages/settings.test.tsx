@@ -135,7 +135,12 @@ describe("settings", () => {
   it("changes the email address after the current password, and shows the new one (UI-09)", async () => {
     const requests = fakeServer((request) =>
       request.method === "PUT" && request.path === "/app/api/account/email"
-        ? { body: { ...testAccount, email: "new@example.com" } }
+        ? {
+            body: {
+              account: { ...testAccount, email: "new@example.com" },
+              confirmationSent: false,
+            },
+          }
         : { body: { account: testAccount } },
     );
     renderAt("/settings", <App />);
@@ -164,6 +169,35 @@ describe("settings", () => {
       email: "new@example.com",
       currentPassword: "the current password",
     });
+  });
+
+  it("says that a link must be opened first, and keeps showing the present address (UI-09)", async () => {
+    fakeServer((request) =>
+      request.method === "PUT"
+        ? { body: { account: testAccount, confirmationSent: true } }
+        : { body: { account: testAccount } },
+    );
+    renderAt("/settings", <App />);
+
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: /New email address/ }),
+      "new@example.com",
+    );
+    await userEvent.type(
+      screen.getAllByLabelText(/Current password/)[0],
+      "the current password",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change email address" }),
+    );
+
+    expect(
+      await screen.findByText(/A link was sent to new@example\.com\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Email address changed/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Current address: farmer@example\.com\./),
+    ).toBeInTheDocument();
   });
 
   it("changes the password and says that other sessions ended (UI-09, ADR-0018)", async () => {

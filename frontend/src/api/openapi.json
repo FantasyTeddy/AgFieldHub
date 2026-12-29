@@ -379,6 +379,65 @@
         }
       }
     },
+    "/app/api/email-change/confirm": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/registration/confirmation": {
       "post": {
         "tags": [
@@ -685,7 +744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccountInfo"
+                  "$ref": "#/components/schemas/EmailChangeResult"
                 }
               }
             }
@@ -3467,6 +3526,34 @@
         },
         "description": "Two fields that may be the same (VER-07). Neither is the main one: they are in the order of their names."
       },
+      "EmailChangeConfirmationRequest": {
+        "required": [
+          "userId",
+          "email",
+          "token",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The account, new address and token of the link that confirms a new address, and the password of the account."
+      },
       "EmailChangeRequest": {
         "required": [
           "email",
@@ -3482,6 +3569,22 @@
           }
         },
         "description": "A new email address, confirmed with the current password."
+      },
+      "EmailChangeResult": {
+        "required": [
+          "account",
+          "confirmationSent"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountInfo"
+          },
+          "confirmationSent": {
+            "type": "boolean"
+          }
+        },
+        "description": "The account, with its new address or, if a link was sent to that address first, still with the present one."
       },
       "EmailSettingsInfo": {
         "required": [

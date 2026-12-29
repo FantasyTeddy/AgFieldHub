@@ -24,7 +24,10 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         using var response = await client.PutAsync("/app/api/account/email", new { email, currentPassword = AgFieldHubFactory.Password });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(email, (await response.Content.ReadFromJsonAsync<AccountDto>(WebClient.Json, Cancellation))!.Email);
+        // Without email set up, no link can be sent: the address changes at once.
+        var result = (await response.Content.ReadFromJsonAsync<EmailChangeDto>(WebClient.Json, Cancellation))!;
+        Assert.False(result.ConfirmationSent);
+        Assert.Equal(email, result.Account.Email);
         Assert.Equal(email, (await other.OpenAsync()).Account!.Email);
         using var oldLogin = await factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
         using var newLogin = await factory.CreateWebClient().LoginAsync(email, AgFieldHubFactory.Password);
@@ -230,6 +233,8 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
             factory.Clock.Advance(TimeSpan.FromSeconds(error.RetryAfterSeconds!.Value));
         }
     }
+
+    private sealed record EmailChangeDto(AccountDto Account, bool ConfirmationSent);
 
     private sealed record AccountDto(string Email);
 }

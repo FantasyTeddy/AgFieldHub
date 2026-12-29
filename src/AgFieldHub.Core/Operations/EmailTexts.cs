@@ -44,6 +44,20 @@ public static class EmailTexts
             "Bestätigen Sie Ihr AgFieldHub-Konto",
             "Bei AgFieldHub unter {server} wurde ein Konto mit der Adresse {email} erstellt. Öffnen Sie diesen Link, um die Adresse zu bestätigen und das Konto zu nutzen:\n\n{link}\n\nDer Link funktioniert bis {expires}. Wenn Sie das Konto nicht erstellt haben, können Sie diese E-Mail ignorieren; ohne Bestätigung kann das Konto nicht genutzt werden."));
 
+    private static readonly Translated EmailChange = new(
+        new(
+            "Confirm your new email address for AgFieldHub",
+            "The address of the AgFieldHub account {old} at {server} is to be changed to {email}. Open this link and enter the password of the account to change it:\n\n{link}\n\nThe link works once, until {expires}. Until then, the account keeps its present address. If you did not ask for this, you can ignore this email."),
+        new(
+            "Bestätigen Sie Ihre neue E-Mail-Adresse für AgFieldHub",
+            "Die Adresse des AgFieldHub-Kontos {old} unter {server} soll auf {email} geändert werden. Öffnen Sie diesen Link und geben Sie das Passwort des Kontos ein, um sie zu ändern:\n\n{link}\n\nDer Link funktioniert einmal, bis {expires}. Bis dahin behält das Konto seine bisherige Adresse. Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren."));
+
+    /// <summary>The confirmation of a new address of an account (UI-09), sent to the new address.</summary>
+    public static EmailMessage EmailChangeMail(
+        string to, string old, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>
+        Compose(EmailChange, to, language, ("old", old), ("server", server), ("email", to), ("link", link),
+            ("expires", FormatTime(expires, timeZone, language)));
+
     private static readonly Translated Deletion = new(
         new(
             "Your AgFieldHub account will be deleted",

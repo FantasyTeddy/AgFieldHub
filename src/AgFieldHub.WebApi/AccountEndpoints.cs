@@ -1,3 +1,4 @@
+using System.Text;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.WebApi;
@@ -78,9 +80,11 @@ internal static class AccountEndpoints
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
-        // The email address, which is also the login (UI-09). Other sessions stay.
-        account.MapPut("/email", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
-            EmailChangeRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle) =>
+        // The email address, which is also the login (UI-09). Other sessions stay. With email set up, a link sent to the new
+        // address must be opened first: with a mistyped one, nobody could log in or reset the password any more.
+        account.MapPut("/email", async Task<Results<Ok<EmailChangeResult>, JsonHttpResult<ApiError>, NotFound>> (
+            EmailChangeRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle,
+            FailureThrottle mails, ISettingsStore settings, ServerAddress address, ServerLanguage language, IBackgroundMailer mailer, TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.CurrentPassword))
             {
@@ -88,16 +92,61 @@ internal static class AccountEndpoints
             }
 
             var userId = WebApiUser.GetUserId(context);
-            return await WithThrottleAsync(context, accounts, throttle, userId, () =>
-                accounts.ChangeEmailAsync(userId, request.CurrentPassword, request.Email.Trim(), context.RequestAborted)) switch
+            var email = request.Email.Trim();
+            var server = (await settings.GetAsync(context.RequestAborted)).EmailConfigured
+                ? await address.GetAsync(context.RequestAborted)
+                : null;
+            if (server is null)
             {
-                { Problem: { } problem } => problem,
-                { Change: { Result: AccountChangeResult.Changed, Account: { } changed } } => TypedResults.Ok(AccountInfo.From(changed)),
-                { Change.Result: AccountChangeResult.EmailTaken } => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken),
-                { Change.Result: AccountChangeResult.InvalidEmail } => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail),
-                { Change.Result: AccountChangeResult.WrongPassword } => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword),
-                _ => TypedResults.NotFound(),
-            };
+                var (changed, refused) = await WithThrottleAsync(context, accounts, throttle, userId, () =>
+                    accounts.ChangeEmailAsync(userId, request.CurrentPassword, email, context.RequestAborted));
+                return refused is not null ? refused
+                    : changed is { Result: AccountChangeResult.Changed, Account: { } account }
+                        ? TypedResults.Ok(new EmailChangeResult(AccountInfo.From(account), ConfirmationSent: false))
+                    : EmailProblem(changed!.Result) is { } problem ? problem
+                    : TypedResults.NotFound();
+            }
+
+            // Every mail counts, so that they cannot be sent in bulk (NFR-10).
+            var source = FailureThrottle.Source("email-change", context.Connection.RemoteIpAddress);
+            if (mails.BeginAttempt(source) is { } wait)
+            {
+                return Problems.TooManyAttempts(context, wait);
+            }
+
+            var sent = false;
+            try
+            {
+                string? token = null;
+                var (change, refused) = await WithThrottleAsync(context, accounts, throttle, userId, async () =>
+                {
+                    (var checkedChange, token) = await accounts.CreateEmailChangeTokenAsync(
+                        userId, request.CurrentPassword, email, context.RequestAborted);
+                    return checkedChange;
+                });
+                if (refused is not null)
+                {
+                    return refused;
+                }
+
+                if (change is not { Result: AccountChangeResult.Changed, Account: { } account } || token is null)
+                {
+                    return EmailProblem(change!.Result) is { } problem ? problem : TypedResults.NotFound();
+                }
+
+                // After "#", which the browser never sends to a server.
+                var link = $"{server}/confirm-email#user={userId}&email={Uri.EscapeDataString(email)}"
+                    + $"&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+                mailer.Enqueue(EmailTexts.EmailChangeMail(
+                    email, account.Email, server, link, time.GetUtcNow() + IAccountStore.PasswordResetLifetime, time.LocalTimeZone,
+                    account.Language ?? await language.GetAsync(context.RequestAborted)));
+                sent = true;
+                return TypedResults.Ok(new EmailChangeResult(AccountInfo.From(account), ConfirmationSent: true));
+            }
+            finally
+            {
+                mails.EndAttempt(source, failed: sent);
+            }
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
@@ -135,6 +184,16 @@ internal static class AccountEndpoints
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
     }
 
+    /// <summary>The answer to a refused change of the email address; null if there is no such account.</summary>
+    internal static JsonHttpResult<ApiError>? EmailProblem(AccountChangeResult result) => result switch
+    {
+        AccountChangeResult.EmailTaken => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken),
+        AccountChangeResult.InvalidEmail => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidEmail),
+        AccountChangeResult.WrongPassword => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword),
+        AccountChangeResult.InvalidLink => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink),
+        _ => null,
+    };
+
     /// <summary>
     /// Runs a change that checks the current password under the login throttle of the account (NFR-10), so that the settings
     /// cannot be used to guess the password faster than the login. A wrong password ends with a failure.
@@ -166,6 +225,9 @@ internal static class AccountEndpoints
         }
     }
 }
+
+/// <summary>The account, with its new address or, if a link was sent to that address first, still with the present one.</summary>
+public sealed record EmailChangeResult(AccountInfo Account, bool ConfirmationSent);
 
 /// <summary>The deletion of the own account, confirmed with the password (ACC-09).</summary>
 public sealed record DeletionRequest(string? CurrentPassword);

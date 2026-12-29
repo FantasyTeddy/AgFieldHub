@@ -104,7 +104,11 @@ function EmailForm() {
             </Button>
           </div>
           <Text size="sm" c="dimmed" aria-live="polite">
-            {change.isSuccess ? t("settings.email.saved") : ""}
+            {!change.isSuccess
+              ? ""
+              : change.data.confirmationSent
+                ? t("settings.email.sent", { email: change.variables.email })
+                : t("settings.email.saved")}
           </Text>
         </Stack>
       </form>

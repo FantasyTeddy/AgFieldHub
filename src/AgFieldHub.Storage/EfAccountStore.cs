@@ -69,6 +69,52 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             return new AccountChange(failure);
         }
 
+        return await SetEmailAsync(user, newEmail);
+    }
+
+    public async Task<(AccountChange Change, string? Token)> CreateEmailChangeTokenAsync(
+        Guid id, string currentPassword, string newEmail, CancellationToken cancellationToken)
+    {
+        var (user, failure) = await CheckCurrentPasswordAsync(id, currentPassword);
+        if (user is null)
+        {
+            return (new AccountChange(failure), null);
+        }
+
+        // The rules are checked on a copy, so that nothing of the account is changed.
+        var changed = new AgFieldHubUser { Id = user.Id, UserName = newEmail, Email = newEmail };
+        foreach (var validator in users.UserValidators)
+        {
+            var validation = await validator.ValidateAsync(users, changed);
+            if (!validation.Succeeded)
+            {
+                return (new AccountChange(EmailProblem(validation)), null);
+            }
+        }
+
+        var result = await users.UpdateSecurityStampAsync(user);
+        return result.Succeeded
+            ? (new AccountChange(AccountChangeResult.Changed, user.ToAccount()), await users.GenerateChangeEmailTokenAsync(user, newEmail))
+            : throw Unexpected(result);
+    }
+
+    public async Task<AccountChange> ConfirmEmailChangeAsync(
+        Guid id, string newEmail, string token, string password, CancellationToken cancellationToken)
+    {
+        // The link first, so that a wrong password tells nothing about a link that does not work.
+        if (await users.FindByIdAsync(id.ToString()) is not { ConfirmationPending: false, DisabledAt: null, DeletionDueAt: null } user
+            || !await users.VerifyUserTokenAsync(
+                user, users.Options.Tokens.ChangeEmailTokenProvider, UserManager<AgFieldHubUser>.GetChangeEmailTokenPurpose(newEmail), token))
+        {
+            return new AccountChange(AccountChangeResult.InvalidLink);
+        }
+
+        var (confirmed, failure) = await CheckCurrentPasswordAsync(id, password);
+        return confirmed is null ? new AccountChange(failure) : await SetEmailAsync(confirmed, newEmail);
+    }
+
+    private async Task<AccountChange> SetEmailAsync(AgFieldHubUser user, string newEmail)
+    {
         // The email address is also the user name, the login (ACC-04). Both are validated and saved together.
         user.UserName = newEmail;
         user.Email = newEmail;
@@ -82,18 +128,17 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             return new AccountChange(AccountChangeResult.Changed, user.ToAccount());
         }
 
+        return new AccountChange(EmailProblem(result));
+    }
+
+    private static AccountChangeResult EmailProblem(IdentityResult result)
+    {
         var codes = Codes(result);
-        if (codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName)))
-        {
-            return new AccountChange(AccountChangeResult.EmailTaken);
-        }
-
-        if (codes.Contains(nameof(IdentityErrorDescriber.InvalidEmail)) || codes.Contains(nameof(IdentityErrorDescriber.InvalidUserName)))
-        {
-            return new AccountChange(AccountChangeResult.InvalidEmail);
-        }
-
-        throw Unexpected(result);
+        return codes.Contains(nameof(IdentityErrorDescriber.DuplicateEmail)) || codes.Contains(nameof(IdentityErrorDescriber.DuplicateUserName))
+                ? AccountChangeResult.EmailTaken
+            : codes.Contains(nameof(IdentityErrorDescriber.InvalidEmail)) || codes.Contains(nameof(IdentityErrorDescriber.InvalidUserName))
+                ? AccountChangeResult.InvalidEmail
+            : throw Unexpected(result);
     }
 
     public async Task<AccountChange> ChangePasswordAsync(

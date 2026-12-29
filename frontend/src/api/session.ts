@@ -258,14 +258,40 @@ export function useSetPreferences() {
   });
 }
 
-/** Changes the email address, which is also the login (UI-09). */
+/**
+ * Changes the email address, which is also the login (UI-09): at once, or, with email set up, after it is confirmed with a
+ * link sent to it.
+ */
 export function useChangeEmail() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (change: { email: string; currentPassword: string }) =>
       unwrap(await api.PUT("/app/api/account/email", { body: change })),
-    onSuccess: (account) =>
+    onSuccess: ({ account }) =>
       queryClient.setQueryData(sessionQuery.queryKey, withAccount(account)),
+  });
+}
+
+/** Changes the email address with the link sent to the new one, and logs in (UI-09). */
+export function useConfirmEmailChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (confirm: {
+      userId: string;
+      email: string;
+      token: string;
+      password: string;
+    }) => {
+      await queryClient.fetchQuery(sessionQuery);
+      return unwrap(
+        await api.POST("/app/api/email-change/confirm", { body: confirm }),
+      );
+    },
+    onSuccess: (session) => {
+      // Someone else may have been logged in with this browser.
+      forgetUser(queryClient, session.account?.id);
+      queryClient.setQueryData(sessionQuery.queryKey, session);
+    },
   });
 }
 

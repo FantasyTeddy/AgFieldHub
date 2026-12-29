@@ -114,3 +114,64 @@ describe("confirming a signed-up address (ACC-02)", () => {
     ).toBe(false);
   });
 });
+
+describe("confirming a new address of an account (UI-09)", () => {
+  const path = "/app/api/email-change/confirm";
+  const link = `/confirm-email#user=${userId}&email=new%2Baddress%40example.com&token=abc-123`;
+
+  it("names the new address, and changes it with the password", async () => {
+    let account: typeof testAccount | null = null;
+    const requests = fakeServer((request) => {
+      if (request.path === path) {
+        account = { ...testAccount, email: "new+address@example.com" };
+        return { body: { account } };
+      }
+      if (request.path === "/app/api/fields") {
+        return { body: [] };
+      }
+      if (request.path === "/app/api/dashboard") {
+        return { body: emptyDashboard };
+      }
+      return { body: { account } };
+    });
+    renderAt(link, <App />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Confirm your new email address",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/then changes to new\+address@example\.com\./),
+    ).toBeInTheDocument();
+    await confirmWith("the password of the account");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Connect your first tractor",
+      }),
+    ).toBeInTheDocument();
+    expect(requests.find((request) => request.path === path)?.body).toEqual({
+      userId,
+      email: "new+address@example.com",
+      token: "abc-123",
+      password: "the password of the account",
+    });
+  });
+
+  it("says that the password is not the one of the account", async () => {
+    fakeServer((request) =>
+      request.path === path
+        ? { status: 400, body: { code: "WrongPassword" } }
+        : { body: { account: null } },
+    );
+    renderAt(link, <App />);
+
+    await confirmWith("the password of a stranger");
+
+    expect(
+      await screen.findByText("This is not the password of the account."),
+    ).toBeInTheDocument();
+  });
+});

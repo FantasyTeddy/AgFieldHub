@@ -83,12 +83,7 @@ internal static class RegistrationEndpoints
         api.MapPost("/registration/confirm", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
             ConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
         {
-            string token;
-            try
-            {
-                token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(request.Token ?? string.Empty));
-            }
-            catch (FormatException)
+            if (DecodeToken(request.Token) is not { } token)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
             }
@@ -125,6 +120,46 @@ internal static class RegistrationEndpoints
             .WithTags("Session")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
 
+        // The link sent to a new address of an account (UI-09), with its password: changes the address and logs in. Whoever
+        // gets a link sent to a mistyped address does not know the password.
+        api.MapPost("/email-change/confirm", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
+            EmailChangeConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
+        {
+            if (DecodeToken(request.Token) is not { } token || string.IsNullOrWhiteSpace(request.Email))
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
+            }
+
+            var source = FailureThrottle.Source("confirm", context.Connection.RemoteIpAddress);
+            if (throttle.BeginAttempt(source) is { } wait)
+            {
+                return Problems.TooManyAttempts(context, wait);
+            }
+
+            AccountChange change;
+            var failed = true;
+            try
+            {
+                change = await accounts.ConfirmEmailChangeAsync(
+                    request.UserId, request.Email, token, request.Password ?? string.Empty, context.RequestAborted);
+                failed = change.Result == AccountChangeResult.WrongPassword;
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed);
+            }
+
+            if (change is { Result: AccountChangeResult.Changed, Account: { } account })
+            {
+                await SignInAsync(context, account);
+                return TypedResults.Ok(SessionInfo.LoggedIn(account));
+            }
+
+            return AccountEndpoints.EmailProblem(change.Result) ?? Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
+        })
+            .WithTags("Session")
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
+
         // A lost confirmation mail is sent again. As for a forgotten password, the answer is the same in every case, and
         // requests are slowed down per address.
         api.MapPost("/registration/confirmation", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (
@@ -154,6 +189,19 @@ internal static class RegistrationEndpoints
         })
             .WithTags("Session")
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status429TooManyRequests);
+    }
+
+    /// <summary>The token of a link; null if the link was changed or cut off.</summary>
+    private static string? DecodeToken(string? token)
+    {
+        try
+        {
+            return Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token ?? string.Empty));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Tells the owner of an address that someone tried to sign up with it; after the answer, from the queue.</summary>
@@ -205,5 +253,8 @@ public sealed record RegistrationResult(SessionInfo? Session, bool ConfirmationS
 
 /// <summary>The account and token of the confirmation link, and the password chosen at sign-up.</summary>
 public sealed record ConfirmationRequest(Guid UserId, string Token, string? Password);
+
+/// <summary>The account, new address and token of the link that confirms a new address, and the password of the account.</summary>
+public sealed record EmailChangeConfirmationRequest(Guid UserId, string Email, string Token, string? Password);
 
 public sealed record ConfirmationMailRequest(string Email, string? Language);

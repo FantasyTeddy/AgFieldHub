@@ -378,7 +378,8 @@
       "current": "Aktuelle Adresse: {{email}}. Damit melden Sie sich an.",
       "new": "Neue E-Mail-Adresse",
       "save": "E-Mail-Adresse ändern",
-      "saved": "E-Mail-Adresse geändert. Melden Sie sich ab jetzt mit der neuen Adresse an."
+      "saved": "E-Mail-Adresse geändert. Melden Sie sich ab jetzt mit der neuen Adresse an.",
+      "sent": "Ein Link wurde an {{email}} gesendet. Die Adresse ändert sich, sobald Sie den Link öffnen und Ihr Passwort eingeben. Der Link funktioniert 24 Stunden lang."
     },
     "password": {
       "title": "Passwort",
@@ -747,7 +748,10 @@
     "intro": "Geben Sie das Passwort ein, das Sie beim Erstellen des Kontos gewählt haben.",
     "password": "Passwort",
     "submit": "Bestätigen und anmelden",
-    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, legen Sie mit „Passwort vergessen?“ auf der Anmeldeseite Ihr eigenes fest."
+    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, legen Sie mit „Passwort vergessen?“ auf der Anmeldeseite Ihr eigenes fest.",
+    "changeTitle": "Neue E-Mail-Adresse bestätigen",
+    "changeIntro": "Geben Sie das Passwort Ihres Kontos ein. Die E-Mail-Adresse, mit der Sie sich anmelden, wird dann auf {{email}} geändert.",
+    "changeWrongPassword": "Das ist nicht das Passwort des Kontos."
   },
   "bell": {
     "label": "Braucht Ihre Aufmerksamkeit",
