@@ -78,7 +78,7 @@ describe("confirming a signed-up address (ACC-02)", () => {
     await confirmWith("someone else's password");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      'This is not the password chosen when the account was created. If you did not create it yourself, you can take the address over with "Forgot your password?" on the login page.',
+      'This is not the password chosen when the account was created. If you did not create it yourself, use "Forgot your password?" on the login page to set your own.',
     );
   });
 

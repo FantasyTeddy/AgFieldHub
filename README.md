@@ -6,7 +6,7 @@ AgFieldHub is an open-source server for managing, synchronising and backing up f
 
 - AgOpenGPS connects to it through its existing AgShare settings. It does not need to be changed.
 - Every upload is kept as a version. Earlier versions can be compared and restored.
-- When two devices change the same part of a field, both variants are kept, and the user chooses in the web interface.
+- When two devices change the same part of a field, both versions are kept, and the user chooses in the web interface.
 - It runs on Windows, on Linux (including a Raspberry Pi) and in Docker, and makes its own backups.
 - The web interface is available in English and German.
 

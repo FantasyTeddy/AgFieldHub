@@ -210,7 +210,7 @@ describe("conflicts", () => {
     // Both variants and what a conflict means are shown.
     expect(
       await screen.findByText(
-        /Second tractor and Fendt 724 changed the same parts without knowing of each other/,
+        /Second tractor and Fendt 724 changed the same parts independently/,
       ),
     ).toBeInTheDocument();
     const map = await screen.findByRole("region", {

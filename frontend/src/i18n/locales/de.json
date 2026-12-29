@@ -19,7 +19,7 @@
   "unencrypted": {
     "title": "Diese Verbindung ist nicht verschlüsselt",
     "network": "Passwörter und Geräteschlüssel können von anderen im selben Netzwerk gelesen werden. Zu Hause ist das meist unbedenklich. Über das Internet sollten Sie HTTPS oder ein VPN verwenden.",
-    "internet": "Jeder auf dem Weg kann Ihr Passwort und die Schlüssel Ihrer Geräte lesen und damit Ihre Felder ändern. Verwenden Sie HTTPS oder ein VPN.",
+    "internet": "Jeder zwischen Ihnen und dem Server kann Ihr Passwort und die Schlüssel Ihrer Geräte lesen und damit Ihre Felder ändern. Verwenden Sie HTTPS oder ein VPN.",
     "password": "Diese Verbindung ist nicht verschlüsselt. Andere können Ihr Passwort lesen. Verwenden Sie HTTPS oder ein VPN."
   },
   "login": {
@@ -53,10 +53,10 @@
       "conflicts_other": "{{count}} Konflikte",
       "toCheck_one": "1 zu prüfen",
       "toCheck_other": "{{count}} zu prüfen",
-      "calm": "Alles ist auf dem neuesten Stand"
+      "calm": "Nichts braucht Ihre Aufmerksamkeit"
     },
     "attention": {
-      "title": "Bitte prüfen",
+      "title": "Braucht Ihre Aufmerksamkeit",
       "notices_one": "{{count}} Upload zu prüfen",
       "notices_other": "{{count}} Uploads zu prüfen",
       "attentionEntries_one": "{{count}} Upload nicht übernommen",
@@ -86,10 +86,10 @@
         "Conflict": "Konflikt mit einem Upload von {{device}}",
         "VersionRestored": "Frühere Version von {{device}} wiederhergestellt",
         "ConflictResolved": "Konflikt von {{device}} gelöst",
-        "NoticeConfirmed": "Hinweis von {{device}} bestätigt",
-        "VariantRestored": "Ersetzte Variante von {{device}} wiederhergestellt",
-        "AttentionApplied": "Werte eines Uploads von {{device}} übernommen",
-        "AttentionDismissed": "Nicht übernommener Upload von {{device}} verworfen",
+        "NoticeConfirmed": "Upload von {{device}} behalten",
+        "VariantRestored": "Ersetzte Version von {{device}} wiederhergestellt",
+        "AttentionApplied": "Hochgeladene Werte von {{device}} übernommen",
+        "AttentionDismissed": "Aktuelle Werte von {{device}} behalten",
         "TrashRestored": "Von {{device}} aus dem Papierkorb wiederhergestellt"
       },
       "web": {
@@ -99,10 +99,10 @@
         "Conflict": "Konflikt mit einem Upload",
         "VersionRestored": "Sie haben eine frühere Version wiederhergestellt, als Version {{number}}",
         "ConflictResolved": "Sie haben einen Konflikt gelöst",
-        "NoticeConfirmed": "Sie haben einen Hinweis bestätigt",
-        "VariantRestored": "Sie haben eine ersetzte Variante wiederhergestellt",
-        "AttentionApplied": "Sie haben die Werte eines Uploads übernommen",
-        "AttentionDismissed": "Sie haben einen nicht übernommenen Upload verworfen",
+        "NoticeConfirmed": "Sie haben den Upload behalten",
+        "VariantRestored": "Sie haben die ersetzte Version wiederhergestellt",
+        "AttentionApplied": "Sie haben die hochgeladenen Werte übernommen",
+        "AttentionDismissed": "Sie haben die aktuellen Werte behalten",
         "TrashRestored": "Sie haben es aus dem Papierkorb wiederhergestellt"
       }
     },
@@ -146,10 +146,10 @@
       "restoreSummary": "Version {{number}} wird wieder die aktuelle Version. Es wird nichts gelöscht.",
       "restoreAction": "Feld auf jedem Gerät erneut herunterladen",
       "restoreActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen.",
-      "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; Sie sehen dann einen Hinweis. Die wiederhergestellte Version bleibt im Verlauf.",
+      "restoreDetails": "Lädt ein Gerät das Feld vorher hoch, kann es wiederhergestellte Teile durch seine eigenen ersetzen; der Upload wird dann unter „Zu prüfen“ angezeigt. Die wiederhergestellte Version bleibt im Verlauf.",
       "resolution": "Konflikt gelöst",
-      "variantRestored": "Ersetzte Variante wiederhergestellt",
-      "attentionApplied": "Hochgeladener Wert übernommen",
+      "variantRestored": "Ersetzte Version wiederhergestellt",
+      "attentionApplied": "Hochgeladene Werte übernommen",
       "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
       "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt",
       "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)",
@@ -178,7 +178,7 @@
     },
     "conflicts": {
       "title": "Konflikt vom {{time}}",
-      "explanation": "{{upload}} und {{other}} haben dieselben Teile geändert, ohne voneinander zu wissen. Wählen Sie, was bleibt; alle Versionen bleiben im Verlauf. Bis dahin laden Geräte die verwendete Version herunter.",
+      "explanation": "{{upload}} und {{other}} haben dieselben Teile unabhängig voneinander geändert. Wählen Sie, was bleibt; alle Versionen bleiben im Verlauf. Bis dahin laden Geräte die verwendete Version herunter.",
       "mapLabel": "Die Versionen von {{name}} auf einer Karte",
       "inUse": "jetzt in Verwendung",
       "resolve": "Auswahl behalten",
@@ -186,7 +186,7 @@
       "resolveSummary": "Eine neue Version mit Ihrer Auswahl wird die aktuelle Version. Es wird nichts gelöscht.",
       "resolveSummaryUnchanged": "Die verwendeten Werte bleiben, wie sie sind, und der Konflikt wird geschlossen.",
       "resolveActionText": "Geräte behalten ihre eigene Kopie, bis sie das Feld erneut herunterladen. Lädt ein Gerät vorher seine unveränderte Kopie hoch, bleibt Ihre Auswahl bestehen.",
-      "resolveDetails": "Beide Varianten bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
+      "resolveDetails": "Beide Versionen bleiben im Verlauf. Alle anderen Teile behalten ihre aktuellen Werte.",
       "resolved": "Konflikt gelöst. Version {{number}} ist jetzt die aktuelle Version.",
       "closed": "Konflikt gelöst. Die verwendeten Werte bleiben.",
       "outdated": "Das Feld wurde geändert, während Sie entschieden haben; Ihre Auswahl wurde deshalb zurückgesetzt. Wählen Sie mit dem neuesten Stand erneut.",
@@ -207,31 +207,31 @@
       "leftOut": "Nicht gewählt"
     },
     "entries": {
-      "title": "Bitte prüfen",
+      "title": "Braucht Ihre Aufmerksamkeit",
       "intro": "AgFieldHub hat diese Uploads automatisch verarbeitet, aber Sie möchten sie vielleicht prüfen. Jeder Upload bleibt im Verlauf erhalten.",
       "noticeTitle": "{{device}} hat eine andere Änderung ersetzt",
-      "noticeText": "{{device}} hat eine Änderung hochgeladen, die die Änderung eines anderen Geräts ersetzt hat, die es vielleicht kannte. Sein Upload (Version {{number}}) ist in Verwendung; die ersetzte Variante ist Version {{other}}.",
+      "noticeText": "Dieser Upload hat die Änderung eines anderen Geräts ersetzt, vielleicht mit Absicht. Version {{number}}, der Upload, ist jetzt in Verwendung. Die ersetzte Änderung ist in Version {{other}}.",
       "trashText": "{{device}} hat dieses Feld hochgeladen, während es im Papierkorb war, und es damit wiederhergestellt.",
       "attentionTitle": "Nicht übernommen: Upload von {{device}}",
-      "attentionText": "{{device}} hat Werte hochgeladen, die vom Feld abweichen, aber nicht übernommen wurden: Es hat sie vielleicht absichtlich zurückgeändert oder die aktuellen Werte nicht gekannt. Die aktuellen Werte bleiben.",
+      "attentionText": "Dieser Upload hat andere Werte als das Feld. AgFieldHub konnte nicht erkennen, ob das Absicht war, und hat deshalb die aktuellen Werte behalten.",
       "outdated": "Seither erneut geändert: {{parts}}. Nur die übrigen Teile werden wiederhergestellt oder übernommen.",
-      "confirm": "Bestätigen",
-      "restore": "Ersetzte Variante wiederherstellen",
-      "dismiss": "Verwerfen",
-      "apply": "Hochgeladenen Wert übernehmen",
+      "confirm": "Upload behalten",
+      "restore": "Ersetzte Version wiederherstellen",
+      "dismiss": "Aktuelle Werte behalten",
+      "apply": "Hochgeladene Werte übernehmen",
       "showMap": "Auf der Karte zeigen",
       "confirmAll": "Alle als geprüft markieren",
-      "restoreTitle": "Ersetzte Variante wiederherstellen?",
+      "restoreTitle": "Ersetzte Version wiederherstellen?",
       "restoreSummary": "Eine neue Version macht diese Änderungen des Uploads rückgängig und übernimmt wieder die Werte von Version {{other}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
-      "applyTitle": "Hochgeladenen Wert übernehmen?",
+      "applyTitle": "Hochgeladene Werte übernehmen?",
       "applySummary": "Eine neue Version übernimmt diese Änderungen aus dem Upload von {{device}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
       "confirmAllTitle_one": "Upload als geprüft markieren?",
       "confirmAllTitle_other": "Alle {{count}} Uploads als geprüft markieren?",
-      "confirmAllSummary": "Hinweise werden bestätigt, und nicht übernommene Uploads werden verworfen. Das Feld ändert sich nicht.",
-      "confirmed": "Hinweis bestätigt.",
-      "dismissed": "Upload verworfen.",
-      "restored": "Ersetzte Variante als Version {{number}} wiederhergestellt.",
-      "applied": "Hochgeladener Wert als Version {{number}} übernommen.",
+      "confirmAllSummary": "Das Feld bleibt, wie es jetzt ist. Diese Uploads werden nicht mehr unter „Zu prüfen“ angezeigt.",
+      "confirmed": "Upload behalten.",
+      "dismissed": "Aktuelle Werte behalten.",
+      "restored": "Ersetzte Version als Version {{number}} wiederhergestellt.",
+      "applied": "Die hochgeladenen Werte sind jetzt in Verwendung, als Version {{number}}.",
       "unchanged": "Nichts zu ändern; der Upload ist als geprüft markiert.",
       "confirmedAll_one": "{{count}} Upload geprüft.",
       "confirmedAll_other": "{{count}} Uploads geprüft.",
@@ -405,7 +405,7 @@
     "InvalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "EmailTaken": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits.",
     "PasswordTooShort": "Das neue Passwort braucht mindestens 12 Zeichen.",
-    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel einen Satz aus mehreren Wörtern.",
+    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel mehrere Wörter hintereinander.",
     "LastAdmin": "Mindestens ein Admin muss bleiben. Machen Sie zuerst einen anderen Benutzer zum Admin.",
     "OwnAccount": "Sie können Ihr eigenes Konto nicht deaktivieren und sich die Admin-Rolle nicht selbst entziehen.",
     "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen.",
@@ -430,7 +430,7 @@
   },
   "trash": {
     "title": "Papierkorb",
-    "intro": "Felder, die auf einem Gerät oder hier gelöscht wurden. Geräte sehen sie nicht mehr; lädt ein Gerät eines davon wieder hoch, wird es wiederhergestellt. Endgültig gelöscht werden Felder nur hier.",
+    "intro": "Felder, die auf einem Gerät oder hier gelöscht wurden. Geräte sehen sie nicht mehr. Lädt ein Gerät eines wieder hoch, kommt es zurück. Nur hier können Sie sie endgültig löschen.",
     "empty": "Der Papierkorb ist leer.",
     "link": "Papierkorb",
     "linkCount": "Papierkorb ({{count}})",
@@ -455,7 +455,7 @@
     "moveTitle": "„{{name}}“ in den Papierkorb verschieben?",
     "moveSummary": "Geräte sehen das Feld nicht mehr in ihrer Liste. Sie können es jederzeit aus dem Papierkorb wiederherstellen.",
     "moveHighlight": "Ein Gerät, das das Feld noch hat, kann es zurückholen",
-    "moveHighlightText": "Lädt ein Gerät das Feld wieder hoch, kommt es mit einem Hinweis aus dem Papierkorb zurück.",
+    "moveHighlightText": "Lädt ein Gerät das Feld wieder hoch, kommt es aus dem Papierkorb zurück und wird unter „Zu prüfen“ angezeigt.",
     "moved": "„{{name}}“ in den Papierkorb verschoben.",
     "deletedWeb": "Gelöscht am {{time}} in der Weboberfläche",
     "inTrashWeb": "Seit {{time}} im Papierkorb, in der Weboberfläche gelöscht"
@@ -719,7 +719,7 @@
     "intro": "Geben Sie das Passwort ein, das Sie beim Erstellen des Kontos gewählt haben.",
     "password": "Passwort",
     "submit": "Bestätigen und anmelden",
-    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, können Sie die Adresse mit «Passwort vergessen?» auf der Anmeldeseite übernehmen."
+    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, legen Sie mit «Passwort vergessen?» auf der Anmeldeseite Ihr eigenes fest."
   },
   "bell": {
     "label": "Braucht Ihre Aufmerksamkeit",
@@ -735,7 +735,7 @@
     "look": "Ansehen",
     "backups": "Sicherungen",
     "duplicate": "{{first}} und {{second}}",
-    "duplicateText": "Möglicherweise dasselbe Feld",
+    "duplicateText": "Vielleicht dasselbe Feld",
     "lastBackup": "Letzte erfolgreiche Sicherung: {{time}}",
     "noBackup": "Noch keine erfolgreiche Sicherung",
     "updateText": "AgFieldHub aktualisiert sich nicht selbst"
@@ -749,7 +749,7 @@
   },
   "agShare": {
     "title": "Umstieg von AgShare",
-    "intro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder kommen von den Traktoren mit.",
+    "intro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder laden Sie von den Traktoren hoch.",
     "download": {
       "title": "Herunterladen, was nur auf AgShare liegt",
       "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → Feld öffnen."

@@ -148,13 +148,10 @@ function EntryCard({
                 ? t("fields.entries.linesAddedText", { device: device(entry) })
                 : notice
                   ? t("fields.entries.noticeText", {
-                      device: device(entry),
                       number: entry.versionNumber,
                       other: entry.otherVersionNumber,
                     })
-                  : t("fields.entries.attentionText", {
-                      device: device(entry),
-                    })}
+                  : t("fields.entries.attentionText")}
             </Text>
             <Text size="sm" fw={600}>
               {t("fields.entries.concerns", { parts })}

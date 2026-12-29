@@ -115,25 +115,25 @@ describe("notices and attention entries", () => {
     const [first, second] = within(section).getAllByRole("listitem");
     expect(first).toHaveTextContent("Not applied: upload from Fendt 724");
     expect(first).toHaveTextContent(
-      "Fendt 724 uploaded values that differ from the field, but they were not applied",
+      "This upload has different values than the field.",
     );
     // What the upload did to the part.
     expect(first).toHaveTextContent(
       "In the upload: Guidance line “AB 1” removed",
     );
     expect(first).toHaveTextContent(
-      "Changed again since: Boundary. Only the other parts are restored or applied.",
+      "Changed again since: Boundary. Only the other parts are restored or used.",
     );
     expect(second).toHaveTextContent("Second tractor replaced another change");
     expect(second).toHaveTextContent(
-      "Its upload (version 3) is in use; the replaced variant is version 2.",
+      "Version 3, the upload, is in use now. The replaced change is in version 2.",
     );
     expect(
-      within(first).getByRole("button", { name: "Apply the uploaded value" }),
+      within(first).getByRole("button", { name: "Use the uploaded values" }),
     ).toBeInTheDocument();
     expect(
       within(second).getByRole("button", {
-        name: "Restore the replaced variant",
+        name: "Restore the replaced version",
       }),
     ).toBeInTheDocument();
   });
@@ -165,10 +165,10 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Confirm" }),
+      await screen.findByRole("button", { name: "Keep the upload" }),
     );
 
-    expect(await screen.findByText("Notice confirmed.")).toBeInTheDocument();
+    expect(await screen.findByText("Upload kept.")).toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
     expect(post?.path).toBe(
       `/app/api/fields/${fieldId}/entries/r1/Notice/handle`,
@@ -182,7 +182,7 @@ describe("notices and attention entries", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Restore the replaced variant",
+        name: "Restore the replaced version",
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -194,12 +194,12 @@ describe("notices and attention entries", () => {
     );
     await userEvent.click(
       within(dialog).getByRole("button", {
-        name: "Restore the replaced variant",
+        name: "Restore the replaced version",
       }),
     );
 
     expect(
-      await screen.findByText("Replaced variant restored as version 4."),
+      await screen.findByText("Replaced version restored as version 4."),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.body).toEqual({
       action: "VariantRestored",
@@ -212,18 +212,20 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Apply the uploaded value" }),
+      await screen.findByRole("button", { name: "Use the uploaded values" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "A new version applies these changes from the upload of Fendt 724: Guidance line “AB 1” removed.",
+      "A new version takes these changes from the upload of Fendt 724: Guidance line “AB 1” removed.",
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Apply the uploaded value" }),
+      within(dialog).getByRole("button", { name: "Use the uploaded values" }),
     );
 
     expect(
-      await screen.findByText("Uploaded value applied as version 4."),
+      await screen.findByText(
+        "The uploaded values are now in use, as version 4.",
+      ),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.body).toEqual({
       action: "Applied",
@@ -244,7 +246,7 @@ describe("notices and attention entries", () => {
       name: "Mark all 2 uploads as checked?",
     });
     expect(dialog).toHaveTextContent(
-      "Notices are confirmed, and uploads that were not applied are dismissed. The field does not change.",
+      "The field stays as it is now. These uploads are no longer shown under “To check”.",
     );
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Mark all as checked" }),
@@ -278,9 +280,11 @@ describe("notices and attention entries", () => {
         "Second tractor uploaded this field while it was in the trash, which restored it.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Restore the replaced variant" }),
+      screen.getByRole("button", { name: "Keep the upload" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Restore the replaced version" }),
     ).not.toBeInTheDocument();
   });
 
@@ -313,7 +317,7 @@ describe("notices and attention entries", () => {
     expect(within(card).getAllByRole("button")).toHaveLength(1);
     // The title is the button's description.
     expect(
-      within(card).getByRole("button", { name: "Confirm" }),
+      within(card).getByRole("button", { name: "Keep the upload" }),
     ).toHaveAccessibleDescription("Second tractor added guidance lines");
   });
 
@@ -322,10 +326,10 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     expect(
-      await screen.findByRole("button", { name: "Confirm" }),
+      await screen.findByRole("button", { name: "Keep the upload" }),
     ).toHaveAccessibleDescription("Second tractor replaced another change");
     expect(
-      screen.getByRole("button", { name: "Apply the uploaded value" }),
+      screen.getByRole("button", { name: "Use the uploaded values" }),
     ).toHaveAccessibleDescription("Not applied: upload from Fendt 724");
   });
 
@@ -401,7 +405,9 @@ describe("notices and attention entries", () => {
     );
     await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
 
-    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keep the upload" }),
+    );
     await waitFor(() => expect(map).toHaveTextContent("0 dashed"));
     expect(screen.queryByText("Version 2 (replaced)")).not.toBeInTheDocument();
   });
@@ -414,7 +420,7 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Confirm" }),
+      await screen.findByRole("button", { name: "Keep the upload" }),
     );
 
     expect(

@@ -433,7 +433,7 @@ describe("dashboard", () => {
     ).toEqual([true, false, false]);
   });
 
-  it("says when everything is up to date", async () => {
+  it("says when nothing needs attention", async () => {
     server({
       ...emptyDashboard,
       fieldCount: 1,
@@ -445,7 +445,7 @@ describe("dashboard", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Everything is up to date",
+        name: "Nothing needs your attention",
       }),
     ).toBeInTheDocument();
     expect(

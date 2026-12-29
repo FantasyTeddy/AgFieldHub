@@ -44,7 +44,7 @@ describe("unencrypted connections (OPS-07)", () => {
     await openDevices("http://fields.example.com/");
 
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Anyone on the way can read your password and the keys of your devices",
+      "Anyone between you and the server can read your password and the keys of your devices",
     );
   });
 
