@@ -26,8 +26,8 @@
 
 :root {
   --sl-font: "Atkinson Hyperlegible Next Variable";
-  --site-deep: #122624;
-  --site-rim: #0a1614;
+  --site-deep: #0d3832;
+  --site-rim: #082723;
 }
 
 :root[data-theme="light"] {
@@ -51,6 +51,4 @@
   --sl-color-bg-sidebar: #f2f5f4;
   --site-selected: #cbe6d3;
   --site-on-selected: #0d3832;
-  --site-deep: #0d3832;
-  --site-rim: #082723;
 }
