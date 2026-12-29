@@ -752,7 +752,7 @@
   },
   "agShare": {
     "title": "Moving from AgShare",
-    "intro": "AgFieldHub replaces AgShare. You upload your fields from the tractors, because they can be newer there than on AgShare.",
+    "intro": "AgFieldHub replaces AgShare, but does not access it directly. You upload your fields from the tractors, where they can be newer than on AgShare.",
     "download": {
       "title": "Download what exists only on AgShare",
       "text": "While the tractor still uses AgShare: field dialog → “AgShare Download” → open the field."

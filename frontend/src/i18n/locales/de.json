@@ -752,7 +752,7 @@
   },
   "agShare": {
     "title": "Umstieg von AgShare",
-    "intro": "AgFieldHub ersetzt AgShare. Ihre Felder laden Sie von den Traktoren hoch, weil sie dort neuer sein können als auf AgShare.",
+    "intro": "AgFieldHub ersetzt AgShare, greift aber nicht direkt darauf zu. Ihre Felder laden Sie von den Traktoren hoch, wo sie neuer sein können als auf AgShare.",
     "download": {
       "title": "Herunterladen, was nur auf AgShare liegt",
       "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → Feld öffnen."
