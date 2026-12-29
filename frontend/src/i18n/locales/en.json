@@ -39,7 +39,7 @@
     "intro": "Create the admin account. The admin manages the accounts and the server, and uses AgFieldHub like everyone else.",
     "email": "Email address",
     "password": "Password",
-    "passwordRules": "At least 12 characters. Several words in a row are easy to remember.",
+    "passwordRules": "At least 12 characters. Use a password manager, or several random words that have nothing to do with each other.",
     "code": "Set-up code",
     "codeHelp": "AgFieldHub shows the code when it starts: in its console window and log, and in the file setup-code.txt in its data folder.",
     "submit": "Create admin account"
@@ -359,7 +359,7 @@
       "title": "Password",
       "help": "You will be logged out in all other browsers. Your devices stay connected.",
       "new": "New password",
-      "rules": "At least 12 characters. Several words in a row are easy to remember.",
+      "rules": "At least 12 characters. Use a password manager, or several random words that have nothing to do with each other.",
       "save": "Change password",
       "saved": "Password changed. You were logged out in all other browsers."
     },
@@ -405,7 +405,7 @@
     "InvalidEmail": "Enter a valid email address.",
     "EmailTaken": "Another account already uses this email address.",
     "PasswordTooShort": "The new password needs at least 12 characters.",
-    "PasswordTooCommon": "This password is too common. Choose another one, for example several words in a row.",
+    "PasswordTooCommon": "This password is too common. Use a password manager, or several random words that have nothing to do with each other.",
     "LastAdmin": "At least one admin must remain. Make another user admin first.",
     "OwnAccount": "You cannot disable your own account or remove your own admin role.",
     "InvalidLink": "This link has expired or was already used. Ask for a new one.",
@@ -682,7 +682,7 @@
   "reset": {
     "title": "Set a new password",
     "password": "New password",
-    "rules": "At least 12 characters. Several words in a row are easy to remember.",
+    "rules": "At least 12 characters. Use a password manager, or several random words that have nothing to do with each other.",
     "submit": "Set password",
     "missing": "This link is incomplete. Ask for a new one."
   },
@@ -693,7 +693,7 @@
     "password": "Password",
     "submit": "Create account",
     "toLogin": "Go to the login page",
-    "rules": "At least 12 characters. Several words in a row are easy to remember."
+    "rules": "At least 12 characters. Use a password manager, or several random words that have nothing to do with each other."
   },
   "signUp": {
     "title": "Create an account",
@@ -701,7 +701,7 @@
     "password": "Password",
     "submit": "Create account",
     "haveAccount": "Already have an account? Log in",
-    "rules": "At least 12 characters. Several words in a row are easy to remember.",
+    "rules": "At least 12 characters. Use a password manager, or several random words that have nothing to do with each other.",
     "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
     "checkMail": "Almost done: AgFieldHub sent a link to {{email}}. Open it to confirm the address and use your account."
   },

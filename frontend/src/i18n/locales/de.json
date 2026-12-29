@@ -39,7 +39,7 @@
     "intro": "Erstellen Sie das Administratorkonto. Damit verwalten Sie die Konten und den Server und nutzen AgFieldHub wie alle anderen.",
     "email": "E-Mail-Adresse",
     "password": "Passwort",
-    "passwordRules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
+    "passwordRules": "Mindestens 12 Zeichen. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben.",
     "code": "Einrichtungscode",
     "codeHelp": "AgFieldHub zeigt den Code beim Start an: im Konsolenfenster und im Protokoll sowie in der Datei setup-code.txt im Datenordner.",
     "submit": "Administratorkonto erstellen"
@@ -359,7 +359,7 @@
       "title": "Passwort",
       "help": "Sie werden dabei in allen anderen Browsern abgemeldet. Ihre Geräte bleiben verbunden.",
       "new": "Neues Passwort",
-      "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
+      "rules": "Mindestens 12 Zeichen. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben.",
       "save": "Passwort ändern",
       "saved": "Passwort geändert. Sie wurden in allen anderen Browsern abgemeldet."
     },
@@ -405,7 +405,7 @@
     "InvalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "EmailTaken": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits.",
     "PasswordTooShort": "Das neue Passwort braucht mindestens 12 Zeichen.",
-    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Wählen Sie ein anderes, zum Beispiel mehrere Wörter hintereinander.",
+    "PasswordTooCommon": "Dieses Passwort ist zu verbreitet. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben.",
     "LastAdmin": "Mindestens ein Admin muss bleiben. Machen Sie zuerst einen anderen Benutzer zum Admin.",
     "OwnAccount": "Sie können Ihr eigenes Konto nicht deaktivieren und sich die Admin-Rolle nicht selbst entziehen.",
     "InvalidLink": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Bitten Sie um einen neuen.",
@@ -682,7 +682,7 @@
   "reset": {
     "title": "Neues Passwort festlegen",
     "password": "Neues Passwort",
-    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
+    "rules": "Mindestens 12 Zeichen. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben.",
     "submit": "Passwort festlegen",
     "missing": "Dieser Link ist unvollständig. Bitten Sie um einen neuen."
   },
@@ -693,7 +693,7 @@
     "password": "Passwort",
     "submit": "Konto erstellen",
     "toLogin": "Zur Anmeldung",
-    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken."
+    "rules": "Mindestens 12 Zeichen. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben."
   },
   "signUp": {
     "title": "Konto erstellen",
@@ -701,7 +701,7 @@
     "password": "Passwort",
     "submit": "Konto erstellen",
     "haveAccount": "Sie haben schon ein Konto? Anmelden",
-    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
+    "rules": "Mindestens 12 Zeichen. Verwenden Sie einen Passwortmanager oder mehrere zufällige Wörter, die nichts miteinander zu tun haben.",
     "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
     "checkMail": "Fast fertig: AgFieldHub hat einen Link an {{email}} gesendet. Öffnen Sie ihn, um die Adresse zu bestätigen und Ihr Konto zu nutzen."
   },
