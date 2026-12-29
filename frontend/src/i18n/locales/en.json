@@ -39,7 +39,7 @@
     "intro": "Create the admin account. The admin manages the accounts and the server, and uses AgFieldHub like everyone else.",
     "email": "Email address",
     "password": "Password",
-    "passwordRules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "passwordRules": "At least 12 characters. Several words in a row are easy to remember.",
     "code": "Set-up code",
     "codeHelp": "AgFieldHub shows the code when it starts: in its console window and log, and in the file setup-code.txt in its data folder.",
     "submit": "Create admin account"
@@ -350,16 +350,16 @@
     "currentPassword": "Current password",
     "email": {
       "title": "Email address",
-      "current": "You log in with {{email}}.",
+      "current": "Current address: {{email}}. You use it to log in.",
       "new": "New email address",
       "save": "Change email address",
       "saved": "Email address changed. Log in with the new address from now on."
     },
     "password": {
       "title": "Password",
-      "help": "Changing the password logs you out in all other browsers. Your devices keep working, because they use their own keys.",
+      "help": "You will be logged out in all other browsers. Your devices stay connected.",
       "new": "New password",
-      "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+      "rules": "At least 12 characters. Several words in a row are easy to remember.",
       "save": "Change password",
       "saved": "Password changed. You were logged out in all other browsers."
     },
@@ -371,7 +371,7 @@
     },
     "metricHelp": "Meters and hectares.",
     "imperialHelp": "Feet and acres.",
-    "colorAutoHelp": "Like this device."
+    "colorAutoHelp": "Follows the setting of this device."
   },
   "languages": {
     "en": "English",
@@ -411,8 +411,8 @@
     "InvalidLink": "This link has expired or was already used. Ask for a new one.",
     "RegistrationClosed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
     "InvalidEmailSettings": "Enter the SMTP server, a port from 1 to 65535 and a valid sender address.",
-    "EmailFailed": "The mail could not be sent: {{detail}}",
-    "EmailNotConfirmed": "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you.",
+    "EmailFailed": "The email could not be sent: {{detail}}",
+    "EmailNotConfirmed": "The address of this account is not confirmed yet. Open the link in the email AgFieldHub sent you.",
     "InvalidServerAddress": "Enter an address that starts with http:// or https://, without ? or #.",
     "InvalidLogRetention": "Choose from 1 to 30 days.",
     "DeletionScheduled": "This account is being deleted.",
@@ -505,7 +505,7 @@
       "deleteTitle": "Delete {{email}}?",
       "deleteSummary": "The account is locked at once and deleted for good after 7 days, with all its fields, versions and devices.",
       "deleteHighlight": "Until then, you or its user can cancel the deletion.",
-      "deleteDetails": "With email set up, its user gets a mail about it. Data in backups disappears as old backups are deleted.",
+      "deleteDetails": "If email is set up, its user gets an email about it. Data in backups disappears as old backups are deleted.",
       "cancelDeletion": "Cancel deletion",
       "manage": "Manage",
       "manageOf": "Manage: {{email}}",
@@ -528,7 +528,7 @@
       "showLink": "Show link instead",
       "invitationSent": "Invitation",
       "resetSent": "Password reset link",
-      "sendFailed": "The mail could not be sent ({{reason}}). Give this link to {{email}} instead, for example in a message, or let them scan the code."
+      "sendFailed": "The email could not be sent ({{reason}}). Give this link to {{email}} instead, for example in a message, or let them scan the code."
     },
     "invitations": {
       "invite": "Invite user",
@@ -547,7 +547,7 @@
       "address": {
         "title": "Server address",
         "label": "Address",
-        "help": "Links in mails lead here. It is the address people open AgFieldHub with, for example https://hub.example.ch.",
+        "help": "The address people use to open AgFieldHub, for example https://hub.example.ch. Links in emails start with it.",
         "save": "Save address",
         "saved": "Saved."
       },
@@ -562,7 +562,7 @@
       "language": {
         "title": "Server language",
         "label": "Main language of this server",
-        "help": "Visitors see your texts in this language if theirs is not written. Mails to people whose language is not known, such as invitations, use it too.",
+        "help": "Used when your texts are not available in a visitor's language, and for emails to people whose language is not known, such as invitations.",
         "saved": "Server language saved."
       },
       "dataFolder": {
@@ -572,15 +572,15 @@
     },
     "email": {
       "title": "Email",
-      "notSet": "Not set up. Invitations and password reset links are shown here to pass on.",
+      "notSet": "Not set up. Invitations and password reset links are shown here, so you can pass them on yourself.",
       "setUp": "Set up",
       "change": "Change",
       "switchOff": "Switch off",
       "switchOffTitle": "Switch email off?",
-      "switchOffSummary": "Invitations and password reset links are then shown here to pass on, instead of being sent.",
+      "switchOffSummary": "Invitations and password reset links are then shown here instead of being sent, so you can pass them on yourself.",
       "test": "Send test email",
       "testSent": "Test email sent to {{email}}. Check that it arrived.",
-      "summary": "Mails come from {{sender}} through {{host}}.",
+      "summary": "Emails come from {{sender}} through {{host}}.",
       "host": "SMTP server",
       "hostHelp": "As given by your email provider, for example smtp.example.com with port 587.",
       "port": "Port",
@@ -614,7 +614,7 @@
       "oldHelp": "Last backup: {{time}}. Backups run daily at 03:00 while the server runs. Check that it runs, and its log.",
       "folder": "Folder",
       "keptLabel": "Kept",
-      "kept": "7 days, 4 weeks, 2 before updates",
+      "kept": "One per day for 7 days, one per week for 4 weeks, and the last 2 made before an update.",
       "copy": "Copy backups to another place regularly, for example a USB drive. A backup next to the data does not help if the disk fails.",
       "daily": "Daily backup"
     },
@@ -682,7 +682,7 @@
   "reset": {
     "title": "Set a new password",
     "password": "New password",
-    "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "rules": "At least 12 characters. Several words in a row are easy to remember.",
     "submit": "Set password",
     "missing": "This link is incomplete. Ask for a new one."
   },
@@ -693,7 +693,7 @@
     "password": "Password",
     "submit": "Create account",
     "toLogin": "Go to the login page",
-    "rules": "At least 12 characters. A sentence of several words is easy to remember."
+    "rules": "At least 12 characters. Several words in a row are easy to remember."
   },
   "signUp": {
     "title": "Create an account",
@@ -701,7 +701,7 @@
     "password": "Password",
     "submit": "Create account",
     "haveAccount": "Already have an account? Log in",
-    "rules": "At least 12 characters. A sentence of several words is easy to remember.",
+    "rules": "At least 12 characters. Several words in a row are easy to remember.",
     "closed": "Accounts on this server are created by invitation only. Ask the person who runs the server.",
     "checkMail": "Almost done: AgFieldHub sent a link to {{email}}. Open it to confirm the address and use your account."
   },

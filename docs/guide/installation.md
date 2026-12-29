@@ -162,7 +162,7 @@ To let other devices connect, stop AgFieldHub, run this command in its folder, a
 1. Open the address in a browser. The page "Set up AgFieldHub" appears.
 2. Enter the set-up code, your email address and a password with at least 12 characters. This creates the admin account. The code is also in the log and, until the set-up is complete, in the file `setup-code.txt` in the data folder.
 3. Under "Devices", add a device for each AgOpenGPS installation. The page shows which address and key to enter in AgOpenGPS.
-4. Under "Administration", "Server", check the server address. Links in mails lead there.
+4. Under "Administration", "Server", check the server address. Links in emails lead there.
 5. Set up [copies of the backups](backups.md#copies-in-another-place).
 
 Before you use AgFieldHub over the internet, read [Network and HTTPS](network.md).

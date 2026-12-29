@@ -67,7 +67,7 @@ describe("login", () => {
     await submitLogin();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The address of this account is not confirmed yet. Open the link in the mail AgFieldHub sent you.",
+      "The address of this account is not confirmed yet. Open the link in the email AgFieldHub sent you.",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Send the link again" }),

@@ -55,7 +55,7 @@ If the version is missing:
 2. Check the connection, as described [above](#agopengps-does-not-connect).
 3. Upload the field again: field dialog, "AgShare Upload".
 
-## Mails do not arrive
+## Emails do not arrive
 
 Choose "Send test email" under "Administration", "Server", "Email". If it reports an error, check the port, the encryption and the password; some providers require a separate app password. If it reports success, look in the spam folder.
 

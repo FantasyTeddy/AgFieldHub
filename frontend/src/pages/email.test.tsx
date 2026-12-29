@@ -137,7 +137,7 @@ describe("email settings (ACC-05)", () => {
 
     expect(
       await screen.findByText(
-        "Mails come from hub@example.com through smtp.example.com.",
+        "Emails come from hub@example.com through smtp.example.com.",
       ),
     ).toBeInTheDocument();
     await userEvent.click(
@@ -163,7 +163,7 @@ describe("email settings (ACC-05)", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The mail could not be sent: 550 Mailbox unknown",
+      "The email could not be sent: 550 Mailbox unknown",
     );
   });
 });

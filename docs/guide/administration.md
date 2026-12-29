@@ -17,7 +17,7 @@ To send them by email, choose "Set up" under "Administration", "Server", "Email"
 
 Then choose "Send test email" and check that it arrives.
 
-Links in mails lead to the server address, which is set on the same tab. It must be an address that the recipients can reach.
+Links in emails lead to the server address, which is set on the same tab. It must be an address that the recipients can reach.
 
 ## Accounts
 

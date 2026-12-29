@@ -21,10 +21,13 @@ import classes from "./AppWindow.module.css";
  */
 export function AppWindow({
   title,
+  size = "62rem",
   onClose,
   children,
 }: {
   title: string;
+  /** Its content fills the width, so a window with short fields is narrower. */
+  size?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -80,7 +83,7 @@ export function AppWindow({
       closeOnClickOutside={false}
       returnFocus={false}
       fullScreen={phone}
-      size="62rem"
+      size={size}
       classNames={{ content: classes.window }}
       centered
     >

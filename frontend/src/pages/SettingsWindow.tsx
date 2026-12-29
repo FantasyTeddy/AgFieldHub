@@ -81,7 +81,6 @@ function EmailForm() {
             type="email"
             autoComplete="email"
             required
-            maw={360}
             value={email}
             onChange={(event) => {
               setEmail(event.currentTarget.value);
@@ -93,7 +92,6 @@ function EmailForm() {
             {...errors.at("current")}
             autoComplete="current-password"
             required
-            maw={360}
             value={password}
             onChange={(event) => {
               setPassword(event.currentTarget.value);
@@ -165,7 +163,6 @@ function PasswordForm() {
             {...errors.at("current")}
             autoComplete="current-password"
             required
-            maw={360}
             value={current}
             onChange={(event) => {
               setCurrent(event.currentTarget.value);
@@ -178,7 +175,6 @@ function PasswordForm() {
             description={t("settings.password.rules")}
             autoComplete="new-password"
             required
-            maw={360}
             value={next}
             onChange={(event) => {
               setNext(event.currentTarget.value);
@@ -241,7 +237,6 @@ function DeleteAccountForm() {
             {...errors.at("current")}
             autoComplete="current-password"
             required
-            maw={360}
             value={password}
             onChange={(event) => setPassword(event.currentTarget.value)}
           />
@@ -322,7 +317,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <AppWindow title={t("settings.title")} onClose={onClose}>
+    <AppWindow title={t("settings.title")} size="46rem" onClose={onClose}>
       <WindowBody>
         <WindowSection title={t("settings.display")}>
           <Stack gap="md">

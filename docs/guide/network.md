@@ -193,5 +193,5 @@ Apply the change with `docker compose up -d`.
 
 When devices and browsers use a new address, for example with `https://`, change it in two places:
 
-- "Administration", "Server", "Server address": links in mails and invitations lead there.
+- "Administration", "Server", "Server address": links in emails and invitations lead there.
 - In AgOpenGPS on each device, including `https://` and, if it is not 443, the port.

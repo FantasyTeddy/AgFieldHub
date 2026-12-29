@@ -156,7 +156,9 @@ describe("settings", () => {
       await screen.findByText(/Email address changed\./),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("You log in with new@example.com."),
+      screen.getByText(
+        "Current address: new@example.com. You use it to log in.",
+      ),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "PUT")?.body).toEqual({
       email: "new@example.com",

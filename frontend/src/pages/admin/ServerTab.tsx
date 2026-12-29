@@ -58,7 +58,6 @@ function LogRetentionSection({ current }: { current: number }) {
               save.reset();
             }}
             error={save.error ? errorText(save.error) : undefined}
-            maw={480}
           />
           <Group gap="sm">
             <Button
@@ -108,7 +107,6 @@ function ServerAddressSection({ current }: { current: string }) {
             type="url"
             autoComplete="url"
             id={id}
-            maw={480}
           />
           <Group gap="sm">
             <Button
@@ -150,7 +148,6 @@ function ServerLanguageSection({ current }: { current: string }) {
             value: language,
             label: t(`languages.${language}`),
           }))}
-          maw={480}
         />
         {save.isSuccess && (
           <Text size="sm" component="output">

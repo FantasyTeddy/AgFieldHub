@@ -39,7 +39,7 @@
     "intro": "Erstellen Sie das Administratorkonto. Damit verwalten Sie die Konten und den Server und nutzen AgFieldHub wie alle anderen.",
     "email": "E-Mail-Adresse",
     "password": "Passwort",
-    "passwordRules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "passwordRules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
     "code": "Einrichtungscode",
     "codeHelp": "AgFieldHub zeigt den Code beim Start an: im Konsolenfenster und im Protokoll sowie in der Datei setup-code.txt im Datenordner.",
     "submit": "Administratorkonto erstellen"
@@ -350,16 +350,16 @@
     "currentPassword": "Aktuelles Passwort",
     "email": {
       "title": "E-Mail-Adresse",
-      "current": "Sie melden sich mit {{email}} an.",
+      "current": "Aktuelle Adresse: {{email}}. Damit melden Sie sich an.",
       "new": "Neue E-Mail-Adresse",
       "save": "E-Mail-Adresse ändern",
       "saved": "E-Mail-Adresse geändert. Melden Sie sich ab jetzt mit der neuen Adresse an."
     },
     "password": {
       "title": "Passwort",
-      "help": "Wenn Sie das Passwort ändern, werden Sie in allen anderen Browsern abgemeldet. Ihre Geräte arbeiten weiter, denn sie verwenden eigene Schlüssel.",
+      "help": "Sie werden dabei in allen anderen Browsern abgemeldet. Ihre Geräte bleiben verbunden.",
       "new": "Neues Passwort",
-      "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+      "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
       "save": "Passwort ändern",
       "saved": "Passwort geändert. Sie wurden in allen anderen Browsern abgemeldet."
     },
@@ -371,7 +371,7 @@
     },
     "metricHelp": "Meter und Hektar.",
     "imperialHelp": "Fuß und Acres.",
-    "colorAutoHelp": "Wie dieses Gerät."
+    "colorAutoHelp": "Folgt der Einstellung dieses Geräts."
   },
   "languages": {
     "en": "English",
@@ -505,7 +505,7 @@
       "deleteTitle": "{{email}} löschen?",
       "deleteSummary": "Das Konto wird sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten.",
       "deleteHighlight": "Bis dahin können Sie oder die Person die Löschung abbrechen.",
-      "deleteDetails": "Mit eingerichteter E-Mail erhält die Person eine Nachricht dazu. Daten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden.",
+      "deleteDetails": "Wenn E-Mail eingerichtet ist, erhält die Person eine Nachricht dazu. Daten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden.",
       "cancelDeletion": "Löschung abbrechen",
       "manage": "Verwalten",
       "manageOf": "Verwalten: {{email}}",
@@ -547,7 +547,7 @@
       "address": {
         "title": "Serveradresse",
         "label": "Adresse",
-        "help": "Links in E-Mails führen hierher. Es ist die Adresse, mit der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.ch.",
+        "help": "Die Adresse, unter der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.ch. Links in E-Mails beginnen damit.",
         "save": "Adresse speichern",
         "saved": "Gespeichert."
       },
@@ -562,7 +562,7 @@
       "language": {
         "title": "Serversprache",
         "label": "Hauptsprache dieses Servers",
-        "help": "Besucher sehen Ihre Texte in dieser Sprache, wenn es sie in ihrer nicht gibt. Auch E-Mails an Personen, deren Sprache nicht bekannt ist, zum Beispiel Einladungen, verwenden sie.",
+        "help": "Gilt, wenn es Ihre Texte in der Sprache eines Besuchers nicht gibt, und für E-Mails an Personen, deren Sprache nicht bekannt ist, zum Beispiel Einladungen.",
         "saved": "Serversprache gespeichert."
       },
       "dataFolder": {
@@ -572,12 +572,12 @@
     },
     "email": {
       "title": "E-Mail",
-      "notSet": "Nicht eingerichtet. Einladungen und Links zum Zurücksetzen des Passworts werden hier zum Weitergeben angezeigt.",
+      "notSet": "Nicht eingerichtet. Einladungen und Links zum Zurücksetzen des Passworts werden hier angezeigt, damit Sie sie selbst weitergeben können.",
       "setUp": "Einrichten",
       "change": "Ändern",
       "switchOff": "Ausschalten",
       "switchOffTitle": "E-Mail ausschalten?",
-      "switchOffSummary": "Einladungen und Links zum Zurücksetzen des Passworts werden dann hier zum Weitergeben angezeigt, statt versendet.",
+      "switchOffSummary": "Einladungen und Links zum Zurücksetzen des Passworts werden dann nicht versendet, sondern hier angezeigt, damit Sie sie selbst weitergeben können.",
       "test": "Test-E-Mail senden",
       "testSent": "Test-E-Mail an {{email}} gesendet. Prüfen Sie, ob sie angekommen ist.",
       "summary": "E-Mails kommen von {{sender}} über {{host}}.",
@@ -614,7 +614,7 @@
       "oldHelp": "Letzte Sicherung: {{time}}. Sicherungen laufen täglich um 03:00 Uhr, solange der Server läuft. Prüfen Sie, ob er läuft, und sein Protokoll.",
       "folder": "Ordner",
       "keptLabel": "Aufbewahrt",
-      "kept": "7 Tage, 4 Wochen, 2 vor Updates",
+      "kept": "Eine pro Tag für 7 Tage, eine pro Woche für 4 Wochen und die letzten 2 vor einem Update.",
       "copy": "Kopieren Sie Sicherungen regelmäßig an einen anderen Ort, zum Beispiel auf einen USB-Stick. Eine Sicherung neben den Daten hilft nicht, wenn die Festplatte ausfällt.",
       "daily": "Tägliche Sicherung"
     },
@@ -682,7 +682,7 @@
   "reset": {
     "title": "Neues Passwort festlegen",
     "password": "Neues Passwort",
-    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
     "submit": "Passwort festlegen",
     "missing": "Dieser Link ist unvollständig. Bitten Sie um einen neuen."
   },
@@ -693,7 +693,7 @@
     "password": "Passwort",
     "submit": "Konto erstellen",
     "toLogin": "Zur Anmeldung",
-    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken."
+    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken."
   },
   "signUp": {
     "title": "Konto erstellen",
@@ -701,7 +701,7 @@
     "password": "Passwort",
     "submit": "Konto erstellen",
     "haveAccount": "Sie haben schon ein Konto? Anmelden",
-    "rules": "Mindestens 12 Zeichen. Ein Satz aus mehreren Wörtern ist leicht zu merken.",
+    "rules": "Mindestens 12 Zeichen. Mehrere Wörter hintereinander sind leicht zu merken.",
     "closed": "Konten auf diesem Server werden nur mit Einladung erstellt. Fragen Sie die Person, die den Server verwaltet.",
     "checkMail": "Fast fertig: AgFieldHub hat einen Link an {{email}} gesendet. Öffnen Sie ihn, um die Adresse zu bestätigen und Ihr Konto zu nutzen."
   },
