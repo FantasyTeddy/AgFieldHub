@@ -1,6 +1,7 @@
 using System.Net;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
+using AgFieldHub.Storage;
 using AgFieldHub.Testing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,6 +116,7 @@ public sealed class EmailChangeTests : IAsyncLifetime
     [InlineData("expired")]
     [InlineData("password changed")]
     [InlineData("disabled")]
+    [InlineData("to be deleted")]
     public async Task A_link_that_does_not_fit_changes_nothing(string broken)
     {
         await AskAsync(NewEmail);
@@ -143,6 +145,19 @@ public sealed class EmailChangeTests : IAsyncLifetime
                 const string changed = "a new and uncommon password";
                 (await _client.PutAsync("/app/api/account/password", new { currentPassword = AgFieldHubFactory.Password, newPassword = changed })).Dispose();
                 link = link with { Password = changed };
+                break;
+            case "to be deleted":
+                await using (var deletion = _factory.Services.CreateAsyncScope())
+                {
+                    // The last admin cannot be deleted.
+                    await deletion.ServiceProvider.GetRequiredService<AccountAdministration>()
+                        .SetAdminAsync((await _factory.AddUserAsync()).Id, true, Cancellation);
+                    Assert.Equal(
+                        RoleChangeResult.Changed,
+                        await deletion.ServiceProvider.GetRequiredService<IAccountStore>()
+                            .SetDeletionAsync(_user.Id, _factory.Clock.GetUtcNow().AddDays(7), Cancellation));
+                }
+
                 break;
             default:
                 await using (var scope = _factory.Services.CreateAsyncScope())
@@ -229,6 +244,149 @@ public sealed class EmailChangeTests : IAsyncLifetime
 
         using var refused = await _client.PostAsync(ConfirmPath, link);
         await AssertProblemAsync(refused, HttpStatusCode.TooManyRequests, "TooManyAttempts");
+    }
+
+    /// <summary>
+    /// A refused request must not clear the count: a few mails, a refused request, a few mails and so on would send any
+    /// number, and refused requests alone would find out which addresses have an account.
+    /// </summary>
+    [Theory]
+    [InlineData("wrong password", true)]
+    [InlineData("invalid address", true)]
+    [InlineData("taken address", true)]
+    [InlineData("taken address", false)]
+    [Requirement("NFR-10")]
+    public async Task Refused_changes_count_too(string kind, bool withEmail)
+    {
+        if (!withEmail)
+        {
+            await using var scope = _factory.Services.CreateAsyncScope();
+            var settings = scope.ServiceProvider.GetRequiredService<ISettingsStore>();
+            var current = await settings.GetAsync(Cancellation);
+            current.SmtpHost = null;
+            await settings.SaveAsync(current, Cancellation);
+            Assert.False((await settings.GetAsync(Cancellation)).EmailConfigured);
+        }
+
+        var taken = await _factory.AddUserAsync();
+        for (var i = 0; i < FailureThrottle.FreeFailures; i++)
+        {
+            await AskAsync(withEmail ? $"someone{i}@example.com" : $"mine{i}@example.com");
+        }
+
+        var refused = new
+        {
+            email = kind switch { "taken address" => taken.Email, "invalid address" => "not an address", _ => NewEmail },
+            currentPassword = kind == "wrong password" ? "not the password at all" : AgFieldHubFactory.Password,
+        };
+        using (var response = await _client.PutAsync("/app/api/account/email", refused))
+        {
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, response.StatusCode);
+            Assert.False(response.IsSuccessStatusCode);
+        }
+
+        using var slowed = await _client.PutAsync("/app/api/account/email", new { email = NewEmail, currentPassword = AgFieldHubFactory.Password });
+        await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
+    }
+
+    /// <summary>Between two guesses, a link that does not work must not clear the count.</summary>
+    [Theory]
+    [InlineData(ConfirmPath)]
+    [InlineData("/app/api/registration/confirm")]
+    [Requirement("NFR-10")]
+    public async Task Links_that_do_not_work_count_as_well(string path)
+    {
+        using var visitor = _factory.CreateWebClient();
+        await visitor.OpenAsync();
+        for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
+        {
+            using var response = await visitor.PostAsync(path, new LinkDto(_user.Id, NewEmail, "AAAA", AgFieldHubFactory.Password));
+            await AssertProblemAsync(response, HttpStatusCode.BadRequest, "InvalidLink");
+        }
+
+        using var slowed = await visitor.PostAsync(path, new LinkDto(_user.Id, NewEmail, "AAAA", AgFieldHubFactory.Password));
+        await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
+    }
+
+    /// <summary>The right password of a locked account is not called wrong; the answer says how long to wait.</summary>
+    [Theory]
+    [InlineData("link")]
+    [InlineData("address")]
+    [InlineData("password")]
+    [InlineData("deletion")]
+    [Requirement("NFR-10")]
+    public async Task A_locked_account_is_told_to_wait(string where)
+    {
+        await AskAsync(NewEmail);
+        var link = LinkOf(await MailToAsync(NewEmail));
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+            var user = (await users.FindByIdAsync(_user.Id.ToString()))!;
+            await users.SetLockoutEndDateAsync(user, _factory.Clock.GetUtcNow().AddMinutes(5));
+        }
+
+        const string currentPassword = AgFieldHubFactory.Password;
+        using var response = where switch
+        {
+            "link" => await _client.PostAsync(ConfirmPath, link),
+            "address" => await _client.PutAsync("/app/api/account/email", new { email = NewEmail, currentPassword }),
+            "password" => await _client.PutAsync("/app/api/account/password", new { currentPassword, newPassword = "a new and uncommon password" }),
+            _ => await _client.PostAsync("/app/api/account/deletion", new { currentPassword }),
+        };
+
+        await AssertProblemAsync(response, HttpStatusCode.TooManyRequests, "TooManyAttempts");
+        Assert.Equal(TimeSpan.FromMinutes(5), response.Headers.RetryAfter!.Delta);
+        Assert.Equal(_user.Email, (await _client.OpenAsync()).Account!.Email);
+    }
+
+    [Theory]
+    [InlineData("en", "was changed", "contact the person who runs the server")]
+    [InlineData("de", "wurde geändert", "wenden Sie sich an die Person, die den Server betreibt")]
+    public async Task The_old_address_is_told_about_the_change_and_its_earlier_links_end(string language, string subject, string advice)
+    {
+        (await _client.PutAsync("/app/api/account/preferences", new { language, unitSystem = "Metric", colorScheme = "Auto" })).EnsureSuccessStatusCode();
+        string reset;
+        await AskAsync(NewEmail);
+        var link = LinkOf(await MailToAsync(NewEmail));
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            reset = (await scope.ServiceProvider.GetRequiredService<IAccountStore>().CreatePasswordResetTokenAsync(_user.Id, Cancellation))!;
+        }
+
+        Assert.DoesNotContain(_smtp.Mails, mail => mail.To.Contains(_user.Email));
+        using (var confirmed = await _client.PostAsync(ConfirmPath, link))
+        {
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        }
+
+        var notice = await MailToAsync(_user.Email);
+        Assert.Contains(subject, notice.Subject, StringComparison.Ordinal);
+        Assert.Contains(NewEmail, notice.Text, StringComparison.Ordinal);
+        Assert.Contains(advice, notice.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("token=", notice.Text, StringComparison.Ordinal);
+        await using var check = _factory.Services.CreateAsyncScope();
+        Assert.Equal(
+            PasswordResetResult.InvalidLink,
+            (await check.ServiceProvider.GetRequiredService<IAccountStore>()
+                .ResetPasswordAsync(_user.Id, reset, "a new and uncommon password", Cancellation)).Result);
+    }
+
+    [Fact]
+    public async Task An_address_written_with_other_capitals_sends_no_notice()
+    {
+        var capitals = _user.Email.ToUpperInvariant();
+        await AskAsync(capitals);
+        using (var confirmed = await _client.PostAsync(ConfirmPath, LinkOf(await MailToAsync(capitals))))
+        {
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        }
+
+        Assert.Equal(capitals, (await _client.OpenAsync()).Account!.Email);
+        // Mails go out in order: once this one is there, an earlier one would be too.
+        await AskAsync("last@example.com");
+        await MailToAsync("last@example.com");
+        Assert.Equal(2, _smtp.Mails.Count);
     }
 
     private async Task<EmailChangeDto> AskAsync(string email)

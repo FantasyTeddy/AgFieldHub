@@ -44,10 +44,8 @@ internal static class AccountEndpoints
             IBackgroundMailer mailer, TimeProvider time) =>
         {
             var userId = WebApiUser.GetUserId(context);
-            var (verified, problem) = await WithThrottleAsync(context, accounts, throttle, userId, async () =>
-                await accounts.VerifyPasswordAsync(userId, request.CurrentPassword ?? string.Empty, context.RequestAborted)
-                    ? new AccountChange(AccountChangeResult.Changed)
-                    : new AccountChange(AccountChangeResult.WrongPassword));
+            var (verified, problem) = await WithThrottleAsync(context, accounts, throttle, userId, () =>
+                accounts.VerifyPasswordAsync(userId, request.CurrentPassword ?? string.Empty, context.RequestAborted));
             if (problem is not null)
             {
                 return problem;
@@ -84,7 +82,7 @@ internal static class AccountEndpoints
         // address must be opened first: with a mistyped one, nobody could log in or reset the password any more.
         account.MapPut("/email", async Task<Results<Ok<EmailChangeResult>, JsonHttpResult<ApiError>, NotFound>> (
             EmailChangeRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle,
-            FailureThrottle mails, ISettingsStore settings, ServerAddress address, ServerLanguage language, IBackgroundMailer mailer, TimeProvider time) =>
+            FailureThrottle attempts, ISettingsStore settings, ServerAddress address, ServerLanguage language, IBackgroundMailer mailer, TimeProvider time) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.CurrentPassword))
             {
@@ -93,30 +91,31 @@ internal static class AccountEndpoints
 
             var userId = WebApiUser.GetUserId(context);
             var email = request.Email.Trim();
-            var server = (await settings.GetAsync(context.RequestAborted)).EmailConfigured
-                ? await address.GetAsync(context.RequestAborted)
-                : null;
-            if (server is null)
-            {
-                var (changed, refused) = await WithThrottleAsync(context, accounts, throttle, userId, () =>
-                    accounts.ChangeEmailAsync(userId, request.CurrentPassword, email, context.RequestAborted));
-                return refused is not null ? refused
-                    : changed is { Result: AccountChangeResult.Changed, Account: { } account }
-                        ? TypedResults.Ok(new EmailChangeResult(AccountInfo.From(account), ConfirmationSent: false))
-                    : EmailProblem(changed!.Result) is { } problem ? problem
-                    : TypedResults.NotFound();
-            }
 
-            // Every mail counts, so that they cannot be sent in bulk (NFR-10).
+            // Every request counts, so that mails cannot be sent in bulk and addresses not be tried for whether they have an
+            // account (NFR-10). A refused one must not clear the count.
             var source = FailureThrottle.Source("email-change", context.Connection.RemoteIpAddress);
-            if (mails.BeginAttempt(source) is { } wait)
+            if (attempts.BeginAttempt(source) is { } wait)
             {
                 return Problems.TooManyAttempts(context, wait);
             }
 
-            var sent = false;
             try
             {
+                var server = (await settings.GetAsync(context.RequestAborted)).EmailConfigured
+                    ? await address.GetAsync(context.RequestAborted)
+                    : null;
+                if (server is null)
+                {
+                    var (changed, tooMany) = await WithThrottleAsync(context, accounts, throttle, userId, () =>
+                        accounts.ChangeEmailAsync(userId, request.CurrentPassword, email, context.RequestAborted));
+                    return tooMany is not null ? tooMany
+                        : changed is { Result: AccountChangeResult.Changed, Account: { } updated }
+                            ? TypedResults.Ok(new EmailChangeResult(AccountInfo.From(updated), ConfirmationSent: false))
+                        : EmailProblem(changed!.Result) is { } problem ? problem
+                        : TypedResults.NotFound();
+                }
+
                 string? token = null;
                 var (change, refused) = await WithThrottleAsync(context, accounts, throttle, userId, async () =>
                 {
@@ -140,12 +139,11 @@ internal static class AccountEndpoints
                 mailer.Enqueue(EmailTexts.EmailChangeMail(
                     email, account.Email, server, link, time.GetUtcNow() + IAccountStore.PasswordResetLifetime, time.LocalTimeZone,
                     account.Language ?? await language.GetAsync(context.RequestAborted)));
-                sent = true;
                 return TypedResults.Ok(new EmailChangeResult(AccountInfo.From(account), ConfirmationSent: true));
             }
             finally
             {
-                mails.EndAttempt(source, failed: sent);
+                attempts.EndAttempt(source, failed: true);
             }
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
@@ -169,7 +167,7 @@ internal static class AccountEndpoints
                 case { Change.Result: AccountChangeResult.Changed }:
                     // The password is changed now, so the sessions end even if the client has gone away meanwhile.
                     await sessions.RemoveAllOfUserAsync(userId, except: null, CancellationToken.None);
-                    await SessionCookie.ReplaceAsync(context, WebApiUser.Create(userId));
+                    await SessionCookie.LogInAsync(context, userId);
                     return TypedResults.NoContent();
                 case { Change.Result: AccountChangeResult.WrongPassword }:
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword);
@@ -216,8 +214,10 @@ internal static class AccountEndpoints
         try
         {
             var result = await change();
-            failed = result.Result == AccountChangeResult.WrongPassword;
-            return (result, null);
+            failed = result.Result is AccountChangeResult.WrongPassword or AccountChangeResult.Locked;
+            return result is { Result: AccountChangeResult.Locked, RetryAfter: { } unlocked }
+                ? (null, Problems.TooManyAttempts(context, unlocked))
+                : (result, null);
         }
         finally
         {

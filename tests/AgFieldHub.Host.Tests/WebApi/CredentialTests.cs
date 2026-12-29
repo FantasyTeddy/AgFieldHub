@@ -1,4 +1,5 @@
 using System.Net;
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,18 +8,23 @@ namespace AgFieldHub.Host.Tests.WebApi;
 
 /// <summary>Changing the email address and the password in the settings (UI-09, ADR-0018).</summary>
 [Requirement("UI-09")]
-public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<AgFieldHubFactory>
+public sealed class CredentialTests : IAsyncDisposable
 {
     private const string NewPassword = "a new and long password";
 
+    /// <summary>One server per test: all of them change the address, which is limited per client address.</summary>
+    private readonly AgFieldHubFactory _factory = new();
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
     public async Task The_email_address_changes_and_is_the_new_login_while_other_sessions_stay()
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
-        using var other = await factory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
+        using var other = await _factory.CreateLoggedInClientAsync(user);
         var email = $"{Guid.NewGuid():N}@example.com";
 
         using var response = await client.PutAsync("/app/api/account/email", new { email, currentPassword = AgFieldHubFactory.Password });
@@ -29,8 +35,8 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.False(result.ConfirmationSent);
         Assert.Equal(email, result.Account.Email);
         Assert.Equal(email, (await other.OpenAsync()).Account!.Email);
-        using var oldLogin = await factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
-        using var newLogin = await factory.CreateWebClient().LoginAsync(email, AgFieldHubFactory.Password);
+        using var oldLogin = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
+        using var newLogin = await _factory.CreateWebClient().LoginAsync(email, AgFieldHubFactory.Password);
         Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
     }
@@ -39,9 +45,9 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [Fact]
     public async Task Links_sent_to_the_old_address_stop_working_when_the_address_changes()
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
-        await using var scope = factory.Services.CreateAsyncScope();
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
+        await using var scope = _factory.Services.CreateAsyncScope();
         var token = await scope.ServiceProvider.GetRequiredService<IAccountStore>().CreatePasswordResetTokenAsync(user.Id, Cancellation);
 
         using (var change = await client.PutAsync(
@@ -50,7 +56,7 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
             Assert.Equal(HttpStatusCode.OK, change.StatusCode);
         }
 
-        using var visitor = factory.CreateWebClient();
+        using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
         using var reset = await visitor.PostAsync("/app/api/password-reset", new { userId = user.Id, token, password = NewPassword });
         Assert.Equal(HttpStatusCode.BadRequest, reset.StatusCode);
@@ -63,9 +69,9 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [InlineData("taken address", "EmailTaken")]
     public async Task An_email_change_is_refused_with_a_reason(string kind, string code)
     {
-        var user = await factory.AddUserAsync();
-        var taken = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        var taken = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
         var (email, password) = kind switch
         {
             "wrong password" => ($"{Guid.NewGuid():N}@example.com", "not the password at all"),
@@ -84,9 +90,9 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [Fact]
     public async Task The_password_changes_and_ends_the_other_sessions()
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
-        using var other = await factory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
+        using var other = await _factory.CreateLoggedInClientAsync(user);
 
         using var response = await client.PutAsync(
             "/app/api/account/password", new { currentPassword = AgFieldHubFactory.Password, newPassword = NewPassword });
@@ -97,8 +103,8 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         // The current session still changes data, with the antiforgery token of its new session.
         using var preferences = await client.PutAsync("/app/api/account/preferences", new { unitSystem = "Metric", colorScheme = "Auto" });
         Assert.Equal(HttpStatusCode.OK, preferences.StatusCode);
-        using var oldLogin = await factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
-        using var newLogin = await factory.CreateWebClient().LoginAsync(user.Email, NewPassword);
+        using var oldLogin = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
+        using var newLogin = await _factory.CreateWebClient().LoginAsync(user.Email, NewPassword);
         Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
     }
@@ -109,16 +115,16 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [InlineData(AgFieldHubFactory.Password, "passwordpassword", "PasswordTooCommon")]
     public async Task A_password_change_is_refused_with_a_reason(string current, string next, string code)
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
-        using var other = await factory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
+        using var other = await _factory.CreateLoggedInClientAsync(user);
 
         using var response = await client.PutAsync("/app/api/account/password", new { currentPassword = current, newPassword = next });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(code, (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
         Assert.NotNull((await other.OpenAsync()).Account);
-        using var login = await factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
+        using var login = await _factory.CreateWebClient().LoginAsync(user.Email, AgFieldHubFactory.Password);
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
     }
 
@@ -131,14 +137,14 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [InlineData(true)]
     public async Task A_copy_of_the_old_session_cookie_ends_with_the_password_change(bool renewalDue)
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
-        using var copy = factory.CreateWebClient();
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
+        using var copy = _factory.CreateWebClient();
         copy.Cookies.Add(client.Cookies.GetCookies(new Uri("http://localhost/")));
         Assert.NotNull((await copy.OpenAsync()).Account);
         if (renewalDue)
         {
-            factory.Clock.Advance(TimeSpan.FromMinutes(6));
+            _factory.Clock.Advance(TimeSpan.FromMinutes(6));
         }
 
         using var response = await client.PutAsync(
@@ -159,13 +165,13 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [InlineData(PasswordPath)]
     public async Task Wrong_passwords_in_the_settings_are_slowed_down_together_with_wrong_logins(string path)
     {
-        var user = await factory.AddUserAsync();
-        using var client = await factory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
 
         // Three failures cost nothing; the fourth starts a waiting time.
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var anonymous = factory.CreateWebClient();
+            using var anonymous = _factory.CreateWebClient();
             using var login = await anonymous.LoginAsync(user.Email, $"wrong password {attempt}");
             Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
         }
@@ -181,26 +187,33 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
     [InlineData(PasswordPath)]
     public async Task Wrong_passwords_in_the_settings_lock_the_account(string path)
     {
-        await using var ownFactory = new AgFieldHubFactory();
-        var user = await ownFactory.AddUserAsync();
-        using var client = await ownFactory.CreateLoggedInClientAsync(user);
+        var user = await _factory.AddUserAsync();
+        using var client = await _factory.CreateLoggedInClientAsync(user);
 
         // Identity locks an account after 10 wrong passwords (ADR-0018).
         for (var failure = 0; failure < 10; failure++)
         {
             var password = $"wrong password {failure}";
-            Assert.Equal("WrongPassword", await RetryAfterAsync(ownFactory, () => ChangeAsync(client, path, password)));
+            Assert.Equal("WrongPassword", await RetryAfterAsync(_factory, () => ChangeAsync(client, path, password)));
         }
 
-        // Now even the right password is refused, in the settings as at login.
-        Assert.Equal("WrongPassword", await RetryAfterAsync(ownFactory, () => ChangeAsync(client, path, AgFieldHubFactory.Password)));
-        using var anonymous = ownFactory.CreateWebClient();
-        Assert.Equal("InvalidLogin", await RetryAfterAsync(ownFactory, async () =>
+        // Now even the right password is refused, in the settings as at login. The settings say how long the lock lasts: it is
+        // longer than any other waiting time.
+        _factory.Clock.Advance(FailureThrottle.MaximumDelay);
+        var locked = await ChangeAsync(client, path, AgFieldHubFactory.Password);
+        Assert.Equal("TooManyAttempts", locked.Code);
+        Assert.Equal(TimeSpan.FromMinutes(5) - FailureThrottle.MaximumDelay, TimeSpan.FromSeconds(locked.RetryAfterSeconds!.Value));
+        using var anonymous = _factory.CreateWebClient();
+        Assert.Equal("InvalidLogin", await RetryAfterAsync(_factory, async () =>
         {
             using var login = await anonymous.LoginAsync(user.Email, AgFieldHubFactory.Password);
             return login.IsSuccessStatusCode ? new ApiErrorDto("LoggedIn") : await ErrorAsync(login);
         }));
         Assert.Equal(user.Email, (await client.OpenAsync()).Account!.Email);
+
+        // After that time, it works again.
+        _factory.Clock.Advance(TimeSpan.FromSeconds(locked.RetryAfterSeconds.Value));
+        Assert.Equal("Changed", (await ChangeAsync(client, path, AgFieldHubFactory.Password)).Code);
     }
 
     private const string EmailPath = "/app/api/account/email";

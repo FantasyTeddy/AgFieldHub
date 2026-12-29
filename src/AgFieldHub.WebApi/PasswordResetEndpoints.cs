@@ -1,7 +1,6 @@
 using System.Text;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -90,12 +89,7 @@ internal static class PasswordResetEndpoints
                 case { Result: PasswordResetResult.Reset, Account: { } account }:
                     // As after a password change: every session of the account ends (ADR-0018). This browser gets a new one.
                     await sessions.RemoveAllOfUserAsync(account.Id, except: null, CancellationToken.None);
-                    var principal = WebApiUser.Create(account.Id);
-                    await context.SignInAsync(
-                        WebApiServiceCollectionExtensions.SessionScheme,
-                        principal,
-                        new AuthenticationProperties { IsPersistent = true });
-                    Antiforgery.IssueToken(context, principal);
+                    await SessionCookie.LogInAsync(context, account.Id);
                     return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: PasswordResetResult.Disabled }:
                     return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.AccountDisabled);

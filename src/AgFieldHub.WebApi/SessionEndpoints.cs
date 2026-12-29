@@ -100,12 +100,7 @@ internal static class SessionEndpoints
                 return Problems.Create(StatusCodes.Status401Unauthorized, ProblemCode.InvalidLogin);
             }
 
-            var principal = WebApiUser.Create(account.Id);
-            await context.SignInAsync(
-                WebApiServiceCollectionExtensions.SessionScheme,
-                principal,
-                new AuthenticationProperties { IsPersistent = true });
-            Antiforgery.IssueToken(context, principal);
+            await SessionCookie.LogInAsync(context, account.Id);
             return TypedResults.Ok(SessionInfo.LoggedIn(account));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status401Unauthorized, StatusCodes.Status403Forbidden, StatusCodes.Status429TooManyRequests);

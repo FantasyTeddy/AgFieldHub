@@ -2,7 +2,6 @@ using System.Text;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -56,7 +55,7 @@ internal static class RegistrationEndpoints
                     await SendConfirmationAsync(context, account, request.Language, accounts, mailer, time);
                     return TypedResults.Ok(new RegistrationResult(null, ConfirmationSent: true));
                 case { Result: AccountCreationResult.Created, Account: { } account }:
-                    await SignInAsync(context, account);
+                    await SessionCookie.LogInAsync(context, account.Id);
                     return TypedResults.Ok(new RegistrationResult(SessionInfo.LoggedIn(account), ConfirmationSent: false));
                 case { Result: AccountCreationResult.EmailTaken } when signUp.ConfirmationPending:
                     // With email set up, the same answer as for a new address; the owner gets a mail instead (review of M4
@@ -79,7 +78,8 @@ internal static class RegistrationEndpoints
 
         // The link of the confirmation mail, with the password chosen at sign-up: confirms the address and logs in. Only
         // whoever signed up knows the password, so the owner of an address someone else signed up with is not logged in to
-        // that account (review of M4 part 2). Wrong passwords are slowed down per address (NFR-10).
+        // that account (review of M4 part 2). Failed attempts are slowed down per address (NFR-10): a link that does not work
+        // counts as well, or it would clear the count of wrong passwords.
         api.MapPost("/registration/confirm", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
             ConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
         {
@@ -99,7 +99,7 @@ internal static class RegistrationEndpoints
             try
             {
                 confirmation = await accounts.ConfirmAsync(request.UserId, token, request.Password ?? string.Empty, context.RequestAborted);
-                failed = confirmation.Result == ConfirmationResult.WrongPassword;
+                failed = confirmation.Result != ConfirmationResult.Confirmed;
             }
             finally
             {
@@ -109,7 +109,7 @@ internal static class RegistrationEndpoints
             switch (confirmation)
             {
                 case { Result: ConfirmationResult.Confirmed, Account: { } account }:
-                    await SignInAsync(context, account);
+                    await SessionCookie.LogInAsync(context, account.Id);
                     return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: ConfirmationResult.WrongPassword }:
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.WrongPassword);
@@ -123,7 +123,8 @@ internal static class RegistrationEndpoints
         // The link sent to a new address of an account (UI-09), with its password: changes the address and logs in. Whoever
         // gets a link sent to a mistyped address does not know the password.
         api.MapPost("/email-change/confirm", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            EmailChangeConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle) =>
+            EmailChangeConfirmationRequest request, HttpContext context, IAccountStore accounts, FailureThrottle throttle,
+            IBackgroundMailer mailer) =>
         {
             if (DecodeToken(request.Token) is not { } token || string.IsNullOrWhiteSpace(request.Email))
             {
@@ -142,16 +143,22 @@ internal static class RegistrationEndpoints
             {
                 change = await accounts.ConfirmEmailChangeAsync(
                     request.UserId, request.Email, token, request.Password ?? string.Empty, context.RequestAborted);
-                failed = change.Result == AccountChangeResult.WrongPassword;
+                failed = change.Result != AccountChangeResult.Changed;
             }
             finally
             {
                 throttle.EndAttempt(source, failed);
             }
 
-            if (change is { Result: AccountChangeResult.Changed, Account: { } account })
+            if (change is { Result: AccountChangeResult.Locked, RetryAfter: { } unlocked })
             {
-                await SignInAsync(context, account);
+                return Problems.TooManyAttempts(context, unlocked);
+            }
+
+            if (change is { Result: AccountChangeResult.Changed, Account: { } account, PreviousEmail: { } previous })
+            {
+                await SendEmailChangedAsync(context, previous, account, mailer);
+                await SessionCookie.LogInAsync(context, account.Id);
                 return TypedResults.Ok(SessionInfo.LoggedIn(account));
             }
 
@@ -215,14 +222,22 @@ internal static class RegistrationEndpoints
         }
     }
 
-    private static async Task SignInAsync(HttpContext context, Account account)
+    /// <summary>
+    /// Tells the old address about the change, so that the owner learns of it if somebody else made it. The address is
+    /// changed now, so the mail goes out even if the client has gone away meanwhile.
+    /// </summary>
+    private static async Task SendEmailChangedAsync(HttpContext context, string previous, Account account, IBackgroundMailer mailer)
     {
-        var principal = WebApiUser.Create(account.Id);
-        await context.SignInAsync(
-            WebApiServiceCollectionExtensions.SessionScheme,
-            principal,
-            new AuthenticationProperties { IsPersistent = true });
-        Antiforgery.IssueToken(context, principal);
+        // Only written differently, such as with other capitals: the mail would reach the same mailbox.
+        if (string.Equals(previous, account.Email, StringComparison.OrdinalIgnoreCase)
+            || await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(CancellationToken.None) is not { } server)
+        {
+            return;
+        }
+
+        var language = account.Language
+            ?? await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(CancellationToken.None);
+        mailer.Enqueue(EmailTexts.EmailChangedMail(previous, account.Email, server, language));
     }
 
     /// <summary>

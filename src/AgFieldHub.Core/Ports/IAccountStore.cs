@@ -65,10 +65,10 @@ public interface IAccountStore
         string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
 
     /// <summary>
-    /// Whether the password is the account's. A wrong one counts towards the lockout of the account, and a locked account is
+    /// Checks the password of the account, without changing anything. A wrong one counts towards the lockout of the account, and a locked account is
     /// refused (NFR-10).
     /// </summary>
-    Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken);
+    Task<AccountChange> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken);
 
     /// <summary>
     /// Schedules the deletion of the account for the given time, or cancels it with null (ACC-09). The last active admin
@@ -176,15 +176,25 @@ public enum RoleChangeResult
     NotFound,
 }
 
-/// <summary>The result of changing the email address or the password. <c>Account</c> is set when it changed.</summary>
-public sealed record AccountChange(AccountChangeResult Result, Account? Account = null);
+/// <summary>
+/// The result of changing the email address or the password. <c>Account</c> is set when it changed, <c>PreviousEmail</c> when
+/// that was the address, and <c>RetryAfter</c> for a locked account.
+/// </summary>
+public sealed record AccountChange(
+    AccountChangeResult Result, Account? Account = null, string? PreviousEmail = null, TimeSpan? RetryAfter = null);
 
 public enum AccountChangeResult
 {
     Changed,
 
-    /// <summary>The current password is wrong, or the account is locked after too many wrong passwords.</summary>
+    /// <summary>The current password is wrong.</summary>
     WrongPassword,
+
+    /// <summary>
+    /// The account is locked for a while after too many wrong passwords; this one was not checked. Unlike at login, the
+    /// user is told: they are logged in or have a link of the account, so this does not reveal that it exists.
+    /// </summary>
+    Locked,
 
     InvalidEmail,
 

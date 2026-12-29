@@ -47,6 +47,12 @@ internal sealed class SessionTicketStore(IServiceScopeFactory scopes, TimeProvid
             return;
         }
 
+        // The session would still end with the first user, and not with the one it now logs in.
+        if (session.UserId != WebApiUser.GetUserId(ticket.Principal))
+        {
+            throw new InvalidOperationException("A session cannot be handed over to another user; SessionCookie starts a new one.");
+        }
+
         session.ExpiresAt = ticket.Properties.ExpiresUtc ?? time.GetUtcNow() + WebApiServiceCollectionExtensions.SessionLifetime;
         session.Ticket = TicketSerializer.Default.Serialize(ticket);
         await sessions.UpdateAsync(session, CancellationToken.None);

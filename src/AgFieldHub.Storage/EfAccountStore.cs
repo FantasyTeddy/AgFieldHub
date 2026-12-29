@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AgFieldHub.Storage;
 
 /// <summary>Accounts through ASP.NET Core Identity, which hashes passwords and locks out repeated failures (ADR-0018).</summary>
-public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHubDbContext db) : IAccountStore
+public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHubDbContext db, TimeProvider time) : IAccountStore
 {
     private static string? s_unusedHash;
 
@@ -66,7 +66,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         var (user, failure) = await CheckCurrentPasswordAsync(id, currentPassword);
         if (user is null)
         {
-            return new AccountChange(failure);
+            return failure;
         }
 
         return await SetEmailAsync(user, newEmail);
@@ -78,7 +78,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         var (user, failure) = await CheckCurrentPasswordAsync(id, currentPassword);
         if (user is null)
         {
-            return (new AccountChange(failure), null);
+            return (failure, null);
         }
 
         // The rules are checked on a copy, so that nothing of the account is changed.
@@ -110,25 +110,22 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         }
 
         var (confirmed, failure) = await CheckCurrentPasswordAsync(id, password);
-        return confirmed is null ? new AccountChange(failure) : await SetEmailAsync(confirmed, newEmail);
+        return confirmed is null ? failure : await SetEmailAsync(confirmed, newEmail);
     }
 
     private async Task<AccountChange> SetEmailAsync(AgFieldHubUser user, string newEmail)
     {
-        // The email address is also the user name, the login (ACC-04). Both are validated and saved together.
+        // The email address is also the user name, the login (ACC-04). Both are validated and saved together, with a new
+        // security stamp: links sent to the old address, for example to set a new password, stop working.
+        var previous = user.Email;
         user.UserName = newEmail;
         user.Email = newEmail;
         await users.UpdateNormalizedUserNameAsync(user);
         await users.UpdateNormalizedEmailAsync(user);
-        var result = await users.UpdateAsync(user);
-        if (result.Succeeded)
-        {
-            // Links sent to the old address, for example to set a new password, stop working.
-            await users.UpdateSecurityStampAsync(user);
-            return new AccountChange(AccountChangeResult.Changed, user.ToAccount());
-        }
-
-        return new AccountChange(EmailProblem(result));
+        var result = await users.UpdateSecurityStampAsync(user);
+        return result.Succeeded
+            ? new AccountChange(AccountChangeResult.Changed, user.ToAccount(), PreviousEmail: previous)
+            : new AccountChange(EmailProblem(result));
     }
 
     private static AccountChangeResult EmailProblem(IdentityResult result)
@@ -147,7 +144,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         var (user, failure) = await CheckCurrentPasswordAsync(id, currentPassword);
         if (user is null)
         {
-            return new AccountChange(failure);
+            return failure;
         }
 
         // The current password was checked above. UserManager.ChangePasswordAsync would check it again, which costs a
@@ -377,9 +374,12 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return result.Succeeded ? new Confirmation(ConfirmationResult.Confirmed, user.ToAccount()) : throw Unexpected(result);
     }
 
-    public async Task<bool> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken) =>
+    public async Task<AccountChange> VerifyPasswordAsync(Guid id, string password, CancellationToken cancellationToken)
+    {
         // As for changing the email address or password: a locked account is refused, and a wrong password counts.
-        (await CheckCurrentPasswordAsync(id, password)).User is not null;
+        var (user, failure) = await CheckCurrentPasswordAsync(id, password);
+        return user is null ? failure : new AccountChange(AccountChangeResult.Changed, user.ToAccount());
+    }
 
     public async Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken)
     {
@@ -451,28 +451,29 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     /// Checks the current password as a login does: a locked account is refused, and a wrong password counts towards the
     /// lockout. Returns the user, or the reason for the refusal.
     /// </summary>
-    private async Task<(AgFieldHubUser? User, AccountChangeResult Failure)> CheckCurrentPasswordAsync(Guid id, string password)
+    private async Task<(AgFieldHubUser? User, AccountChange Failure)> CheckCurrentPasswordAsync(Guid id, string password)
     {
         var user = await users.FindByIdAsync(id.ToString());
         if (user is null)
         {
-            return (null, AccountChangeResult.NotFound);
+            return (null, new AccountChange(AccountChangeResult.NotFound));
         }
 
         if (await users.IsLockedOutAsync(user))
         {
-            SpendHashingTime(password);
-            return (null, AccountChangeResult.WrongPassword);
+            var wait = user.LockoutEnd - time.GetUtcNow();
+            return (null, new AccountChange(
+                AccountChangeResult.Locked, RetryAfter: wait > TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1)));
         }
 
         if (!await users.CheckPasswordAsync(user, password))
         {
             await users.AccessFailedAsync(user);
-            return (null, AccountChangeResult.WrongPassword);
+            return (null, new AccountChange(AccountChangeResult.WrongPassword));
         }
 
         await users.ResetAccessFailedCountAsync(user);
-        return (user, AccountChangeResult.Changed);
+        return (user, new AccountChange(AccountChangeResult.Changed));
     }
 
     public async Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken)

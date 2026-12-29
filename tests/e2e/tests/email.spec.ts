@@ -337,6 +337,16 @@ test.describe("email (ACC-05)", () => {
         texts.settings.email.current.replace("{{email}}", email),
       ),
     ).toBeVisible();
+    // The old address is told.
+    await expect
+      .poll(() =>
+        smtp.mails.some(
+          (mail) =>
+            mail.to.includes(admin.email) &&
+            mail.raw.replace(/=\n/g, "").includes(email),
+        ),
+      )
+      .toBe(true);
     await context.close();
   });
 });

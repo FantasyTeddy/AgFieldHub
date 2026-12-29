@@ -278,7 +278,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: review of each workflow.
 - **UI-09: Account settings** (agreed; discovery; amended 2026-12-29)
   - Users can change their email address, password, language and unit system (metric or imperial).
-  - With email set up, a new email address must be confirmed with a link sent to it and the password of the account. Until then, the account keeps its present address.
+  - With email set up, a new email address must be confirmed with a link sent to it and the password of the account. Until then, the account keeps its present address. After the change, the old address is told by email.
   - Acceptance: review.
 
 ### 4.8 Accounts and administration (ACC)

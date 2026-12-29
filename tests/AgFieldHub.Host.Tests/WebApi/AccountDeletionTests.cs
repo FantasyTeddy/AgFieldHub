@@ -305,12 +305,12 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<AgFieldHubUser>>();
-            await users.SetLockoutEndDateAsync((await users.FindByIdAsync(user.Id.ToString()))!, DateTimeOffset.UtcNow.AddMinutes(5));
+            await users.SetLockoutEndDateAsync((await users.FindByIdAsync(user.Id.ToString()))!, _factory.Clock.GetUtcNow().AddMinutes(5));
         }
 
         using var response = await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
 
-        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "WrongPassword");
+        await AssertProblemAsync(response, HttpStatusCode.TooManyRequests, "TooManyAttempts");
         Assert.Null((await UserAsync(user.Email)).DeletionDueAt);
     }
 

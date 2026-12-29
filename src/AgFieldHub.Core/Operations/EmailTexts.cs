@@ -58,6 +58,18 @@ public static class EmailTexts
         Compose(EmailChange, to, language, ("old", old), ("server", server), ("email", to), ("link", link),
             ("expires", FormatTime(expires, timeZone, language)));
 
+    private static readonly Translated EmailChanged = new(
+        new(
+            "The email address of your AgFieldHub account was changed",
+            "The address of your AgFieldHub account at {server} was changed from {old} to {email}. From now on, you log in with the new address, and emails about the account go there.\n\nIf you did not change it, contact the person who runs the server."),
+        new(
+            "Die E-Mail-Adresse Ihres AgFieldHub-Kontos wurde geändert",
+            "Die Adresse Ihres AgFieldHub-Kontos unter {server} wurde von {old} auf {email} geändert. Ab jetzt melden Sie sich mit der neuen Adresse an, und E-Mails zum Konto gehen dorthin.\n\nWenn Sie sie nicht geändert haben, wenden Sie sich an die Person, die den Server betreibt."));
+
+    /// <summary>The address of an account was changed (UI-09), sent to the old address.</summary>
+    public static EmailMessage EmailChangedMail(string old, string email, string server, string? language) =>
+        Compose(EmailChanged, old, language, ("old", old), ("server", server), ("email", email));
+
     private static readonly Translated Deletion = new(
         new(
             "Your AgFieldHub account will be deleted",

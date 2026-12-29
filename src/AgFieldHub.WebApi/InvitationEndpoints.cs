@@ -1,6 +1,5 @@
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -37,12 +36,7 @@ internal static class InvitationEndpoints
                 case null:
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidLink);
                 case { Result: AccountCreationResult.Created, Account: { } account }:
-                    var principal = WebApiUser.Create(account.Id);
-                    await context.SignInAsync(
-                        WebApiServiceCollectionExtensions.SessionScheme,
-                        principal,
-                        new AuthenticationProperties { IsPersistent = true });
-                    Antiforgery.IssueToken(context, principal);
+                    await SessionCookie.LogInAsync(context, account.Id);
                     return TypedResults.Ok(SessionInfo.LoggedIn(account));
                 case { Result: AccountCreationResult.EmailTaken }:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.EmailTaken);
