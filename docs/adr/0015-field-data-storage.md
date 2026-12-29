@@ -10,7 +10,7 @@ Every field version consists of the original data as received ([ADR-0005](0005-o
 ## Decision
 
 - **Tables:** users, devices, fields, versions, device base versions, conflicts and the activity log are stored as ordinary database tables.
-- **Derived state:** the derived state of a version is stored as a JSON document in a column of the version table. The field table additionally holds a few values copied from the current version (name, centre point, outline) for lists and maps.
+- **Derived state:** the derived state of a version is stored as a JSON document in a column of the version table. The field table additionally holds a few values copied from the current version (name, centre point, outline) for lists and maps. (Amended 2026-12-29: name and origin only.)
 - **Originals:** originals are stored as files in the data folder, named by the hash of their content. Identical content is stored once. Files are only ever added, never changed. The database records each original's hash, size and format.
 - **Versions without an original:** restores and conflict resolutions have no received original. Their version record stores the information needed to rebuild their state: the restored version, or the chosen variant of each part.
 - **Rebuilding:** every state can be rebuilt from the version history alone:
@@ -23,8 +23,8 @@ Every field version consists of the original data as received ([ADR-0005](0005-o
 
 ## Consequences
 
-- New kinds of parts need no database migration.
-- When the structure of the derived state changes, states can be rebuilt from the originals instead of being migrated.
+- New kinds of parts do not change the database tables. (Amended 2026-12-29: they still need a migration, if only an empty one. An older version refuses a database with a migration it does not know, and a migration makes AgFieldHub create a backup before the update. Without one, neither would happen.)
+- When the structure of the derived state changes, states can be rebuilt from the originals instead of being migrated. (Amended 2026-12-29: so far, only the check for this exists. The states a device sent are stored in the same form and would have to be converted as well.)
 - Database queries into the parts of a field (for example spatial queries) are not possible. If they are needed later, they require additional columns or an external database with geometry support.
 - The database stays small, because the original content lives in files.
 - Because files are only added, a backup that copies the database before the files is always consistent ([ADR-0012](0012-built-in-backups.md)).

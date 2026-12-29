@@ -10,7 +10,7 @@ Each record has a status:
 - Deprecated
 - Superseded by ADR-NNNN
 
-Accepted records are not edited after the fact. A changed decision gets a new record that supersedes the old one.
+A changed decision gets a new record that supersedes the old one. Accepted records are otherwise only corrected or completed in a detail, with the date of the amendment.
 
 | ADR | Title | Status |
 |---|---|---|

@@ -102,6 +102,7 @@ Integration, API and end-to-end tests that verify a requirement carry its id, fo
 
 - C# follows [.editorconfig](.editorconfig) and the .NET analyzers. Run `dotnet format` before committing.
 - TypeScript uses strict mode, [oxlint](https://oxc.rs/) with type information, and [Prettier](https://prettier.io/). From the repository root, run `npm run typecheck`, `npm run lint` and `npm run format`.
+- A change of what is stored in the database comes with a migration, also if only the content of a stored document or the values of a stored enum change ([ADR-0015](docs/adr/0015-field-data-storage.md)). A test fails if it is missing.
 - Warnings, including known vulnerabilities in NuGet packages, are treated as errors in CI.
 
 CI runs on every pull request and on every push to `main`, except for pushes that only touch documentation. It runs in parallel:

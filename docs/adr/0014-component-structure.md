@@ -35,6 +35,6 @@ AgFieldHub follows the ports-and-adapters style (also known as hexagonal or Clea
 ## Consequences
 
 - The compiler prevents dependencies that violate ADR-0006. For example, the ISOXML library cannot be used outside the ISOXML project.
-- Adding a format or connector means adding a project, without changing the core.
+- Adding a format or connector means adding a project, without changing the core. (Amended 2026-12-29: as long as it brings no new kind of data. A new part of a field also changes the domain model, the comparison and the display.)
 - The solution has around nine projects, plus their test projects.
 - Domain model and operations share one project, so their separation relies on folder structure and review.

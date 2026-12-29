@@ -1,0 +1,111 @@
+Activity.Kind: ActivityKind
+AgFieldHubUser.ColorScheme: ColorScheme
+AgFieldHubUser.UnitSystem: UnitSystem
+Conflict.Parts: IReadOnlyList<String>
+DeviceBase.ReadVersions: IReadOnlyDictionary<Guid, Int32>
+DeviceBase.SentStates: IReadOnlyList<FieldState>
+FieldVersion.Change: RecordedChange
+FieldVersion.Kind: VersionKind
+FieldVersion.ResolutionChoices: IReadOnlyList<ResolutionChoice>
+FieldVersion.State: FieldState
+FieldVersion.TakenParts: IReadOnlyList<String>
+Receipt.AttentionHandling: EntryHandling
+Receipt.AttentionOutdatedParts: IReadOnlyList<String>
+Receipt.AttentionParts: IReadOnlyList<String>
+Receipt.Change: RecordedChange
+Receipt.Kind: ReceiptKind
+Receipt.NoticeHandling: EntryHandling
+Receipt.NoticeOutdatedParts: IReadOnlyList<String>
+Receipt.NoticeParts: IReadOnlyList<String>
+ServerSettings.SmtpSecurity: SmtpSecurity
+SiteText.Kind: SiteTextKind
+
+ActivityKind
+  Upload
+  Deletion
+  Restoration
+  Conflict
+  VersionRestored
+  ConflictResolved
+  NoticeConfirmed
+  VariantRestored
+  AttentionApplied
+  AttentionDismissed
+  TrashRestored
+
+ColorScheme
+  Auto
+  Light
+  Dark
+
+EntryHandling
+  Action: EntryAction
+  At: DateTimeOffset
+  UserId: Guid?
+  Parts: IReadOnlyList<String>
+  VersionId: Guid?
+
+EntryAction
+  Confirmed
+  VariantRestored
+  Applied
+  Dismissed
+  Outdated
+  MovedToTrash
+
+FieldState
+  Name: String
+  Origin: GeoPoint
+  Boundary: Boundary
+  GuidanceLines: IReadOnlyList<GuidanceLine>
+
+Boundary
+  Outer: IReadOnlyList<GeoPoint>
+  Holes: IReadOnlyList<IReadOnlyList<GeoPoint>>
+
+GeoPoint
+  Latitude: Double
+  Longitude: Double
+
+GuidanceLine
+  Name: String
+  Type: GuidanceLineType
+  Points: IReadOnlyList<GeoPoint>
+
+GuidanceLineType
+  AB
+  Curve
+
+ReceiptKind
+  Upload
+  Change
+  FieldDeletion
+
+RecordedChange
+  DeletedGuidanceLine: String
+
+ResolutionChoice
+  Part: String
+  VersionId: Guid
+
+SiteTextKind
+  Welcome
+  PrivacyPolicy
+  LegalNotice
+
+SmtpSecurity
+  StartTls
+  Tls
+  None
+
+UnitSystem
+  Metric
+  Imperial
+
+VersionKind
+  Upload
+  Change
+  Restore
+  Resolution
+  VariantRestored
+  AttentionApplied
