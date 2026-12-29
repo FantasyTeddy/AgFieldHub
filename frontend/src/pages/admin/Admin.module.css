@@ -84,11 +84,14 @@
   background: var(--mantine-color-body);
 }
 
+/* A box, so that the setting below does not look like another user. */
 .list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  padding: 0 var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
 }
 
 .user,
@@ -97,6 +100,9 @@
   align-items: center;
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   padding: 10px 0;
+}
+
+.list > li + li {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
@@ -134,8 +140,7 @@
 }
 
 .below {
-  border-top: 1px solid var(--mantine-color-default-border);
-  padding-top: 24px;
+  padding-top: 20px;
 }
 
 @media (max-width: 48em) {
@@ -153,7 +158,11 @@
     gap: 0 var(--mantine-spacing-md);
   }
 
-  .user .email,
+  /* The address has the whole width, so that it seldom breaks. */
+  .user .email {
+    grid-column: 1 / -1;
+  }
+
   .count {
     grid-column: 1;
   }
@@ -165,7 +174,7 @@
 
   .user > :last-child {
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 2 / span 2;
   }
 }
 
