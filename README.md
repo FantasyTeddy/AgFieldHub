@@ -13,25 +13,8 @@ AgFieldHub stores field data from [AgOpenGPS](https://github.com/AgOpenGPS-Offic
 
 ## What it does
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/pictures/versions-dark.webp">
-        <img src="website/src/assets/pictures/versions.webp" alt="A field on the map, with its three versions listed beside it">
-      </picture>
-      <p><strong>Every change is kept as a version.</strong> You see on the map what changed, compare versions, and restore an earlier one.</p>
-    </td>
-    <td width="50%" valign="top">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/pictures/conflict-dark.webp">
-        <img src="website/src/assets/pictures/conflict.webp" alt="A field in conflict: the boundaries from both devices on the map">
-      </picture>
-      <p><strong>Two devices, one field.</strong> When two devices change the same part of a field, both versions are kept, and you choose which one to use.</p>
-    </td>
-  </tr>
-</table>
-
+- **Versions:** every change to a field is kept. You see on the map what changed, compare versions, and restore an earlier one.
+- **Conflicts:** when two devices change the same part of a field, both versions are kept, and you choose which one to use.
 - **Trash:** deleted fields can be restored.
 - **Backups:** AgFieldHub makes one every day by itself.
 - **Accounts:** several people can use one server, each with their own fields and devices.
@@ -66,4 +49,4 @@ AgFieldHub is an independent project. It is not affiliated with or endorsed by t
 
 ## Licence
 
-[MIT](LICENSE). Map data in the pictures: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+[MIT](LICENSE). Map data in the picture: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
