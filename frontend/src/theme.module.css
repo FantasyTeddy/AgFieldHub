@@ -78,3 +78,29 @@
   background: var(--app-selected);
   box-shadow: none;
 }
+
+/* On phones and other touch screens, what is tapped is at least 44 px high. The inputs too, as buttons stand beside them. */
+@media (max-width: 48em), (pointer: coarse) {
+  :global(.mantine-Button-root),
+  :global(.mantine-Tabs-tab),
+  .menuItem {
+    min-height: 44px;
+  }
+
+  :global(.mantine-ActionIcon-root) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .inputControl {
+    --input-height: 44px;
+
+    min-height: 44px;
+  }
+
+  .choiceLabel {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+  }
+}
