@@ -752,7 +752,7 @@
   },
   "agShare": {
     "title": "Umstieg von AgShare",
-    "intro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder laden Sie von den Traktoren hoch.",
+    "intro": "AgOpenGPS kann AgFieldHub statt AgShare verwenden. Ihre Felder laden Sie von den Traktoren hoch, nicht direkt von AgShare: Ein Traktor kann neuere Felder haben als AgShare, und AgFieldHub braucht keinen Zugang zu Ihrem AgShare-Konto.",
     "download": {
       "title": "Herunterladen, was nur auf AgShare liegt",
       "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → Feld öffnen."
