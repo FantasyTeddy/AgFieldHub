@@ -20,7 +20,7 @@ A separate database or web server is not needed. AgFieldHub stores everything in
 | Your computer | Recommended |
 |---|---|
 | Windows 10 (version 1809 or later), Windows 11, Windows Server 2019 or later | [Windows installer](windows.mdx) |
-| Raspberry Pi OS (64-bit) or Debian, version 12 or later; Ubuntu 22.04 or later | [Debian package](raspberry-pi-debian-ubuntu.mdx) |
+| Raspberry Pi OS (64-bit) or Debian, version 12 or later; Ubuntu 22.04 or later | [Debian package](linux.mdx) |
 | A server that already runs Docker, or one that is reached with a domain and HTTPS | [Docker](docker.mdx) |
 | Other Linux systems, or only a short trial | [Without installing](without-installing.mdx) |
 

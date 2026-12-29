@@ -24,7 +24,7 @@ export default defineConfig({
           label: "Installation",
           items: [
             "guide/windows",
-            "guide/raspberry-pi-debian-ubuntu",
+            "guide/linux",
             "guide/docker",
             "guide/without-installing",
           ],
