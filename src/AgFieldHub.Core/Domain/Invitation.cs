@@ -9,7 +9,7 @@ namespace AgFieldHub.Core.Domain;
 /// </summary>
 public sealed class Invitation
 {
-    /// <summary>How long an invitation link is valid (user's choice, M4).</summary>
+    /// <summary>How long an invitation link is valid.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
     public required Guid Id { get; init; }
@@ -29,8 +29,7 @@ public sealed class Invitation
     public required DateTimeOffset ExpiresAt { get; set; }
 
     /// <summary>
-    /// The admin who made it; null once that admin's account is deleted. The invitation stays valid (user's choice after the
-    /// review of M4 part 3).
+    /// The admin who made it; null once that admin's account is deleted. The invitation stays valid.
     /// </summary>
     public required Guid? CreatedBy { get; set; }
 

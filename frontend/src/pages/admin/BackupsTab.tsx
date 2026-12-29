@@ -81,7 +81,7 @@ function BackupState({ status }: { status: BackupStatus }) {
   );
 }
 
-/** The Backups tab (OPS-03), as in the mockup the user chose. */
+/** The Backups tab (OPS-03). */
 export function BackupsTab() {
   const { t } = useTranslation();
   const { data: status } = useSuspenseQuery(backupsQuery);

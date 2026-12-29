@@ -47,6 +47,8 @@ The log then says that the address is already in use. Choose another port, as de
 
 AgOpenGPS 6.8.6 does not reliably say when an upload has failed. The "AgShare Upload" dialog reports success even if there was no connection or the server refused the upload. If the automatic upload when closing a field fails, no message appears. An upload also fails if the answer takes longer than 5 seconds. This can happen on a Raspberry Pi with an SD card, during a backup or when many fields are uploaded directly after one another.
 
+Fields are uploaded automatically only if "Upload On" is set in the "AgShare API" window. It is off by default.
+
 To check, open the field in the web interface: an upload that changed something appears there as a new version. An upload without changes adds no version.
 
 If the version is missing:
@@ -75,7 +77,7 @@ What helps depends on the problem:
 | AgOpenGPS does not connect or does not upload | The version of AgOpenGPS, HTTP or HTTPS, the time, and the log lines from that time |
 | A field is wrong, missing or in conflict | What was done on which device in which order, with times, and the log lines from that time. Describe the field in words |
 | A page looks wrong or does not work | The browser and its version, computer or phone, and a screenshot without a map |
-| Mails do not arrive | The error shown by "Send test email" |
+| Emails do not arrive | The error shown by "Send test email" |
 
 Everything on GitHub is public and may be copied, even if it is deleted later. Never send:
 

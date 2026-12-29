@@ -44,6 +44,8 @@ AgFieldHub follows the ports-and-adapters style ([ADR-0014](adr/0014-component-s
 | `AgFieldHub.Host` | The program: configuration, wiring, serving the web interface |
 | `frontend/` | The web interface (React and TypeScript) |
 
+The projects for ISOXML, GeoJSON and KML are still empty: import and export are part of a later milestone ([roadmap](roadmap.md)).
+
 When a version is stored, the core derives the domain model from the original data through a format reader, which it obtains through a port. Formats are therefore adapters, like storage and connectors.
 
 ## 2. Data model
@@ -68,7 +70,7 @@ Activity log (for display)
 |---|---|
 | User | Email, password hash, role, language, unit system, time of requested deletion |
 | Device | User, name, key hash, created, last seen, revoked |
-| Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, centre point, outline) |
+| Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, origin) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
 | Device base | Device, field, the states the device holds according to its uploads, the versions it read since |
@@ -80,7 +82,7 @@ Administrative entities: invitations, password reset links, sessions, server set
 
 The operator's texts (ACC-10) are the privacy policy, the legal notice and the welcome text of the login page, each in any of the languages of the web interface. They are Markdown: the web interface shows them without interpreting HTML and without loading pictures. A visitor sees a text in their own language or, if it is not written in it, in the server language, in English, or in the first language it is written in.
 
-The server language is a server setting. Mails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is the language the first admin chose, or else that of the browser at the first visit of the admin area, and English until then.
+The server language is a server setting. Emails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is the language the first admin chose, or else that of the browser at the first visit of the admin area, and English until then.
 
 All internal identifiers are time-ordered UUIDs (version 7).
 
@@ -183,7 +185,7 @@ Permanently deleting a field (requirement DEL-03) removes the field with its ver
 
 If a device still holds the field and uploads it later, the upload creates a new field.
 
-Deleting an account (requirement ACC-09) first locks it, like a disabled account: its sessions end, its devices are refused, and only the right password at login learns that it is to be deleted, with the date. Its user can cancel the deletion there and is logged in; an admin can cancel it in the admin area. The last active admin cannot be deleted, and an account that is to be deleted no longer counts as an active admin. After 7 days, the daily run deletes the account with its fields, versions, receipts, conflicts, devices and sessions, in one transaction per account; open invitations made by a deleted admin stay, no longer naming who made them; as an invitation lasts 7 days, this matters for links another admin renewed meanwhile. An account that cannot be deleted is logged and tried again the next day, without keeping the others. This happens before the file cleanup of the same run removes the original files that nothing refers to any more. With email set up, the account gets a mail when its deletion is asked for.
+Deleting an account (requirement ACC-09) first locks it, like a disabled account: its sessions end, its devices are refused, and only the right password at login learns that it is to be deleted, with the date. Its user can cancel the deletion there and is logged in; an admin can cancel it in the admin area. The last active admin cannot be deleted, and an account that is to be deleted no longer counts as an active admin. After 7 days, the daily run deletes the account with its fields, versions, receipts, conflicts, devices and sessions, in one transaction per account; open invitations made by a deleted admin stay, no longer naming who made them; as an invitation lasts 7 days, this matters for links another admin renewed meanwhile. An account that cannot be deleted is logged and tried again the next day, without keeping the others. This happens before the file cleanup of the same run removes the original files that nothing refers to any more. With email set up, the account gets an email when its deletion is asked for.
 
 ## 4. Web API
 
@@ -235,9 +237,9 @@ The first admin account is created as described in requirement ACC-01. AgFieldHu
 
 - An invitation is for one email address and works once, for 7 days. Only a hash of its token is stored, like API keys; the link exists in readable form only when it is made. Inviting an address again or making a new link replaces the earlier link.
 - A password reset link is an ASP.NET Core Identity token: valid for 24 hours, and bound to the password, so it stops working once the password has changed.
-- With email set up, a sign-up waits for its address to be confirmed (ACC-02). The confirmation link is an ASP.NET Core Identity token as well, valid for 24 hours; it confirms the address only with the password chosen at sign-up, so the owner of an address someone else signed up with is not logged in to that account. Wrong passwords there are slowed down per client address. Before the confirmation, the right password gets the answer that the address is not confirmed; this is not counted as a failed login. A lost link can be sent again; that request gets the same answer for every address and is slowed down per client address. A new password set through a reset link confirms the address too, since that link also came by mail. Signing up with an address that has an account gets the same answer as with a new one, and the owner of the address gets a mail instead; so sign-up does not show which addresses have an account. Without email, sign-up says that the address is taken: there is no other way to tell the visitor, so there it does show it, slowed down per client address.
+- With email set up, a sign-up waits for its address to be confirmed (ACC-02). The confirmation link is an ASP.NET Core Identity token as well, valid for 24 hours; it confirms the address only with the password chosen at sign-up, so the owner of an address someone else signed up with is not logged in to that account. Wrong passwords there are slowed down per client address. Before the confirmation, the right password gets the answer that the address is not confirmed; this is not counted as a failed login. A lost link can be sent again; that request gets the same answer for every address and is slowed down per client address. A new password set through a reset link confirms the address too, since that link also came by email. Signing up with an address that has an account gets the same answer as with a new one, and the owner of the address gets an email instead; so sign-up does not show which addresses have an account. Without email, sign-up says that the address is taken: there is no other way to tell the visitor, so there it does show it, slowed down per client address.
 - Without email, the admin area shows a link once, with a copy button and a QR code (ACC-05); a new one can be made at any time, and a new reset link ends the earlier ones.
-- Links in mails lead to the server address, a server setting. It is taken from the admin's browser at set-up, or on an installation from before it, or set up from the configuration, at the first visit of the admin area; the admin can change it on the Server tab. A request without login never decides where a link leads: its Host header can be chosen freely, and a link built from it would carry the token to another site. Without a stored address, such a request sends no mail.
+- Links in emails lead to the server address, a server setting. It is taken from the admin's browser at set-up, or on an installation from before it, or set up from the configuration, at the first visit of the admin area; the admin can change it on the Server tab. A request without login never decides where a link leads: its Host header can be chosen freely, and a link built from it would carry the token to another site. Without a stored address, such a request sends no email.
 - In all these links the token follows `#`. Browsers never send that part to a server, so it does not end up in the log of a reverse proxy; the page sends the token in the body of its request.
 
 ## 6. Operation
@@ -252,7 +254,7 @@ data/
   originals/           original files, named by content hash
   keys/                keys that ASP.NET Core uses to protect cookies and links
   logs/                log files
-  backups/             default backup destination (configurable)
+  backups/             daily backups and those made before an update
   instance.lock        held by the running server
   maintenance.lock     held while a backup, the file cleanup or a migration runs
   agfieldhub.db.before-upgrade
@@ -270,7 +272,7 @@ The keys must be included in backups. Without them, sessions and open invitation
 | Where | What |
 |---|---|
 | Configuration file and environment variables | Data folder, network address and port, certificate, trusted reverse proxies, admin details for automated set-up (ACC-01) |
-| Admin area (stored in the database) | Registration, server address and language, email, legal pages, log retention, update check, backup schedule, destination and retention |
+| Admin area (stored in the database) | Registration, server address and language, email, legal pages, log retention, update check |
 
 The operator's configuration file is `agfieldhub.json`, next to the program. No download contains it, so a new version keeps it, and the management commands read it as the server does. Environment variables and arguments take precedence, with the names of the settings, such as `Urls` and `AgFieldHub__DataFolder`. (`ASPNETCORE_URLS` does not: ASP.NET Core reads it before the file.) For example:
 
@@ -318,7 +320,7 @@ These tasks run inside AgFieldHub. No external scheduler is needed. If a daily b
 
 | Task | When |
 |---|---|
-| Backup | On the configured schedule (daily at 03:00 server time by default; a failed backup is tried again after an hour), on demand, before migrations |
+| Backup | Daily at 03:00 server time (a failed backup is tried again after an hour), on demand, before migrations |
 | Final account deletion | Daily, for accounts whose 7-day period has passed (ACC-09) |
 | Log cleanup | Daily, according to the configured retention (NFR-12) |
 | File cleanup | Daily, after the backup (section 6.4) |
@@ -371,7 +373,7 @@ A release is made in three steps:
 
 Versions with a suffix, such as `v1.2.3-beta.1`, are pre-releases, which the update check does not announce. Started by hand, the release workflow only builds and tests.
 
-GitHub creates the Docker image as private while the repository is private, and making the repository public does not change it. For 1.0, the package must be made public in its settings, which is checked by pulling the image without being logged in.
+GitHub creates the Docker image as private while the repository is private, and making the repository public does not change it. For the first release, the package must be made public in its settings, which is checked by pulling the image without being logged in.
 
 ## 7. Testing
 

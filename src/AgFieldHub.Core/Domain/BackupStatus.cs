@@ -23,7 +23,7 @@ public sealed record BackupStatus(
     int FailuresInARow)
 {
     /// <summary>
-    /// Backups older than this need attention (user's choice, M4): one missed daily run plus a margin, so that a server
+    /// Backups older than this need attention: one missed daily run plus a margin, so that a server
     /// that was off for a night does not warn.
     /// </summary>
     public static readonly TimeSpan OldAfter = TimeSpan.FromDays(2);

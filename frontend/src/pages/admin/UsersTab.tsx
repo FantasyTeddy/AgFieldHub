@@ -257,7 +257,7 @@ function RegistrationSection() {
 }
 
 /**
- * The accounts and open invitations, searched by address and in pages (user's choices, M4). Open invitations come first,
+ * The accounts and open invitations, searched by address and in pages. Open invitations come first,
  * below the invitation form, so that a new one appears where it was made.
  */
 export function UsersTab({

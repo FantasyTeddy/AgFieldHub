@@ -72,7 +72,7 @@ export function writtenLanguages(info: SiteText | undefined): Language[] {
 
 /**
  * The text in the reader's language, or else in the main language of the server, in English, or in the first one it is
- * written in (user's choice, M4), with the language it is written in.
+ * written in, with the language it is written in.
  */
 export function textFor(
   info: SiteText | undefined,

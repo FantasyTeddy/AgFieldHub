@@ -82,7 +82,7 @@ public enum EntryAction
     /// <summary>The attention entry was dismissed; nothing changed.</summary>
     Dismissed,
 
-    /// <summary>Later versions changed all parts of the entry again, so it closed by itself (the user's decision).</summary>
+    /// <summary>Later versions changed all parts of the entry again, so it closed by itself.</summary>
     Outdated,
 
     /// <summary>

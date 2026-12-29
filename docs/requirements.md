@@ -321,7 +321,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - who can create an account, next to the invitations;
     - server settings (address, language, legal pages, email, log retention);
     - version information and the update notice.
-  - The server language is the main language of an installation: for the operator's texts (ACC-10) when the visitor's language is not written, and for mails to people whose language is not known, such as invitations. It is pre-set to the language of the admin at set-up.
+  - The server language is the main language of an installation: for the operator's texts (ACC-10) when the visitor's language is not written, and for emails to people whose language is not known, such as invitations. It is pre-set to the language of the admin at set-up.
   - Acceptance: review.
 - **ACC-08: Visibility** (agreed; ADR-0008)
   - Fields are private by default.

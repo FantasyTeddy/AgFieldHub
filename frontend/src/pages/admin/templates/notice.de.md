@@ -19,4 +19,4 @@ _Ergänzen Sie die Teile in [eckigen Klammern], löschen Sie, was auf Sie nicht 
 
 - **Vertreten durch:** [Name]
 - **Handelsregister:** [Register und Nummer]
-- **Umsatzsteuer-Identifikationsnummer (MWST-Nummer):** [Nummer]
+- **Umsatzsteuer-Identifikationsnummer (Umsatzsteuer-Identifikationsnummer):** [Nummer]

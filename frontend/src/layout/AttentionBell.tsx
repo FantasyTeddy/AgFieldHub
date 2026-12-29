@@ -34,7 +34,7 @@ interface Group {
   items: Item[];
 }
 
-/** The entries of the bell, in the groups and order of the mockup the user chose: server, conflicts, reviews, duplicates. */
+/** The entries of the bell, in this order: server, conflicts, reviews, duplicates. */
 function useGroups(attention: Attention | undefined): Group[] {
   const { t } = useTranslation();
   const format = useFormat();
@@ -143,7 +143,7 @@ function useGroups(attention: Attention | undefined): Group[] {
 }
 
 /**
- * The bell in the header of every page (UI-03, user's choice in M4): it counts what needs attention now and lists it.
+ * The bell in the header of every page (UI-03): it counts what needs attention now and lists it.
  * Nothing is stored and nothing is marked as read; an entry disappears when it is resolved.
  */
 export function AttentionBell() {

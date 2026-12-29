@@ -5,7 +5,7 @@ import { exposure } from "./connection.ts";
 import classes from "./UnencryptedNote.module.css";
 
 /**
- * Says that the connection is not encrypted (OPS-07; user's choice in M4): beside the server address, calmly in the own
+ * Says that the connection is not encrypted (OPS-07): beside the server address, calmly in the own
  * network and as a warning over the internet; on the pages without login where a password is typed, only the warning. It describes a lasting state, so it is
  * not announced as an alert.
  */

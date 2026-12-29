@@ -16,7 +16,7 @@ public sealed class SiteText
 
 public enum SiteTextKind
 {
-    /// <summary>A short text on the login page, for example who runs this server (user's choice, M4).</summary>
+    /// <summary>A short text on the login page, for example who runs this server.</summary>
     Welcome,
 
     PrivacyPolicy,

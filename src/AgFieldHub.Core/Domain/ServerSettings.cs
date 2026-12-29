@@ -27,7 +27,7 @@ public sealed class ServerSettings
     /// </summary>
     public int LogRetentionDays { get; set; } = 7;
 
-    /// <summary>Whether AgFieldHub asks once a day for new releases (OPS-06). On by default (user's choice, M4).</summary>
+    /// <summary>Whether AgFieldHub asks once a day for new releases (OPS-06). On by default.</summary>
     public bool UpdateCheckEnabled { get; set; } = true;
 
     /// <summary>Whether anyone can sign up. By default, accounts are created by invitation only (ACC-02).</summary>
@@ -45,7 +45,7 @@ public sealed class ServerSettings
 
     /// <summary>
     /// The password at the SMTP server, encrypted with the keys in the data folder: it must be readable to send, so it
-    /// cannot be a hash (user's choice, M4). Null without a password.
+    /// cannot be a hash. Null without a password.
     /// </summary>
     public string? SmtpPasswordProtected { get; set; }
 

@@ -41,7 +41,7 @@ Map images come from OpenStreetMap. When you open a page with a map, your browse
 
 ## Email
 
-[Delete this section if email is not set up.] Mails about your account, such as invitations and links for a new password, are sent through [email provider].
+[Delete this section if email is not set up.] Emails about your account, such as invitations and links for a new password, are sent through [email provider].
 
 ## Where the server is
 

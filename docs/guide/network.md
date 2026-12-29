@@ -18,7 +18,7 @@ This works after the installation. Devices use the address `http://<name or IP a
 
 Set your router to always give the computer the same IP address. The setting is often called DHCP reservation. Otherwise the address in all devices becomes wrong when it changes.
 
-AgOpenGPS uploads a field when it is closed. If the device is not at home at that moment, the upload fails and is not repeated by itself. Upload these fields by hand at home: field dialog, "AgShare Upload". AgOpenGPS does not reliably say that an upload failed; see [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive).
+If "Upload On" is set in the "AgShare API" window, AgOpenGPS uploads a field when it is closed. It is off by default. If the device is not at home at that moment, the upload fails and is not repeated by itself. Upload these fields by hand at home: field dialog, "AgShare Upload". AgOpenGPS does not reliably say that an upload failed; see [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive).
 
 ## VPN
 
