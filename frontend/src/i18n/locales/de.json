@@ -51,8 +51,8 @@
     "heading": {
       "conflicts_one": "1 Konflikt",
       "conflicts_other": "{{count}} Konflikte",
-      "toCheck_one": "1 Feld zu prüfen",
-      "toCheck_other": "{{count}} Felder zu prüfen",
+      "toCheck_one": "1 zu prüfen",
+      "toCheck_other": "{{count}} zu prüfen",
       "calm": "Alles ist auf dem neuesten Stand"
     },
     "attention": {
@@ -68,7 +68,8 @@
       "toCheck_other": "{{count}} Uploads zu prüfen.",
       "notApplied_one": "Ein Upload wurde nicht übernommen.",
       "notApplied_other": "{{count}} Uploads wurden nicht übernommen.",
-      "duplicate": "Vielleicht dasselbe Feld wie {{other}}.",
+      "duplicate": "Vielleicht dasselbe Feld.",
+      "pair": "<first>{{first}}</first> und <second>{{second}}</second>",
       "choose": "Wählen",
       "check": "Prüfen",
       "chooseFor": "Für {{field}} wählen",

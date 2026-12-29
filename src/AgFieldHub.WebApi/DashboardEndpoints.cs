@@ -25,16 +25,12 @@ internal static class DashboardEndpoints
             var allDevices = await devices.ListAsync(userId, cancellation);
             var deviceNames = allDevices.ToDictionary(device => device.Id, device => device.Name);
             var (fieldCount, pairs) = await views.SummarizeAsync(userId, cancellation);
-            var duplicates = pairs
-                .Select(pair => new DuplicateInfo(pair.First.FieldId, pair.First.Name, pair.Second.FieldId, pair.Second.Name))
-                .OrderBy(pair => pair.Name, StringComparer.CurrentCulture)
-                .ToArray();
 
             return TypedResults.Ok(new DashboardInfo(
                 fieldCount,
                 [.. (await views.ListOpenConflictsAsync(userId, cancellation))
                     .Select(conflict => DashboardConflictInfo.From(conflict, deviceNames))],
-                duplicates,
+                DuplicateInfo.ListOf(pairs),
                 [.. (await views.CountOpenEntriesAsync(userId, cancellation))
                     .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
                 [.. allDevices
@@ -100,8 +96,17 @@ public sealed record ConflictSourceInfo(Guid? DeviceId, string? DeviceName);
 /// <summary>A conflicting part: which one, and for a guidance line its name.</summary>
 public sealed record ConflictPartNameInfo(PartKind Part, string? LineName);
 
-/// <summary>Two fields that may be the same (VER-07).</summary>
-public sealed record DuplicateInfo(Guid FieldId, string Name, Guid OtherFieldId, string OtherName);
+/// <summary>Two fields that may be the same (VER-07). Neither is the main one: they are in the order of their names.</summary>
+public sealed record DuplicateInfo(Guid FieldId, string Name, Guid OtherFieldId, string OtherName)
+{
+    internal static DuplicateInfo[] ListOf(IEnumerable<(FieldStamp First, FieldStamp Second)> pairs) =>
+    [
+        .. pairs
+            .Select(pair => StringComparer.CurrentCulture.Compare(pair.First.Name, pair.Second.Name) <= 0 ? pair : (First: pair.Second, Second: pair.First))
+            .Select(pair => new DuplicateInfo(pair.First.FieldId, pair.First.Name, pair.Second.FieldId, pair.Second.Name))
+            .OrderBy(pair => pair.Name, StringComparer.CurrentCulture),
+    ];
+}
 
 /// <summary>How many notices and attention entries of a field are open (CON-06).</summary>
 public sealed record OpenEntriesInfo(Guid FieldId, string FieldName, int Notices, int AttentionEntries);

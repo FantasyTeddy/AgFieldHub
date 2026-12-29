@@ -186,7 +186,7 @@ describe("dashboard", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "3 conflicts, 2 fields to check",
+        name: "3 conflicts, 2 to check",
       }),
     ).toBeInTheDocument();
     // The total area comes from the field list.
@@ -265,16 +265,25 @@ describe("dashboard", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "1 field to check",
+        name: "1 to check",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Check East" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", { name: "Check East and North" }),
+    ).toHaveAttribute("href", `/fields/${east}`);
+    // Neither is the main one: each name leads to its field.
+    const tasks = screen.getByRole("region", { name: "Needs your attention" });
+    expect(within(tasks).getByRole("link", { name: "East" })).toHaveAttribute(
       "href",
       `/fields/${east}`,
     );
+    expect(within(tasks).getByRole("link", { name: "North" })).toHaveAttribute(
+      "href",
+      `/fields/${north}`,
+    );
   });
 
-  it("uses the singular for a single conflict, and counts a field to check once", async () => {
+  it("counts what is listed: a conflict, and each thing to check", async () => {
     server({
       ...dashboard,
       conflicts: [dashboard.conflicts[0]],
@@ -294,7 +303,7 @@ describe("dashboard", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "1 conflict, 1 field to check",
+        name: "1 conflict, 2 to check",
       }),
     ).toBeInTheDocument();
   });
@@ -315,7 +324,7 @@ describe("dashboard", () => {
       "NorthChooseFendt 724 and John Deere 6R both changed: boundary and guidance line “AB 1”.",
       "SouthChoose2 open conflicts",
       "SouthCheck2 uploads to check. An upload was not applied.",
-      "EastCheckIt may be the same field as North.",
+      "East and NorthCheckThey may be the same field.",
     ]);
     // One conflict leads to its choices, several to the field.
     expect(
@@ -328,7 +337,7 @@ describe("dashboard", () => {
       within(attention).getByRole("link", { name: "Check South" }),
     ).toHaveAttribute("href", `/fields/${south}`);
     expect(
-      within(attention).getByRole("link", { name: "Check East" }),
+      within(attention).getByRole("link", { name: "Check East and North" }),
     ).toHaveAttribute("href", `/fields/${east}`);
   });
 

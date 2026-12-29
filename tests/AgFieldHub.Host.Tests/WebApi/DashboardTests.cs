@@ -96,7 +96,8 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         Assert.Equal(("Second tractor", "Tractor"), (conflict.Upload.DeviceName, conflict.Other.DeviceName));
         Assert.Equal([new PartDto("Boundary", null)], conflict.Parts);
         var duplicate = Assert.Single(dashboard.PossibleDuplicates);
-        Assert.Equal(["East", "East copy"], new[] { duplicate.Name, duplicate.OtherName }.Order(StringComparer.Ordinal));
+        // In the order of their names, whichever has the smaller id.
+        Assert.Equal(("East", "East copy"), (duplicate.Name, duplicate.OtherName));
         var entries = Assert.Single(dashboard.OpenEntries);
         Assert.Equal(("South", 1, 1), (entries.FieldName, entries.Notices, entries.AttentionEntries));
         Assert.Equal(["Second tractor", "Tractor"], dashboard.Devices.Select(device => device.Name));

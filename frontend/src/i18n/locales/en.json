@@ -51,8 +51,8 @@
     "heading": {
       "conflicts_one": "1 conflict",
       "conflicts_other": "{{count}} conflicts",
-      "toCheck_one": "1 field to check",
-      "toCheck_other": "{{count}} fields to check",
+      "toCheck_one": "1 to check",
+      "toCheck_other": "{{count}} to check",
       "calm": "Everything is up to date"
     },
     "attention": {
@@ -68,7 +68,8 @@
       "toCheck_other": "{{count}} uploads to check.",
       "notApplied_one": "An upload was not applied.",
       "notApplied_other": "{{count}} uploads were not applied.",
-      "duplicate": "It may be the same field as {{other}}.",
+      "duplicate": "They may be the same field.",
+      "pair": "<first>{{first}}</first> and <second>{{second}}</second>",
       "choose": "Choose",
       "check": "Check",
       "chooseFor": "Choose for {{field}}",

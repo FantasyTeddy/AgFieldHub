@@ -17,6 +17,11 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* Another field over the first one, which stays visible. */
+.path[data-over] {
+  fill-opacity: 0.45;
+}
+
 .shape[data-marker="review"] .path,
 .shape[data-marker="duplicate"] .path {
   stroke: #ffd02e;

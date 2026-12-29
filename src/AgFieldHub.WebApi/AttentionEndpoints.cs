@@ -44,9 +44,7 @@ internal static class AttentionEndpoints
                     .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
                 [.. (await views.CountOpenEntriesAsync(userId, cancellation))
                     .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
-                [.. pairs
-                    .Select(pair => new DuplicateInfo(pair.First.FieldId, pair.First.Name, pair.Second.FieldId, pair.Second.Name))
-                    .OrderBy(pair => pair.Name, StringComparer.CurrentCulture)],
+                DuplicateInfo.ListOf(pairs),
                 backupProblem,
                 newVersion));
         }).WithTags("Dashboard");

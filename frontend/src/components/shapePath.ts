@@ -5,16 +5,16 @@ export const box = 32;
 const margin = 3;
 
 /**
- * The outline of a boundary as an SVG path, north up, fitted into the drawing area. Longitudes are scaled by the cosine of
- * the latitude, so that the shape keeps its proportions.
+ * The outlines of boundaries as SVG paths, north up, fitted into the drawing area together, so that they lie as on the ground.
+ * Longitudes are scaled by the cosine of the latitude, so that the shapes keep their proportions.
  */
-export function shapePath(boundary: Boundary): string {
-  const rings = [boundary.outer, ...boundary.holes].filter(
-    (ring) => ring.length > 2,
+export function shapePaths(boundaries: Boundary[]): string[] {
+  const shapes = boundaries.map((boundary) =>
+    [boundary.outer, ...boundary.holes].filter((ring) => ring.length > 2),
   );
-  const points = rings.flat();
+  const points = shapes.flat(2);
   if (points.length === 0) {
-    return "";
+    return boundaries.map(() => "");
   }
   const latitude =
     points.reduce((sum, point) => sum + point.lat, 0) / points.length;
@@ -29,16 +29,18 @@ export function shapePath(boundary: Boundary): string {
   const offsetX = margin + (box - 2 * margin - (maxX - minX) * scale) / 2;
   const offsetY = margin + (box - 2 * margin - (maxY - minY) * scale) / 2;
   const coordinate = (value: number) => Math.round(value * 10) / 10;
-  return rings
-    .map(
-      (ring) =>
-        ring
-          .map((point, index) => {
-            const x = offsetX + (point.lon * scaleX - minX) * scale;
-            const y = offsetY + (maxY - point.lat) * scale;
-            return `${index === 0 ? "M" : "L"}${coordinate(x)} ${coordinate(y)}`;
-          })
-          .join(" ") + " Z",
-    )
-    .join(" ");
+  return shapes.map((rings) =>
+    rings
+      .map(
+        (ring) =>
+          ring
+            .map((point, index) => {
+              const x = offsetX + (point.lon * scaleX - minX) * scale;
+              const y = offsetY + (maxY - point.lat) * scale;
+              return `${index === 0 ? "M" : "L"}${coordinate(x)} ${coordinate(y)}`;
+            })
+            .join(" ") + " Z",
+      )
+      .join(" "),
+  );
 }

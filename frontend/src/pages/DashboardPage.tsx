@@ -1,7 +1,7 @@
 import { Anchor, Button, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import {
   dashboardInterval,
@@ -30,11 +30,12 @@ import classes from "./DashboardPage.module.css";
 /** At most this many fields to check are shown before "Show more". */
 const shownFields = 4;
 
-/** Something that needs the user: the field, one sentence, and the button that leads to it. */
+/** Something that needs the user: the field, or two that may be the same, one sentence, and the button that leads to it. */
 interface Task {
   key: string;
   fieldId: string;
   fieldName: string;
+  other?: { id: string; name: string };
   marker: FieldMarker;
   text: string;
   to: string;
@@ -107,12 +108,31 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
         key: `duplicate-${pair.fieldId}-${pair.otherFieldId}`,
         fieldId: pair.fieldId,
         fieldName: pair.name,
+        other: { id: pair.otherFieldId, name: pair.otherName },
         marker: "duplicate",
-        text: t("dashboard.tasks.duplicate", { other: pair.otherName }),
+        text: t("dashboard.tasks.duplicate"),
         to: `/fields/${pair.fieldId}`,
       })),
     ],
   };
+}
+
+/** The name of the field, or of both that may be the same: neither is the main one. Each leads to its page. */
+function TaskFields({ task: { fieldId, fieldName, other } }: { task: Task }) {
+  const field = (id: string) => (
+    <Anchor component={Link} to={`/fields/${id}`} c="inherit" inherit />
+  );
+  return other ? (
+    <Trans
+      i18nKey="dashboard.tasks.pair"
+      values={{ first: fieldName, second: other.name }}
+      components={{ first: field(fieldId), second: field(other.id) }}
+    />
+  ) : (
+    <Anchor component={Link} to={`/fields/${fieldId}`} c="inherit" inherit>
+      {fieldName}
+    </Anchor>
+  );
 }
 
 /** What needs the user, each with its button (UI-02). */
@@ -124,6 +144,8 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
   if (conflicts.length + checks.length === 0) {
     return null;
   }
+  const boundaryOf = (id: string) =>
+    fields?.find((field) => field.id === id)?.boundary;
   const hidden = checks.length - shownFields;
   const shown = [
     ...conflicts,
@@ -135,19 +157,13 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
         {shown.map((task) => (
           <li key={task.key} className={list.row}>
             <FieldShape
-              boundary={
-                fields?.find((field) => field.id === task.fieldId)?.boundary
-              }
+              boundary={boundaryOf(task.fieldId)}
+              other={task.other && boundaryOf(task.other.id)}
               marker={task.marker}
             />
-            <Anchor
-              component={Link}
-              to={`/fields/${task.fieldId}`}
-              c="inherit"
-              className={list.name}
-            >
-              {task.fieldName}
-            </Anchor>
+            <span className={list.name}>
+              <TaskFields task={task} />
+            </span>
             <Button
               component={Link}
               to={task.to}
@@ -157,7 +173,14 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
                 task.marker === "conflict"
                   ? "dashboard.tasks.chooseFor"
                   : "dashboard.tasks.checkFor",
-                { field: task.fieldName },
+                {
+                  field: task.other
+                    ? t("bell.duplicate", {
+                        first: task.fieldName,
+                        second: task.other.name,
+                      })
+                    : task.fieldName,
+                },
               )}
             >
               {t(
@@ -188,17 +211,15 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
   );
 }
 
-/** The heading: what is waiting, for example "1 conflict, 2 fields to check". */
+/** The heading: what is waiting, for example "1 conflict, 2 to check". */
 function useHeading({
   conflicts,
   openEntries,
   possibleDuplicates,
 }: Dashboard): string {
   const { t } = useTranslation();
-  const toCheck = new Set([
-    ...openEntries.map((entry) => entry.fieldId),
-    ...possibleDuplicates.map((pair) => pair.fieldId),
-  ]).size;
+  // As many as the list below has to check.
+  const toCheck = openEntries.length + possibleDuplicates.length;
   const parts = [
     ...(conflicts.length > 0
       ? [t("dashboard.heading.conflicts", { count: conflicts.length })]

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { shapePath } from "./shapePath.ts";
+import type { Boundary } from "../api/fields.ts";
+import { shapePaths } from "./shapePath.ts";
+
+const shapePath = (boundary: Boundary) => shapePaths([boundary])[0];
 
 /** The points of a path as [x, y] pairs. */
 function points(path: string): number[][] {
@@ -50,5 +53,25 @@ describe("field shape", () => {
       ],
     });
     expect(path.match(/M/g)).toHaveLength(2);
+  });
+
+  it("draws two fields as they lie on the ground", () => {
+    const square = (lon: number) => ({
+      outer: [
+        { lat: 47, lon },
+        { lat: 47, lon: lon + 0.002 },
+        { lat: 47.001, lon: lon + 0.002 },
+        { lat: 47.001, lon },
+      ],
+      holes: [],
+    });
+    const [first, second] = shapePaths([square(8), square(8.001)]).map(points);
+    const width = first[1][0] - first[0][0];
+
+    // Equally large, the second one half its width further east, and both in the box.
+    expect(second[1][0] - second[0][0]).toBeCloseTo(width, 0);
+    expect(second[0][0] - first[0][0]).toBeCloseTo(width / 2, 0);
+    expect(second[0][1]).toBe(first[0][1]);
+    expect(second[1][0] - first[0][0]).toBeCloseTo(26, 0);
   });
 });

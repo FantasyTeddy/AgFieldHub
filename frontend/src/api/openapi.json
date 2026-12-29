@@ -3417,7 +3417,7 @@
             "type": "string"
           }
         },
-        "description": "Two fields that may be the same (VER-07)."
+        "description": "Two fields that may be the same (VER-07). Neither is the main one: they are in the order of their names."
       },
       "EmailChangeRequest": {
         "required": [
