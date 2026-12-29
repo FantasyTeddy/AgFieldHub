@@ -29,7 +29,7 @@ public sealed class ServerAddressTests : IAsyncLifetime
         }
 
         _admin = await _factory.CreateLoggedInClientAsync(_adminUser);
-        _admin.Host = "hub.example.ch:8080";
+        _admin.Host = "hub.example.com:8080";
     }
 
     public async ValueTask DisposeAsync()
@@ -42,17 +42,17 @@ public sealed class ServerAddressTests : IAsyncLifetime
     [Fact]
     public async Task The_first_admin_visit_stores_the_address_and_a_later_one_does_not_change_it()
     {
-        Assert.Equal("http://hub.example.ch:8080", (await SettingsAsync()).ServerAddress);
+        Assert.Equal("http://hub.example.com:8080", (await SettingsAsync()).ServerAddress);
 
         _admin.Host = "somewhere.else";
-        Assert.Equal("http://hub.example.ch:8080", (await SettingsAsync()).ServerAddress);
+        Assert.Equal("http://hub.example.com:8080", (await SettingsAsync()).ServerAddress);
     }
 
     [Fact]
     public async Task A_forged_host_does_not_change_the_link_of_a_reset_mail()
     {
         await SetUpEmailAsync();
-        await SetAddressAsync("https://hub.example.ch/farm/");
+        await SetAddressAsync("https://hub.example.com/farm/");
         using var attacker = _factory.CreateWebClient();
         attacker.Host = "evil.example";
         await attacker.OpenAsync();
@@ -60,7 +60,7 @@ public sealed class ServerAddressTests : IAsyncLifetime
         (await attacker.PostAsync("/app/api/password-reset/request", new { email = _adminUser.Email, language = "en" })).Dispose();
 
         var mail = await MailToAsync(_adminUser.Email);
-        Assert.Contains("https://hub.example.ch/farm/reset-password#user=", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("https://hub.example.com/farm/reset-password#user=", mail.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("evil.example", mail.Raw, StringComparison.Ordinal);
     }
 
@@ -83,7 +83,7 @@ public sealed class ServerAddressTests : IAsyncLifetime
         }
 
         Assert.Equal(2, _smtp.Mails.Count);
-        Assert.All(_smtp.Mails, mail => Assert.Contains("http://hub.example.ch:8080/confirm-email#user=", mail.Text, StringComparison.Ordinal));
+        Assert.All(_smtp.Mails, mail => Assert.Contains("http://hub.example.com:8080/confirm-email#user=", mail.Text, StringComparison.Ordinal));
         Assert.All(_smtp.Mails, mail => Assert.DoesNotContain("evil.example", mail.Raw, StringComparison.Ordinal));
     }
 
@@ -110,7 +110,7 @@ public sealed class ServerAddressTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("https://Hub.Example.ch/", "https://hub.example.ch")]
+    [InlineData("https://Hub.Example.com/", "https://hub.example.com")]
     [InlineData(" http://192.168.1.20:5000/agfieldhub/ ", "http://192.168.1.20:5000/agfieldhub")]
     public async Task The_admin_changes_the_address(string entered, string stored)
     {
@@ -121,18 +121,18 @@ public sealed class ServerAddressTests : IAsyncLifetime
 
     [Theory]
     [InlineData("")]
-    [InlineData("hub.example.ch")]
-    [InlineData("ftp://hub.example.ch")]
-    [InlineData("https://hub.example.ch/?a=1")]
-    [InlineData("https://hub.example.ch/#top")]
-    [InlineData("https://user:secret@hub.example.ch")]
+    [InlineData("hub.example.com")]
+    [InlineData("ftp://hub.example.com")]
+    [InlineData("https://hub.example.com/?a=1")]
+    [InlineData("https://hub.example.com/#top")]
+    [InlineData("https://user:secret@hub.example.com")]
     public async Task Addresses_that_are_not_a_web_address_are_refused(string entered)
     {
         using var response = await _admin.PutAsync("/app/api/admin/settings/server-address", new { address = entered });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("InvalidServerAddress", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
-        Assert.Equal("http://hub.example.ch:8080", (await SettingsAsync()).ServerAddress);
+        Assert.Equal("http://hub.example.com:8080", (await SettingsAsync()).ServerAddress);
     }
 
     [Fact]

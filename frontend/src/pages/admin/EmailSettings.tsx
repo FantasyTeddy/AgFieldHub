@@ -148,6 +148,7 @@ function EmailForm({
         />
         <TextInput
           label={t("admin.email.senderAddress")}
+          description={t("admin.email.senderAddressHelp")}
           type="email"
           required
           value={form.senderAddress ?? ""}

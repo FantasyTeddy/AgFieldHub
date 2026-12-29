@@ -60,7 +60,7 @@ describe("the server address (ACC-05)", () => {
     expect(screen.getByRole("button", { name: "Save address" })).toBeDisabled();
 
     await userEvent.clear(input);
-    await userEvent.type(input, "https://hub.example.ch");
+    await userEvent.type(input, "https://hub.example.com");
     await userEvent.click(screen.getByRole("button", { name: "Save address" }));
 
     expect(await screen.findByText("Saved.")).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("the server address (ACC-05)", () => {
       requests.find(
         (request) => request.path === "/app/api/admin/settings/server-address",
       )?.body,
-    ).toEqual({ address: "https://hub.example.ch" });
+    ).toEqual({ address: "https://hub.example.com" });
   });
 
   it("says what a valid address looks like", async () => {
@@ -77,7 +77,7 @@ describe("the server address (ACC-05)", () => {
 
     const input = await screen.findByRole("textbox", { name: "Address" });
     await userEvent.clear(input);
-    await userEvent.type(input, "hub.example.ch");
+    await userEvent.type(input, "hub.example.com");
     await userEvent.click(screen.getByRole("button", { name: "Save address" }));
 
     expect(

@@ -62,7 +62,7 @@ public sealed class SetupTests
         }
 
         var entered = spelling == "exact" ? code : code.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
-        browser.Host = "hub.example.ch";
+        browser.Host = "hub.example.com";
         browser.AcceptLanguage = "fr-CH, de-CH;q=0.9, en;q=0.8";
         using var with = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = entered });
         Assert.Equal(HttpStatusCode.OK, with.StatusCode);
@@ -72,7 +72,7 @@ public sealed class SetupTests
         browser.Host = "another.name";
         browser.AcceptLanguage = "en";
         var settings = await browser.GetJsonAsync<ServerAddressDto>("/app/api/admin/settings");
-        Assert.Equal("http://hub.example.ch", settings.ServerAddress);
+        Assert.Equal("http://hub.example.com", settings.ServerAddress);
         // And the language of the admin's browser is the main language of the server.
         Assert.Equal("de", settings.ServerLanguage);
     }

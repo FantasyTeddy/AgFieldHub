@@ -73,7 +73,7 @@ describe("settings", () => {
     const form = within(
       await screen.findByRole("group", { name: "Email address" }),
     );
-    await userEvent.type(form.getByLabelText(/New email address/), "n@e.ch");
+    await userEvent.type(form.getByLabelText(/New email address/), "n@e.com");
     await userEvent.type(form.getByLabelText(/Current password/), "wrong");
     await userEvent.click(form.getByRole("button", { name: /Change/ }));
     expect(await form.findByRole("alert")).toHaveTextContent(/20 seconds/);

@@ -131,7 +131,7 @@ export function serverTabAnswer({
           registrationOpen: false,
           emailConfigured: false,
           email: null,
-          serverAddress: "https://hub.example.ch",
+          serverAddress: "https://hub.example.com",
           serverLanguage: "en",
           logRetentionDays: 7,
         },

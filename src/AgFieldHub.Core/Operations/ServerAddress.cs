@@ -48,7 +48,7 @@ public sealed class ServerAddress(ISettingsStore settings, WriteLock writeLock)
         return true;
     }
 
-    /// <summary>The address as it is stored, for example "https://hub.example.ch/farm"; null if it is not one.</summary>
+    /// <summary>The address as it is stored, for example "https://hub.example.com/farm"; null if it is not one.</summary>
     public static string? Normalize(string? value) =>
         Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var uri)
         && uri.Scheme is "http" or "https"

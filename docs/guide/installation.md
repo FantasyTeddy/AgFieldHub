@@ -139,7 +139,7 @@ Daily backups are made at 03:00 UTC. To use your own time zone, add this to the 
 
 ```yaml
     environment:
-      TZ: Europe/Zurich
+      TZ: Europe/Berlin
 ```
 
 ## Without installing

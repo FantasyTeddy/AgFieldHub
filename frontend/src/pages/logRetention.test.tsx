@@ -20,7 +20,7 @@ function server(response: { status: number; body?: object }) {
           registrationOpen: false,
           emailConfigured: false,
           email: null,
-          serverAddress: "https://hub.example.ch",
+          serverAddress: "https://hub.example.com",
           logRetentionDays: 7,
         },
       };

@@ -547,7 +547,7 @@
       "address": {
         "title": "Serveradresse",
         "label": "Adresse",
-        "help": "Die Adresse, unter der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.ch. Links in E-Mails beginnen damit.",
+        "help": "Die Adresse, unter der AgFieldHub geöffnet wird, zum Beispiel https://hub.example.com. Links in E-Mails beginnen damit.",
         "save": "Adresse speichern",
         "saved": "Gespeichert."
       },
@@ -593,8 +593,9 @@
       "password": "Passwort",
       "passwordKept": "Leer lassen, um das gespeicherte Passwort zu behalten.",
       "senderAddress": "Absenderadresse",
+      "senderAddressHelp": "Empfänger sehen diese Adresse als Absender der E-Mails. Viele Anbieter akzeptieren nur die Adresse des oben verwendeten Kontos.",
       "senderName": "Absendername",
-      "senderNameHelp": "Zum Beispiel „AgFieldHub Hof Meier“. Freiwillig.",
+      "senderNameHelp": "Wird Empfängern mit der Adresse angezeigt, zum Beispiel „AgFieldHub Hof Meier“. Freiwillig.",
       "save": "Speichern",
       "cancel": "Abbrechen"
     },
@@ -719,7 +720,7 @@
     "intro": "Geben Sie das Passwort ein, das Sie beim Erstellen des Kontos gewählt haben.",
     "password": "Passwort",
     "submit": "Bestätigen und anmelden",
-    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, legen Sie mit «Passwort vergessen?» auf der Anmeldeseite Ihr eigenes fest."
+    "wrongPassword": "Das ist nicht das Passwort, das beim Erstellen des Kontos gewählt wurde. Wenn Sie das Konto nicht selbst erstellt haben, legen Sie mit „Passwort vergessen?“ auf der Anmeldeseite Ihr eigenes fest."
   },
   "bell": {
     "label": "Braucht Ihre Aufmerksamkeit",

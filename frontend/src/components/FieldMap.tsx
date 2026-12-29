@@ -241,7 +241,8 @@ export function FieldMap({
     created.on("zoomend moveend", () =>
       drawLabels(created, labelGroup, labels.current),
     );
-    created.setView([47, 8], 6);
+    // The whole world, until there is something to show.
+    created.setView([20, 0], 2);
     map.current = created;
     created.on("dragstart keydown", () => {
       fitted.current = null;

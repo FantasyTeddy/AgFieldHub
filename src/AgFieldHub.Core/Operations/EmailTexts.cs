@@ -50,7 +50,7 @@ public static class EmailTexts
             "Your account {email} at AgFieldHub at {server} will be deleted on {due}, with all its fields, versions and devices. Until then it is locked.\n\nTo keep it, log in at {server} before then with your password and choose \"Cancel the deletion\", or ask the person who runs the server.\n\nData in backups disappears as old backups are deleted."),
         new(
             "Ihr AgFieldHub-Konto wird gelöscht",
-            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen «Löschung abbrechen», oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
+            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen „Löschung abbrechen“, oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
 
     /// <summary>The deletion of an account was asked for (ACC-09): when it happens, and how to keep the account.</summary>
     public static EmailMessage DeletionMail(string to, string server, DateTimeOffset due, TimeZoneInfo timeZone, string? language) =>
@@ -62,7 +62,7 @@ public static class EmailTexts
             "Someone tried to create an account at AgFieldHub at {server} with your address {email}. You already have an account there.\n\nIf that was you, log in at {server}. If you do not know your password any more, use \"Forgot your password?\" on the login page.\n\nIf it was not you, you can ignore this email; nothing has changed."),
         new(
             "Ihr AgFieldHub-Konto",
-            "Jemand wollte bei AgFieldHub unter {server} ein Konto mit Ihrer Adresse {email} erstellen. Sie haben dort bereits ein Konto.\n\nFalls Sie das waren, melden Sie sich unter {server} an. Wenn Sie Ihr Passwort nicht mehr wissen, nutzen Sie «Passwort vergessen?» auf der Anmeldeseite.\n\nFalls nicht, können Sie diese E-Mail ignorieren; es hat sich nichts geändert."));
+            "Jemand wollte bei AgFieldHub unter {server} ein Konto mit Ihrer Adresse {email} erstellen. Sie haben dort bereits ein Konto.\n\nFalls Sie das waren, melden Sie sich unter {server} an. Wenn Sie Ihr Passwort nicht mehr wissen, nutzen Sie „Passwort vergessen?“ auf der Anmeldeseite.\n\nFalls nicht, können Sie diese E-Mail ignorieren; es hat sich nichts geändert."));
 
     /// <summary>
     /// A sign-up with an address that has an account (ACC-02): its owner is told instead of the visitor, so that sign-up does
@@ -92,7 +92,7 @@ public static class EmailTexts
     /// <summary>A time as people of the language write it, in the server's time zone, for example "29 November 2026, 07:50".</summary>
     private static string FormatTime(DateTimeOffset time, TimeZoneInfo timeZone, string? language)
     {
-        var culture = System.Globalization.CultureInfo.GetCultureInfo(language == Languages.German ? "de-CH" : "en-GB");
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(language == Languages.German ? "de-DE" : "en-GB");
         var local = TimeZoneInfo.ConvertTime(time, timeZone);
         return local.ToString(language == Languages.German ? "d. MMMM yyyy, HH:mm" : "d MMMM yyyy, HH:mm", culture);
     }

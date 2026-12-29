@@ -10,7 +10,7 @@ public sealed class ServerSettings
     public int Id { get; init; } = 1;
 
     /// <summary>
-    /// The address people open AgFieldHub with, such as https://hub.example.ch: links in mails lead there. Taken from the
+    /// The address people open AgFieldHub with, such as https://hub.example.com: links in mails lead there. Taken from the
     /// admin's browser at set-up, or on an earlier installation at the first visit of the admin area, and changeable there.
     /// Never taken from an anonymous request, whose Host header anyone can choose (review of M4 part 2).
     /// </summary>
