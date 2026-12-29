@@ -66,3 +66,10 @@
     padding: 12px 20px;
   }
 }
+
+/* In a low window, the choices need the room. */
+@media (max-height: 34em) {
+  .actions {
+    position: static;
+  }
+}

@@ -1,4 +1,10 @@
-import { ActionIcon, Anchor, Button, Text } from "@mantine/core";
+import {
+  ActionIcon,
+  Anchor,
+  Button,
+  Text,
+  VisuallyHidden,
+} from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   IconAlertCircle,
@@ -8,7 +14,7 @@ import {
   IconCopy,
   IconInfoCircle,
 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { FieldConflict } from "../../api/conflicts.ts";
@@ -23,12 +29,39 @@ import type { FieldDetail, FieldListItem } from "../../api/fields.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import type { LegendItem } from "../../components/MapLegend.tsx";
+import { useFormat } from "../../i18n/format.ts";
 import { StageCard } from "../../layout/StageCard.tsx";
+import { focusHeading, isFocusLost } from "../../layout/focus.ts";
 import { useDescribeDifference } from "./describe.ts";
 import { useListFormat, usePartName, useSource } from "./parts.ts";
-import { useReplacedSource, type Problem } from "./problems.ts";
+import { problemKey, useReplacedSource, type Problem } from "./problems.ts";
 import classes from "./ProblemCard.module.css";
 import { MoveToTrashButton } from "./TrashButtons.tsx";
+
+interface CardProps {
+  legend: LegendItem[];
+  footer: ReactNode;
+  card: Ref<HTMLElement>;
+}
+
+/** What is in conflict. */
+function useConflictTitle(): (conflict: FieldConflict) => string {
+  const { t } = useTranslation();
+  const partName = usePartName();
+  const listOf = useListFormat();
+  return ({ parts }) => {
+    const [first, ...more] = parts;
+    return first === undefined || more.length > 0
+      ? t("fields.conflicts.parts", {
+          parts: listOf(parts.map(partName), true),
+        })
+      : first.part === "Boundary" ||
+          first.part === "Name" ||
+          first.part === "Origin"
+        ? t(`fields.conflicts.onePart.${first.part}`)
+        : t("fields.conflicts.onePart.other", { part: partName(first) });
+  };
+}
 
 /** An open conflict: what is in conflict, and the way to its resolution (UI-05). */
 function ConflictCard({
@@ -36,31 +69,19 @@ function ConflictCard({
   conflict,
   legend,
   footer,
-}: {
+  card,
+}: CardProps & {
   field: FieldDetail;
   conflict: FieldConflict;
-  legend: LegendItem[];
-  footer: ReactNode;
 }) {
   const { t } = useTranslation();
-  const partName = usePartName();
-  const listOf = useListFormat();
-  const [first, ...more] = conflict.parts;
-  const title =
-    first === undefined || more.length > 0
-      ? t("fields.conflicts.parts", {
-          parts: listOf(conflict.parts.map(partName), true),
-        })
-      : first.part === "Boundary" ||
-          first.part === "Name" ||
-          first.part === "Origin"
-        ? t(`fields.conflicts.onePart.${first.part}`)
-        : t("fields.conflicts.onePart.other", { part: partName(first) });
+  const title = useConflictTitle();
   return (
     <StageCard
+      ref={card}
       tone="conflict"
       icon={IconAlertTriangle}
-      title={title}
+      title={title(conflict)}
       legend={legend}
       actions={
         <Button
@@ -105,16 +126,18 @@ function EntryCard({
   field,
   entry,
   currentVersionId,
+  mapError,
   legend,
   footer,
-}: {
+  card,
+}: CardProps & {
   field: FieldDetail;
   entry: Entry;
   currentVersionId: string;
-  legend: LegendItem[];
-  footer: ReactNode;
+  mapError: unknown;
 }) {
   const { t } = useTranslation();
+  const format = useFormat();
   const device = useSource()(entry);
   const title = useEntryTitle();
   const partName = usePartName();
@@ -176,6 +199,7 @@ function EntryCard({
 
   return (
     <StageCard
+      ref={card}
       tone="check"
       icon={notice ? IconInfoCircle : IconAlertCircle}
       title={title(field, entry)}
@@ -230,7 +254,12 @@ function EntryCard({
             <p>{t("fields.entries.linesAddedText", { device })}</p>
           )}
           {!notice && <p>{t("fields.entries.attentionText")}</p>}
-          <p>{t("fields.entries.concerns", { parts })}</p>
+          <p>
+            {t("fields.entries.concerns", {
+              time: format.moment(entry.receivedAt),
+              parts,
+            })}
+          </p>
         </>
       )}
       {outdated.length > 0 && actionable && (
@@ -240,7 +269,7 @@ function EntryCard({
           })}
         </Text>
       )}
-      <ErrorAlert error={handle.error} />
+      <ErrorAlert error={handle.error ?? mapError} />
     </StageCard>
   );
 }
@@ -251,16 +280,16 @@ function DuplicateCard({
   other,
   legend,
   footer,
-}: {
+  card,
+}: CardProps & {
   field: FieldDetail;
   other: FieldListItem;
-  legend: LegendItem[];
-  footer: ReactNode;
 }) {
   const { t } = useTranslation();
   const dismiss = useDismissDuplicate();
   return (
     <StageCard
+      ref={card}
       tone="check"
       icon={IconCopy}
       title={
@@ -325,6 +354,60 @@ function ConfirmAllButton({
   );
 }
 
+/** The title of a problem's card as plain text. */
+function useProblemTitle(): (field: FieldDetail, problem: Problem) => string {
+  const { t } = useTranslation();
+  const conflictTitle = useConflictTitle();
+  const entryTitle = useEntryTitle();
+  return (field, problem) => {
+    switch (problem.kind) {
+      case "conflict":
+        return conflictTitle(problem.conflict);
+      case "entry":
+        return entryTitle(field, problem.entry);
+      default:
+        return t("fields.duplicate.title", {
+          other: problem.other.name,
+        }).replaceAll(/<\/?field>/g, "");
+    }
+  };
+}
+
+/**
+ * Keeps the focus when another card replaces the one that had it: on the same arrow after a step, on the title of the next
+ * card after an action, and on the heading of the page after the last one (NFR-09).
+ */
+function useCardFocus(key: string | null) {
+  const card = useRef<HTMLElement>(null);
+  const before = useRef(key);
+  const stepped = useRef<number | null>(null);
+  useEffect(() => {
+    const isFirst = before.current === null;
+    if (before.current === key) {
+      return;
+    }
+    before.current = key;
+    const by = stepped.current;
+    stepped.current = null;
+    if (isFirst || !isFocusLost()) {
+      return;
+    }
+    if (key === null) {
+      focusHeading();
+      return;
+    }
+    card.current
+      ?.querySelector<HTMLElement>(by === null ? "h2" : `[data-step="${by}"]`)
+      ?.focus({ preventScroll: true });
+  }, [key]);
+  return {
+    card,
+    onStep: (by: number) => {
+      stepped.current = by;
+    },
+  };
+}
+
 /** One of the problems of a field, with the way to the others. */
 export function ProblemCard({
   field,
@@ -333,6 +416,7 @@ export function ProblemCard({
   onIndex,
   currentVersionId,
   legend,
+  mapError,
 }: {
   field: FieldDetail;
   problems: Problem[];
@@ -341,9 +425,15 @@ export function ProblemCard({
   /** The version the entries were loaded with. */
   currentVersionId: string;
   legend: LegendItem[];
+  /** Why the map cannot show what is not in use. */
+  mapError: unknown;
 }) {
   const { t } = useTranslation();
+  const title = useProblemTitle();
   const problem = problems[index];
+  const { card, onStep } = useCardFocus(problem ? problemKey(problem) : null);
+  // Only a step is announced; it stays outside the cards, as a region that is new says nothing.
+  const [announced, setAnnounced] = useState(false);
   if (problem === undefined) {
     return null;
   }
@@ -351,12 +441,18 @@ export function ProblemCard({
   const entries = problems.flatMap((other) =>
     other.kind === "entry" ? [other.entry] : [],
   );
+  const position = t("fields.problems.position", { number: index + 1, count });
   const step = (by: number, label: string, icon: ReactNode) => (
     <ActionIcon
       variant="transparent"
       className={classes.step}
       aria-label={label}
-      onClick={() => onIndex((index + by + count) % count)}
+      data-step={by}
+      onClick={() => {
+        onStep(by);
+        setAnnounced(true);
+        onIndex((index + by + count) % count);
+      }}
     >
       {icon}
     </ActionIcon>
@@ -369,9 +465,7 @@ export function ProblemCard({
           t("fields.problems.previous"),
           <IconChevronLeft size={18} aria-hidden />,
         )}
-        <span aria-live="polite">
-          {t("fields.problems.position", { number: index + 1, count })}
-        </span>
+        <span>{position}</span>
         {step(
           1,
           t("fields.problems.next"),
@@ -383,37 +477,30 @@ export function ProblemCard({
       )}
     </>
   );
-  switch (problem.kind) {
-    case "conflict":
-      return (
-        <ConflictCard
-          field={field}
-          conflict={problem.conflict}
-          legend={legend}
-          footer={footer}
-        />
-      );
-    case "entry":
-      return (
+  const shared = { field, legend, footer, card };
+  return (
+    <>
+      <VisuallyHidden aria-live="polite">
+        {announced && `${position}: ${title(field, problem)}`}
+      </VisuallyHidden>
+      {problem.kind === "conflict" ? (
+        <ConflictCard {...shared} conflict={problem.conflict} />
+      ) : problem.kind === "entry" ? (
         <EntryCard
           // The message of a failure belongs to one upload.
-          key={`${problem.entry.receiptId}:${problem.entry.kind}`}
-          field={field}
+          key={problemKey(problem)}
+          {...shared}
           entry={problem.entry}
           currentVersionId={currentVersionId}
-          legend={legend}
-          footer={footer}
+          mapError={mapError}
         />
-      );
-    default:
-      return (
+      ) : (
         <DuplicateCard
           key={problem.other.id}
-          field={field}
+          {...shared}
           other={problem.other}
-          legend={legend}
-          footer={footer}
         />
-      );
-  }
+      )}
+    </>
+  );
 }

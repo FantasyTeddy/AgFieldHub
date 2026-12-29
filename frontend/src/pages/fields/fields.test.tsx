@@ -143,7 +143,7 @@ describe("fields", () => {
     expect(rows[1]).not.toHaveTextContent("Conflict");
     expect(rows[1]).toHaveTextContent("To check");
     expect(
-      screen.getByRole("heading", { level: 1, name: "2 fields, 2.5 ha" }),
+      screen.getByRole("heading", { level: 1, name: "2 fields, 2.50 ha" }),
     ).toBeInTheDocument();
   });
 

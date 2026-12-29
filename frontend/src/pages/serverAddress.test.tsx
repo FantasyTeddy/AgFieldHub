@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
@@ -69,6 +69,31 @@ describe("the server address (ACC-05)", () => {
         (request) => request.path === "/app/api/admin/settings/server-address",
       )?.body,
     ).toEqual({ address: "https://hub.example.com" });
+  });
+
+  it("closes with Escape once the input is saved, but not when saving failed", async () => {
+    let status = 400;
+    server(() =>
+      status === 204
+        ? { status }
+        : { status, body: { code: "InvalidServerAddress" } },
+    );
+    renderAt("/admin?tab=server", <App />);
+    const input = await screen.findByRole("textbox", { name: "Address" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "https://hub.example.com");
+    const save = screen.getByRole("button", { name: "Save address" });
+
+    await userEvent.click(save);
+    await waitFor(() => expect(input).toBeInvalid());
+    await userEvent.keyboard("{Escape}");
+    expect(input).toBeInTheDocument();
+
+    status = 204;
+    await userEvent.click(save);
+    await screen.findByText("Saved.");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(input).not.toBeInTheDocument());
   });
 
   it("says what a valid address looks like", async () => {

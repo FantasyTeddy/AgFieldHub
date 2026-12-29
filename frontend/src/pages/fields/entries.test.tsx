@@ -11,8 +11,22 @@ import {
 
 // Leaflet needs a real layout; the end-to-end tests cover the map.
 vi.mock("../../components/FieldMap.tsx", () => ({
-  FieldMap: ({ label, others = [] }: { label: string; others?: object[] }) => (
-    <section aria-label={label}>{`${others.length} dashed`}</section>
+  FieldMap: ({
+    label,
+    others = [],
+  }: {
+    label: string;
+    others?: { boundary: unknown; guidanceLines: { name: string }[] }[];
+  }) => (
+    <section aria-label={label}>
+      {`${others.length} dashed: `}
+      {others.map((other) =>
+        [
+          ...(other.boundary ? ["boundary"] : []),
+          ...other.guidanceLines.map((line) => line.name),
+        ].join(", "),
+      )}
+    </section>
   ),
 }));
 
@@ -98,6 +112,7 @@ function serverWithEntries(
     body: { versionId: "v4", number: 4 },
   }),
   field: object = detail,
+  entryState: object = replaced,
 ) {
   return fakeServer((request) => {
     if (request.method === "POST") {
@@ -107,7 +122,7 @@ function serverWithEntries(
       return { body: { currentVersionId: "v3", entries } };
     }
     if (request.path.endsWith("/state")) {
-      return { body: replaced };
+      return { body: entryState };
     }
     if (request.path === `/app/api/fields/${fieldId}`) {
       return { body: field };
@@ -130,7 +145,7 @@ describe("notices and attention entries", () => {
     );
     // What the upload did to the part.
     expect(first).toHaveTextContent(
-      "In the upload: Guidance line “AB 1” removed",
+      /In the upload \(.*2026.*\): Guidance line “AB 1” removed/,
     );
     expect(first).toHaveTextContent(
       "Changed again since: Boundary. Only the other parts are restored or used.",
@@ -144,7 +159,7 @@ describe("notices and attention entries", () => {
     const second = await screen.findByRole("region", {
       name: "Second tractor replaced another change",
     });
-    expect(second).toHaveTextContent("In the upload: Boundary changed");
+    expect(second).toHaveTextContent(/In the upload \(.*\): Boundary changed/);
     expect(second).toHaveTextContent("2 of 2");
     expect(
       within(second).getByRole("button", {
@@ -153,6 +168,80 @@ describe("notices and attention entries", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: /^Not applied/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("draws only the parts that have not changed again since", async () => {
+    serverWithEntries([attention], undefined, detail, {
+      ...replaced,
+      guidanceLines: [{ name: "AB 1", type: "AB", points: [] }],
+    });
+
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    // The boundary of the upload is outdated.
+    expect(await screen.findByText(/1 dashed: AB 1$/)).toBeInTheDocument();
+  });
+
+  it("keeps the focus on the arrow while stepping, and says what is shown (NFR-09)", async () => {
+    serverWithEntries([attention, notice]);
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+
+    await screen.findByRole("region", { name: /^Second tractor/ });
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+    expect(
+      screen.getByText("2 of 2: Second tractor replaced another change"),
+    ).toBeInTheDocument();
+  });
+
+  it("moves the focus to the next card after an action, and to the heading after the last (NFR-09)", async () => {
+    const open: { receiptId: string }[] = [attention, notice];
+    serverWithEntries(open, (request) => {
+      open.splice(
+        open.findIndex((entry) => request.path.includes(entry.receiptId)),
+        1,
+      );
+      return { body: { versionId: null, number: null } };
+    });
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Keep the current values" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { level: 2, name: /^Second tractor/ }),
+      ).toHaveFocus(),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keep the upload" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus(),
+    );
+  });
+
+  it("keeps the card and its open dialog when another upload arrives", async () => {
+    const open: object[] = [notice];
+    serverWithEntries(open);
+    const { queryClient } = renderAt(`/fields/${fieldId}`, <App />);
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Restore the replaced version",
+      }),
+    );
+    await screen.findByRole("dialog");
+
+    // The newest comes first.
+    open.unshift(attention);
+    await act(() => queryClient.invalidateQueries());
+
+    expect(await screen.findByText("2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: /^Not applied/, hidden: true }),
     ).not.toBeInTheDocument();
   });
 

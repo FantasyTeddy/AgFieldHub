@@ -399,7 +399,12 @@ function fitTo(
   // On a narrow map, the legend can take two lines.
   const topLeft = L.point(
     24,
-    covered > 0 ? covered + 24 : map.getSize().x < 480 ? 68 : 52,
+    covered > 0
+      ? // Some height is left for the fields, however high the card is.
+        Math.max(24, Math.min(covered + 24, map.getSize().y - 36 - 100))
+      : map.getSize().x < 480
+        ? 68
+        : 52,
   );
   const bottomRight = L.point(24, 36);
   const maxZoom = 18;

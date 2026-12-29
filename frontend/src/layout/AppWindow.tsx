@@ -39,9 +39,18 @@ export function AppWindow({
   });
   // What was in each input of a form when the user first came to it.
   const before = useRef(new Map<HTMLInputElement, string>());
+  const sent = useRef(new Map<HTMLInputElement, string>());
   function hasInput() {
     return [...before.current].some(
-      ([input, value]) => input.isConnected && input.value !== value,
+      ([input, value]) =>
+        input.isConnected && input.value !== value && !isSaved(input),
+    );
+  }
+  /** What was sent is saved, unless the form says otherwise. */
+  function isSaved(input: HTMLInputElement) {
+    return (
+      sent.current.get(input) === input.value &&
+      !input.form?.querySelector('[role="alert"], [aria-invalid="true"]')
     );
   }
   // Mantine would close it together with a dialog that asks something on top of it, so this window looks itself.
@@ -97,6 +106,13 @@ export function AppWindow({
       />
       <Modal.Content
         ref={dialog}
+        onSubmitCapture={({ target }) => {
+          for (const input of before.current.keys()) {
+            if (input.form === target) {
+              sent.current.set(input, input.value);
+            }
+          }
+        }}
         onFocusCapture={({ target }) => {
           if (
             target instanceof HTMLInputElement &&

@@ -76,7 +76,8 @@
       "checkFor": "{{field}} prüfen",
       "more_one": "1 weiteres anzeigen",
       "more_other": "{{count}} weitere anzeigen",
-      "less": "Weniger anzeigen"
+      "less": "Weniger anzeigen",
+      "conflictWeb": "In der Weboberfläche und von {{device}} geändert: {{parts}}."
     },
     "activity": {
       "device": {
@@ -117,7 +118,7 @@
     "conflict": "Konflikt",
     "duplicate": {
       "title": "Das ist vielleicht dasselbe Feld wie <field>{{other}}</field>",
-      "help": "Sie haben denselben Namen, oder ihre Feldgrenzen überlappen. Felder werden nie automatisch zusammengeführt.",
+      "help": "Sie haben denselben Namen, oder ihre Feldgrenzen überlappen sich. Felder werden nie automatisch zusammengeführt.",
       "otherField": "Das andere Feld"
     },
     "noBoundary": "Keine Feldgrenze",
@@ -131,7 +132,6 @@
       "historyTitle": "Verlauf",
       "historyHelp": "Jeder Upload, der das Feld verändert hat, bleibt als Version erhalten. Wählen Sie eine, um sie auf der Karte zu sehen oder wiederherzustellen.",
       "version": "Version {{number}}",
-      "current": "Jetzt in Verwendung",
       "unknownDevice": "Unbekanntes Gerät",
       "noChanges": "Keine Änderungen",
       "comparing": "Version {{number}} im Vergleich zur aktuellen Version",
@@ -212,7 +212,9 @@
         "Name": "Der Name ist im Konflikt",
         "Origin": "Der Bezugspunkt ist im Konflikt",
         "other": "{{part}} ist im Konflikt"
-      }
+      },
+      "explanationWeb": "Dieselben Teile wurden in der Weboberfläche und unabhängig davon von {{upload}} geändert. Wählen Sie, was bleibt; alle Versionen bleiben im Verlauf. Bis dahin laden Geräte die verwendete Version herunter.",
+      "changedAgainWeb": "Erneut in der Weboberfläche geändert"
     },
     "entries": {
       "noticeTitle": "{{device}} hat eine andere Änderung ersetzt",
@@ -240,7 +242,7 @@
       "confirmedAll_other": "{{count}} Uploads geprüft.",
       "legendReplaced": "Version {{number}} (ersetzt)",
       "legendUpload": "{{device}}, nicht übernommen",
-      "concerns": "Im Upload: {{parts}}",
+      "concerns": "Im Upload ({{time}}): {{parts}}",
       "linesAddedTitle": "{{device}} hat Führungslinien hinzugefügt",
       "linesAddedText": "{{device}} hat Führungslinien unter einem Namen hinzugefügt, den bereits andere Führungslinien tragen. Die älteren Führungslinien wurden behalten und sind vielleicht veraltet. Um Führungslinien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
       "moveToTrashAgain": "Wieder in den Papierkorb",
@@ -306,12 +308,13 @@
       "step1": "Öffnen Sie in AgOpenGPS das Dateimenü (oben links) und wählen Sie „AgShare API“.",
       "step2": "Server: Geben Sie die Serveradresse unten ein, mit http:// oder https://.",
       "step3": "API-Schlüssel: Geben Sie den Schlüssel unten ein.",
-      "step4": "Drücken Sie „Verbindung testen“. Wenn der Test gelingt, schalten Sie auf „Aktiviert“ und drücken Sie „Save“. „Save“ schließt das Fenster, testen Sie deshalb zuerst.",
+      "step4": "Drücken Sie „Verbindung testen“. Wenn der Test gelingt, schalten Sie auf „Aktiviert“. Mit „Upload Ein“ lädt AgOpenGPS ein Feld beim Schließen hoch, mit „Upload Aus“ nur von Hand. Drücken Sie danach „Save“. „Save“ schließt das Fenster, testen Sie deshalb zuerst.",
       "serverAddress": "Serveradresse",
       "localhost": "Diese Adresse funktioniert nur auf diesem Computer. Verwenden Sie auf dem Traktor die Adresse, unter der er diesen Server erreicht, zum Beispiel http://192.168.1.10:5080.",
       "waiting": "Warten auf die erste Verbindung. Drücken Sie in AgOpenGPS auf „Verbindung testen“.",
       "connected": "{{name}} ist verbunden.",
-      "done": "Fertig"
+      "done": "Fertig",
+      "createdTitle": "{{name}} wurde erstellt"
     },
     "key": {
       "label": "API-Schlüssel",
@@ -354,7 +357,7 @@
       "uploaded": "Hochgeladen, Version {{number}}",
       "conflict": "Mit Konflikt hochgeladen, Version {{number}}",
       "deleted": "In den Papierkorb verschoben",
-      "restored": "Durch einen Upload aus dem Papierkorb geholt, Version {{number}}"
+      "restored": "Durch einen Upload aus dem Papierkorb zurück, Version {{number}}"
     }
   },
   "settings": {
@@ -548,10 +551,11 @@
       "close": "Schließen",
       "invitationNotSent": "Auf diesem Server ist keine E-Mail eingerichtet, daher wurde die Einladung nicht versendet. Geben Sie den Link an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
       "sent": "{{what}} an {{email}} gesendet.",
-      "showLink": "Stattdessen Link anzeigen",
+      "showLink": "Stattdessen neuen Link erstellen",
       "invitationSent": "Einladung",
-      "resetSent": "Link zum Zurücksetzen des Passworts",
-      "sendFailed": "Die E-Mail konnte nicht gesendet werden ({{reason}}). Geben Sie den Link stattdessen an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen."
+      "resetSent": "Link für ein neues Passwort",
+      "sendFailed": "Die E-Mail konnte nicht gesendet werden ({{reason}}). Geben Sie den Link stattdessen an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
+      "shown": "Geben Sie diesen Link an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen. Früher erstellte oder gesendete Links funktionieren nicht mehr."
     },
     "invitations": {
       "invite": "Benutzer einladen",
@@ -564,7 +568,7 @@
       "cancel": "Einladung zurückziehen",
       "invitedTitle": "Einladung für {{email}}",
       "sendAgain": "Erneut senden",
-      "showLink": "Link anzeigen"
+      "showLink": "Neuer Link"
     },
     "server": {
       "address": {
@@ -635,7 +639,7 @@
       "failedHelp": "Letzte erfolgreiche Sicherung: {{time}}. Grund: {{reason}}",
       "failedNever": "Es gibt noch keine erfolgreiche Sicherung. Grund: {{reason}}",
       "old": "Die letzte Sicherung ist älter als {{days}} Tage",
-      "oldHelp": "Letzte Sicherung: {{time}}. Sicherungen laufen täglich um 03:00 Uhr, solange der Server läuft. Prüfen Sie, ob er läuft, und sein Protokoll.",
+      "oldHelp": "Letzte Sicherung: {{time}}. Sicherungen laufen täglich um 03:00 Uhr, solange der Server läuft. Das Protokoll zeigt, warum eine fehlgeschlagen ist.",
       "folder": "Ordner",
       "keptLabel": "Aufbewahrt",
       "kept": "Eine pro Tag für 7 Tage, eine pro Woche für 4 Wochen und die letzten 2 vor einem Update.",
@@ -780,7 +784,7 @@
     },
     "add": {
       "title": "Den Traktor hier hinzufügen",
-      "text": "Fügen Sie ihn als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein: Datei-Menü → „AgShare API“."
+      "text": "Fügen Sie ihn als Gerät hinzu und tragen Sie Serveradresse und Schlüssel in AgOpenGPS ein: Dateimenü → „AgShare API“."
     },
     "upload": {
       "title": "Seine Felder hochladen",

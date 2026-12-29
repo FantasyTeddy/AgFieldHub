@@ -18,7 +18,7 @@ import {
   useRequiredAccount,
   useSetPreferences,
 } from "../api/session.ts";
-import { ErrorAlert } from "../components/ErrorText.tsx";
+import { ErrorAlert, LoadError } from "../components/ErrorText.tsx";
 import {
   emailProblems,
   newPasswordProblems,
@@ -321,7 +321,8 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
       <WindowBody>
         <WindowSection title={t("settings.display")}>
           <Stack gap="md">
-            <ErrorAlert error={preferences.error} />
+            {/* Without the server, the note of the window says it. */}
+            <LoadError error={preferences.error} />
             <Choice
               label={t("settings.language")}
               value={i18n.language}

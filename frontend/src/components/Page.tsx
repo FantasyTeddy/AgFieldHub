@@ -1,8 +1,9 @@
 import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { Link } from "react-router";
-import type { ReactNode } from "react";
-import { useTabTitle } from "../layout/windows.ts";
+import { use, useEffect, useRef, type ReactNode } from "react";
+import { Link, NavigationType } from "react-router";
+import { isFocusLost } from "../layout/focus.ts";
+import { PageFrameContext, useTabTitle } from "../layout/windows.ts";
 import classes from "./Page.module.css";
 
 /**
@@ -17,6 +18,7 @@ export function Page({
   badges,
   action,
   footer,
+  focus = false,
   children,
 }: {
   title: string;
@@ -33,9 +35,20 @@ export function Page({
   action?: ReactNode;
   /** At the lower edge of the side panel, always in view; below the content on phones. */
   footer?: ReactNode;
+  /** It replaces what the user acted on, without a new address: the title gets the focus. */
+  focus?: boolean;
   children?: ReactNode;
 }) {
   useTabTitle(tabTitle);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // After a link of the page before, which is gone. Going back leaves the user where they were.
+  const { navigationType, behindWindow } = use(PageFrameContext);
+  const followed = navigationType !== NavigationType.Pop && !behindWindow;
+  useEffect(() => {
+    if ((followed || focus) && isFocusLost()) {
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [followed, focus]);
 
   return (
     <Stack gap="lg" className={footer ? classes.withFooter : undefined}>
@@ -60,6 +73,9 @@ export function Page({
                 breaks then, because a page wider than the screen is hard to use. */}
             <Title
               order={level}
+              ref={heading}
+              tabIndex={-1}
+              className={classes.title}
               fz="clamp(1.375rem, 7vw, 1.6875rem)"
               lh={1.2}
               style={{ overflowWrap: "anywhere" }}

@@ -311,6 +311,13 @@ describe("devices", () => {
     );
 
     expect(await screen.findByLabelText("API key")).toHaveValue(apiKey);
+    // The page is a new one: its title says so and has the focus, and the note about the choice made is gone.
+    expect(
+      screen.getByRole("heading", { name: "Fendt 724 was created" }),
+    ).toHaveFocus();
+    expect(
+      screen.queryByText(/separate device for each AgOpenGPS installation/),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Server address")).toHaveValue(
       window.location.origin,
     );

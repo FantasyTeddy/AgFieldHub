@@ -1,13 +1,12 @@
-import { useMediaQuery } from "@mantine/hooks";
 import type { Icon } from "@tabler/icons-react";
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { MapLegend, type LegendItem } from "../components/MapLegend.tsx";
-import { useStage } from "./stageContext.ts";
+import { useCardInPage, useStage } from "./stageContext.ts";
 import classes from "./StageCard.module.css";
 
 /**
- * A card about what the map shows, with what can be done: at the top of the map, or on phones at its place in the page. As
+ * A card about what the map shows, with what can be done: at the top of the map, or at its place in the page. As
  * on the map, a conflict is solid yellow, and something to check has a yellow edge.
  */
 export function StageCard({
@@ -19,6 +18,7 @@ export function StageCard({
   children,
   actions,
   footer,
+  ref,
 }: {
   tone: "conflict" | "check";
   icon: Icon;
@@ -30,15 +30,15 @@ export function StageCard({
   children?: ReactNode;
   actions?: ReactNode;
   footer?: ReactNode;
+  ref?: Ref<HTMLElement>;
 }) {
   const { card } = useStage();
   const ownId = useId();
   const id = titleId ?? ownId;
-  const phone = useMediaQuery("(max-width: 48em)", undefined, {
-    getInitialValueInEffect: false,
-  });
+  const inPage = useCardInPage();
   const content = (
     <section
+      ref={ref}
       aria-labelledby={id}
       className={`${classes.card} deep`}
       data-mantine-color-scheme="dark"
@@ -46,7 +46,7 @@ export function StageCard({
     >
       <Glyph size={26} className={classes.icon} aria-hidden />
       <div className={classes.text}>
-        <h2 id={id} className={classes.title}>
+        <h2 id={id} tabIndex={-1} className={classes.title}>
           {title}
         </h2>
         {children}
@@ -56,7 +56,7 @@ export function StageCard({
       {footer && <div className={classes.footer}>{footer}</div>}
     </section>
   );
-  if (phone) {
+  if (inPage) {
     return content;
   }
   return card && createPortal(content, card);

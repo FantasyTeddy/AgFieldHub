@@ -1,3 +1,7 @@
+.title:focus {
+  outline: none;
+}
+
 /* What leads away from a list stays in view at the lower edge of the panel, however long the list is. */
 @media (min-width: 48.01em) {
   .withFooter {

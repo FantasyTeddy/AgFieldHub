@@ -7,7 +7,6 @@ import {
   Stack,
   Text,
   TextInput,
-  Title,
 } from "@mantine/core";
 import { IconCircleCheck, IconInfoCircle } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +21,7 @@ import {
 } from "../../api/devices.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
 import { useFormErrors } from "../../components/useFormErrors.ts";
-import { DeviceSheet } from "./DeviceSheet.tsx";
+import { DeviceSheet, SheetHeading } from "./DeviceSheet.tsx";
 import { useKeyShown } from "./devicesContext.ts";
 import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
 import { isThisComputer } from "../../components/connection.ts";
@@ -122,10 +121,21 @@ export function NewDevicePage() {
   const created = create.data;
   useKeyShown(created !== undefined);
   return (
-    <DeviceSheet title={t("devices.new.title")}>
-      <Alert icon={<IconInfoCircle aria-hidden />} maw={640}>
-        {t("devices.new.recommendation")}
-      </Alert>
+    <DeviceSheet
+      // A page of its own after the form: its title is new and gets the focus.
+      key={created?.device.id}
+      title={
+        created === undefined
+          ? t("devices.new.title")
+          : t("devices.new.createdTitle", { name: created.device.name })
+      }
+      focus={created !== undefined}
+    >
+      {created === undefined && (
+        <Alert icon={<IconInfoCircle aria-hidden />} maw={640}>
+          {t("devices.new.recommendation")}
+        </Alert>
+      )}
       {created === undefined ? (
         <form onSubmit={submit} noValidate>
           <Stack maw={640}>
@@ -148,7 +158,7 @@ export function NewDevicePage() {
         </form>
       ) : (
         <Stack maw={640}>
-          <Title order={3}>{t("devices.new.connectTitle")}</Title>
+          <SheetHeading>{t("devices.new.connectTitle")}</SheetHeading>
           <ConnectInstructions apiKey={created.apiKey} />
           <FirstContact device={created.device} />
           <div>

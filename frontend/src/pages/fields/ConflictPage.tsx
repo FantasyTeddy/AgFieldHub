@@ -29,6 +29,7 @@ import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
 import { StageMap } from "../../layout/Stage.tsx";
 import { conflictResult } from "./comparison.ts";
+import { EmptyMap } from "./FieldPage.tsx";
 import { usePartName, useSource } from "./parts.ts";
 import classes from "./ConflictPage.module.css";
 
@@ -135,7 +136,11 @@ function PartChoice({
           option(
             "Current",
             later
-              ? t("fields.conflicts.changedAgainBy", { source: source(later) })
+              ? later.deviceId
+                ? t("fields.conflicts.changedAgainBy", {
+                    source: source(later),
+                  })
+                : t("fields.conflicts.changedAgainWeb")
               : t("fields.conflicts.changedAgain"),
             field.state,
             field.area,
@@ -205,10 +210,14 @@ function ConflictResolution({
         }
       />
       <Text c="dimmed">
-        {t("fields.conflicts.explanation", {
-          upload: source(conflict.upload),
-          other: source(conflict.other),
-        })}
+        {conflict.other.deviceId
+          ? t("fields.conflicts.explanation", {
+              upload: source(conflict.upload),
+              other: source(conflict.other),
+            })
+          : t("fields.conflicts.explanationWeb", {
+              upload: source(conflict.upload),
+            })}
       </Text>
       {field.trashedAt ? (
         <Text>{t("fields.conflicts.inTrash")}</Text>
@@ -304,7 +313,11 @@ export function ConflictPage() {
     return <Loading />;
   }
   if (field.error instanceof ApiProblem && field.error.status === 404) {
-    return <Page title={t("fields.notFound")} />;
+    return (
+      <Page title={t("fields.notFound")}>
+        <EmptyMap />
+      </Page>
+    );
   }
   if (
     field.isLoadingError ||
@@ -319,6 +332,12 @@ export function ConflictPage() {
   if (conflict === undefined) {
     return (
       <Page title={t("fields.conflicts.pageTitle", { name })} back={back}>
+        <StageMap
+          label={t("fields.detail.mapLabel", { name })}
+          state={field.data.state}
+          conflict={field.data.openConflicts > 0}
+          legend={[]}
+        />
         <Text>{t("fields.conflicts.notOpen")}</Text>
       </Page>
     );

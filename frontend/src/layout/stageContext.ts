@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@mantine/hooks";
 import { createContext, use } from "react";
 import type { FieldMapProps } from "../components/FieldMap.tsx";
 import type { LegendItem } from "../components/MapLegend.tsx";
@@ -45,4 +46,11 @@ export function useStage(): StageActions {
 /** The panel has the main content, unless a light page is it. */
 export function useMainInPanel(): boolean {
   return use(ContentContext)?.mainSheets === 0;
+}
+
+/** Whether cards are in the page: the map has no room for them on phones and in low windows, such as a phone held sideways. */
+export function useCardInPage(): boolean {
+  return useMediaQuery("(max-width: 48em), (max-height: 34em)", undefined, {
+    getInitialValueInEffect: false,
+  });
 }

@@ -191,7 +191,7 @@ describe("dashboard", () => {
     ).toBeInTheDocument();
     // The total area comes from the field list.
     expect(
-      await screen.findByRole("link", { name: "3 fields, 2.5 ha" }),
+      await screen.findByRole("link", { name: "3 fields, 2.50 ha" }),
     ).toHaveAttribute("href", "/fields");
     // The tab keeps the name of the page.
     expect(document.title).toMatch(/^Overview/);
@@ -305,6 +305,26 @@ describe("dashboard", () => {
         level: 1,
         name: "1 conflict, 2 to check",
       }),
+    ).toBeInTheDocument();
+  });
+
+  it("says in a sentence of its own when one side of a conflict is the web interface", async () => {
+    server({
+      ...dashboard,
+      conflicts: [
+        {
+          ...dashboard.conflicts[0],
+          other: { deviceId: null, deviceName: null },
+        },
+      ],
+    });
+
+    renderAt("/", <App />);
+
+    expect(
+      await screen.findByText(
+        "Changed in the web interface and by John Deere 6R: boundary and guidance line “AB 1”.",
+      ),
     ).toBeInTheDocument();
   });
 

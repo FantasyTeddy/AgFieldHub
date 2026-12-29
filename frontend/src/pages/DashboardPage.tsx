@@ -67,11 +67,16 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
         marker: "conflict",
         text:
           ofField.length === 1
-            ? t("dashboard.tasks.conflict", {
-                first: source(first.other),
-                second: source(first.upload),
-                parts: listOf(first.parts.map(partName), true),
-              })
+            ? first.other.deviceId
+              ? t("dashboard.tasks.conflict", {
+                  first: source(first.other),
+                  second: source(first.upload),
+                  parts: listOf(first.parts.map(partName), true),
+                })
+              : t("dashboard.tasks.conflictWeb", {
+                  device: source(first.upload),
+                  parts: listOf(first.parts.map(partName), true),
+                })
             : t("nav.openConflicts", { count: ofField.length }),
         // A single conflict leads straight to its choices, several to the field.
         to:

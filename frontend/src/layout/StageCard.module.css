@@ -42,6 +42,10 @@
   margin: 0;
 }
 
+.title:focus {
+  outline: none;
+}
+
 .title {
   margin: 0;
   font-size: var(--mantine-font-size-md);
@@ -104,8 +108,10 @@
   }
 }
 
-@media (max-width: 48em) {
-  .card {
+/* In the page. */
+@media (max-width: 48em), (max-height: 34em) {
+  .card,
+  .card[data-tone="check"] {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
     padding: 14px;

@@ -59,6 +59,24 @@ test("a notice's replaced variant is restored and an attention entry applied, an
     })
     .toBe(true);
 
+  // A phone held sideways and other low windows: the buttons can be reached, and the field stays in view.
+  const size = page.viewportSize();
+  for (const low of [
+    { width: 844, height: 390 },
+    { width: 740, height: 360 },
+  ]) {
+    await page.setViewportSize(low);
+    await notice
+      .getByRole("button", { name: texts.fields.entries.restore })
+      .click({ trial: true });
+    await expect
+      .poll(async () => (await outlines.first().boundingBox())?.width ?? 0)
+      .toBeLessThan(low.width);
+  }
+  if (size !== null) {
+    await page.setViewportSize(size);
+  }
+
   // Restore the first device's boundary.
   await notice
     .getByRole("button", { name: texts.fields.entries.restore })

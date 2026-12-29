@@ -1,5 +1,4 @@
 import { Button, Group, Loader, Stack, Text, Title } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconTrash } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +30,9 @@ import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
 import { StatusBadge } from "../../components/StatusBadge.tsx";
 import { useFormat } from "../../i18n/format.ts";
+import { useFocusAfterChange } from "../../layout/focus.ts";
 import { StageMap } from "../../layout/Stage.tsx";
+import { useCardInPage } from "../../layout/stageContext.ts";
 import { onlyParts } from "./comparison.ts";
 import { useDescribeDifference, useDescribeVersion } from "./describe.ts";
 import { inOneSentence, useDeletion, useSource } from "./parts.ts";
@@ -408,18 +409,27 @@ function FieldDetails({ field }: { field: FieldDetail }) {
   /** The version compared with the current one. */
   const [chosen, setChosen] = useState<string | null>(null);
   const close = () => setChosen(null);
-  const { problems, conflicts, entries } = useProblems(field);
+  const { problems, complete, conflicts, entries } = useProblems(field);
+  // The problem shown stays while more arrive. Once it is dealt with, here or elsewhere, the first of the others follows.
   const [problemShown, setProblemShown] = useState<string | null>(null);
-  // Once a problem is dealt with, here or elsewhere, the first of the others follows.
   const index = Math.max(
     problems.findIndex((problem) => problemKey(problem) === problemShown),
     0,
   );
-  const problem = problems[index] ?? null;
-  const { legend, ...drawn } = useProblemOnMap(field, problem);
-  const phone = useMediaQuery("(max-width: 48em)", undefined, {
-    getInitialValueInEffect: false,
-  });
+  const problem = (complete && problems[index]) || null;
+  const key = problem && problemKey(problem);
+  if (complete && key !== problemShown) {
+    setProblemShown(key);
+  }
+  const {
+    state: inUse,
+    others,
+    legend,
+    error,
+  } = useProblemOnMap(field, problem);
+  const drawn = useMemo(() => ({ state: inUse, others }), [inUse, others]);
+  const inPage = useCardInPage();
+  useFocusAfterChange(field.trashedAt);
   // The figures are those of what the map shows.
   const version =
     useQuery({
@@ -451,11 +461,11 @@ function FieldDetails({ field }: { field: FieldDetail }) {
         .map((query, position) => (
           <LoadError key={position} error={query.error} />
         ))}
-      {/* It explains the map, so it makes way for a comparison there; on phones, it is in the page. */}
-      {(phone || chosen === null) && (
+      {/* It explains the map, so it makes way for a comparison there, unless it is in the page. */}
+      {(inPage || compared === null) && (
         <ProblemCard
           field={field}
-          problems={problems}
+          problems={complete ? problems : []}
           index={index}
           onIndex={(next) => {
             const other = problems[next];
@@ -464,7 +474,8 @@ function FieldDetails({ field }: { field: FieldDetail }) {
           currentVersionId={
             entries.data?.currentVersionId ?? field.currentVersionId
           }
-          legend={chosen === null ? legend : []}
+          legend={compared === null ? legend : []}
+          mapError={error}
         />
       )}
       <dl className={classes.facts}>
@@ -509,6 +520,12 @@ function FieldDetails({ field }: { field: FieldDetail }) {
   );
 }
 
+/** The map without a field, instead of the one of the page before. */
+export function EmptyMap() {
+  const { t } = useTranslation();
+  return <StageMap label={t("fields.notFound")} legend={[]} />;
+}
+
 /** A field with its map and history (UI-05). */
 export function FieldPage() {
   const { t } = useTranslation();
@@ -519,7 +536,11 @@ export function FieldPage() {
     return <Loading />;
   }
   if (query.error instanceof ApiProblem && query.error.status === 404) {
-    return <Page title={t("fields.notFound")} />;
+    return (
+      <Page title={t("fields.notFound")}>
+        <EmptyMap />
+      </Page>
+    );
   }
   if (query.isLoadingError || isRefused(query.error)) {
     return <LoadError error={query.error} />;

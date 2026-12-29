@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Button, Group, Stack, Text, TextInput } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ import { useFormErrors } from "../../components/useFormErrors.ts";
 import { useFormat } from "../../i18n/format.ts";
 import { markerOf } from "../fields/marker.ts";
 import { useDevicesContext, useKeyShown } from "./devicesContext.ts";
-import { DeviceSheet } from "./DeviceSheet.tsx";
+import { DeviceSheet, SheetHeading } from "./DeviceSheet.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
 
@@ -118,9 +118,9 @@ function LastChanges({ device }: { device: DeviceInfo }) {
   const ready = !fields.isPending && !trash.isPending;
   return (
     <section className={classes.section} aria-labelledby="changes-title">
-      <Title order={3} id="changes-title" fz="lg" mb="xs">
+      <SheetHeading id="changes-title" fz="lg" mb="xs">
         {t("devices.changes.title")}
-      </Title>
+      </SheetHeading>
       <LoadError error={query.error} />
       {query.data?.length === 0 && (
         <Text c="dimmed">{t("devices.changes.none")}</Text>
@@ -167,9 +167,9 @@ function KeySection({
       className={classes.section}
       aria-labelledby="key-title"
     >
-      <Title order={3} id="key-title" fz="lg">
+      <SheetHeading id="key-title" fz="lg">
         {t("devices.detail.keyTitle")}
-      </Title>
+      </SheetHeading>
       <Text size="sm">{t("devices.detail.keyHelp")}</Text>
       {!device.revokedAt && (
         <Text size="sm">{t("devices.detail.revokeHelp")}</Text>
@@ -223,9 +223,9 @@ function DeleteSection({ device }: { device: DeviceInfo }) {
       className={classes.section}
       aria-labelledby="delete-title"
     >
-      <Title order={3} id="delete-title" fz="lg">
+      <SheetHeading id="delete-title" fz="lg">
         {t("devices.delete.title")}
-      </Title>
+      </SheetHeading>
       <Text size="sm">
         {t(
           device.canDelete ? "devices.delete.help" : "devices.delete.inHistory",
@@ -267,7 +267,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
     return (
       <DeviceSheet title={device.name}>
         <Stack maw={640}>
-          <Title order={3}>{t("devices.detail.replacedTitle")}</Title>
+          <SheetHeading>{t("devices.detail.replacedTitle")}</SheetHeading>
           <ConnectInstructions apiKey={replaceKey.data.apiKey} />
           <FirstContact device={replaceKey.data.device} />
           <div>

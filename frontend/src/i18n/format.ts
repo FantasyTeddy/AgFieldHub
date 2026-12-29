@@ -62,6 +62,7 @@ export function formatArea(
   return new Intl.NumberFormat(language, {
     style: "unit",
     unit,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
 }

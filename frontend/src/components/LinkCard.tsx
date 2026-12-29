@@ -1,13 +1,15 @@
 import { Alert, Button, Group, Stack, Text, Title } from "@mantine/core";
 import { IconCheck, IconInfoCircle } from "@tabler/icons-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { LinkInfo } from "../api/admin.ts";
 import { useFormat } from "../i18n/format.ts";
+import { focusHeading } from "../layout/focus.ts";
 import { CopyableValue } from "../pages/devices/KeyDisplay.tsx";
 import { QrCode } from "./QrCode.tsx";
 
 /**
- * An invitation or reset link (ACC-05). With email set up it was sent, and "Show link instead" makes a new one to pass on;
+ * An invitation or reset link (ACC-05). With email set up it was sent, and "Create new link instead" makes a new one to pass on;
  * otherwise, or when sending failed, the link is shown once with a copy button and a QR code.
  */
 export function LinkCard({
@@ -33,16 +35,27 @@ export function LinkCard({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
+  // What was asked for, or a new link in place of the button that made it.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), [link.link, link.expiresAt]);
   return (
     <Stack gap="sm" component="section" aria-label={title}>
       <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <Title order={3} style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+        <Title
+          order={3}
+          ref={heading}
+          tabIndex={-1}
+          style={{ minWidth: 0, overflowWrap: "anywhere", outline: "none" }}
+        >
           {title}
         </Title>
         <Button
           variant="subtle"
           size="compact-sm"
-          onClick={onClose}
+          onClick={() => {
+            onClose();
+            requestAnimationFrame(focusHeading);
+          }}
           style={{ flex: "none" }}
         >
           {t("admin.link.close")}

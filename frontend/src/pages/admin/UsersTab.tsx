@@ -11,7 +11,7 @@ import {
 import { IconSearch, IconUserPlus } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@mantine/hooks";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import {
@@ -80,12 +80,17 @@ function InvitationLink({
   const { t } = useTranslation();
   const renew = useRenewInvitation(invitation.invitation.id);
   const email = invitation.invitation.email;
+  const emailConfigured =
+    useQuery(settingsQuery).data?.emailConfigured ?? false;
   return (
     <LinkCard
       title={t("admin.invitations.invitedTitle", { email })}
       what={t("admin.link.invitationSent")}
       recipient={email}
-      notice={t("admin.link.invitationNotSent", { email })}
+      notice={t(
+        emailConfigured ? "admin.link.shown" : "admin.link.invitationNotSent",
+        { email },
+      )}
       link={{
         link: invitation.link,
         expiresAt: invitation.invitation.expiresAt,
@@ -109,6 +114,9 @@ function InviteForm({
   const invite = useInvite();
   const errors = useFormErrors(invite.error, { email: emailProblems });
   const [email, setEmail] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  // The form opens with a button; the user goes on in it.
+  useEffect(() => input.current?.focus(), []);
   function submit(event: FormEvent) {
     event.preventDefault();
     invite.mutate(email, {
@@ -124,6 +132,7 @@ function InviteForm({
         <ErrorAlert error={errors.form} />
         <Group align="end" gap="xs">
           <TextInput
+            ref={input}
             label={t("admin.invitations.email")}
             {...errors.at("email")}
             type="email"

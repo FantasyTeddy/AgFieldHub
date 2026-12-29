@@ -32,6 +32,13 @@
   padding-bottom: var(--mantine-spacing-xs);
 }
 
+/* Between the header and the navigation of phones. */
+@media (max-width: 48em) {
+  .list {
+    max-height: min(480px, calc(100dvh - 210px));
+  }
+}
+
 /* A line between the kinds, as between the groups of the account menu. */
 .list section + section {
   margin-top: 8px;

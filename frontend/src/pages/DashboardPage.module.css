@@ -40,7 +40,7 @@
 
 .devices li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(45%);
   align-items: center;
   gap: 10px;
 }

@@ -57,13 +57,18 @@
   left: 64px;
   z-index: 1;
   display: flex;
+  align-items: flex-start;
   justify-content: center;
+  /* With large text, a card can be higher than the map: it scrolls then. */
+  max-height: calc(100% - 2 * var(--mantine-spacing-md));
   pointer-events: none;
   container: stage-card / inline-size;
 }
 
 .card > * {
   max-width: 1000px;
+  max-height: inherit;
+  overflow-y: auto;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
   pointer-events: auto;
 }
@@ -96,6 +101,14 @@
     position: sticky;
     top: 0;
     z-index: 2;
+  }
+
+  /* Beside a map that stays, low windows would have no room left for the choices. */
+  @media (max-height: 34em) {
+    .stage[data-comparing] {
+      position: relative;
+      z-index: auto;
+    }
   }
 
   .stage[data-stage="sheet"] {

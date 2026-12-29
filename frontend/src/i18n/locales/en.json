@@ -76,7 +76,8 @@
       "checkFor": "Check {{field}}",
       "more_one": "Show 1 more",
       "more_other": "Show {{count}} more",
-      "less": "Show fewer"
+      "less": "Show fewer",
+      "conflictWeb": "Changed in the web interface and by {{device}}: {{parts}}."
     },
     "activity": {
       "device": {
@@ -131,7 +132,6 @@
       "historyTitle": "History",
       "historyHelp": "Every upload that changed the field is kept as a version. Choose one to see it on the map or to restore it.",
       "version": "Version {{number}}",
-      "current": "In use now",
       "unknownDevice": "Unknown device",
       "noChanges": "No changes",
       "comparing": "Version {{number}} compared with the current version",
@@ -212,7 +212,9 @@
         "Name": "The name is in conflict",
         "Origin": "The reference point is in conflict",
         "other": "{{part}} is in conflict"
-      }
+      },
+      "explanationWeb": "The same parts were changed in the web interface and, independently, by {{upload}}. Choose what to keep; all versions stay in the history. Until then, devices download the version in use.",
+      "changedAgainWeb": "Changed again in the web interface"
     },
     "entries": {
       "noticeTitle": "{{device}} replaced another change",
@@ -240,7 +242,7 @@
       "confirmedAll_other": "{{count}} uploads checked.",
       "legendReplaced": "Version {{number}} (replaced)",
       "legendUpload": "{{device}}, not applied",
-      "concerns": "In the upload: {{parts}}",
+      "concerns": "In the upload ({{time}}): {{parts}}",
       "linesAddedTitle": "{{device}} added guidance lines",
       "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
       "moveToTrashAgain": "Move to the trash again",
@@ -306,12 +308,13 @@
       "step1": "In AgOpenGPS, open the File menu (top left) and choose “AgShare API”.",
       "step2": "Server: enter the server address below, including http:// or https://.",
       "step3": "API key: enter the key below.",
-      "step4": "Press “Test Connection”. When the test succeeds, switch to “Activated” and press “Save”. “Save” closes the window, so test first.",
+      "step4": "Press “Test Connection”. When the test succeeds, switch to “Activated”. With “Upload On”, AgOpenGPS uploads a field when it is closed; with “Upload Off”, only by hand. Then press “Save”. “Save” closes the window, so test first.",
       "serverAddress": "Server address",
       "localhost": "This address works only on this computer. On the tractor, use the address under which it reaches this server, for example http://192.168.1.10:5080.",
       "waiting": "Waiting for the first contact. Press “Test Connection” in AgOpenGPS.",
       "connected": "{{name}} is connected.",
-      "done": "Done"
+      "done": "Done",
+      "createdTitle": "{{name}} was created"
     },
     "key": {
       "label": "API key",
@@ -548,10 +551,11 @@
       "close": "Close",
       "invitationNotSent": "Email is not set up on this server, so the invitation was not sent. Give this link to {{email}}, for example in a message, or let them scan the code.",
       "sent": "{{what}} sent to {{email}}.",
-      "showLink": "Show link instead",
+      "showLink": "Create new link instead",
       "invitationSent": "Invitation",
       "resetSent": "Password reset link",
-      "sendFailed": "The email could not be sent ({{reason}}). Give this link to {{email}} instead, for example in a message, or let them scan the code."
+      "sendFailed": "The email could not be sent ({{reason}}). Give this link to {{email}} instead, for example in a message, or let them scan the code.",
+      "shown": "Give this link to {{email}}, for example in a message, or let them scan the code. Links created or sent earlier no longer work."
     },
     "invitations": {
       "invite": "Invite user",
@@ -564,7 +568,7 @@
       "cancel": "Cancel invitation",
       "invitedTitle": "Invitation for {{email}}",
       "sendAgain": "Send again",
-      "showLink": "Show link"
+      "showLink": "New link"
     },
     "server": {
       "address": {
@@ -618,7 +622,7 @@
       "senderAddress": "Sender address",
       "senderAddressHelp": "Recipients see the emails as coming from this address. Many providers accept only the address of the account used above.",
       "senderName": "Sender name",
-      "senderNameHelp": "Shown to recipients with the address, for example \"AgFieldHub Miller Farm\". Optional.",
+      "senderNameHelp": "Shown to recipients with the address, for example “AgFieldHub Miller Farm”. Optional.",
       "save": "Save",
       "cancel": "Cancel"
     },
@@ -635,7 +639,7 @@
       "failedHelp": "Last successful backup: {{time}}. Reason: {{reason}}",
       "failedNever": "There is no successful backup yet. Reason: {{reason}}",
       "old": "The last backup is older than {{days}} days",
-      "oldHelp": "Last backup: {{time}}. Backups run daily at 03:00 while the server runs. Check that it runs, and its log.",
+      "oldHelp": "Last backup: {{time}}. Backups run daily at 03:00 while the server runs. The log shows why one failed.",
       "folder": "Folder",
       "keptLabel": "Kept",
       "kept": "One per day for 7 days, one per week for 4 weeks, and the last 2 made before an update.",
@@ -743,7 +747,7 @@
     "intro": "Enter the password you chose when you created the account.",
     "password": "Password",
     "submit": "Confirm and log in",
-    "wrongPassword": "This is not the password chosen when the account was created. If you did not create it yourself, use \"Forgot your password?\" on the login page to set your own."
+    "wrongPassword": "This is not the password chosen when the account was created. If you did not create it yourself, use “Forgot your password?” on the login page to set your own."
   },
   "bell": {
     "label": "Needs your attention",

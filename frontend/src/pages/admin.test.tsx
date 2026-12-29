@@ -355,11 +355,14 @@ describe("invitations by email (ACC-05)", () => {
     expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
 
     await userEvent.click(
-      within(card).getByRole("button", { name: "Show link instead" }),
+      within(card).getByRole("button", { name: "Create new link instead" }),
     );
     expect(
       await within(card).findByRole("textbox", { name: "Link" }),
     ).toHaveValue("http://localhost/invitation#token=shown");
+    // Email is set up; the link is shown because the admin asked for it.
+    expect(card).toHaveTextContent(/Give this link to new@example\.com/);
+    expect(card).not.toHaveTextContent(/not set up/);
     expect(requests.some((request) => request.query === "?send=false")).toBe(
       true,
     );
@@ -480,5 +483,8 @@ describe("password reset page (ACC-05)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "This link is incomplete. Ask for a new one.",
     );
+    expect(
+      screen.getByRole("link", { name: "Go to the login page" }),
+    ).toHaveAttribute("href", "/");
   });
 });

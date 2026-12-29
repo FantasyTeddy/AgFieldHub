@@ -1,7 +1,7 @@
 .skipLink {
   position: absolute;
   left: var(--mantine-spacing-md);
-  top: -100px;
+  top: var(--mantine-spacing-xs);
   z-index: 1000;
   padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
   background: var(--mantine-color-body);
@@ -10,8 +10,9 @@
   border-radius: var(--mantine-radius-md);
 }
 
-.skipLink:focus {
-  top: var(--mantine-spacing-xs);
+/* Out of view by its own height, which grows with the text. */
+.skipLink:not(:focus) {
+  transform: translateY(calc(-100% - 2 * var(--mantine-spacing-xs)));
 }
 
 /* The panel scrolls by itself; the map beside it stays. The panel grows on windows wider than 1600 px, up to 520 px. */
@@ -37,6 +38,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--mantine-spacing-xs);
   padding: 24px 24px 20px;
   background: var(--app-rim);
@@ -111,6 +113,11 @@
 }
 
 @media (max-width: 48em) {
+  /* What has the focus is not hidden behind the navigation and the main action above it. */
+  :global(html) {
+    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  }
+
   .shell {
     display: flex;
     flex-direction: column;
@@ -160,8 +167,11 @@
   }
 
   .bottomNav .navItem {
-    height: 60px;
+    min-height: 60px;
     border-radius: 0;
+    /* The longest name still fits in a third of the screen with large text. */
+    font-size: min(1rem, 5.2vw);
+    overflow-wrap: anywhere;
     color: var(--mantine-color-dimmed);
   }
 

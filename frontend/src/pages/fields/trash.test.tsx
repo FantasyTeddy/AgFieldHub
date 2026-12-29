@@ -170,7 +170,7 @@ describe("trash", () => {
 
     const list = await screen.findByRole("list", { name: "Trash" });
     const items = within(list).getAllByRole("listitem");
-    expect(items[0]).toHaveTextContent("1.2 ha");
+    expect(items[0]).toHaveTextContent("1.20 ha");
     // Without a boundary, there is nothing to show on the map.
     expect(items[1]).toHaveTextContent("No boundary");
     await waitFor(() =>

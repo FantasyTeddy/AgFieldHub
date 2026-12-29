@@ -64,7 +64,10 @@ export function useProblems(field: FieldDetail) {
         .map((other) => ({ kind: "duplicate" as const, other })),
     ];
   }, [field.id, field.openConflicts, conflicts.data, entries.data, fields]);
-  return { problems, conflicts, entries };
+  // Duplicates are the last, so they can still follow.
+  const complete =
+    !(field.openConflicts > 0 && conflicts.isPending) && !entries.isPending;
+  return { problems, complete, conflicts, entries };
 }
 
 /** Who made the change an upload replaced, if it was one source other than the device of the upload. */
@@ -125,18 +128,24 @@ const noEntry: Entry = {
 export function useProblemOnMap(
   field: FieldDetail,
   problem: Problem | null,
-): { state: FieldState; others: FieldState[]; legend: LegendItem[] } {
+): {
+  state: FieldState;
+  others: FieldState[];
+  legend: LegendItem[];
+  /** Why the values that are not in use cannot be shown. */
+  error: unknown;
+} {
   const { t } = useTranslation();
   const source = useSource();
   const replaced = useReplacedSource();
   const entry = problem?.kind === "entry" ? problem.entry : null;
   const actionable =
     entry !== null && (entry.canRestoreVariant || entry.canApply);
-  const entryState = useQuery({
+  const { data: entryState, error } = useQuery({
     // The query of an entry needs one; without it, it does not run.
     ...entryStateQuery(field.id, entry ?? noEntry),
     enabled: actionable,
-  }).data;
+  });
 
   // The map is drawn again when these change.
   const drawn = useMemo((): { state: FieldState; others: FieldState[] } => {
@@ -154,7 +163,13 @@ export function useProblemOnMap(
           state: field.state,
           others:
             actionable && entryState
-              ? [onlyParts(entryState, problem.entry.parts)]
+              ? [
+                  // Parts that changed again since are neither restored nor used.
+                  onlyParts(
+                    entryState,
+                    problem.entry.parts.filter((part) => !part.outdated),
+                  ),
+                ]
               : [],
         };
       case "duplicate":
@@ -232,5 +247,5 @@ export function useProblemOnMap(
         return [];
     }
   };
-  return { ...drawn, legend: legend() };
+  return { ...drawn, legend: legend(), error: actionable ? error : null };
 }

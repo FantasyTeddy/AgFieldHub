@@ -30,6 +30,12 @@
   border-color: var(--app-control-border);
 }
 
+/* On the green, that edge would not show. */
+:global(.deep) .inputControl:is(:focus, :focus-within):not([data-error]) {
+  border-color: #fff;
+  outline: 1px solid #fff;
+}
+
 /* A switch has no edge: when it is off, its whole track has that contrast. */
 [data-mantine-color-scheme] input:not(:checked, :disabled) + .switchTrack {
   --switch-bg: var(--app-control-border);
@@ -37,6 +43,8 @@
 
 /* A choice between a few values, as one row of joined buttons. */
 .choices {
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 0;
   border: 1px solid var(--app-control-border);
   background: var(--mantine-color-body);
@@ -48,6 +56,11 @@
 
 .choice::before {
   display: none;
+}
+
+/* Inside, as the row of buttons cuts off what sticks out. */
+[data-mantine-color-scheme] input:focus-visible + .choiceLabel {
+  outline-offset: -4px;
 }
 
 [data-mantine-color-scheme] .choiceLabel {

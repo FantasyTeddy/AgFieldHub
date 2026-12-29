@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  settingsQuery,
   adminUserQuery,
   useCreateResetLink,
   useSetAdmin,
@@ -62,6 +63,8 @@ function PasswordSection({ user }: { user: AdminUser }) {
   const { t } = useTranslation();
   const createLink = useCreateResetLink(user.id);
   const [link, setLink] = useState<LinkInfo | null>(null);
+  const emailConfigured =
+    useQuery(settingsQuery).data?.emailConfigured ?? false;
   return (
     <WindowSection
       level={3}
@@ -84,7 +87,10 @@ function PasswordSection({ user }: { user: AdminUser }) {
             title={t("admin.link.resetTitle", { email: user.email })}
             what={t("admin.link.resetSent")}
             recipient={user.email}
-            notice={t("admin.link.notSent", { email: user.email })}
+            notice={t(
+              emailConfigured ? "admin.link.shown" : "admin.link.notSent",
+              { email: user.email },
+            )}
             link={link}
             showingLink={createLink.isPending}
             onShowLink={() => createLink.mutate(false, { onSuccess: setLink })}

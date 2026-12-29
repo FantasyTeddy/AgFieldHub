@@ -1,7 +1,7 @@
-import { Button, PasswordInput, Stack, Text } from "@mantine/core";
+import { Anchor, Button, PasswordInput, Stack, Text } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useResetPassword } from "../api/admin.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import {
@@ -41,7 +41,12 @@ export function ResetPasswordPage() {
       <form onSubmit={submit} noValidate>
         <Stack>
           {!userId || !token ? (
-            <Text role="alert">{t("reset.missing")}</Text>
+            <>
+              <Text role="alert">{t("reset.missing")}</Text>
+              <Anchor component={Link} to="/">
+                {t("invitation.toLogin")}
+              </Anchor>
+            </>
           ) : (
             <>
               <ErrorAlert error={errors.form} />
