@@ -162,7 +162,8 @@ export function AttentionBell() {
       onChange={setOpened}
       position="bottom-end"
       width="min(360px, calc(100vw - 16px))"
-      shadow="md"
+      // Inside the green header, whose colours it takes, like the account menu.
+      withinPortal={false}
       trapFocus
       returnFocus
     >

@@ -321,17 +321,21 @@ describe("dashboard", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "NorthChooseFendt 724 and John Deere 6R both changed: boundary and guidance line “AB 1”.",
-      "SouthChoose2 open conflicts",
+      "NorthResolveFendt 724 and John Deere 6R both changed: boundary and guidance line “AB 1”.",
+      "SouthResolve2 open conflicts",
       "SouthCheck2 uploads to check. An upload was not applied.",
       "East and NorthCheckThey may be the same field.",
     ]);
     // One conflict leads to its choices, several to the field.
     expect(
-      within(attention).getByRole("link", { name: "Choose for North" }),
+      within(attention).getByRole("link", {
+        name: "Resolve the conflict in North",
+      }),
     ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
     expect(
-      within(attention).getByRole("link", { name: "Choose for South" }),
+      within(attention).getByRole("link", {
+        name: "Resolve the conflict in South",
+      }),
     ).toHaveAttribute("href", `/fields/${south}`);
     expect(
       within(attention).getByRole("link", { name: "Check South" }),

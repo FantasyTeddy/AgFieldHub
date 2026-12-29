@@ -23,14 +23,19 @@
 
 .head {
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-bottom: 1px solid
-    var(--app-border, var(--mantine-color-default-border));
+  border-bottom: 1px solid var(--app-control-border);
 }
 
 .list {
   max-height: min(70vh, 480px);
   overflow-y: auto;
   padding-bottom: var(--mantine-spacing-xs);
+}
+
+/* A line between the kinds, as between the groups of the account menu. */
+.list section + section {
+  margin-top: 8px;
+  border-top: 1px solid var(--app-control-border);
 }
 
 .group {
@@ -58,11 +63,11 @@
 }
 
 .item:hover {
-  background: var(--mantine-color-default-hover);
+  background: var(--app-menu-hover);
 }
 
 .item:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
+  outline: 2px solid #fff;
   outline-offset: -2px;
 }
 
@@ -98,6 +103,11 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
   color: var(--mantine-color-anchor);
+}
+
+/* The quieter colours would be too faint on the lighter ground under the pointer (NFR-09). */
+.item:hover :is(.subtitle, .action) {
+  color: inherit;
 }
 
 .error {

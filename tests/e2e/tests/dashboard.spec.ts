@@ -40,7 +40,7 @@ test("the overview guides a new account and then shows what needs attention and 
     name: texts.dashboard.attention.title,
   });
   const resolve = attention.getByRole("link", {
-    name: texts.dashboard.tasks.chooseFor.replace("{{field}}", "North"),
+    name: texts.dashboard.tasks.resolveFor.replace("{{field}}", "North"),
   });
   await expect(resolve).toBeVisible();
   await expect(

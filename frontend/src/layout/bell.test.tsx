@@ -55,7 +55,7 @@ describe("the attention bell (UI-03)", () => {
 
     const conflicts = within(list).getByRole("region", { name: "Conflicts" });
     expect(
-      within(conflicts).getByRole("link", { name: /North.*Choose/ }),
+      within(conflicts).getByRole("link", { name: /North.*Resolve/ }),
     ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
     expect(
       within(conflicts).getByRole("link", { name: /South.*2 open conflicts/ }),

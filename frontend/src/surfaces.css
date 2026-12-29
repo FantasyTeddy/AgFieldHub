@@ -73,8 +73,9 @@
   outline-color: #fff;
 }
 
-/* A menu stands out from the panel it opens over. */
-.deep .mantine-Menu-dropdown {
+/* The account menu and the bell stand out from the panel they open over. */
+.deep .mantine-Menu-dropdown,
+.deep .mantine-Popover-dropdown {
   border-color: var(--app-control-border);
   background: var(--app-quiet);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);

@@ -171,7 +171,7 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
               variant={task.marker === "conflict" ? "filled" : "default"}
               aria-label={t(
                 task.marker === "conflict"
-                  ? "dashboard.tasks.chooseFor"
+                  ? "dashboard.tasks.resolveFor"
                   : "dashboard.tasks.checkFor",
                 {
                   field: task.other
@@ -185,7 +185,7 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
             >
               {t(
                 task.marker === "conflict"
-                  ? "dashboard.tasks.choose"
+                  ? "dashboard.tasks.resolve"
                   : "dashboard.tasks.check",
               )}
             </Button>

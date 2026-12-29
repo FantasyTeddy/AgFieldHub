@@ -185,7 +185,7 @@ describe("conflicts", () => {
     ).toBeInTheDocument();
     // The choices are on their own page, so that the field page stays clear.
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Choose" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Resolve" })).toHaveAttribute(
       "href",
       `/fields/${fieldId}/conflicts/c1`,
     );
