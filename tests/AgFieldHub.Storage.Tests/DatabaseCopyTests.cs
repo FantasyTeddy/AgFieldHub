@@ -49,40 +49,43 @@ public sealed class DatabaseCopyTests : IDisposable
     /// in the copy, and does not make it start over, which would never end while devices upload.
     /// </summary>
     [Fact]
-    public async Task The_copy_has_the_state_at_its_start_while_others_keep_writing()
+    public void The_copy_has_the_state_at_its_start_while_others_keep_writing()
     {
-        var cancellation = TestContext.Current.CancellationToken;
         var source = Path.Combine(_folder, "agfieldhub.db");
         Execute(source, "PRAGMA journal_mode=WAL; CREATE TABLE Pairs (First BLOB, Second INTEGER);");
         Execute(source, "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000) INSERT INTO Pairs SELECT randomblob(6000), 1 FROM n;");
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        using var started = new SemaphoreSlim(0);
-        var writes = 0;
-        var writing = Task.Run(() =>
-        {
-            using var writer = Open(source);
-            while (!stop.IsCancellationRequested)
-            {
-                // Every row changes in one step, so a mixture of two states shows.
-                Run(writer, "BEGIN IMMEDIATE; UPDATE Pairs SET Second = Second + 1; COMMIT;");
-                writes++;
-                started.Release();
-            }
-        }, cancellation);
-        await started.WaitAsync(cancellation);
+        using var writer = Open(source);
+        var pace = new WritingPace(writer);
 
         var copy = Path.Combine(_folder, "copy.db");
-        var before = Volatile.Read(ref writes);
-        BackupWriter.CopyDatabase(source, copy, new DiskPace(considerate: true), cancellation);
-        var during = Volatile.Read(ref writes) - before;
-        await stop.CancelAsync();
-        await writing;
+        BackupWriter.CopyDatabase(source, copy, pace, TestContext.Current.CancellationToken);
 
-        Assert.True(during > 1, $"{during} writes during the copy.");
+        Assert.InRange(pace.Writes, 2, WritingPace.MaximumWrites - 1);
         using var check = Open(copy);
         using var command = check.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) || ' ' || COUNT(DISTINCT Second) || ' ' || (SELECT * FROM pragma_integrity_check) FROM Pairs";
-        Assert.Equal("2000 1 ok", command.ExecuteScalar());
+        command.CommandText = "SELECT COUNT(*) || ' ' || MIN(Second) || ' ' || MAX(Second) || ' ' || (SELECT * FROM pragma_integrity_check) FROM Pairs";
+        Assert.Equal("2000 1 1 ok", command.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Writes to the source after each portion of the copy. Every row changes in one step, so a mixture of two states shows.
+    /// </summary>
+    private sealed class WritingPace(SqliteConnection writer) : DiskPace(considerate: true)
+    {
+        /// <summary>Several times the portions of the database. A copy that starts over with each write reaches it, and then ends.</summary>
+        public const int MaximumWrites = 100;
+
+        public int Writes { get; private set; }
+
+        public override void AfterWriting(FileStream stream, long bytes)
+        {
+            base.AfterWriting(stream, bytes);
+            if (Writes < MaximumWrites)
+            {
+                Run(writer, "BEGIN IMMEDIATE; UPDATE Pairs SET Second = Second + 1; COMMIT;");
+                Writes++;
+            }
+        }
     }
 
     private static SqliteConnection Open(string path)

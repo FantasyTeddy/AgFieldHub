@@ -8,7 +8,7 @@ namespace AgFieldHub.Storage.Maintenance;
 /// a request then waits up to half a minute.
 /// </summary>
 /// <param name="considerate">False if there are no requests to answer, as before an update: then the backup is as fast as it can be.</param>
-internal sealed class DiskPace(bool considerate)
+internal class DiskPace(bool considerate)
 {
     /// <summary>How much is written before it is brought to the disk.</summary>
     internal const int Portion = 1024 * 1024;
@@ -22,7 +22,7 @@ internal sealed class DiskPace(bool considerate)
     /// To be called after each write. Brings a full portion to the disk, then leaves the disk to others for as long as the
     /// portion took.
     /// </summary>
-    public void AfterWriting(FileStream stream, long bytes)
+    public virtual void AfterWriting(FileStream stream, long bytes)
     {
         _written += bytes;
         if (!considerate || _written < Portion)

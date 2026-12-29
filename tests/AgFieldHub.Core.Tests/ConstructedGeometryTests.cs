@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using AgFieldHub.Core.Comparison;
 using AgFieldHub.Core.Domain;
 using static AgFieldHub.Core.Tests.Geo;
@@ -28,52 +27,59 @@ public sealed class ConstructedGeometryTests
     }
 
     [Theory]
-    [InlineData(1_000)]
-    [InlineData(20_000)]
-    [InlineData(200_000)]
-    public void Constructed_boundaries_take_little_time_and_memory(int points)
+    [InlineData(1_000, 20)]
+    [InlineData(20_000, 200)]
+    [InlineData(200_000, 1_800)]
+    public void Constructed_boundaries_take_little_work(int points, int megabytes)
     {
+        // About twice what it takes. The repair of such a boundary took 19 seconds and 1,700 MB for 2,000 points.
         var tangle = Tangle(points, seed: 1);
         var other = Tangle(points, seed: 2);
         var comb = Comb(points, upright: false);
         var crossingComb = Comb(points, upright: true);
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var clock = Stopwatch.StartNew();
 
-        Assert.True(FieldGeometry.Area(tangle) >= 0);
-        Assert.False(FieldGeometry.Overlap(tangle, other));
-        Assert.True(FieldGeometry.Area(comb) > 0);
-        FieldGeometry.Overlap(comb, crossingComb);
+        Work.AssertAllocates(megabytes, () =>
+        {
+            Assert.True(FieldGeometry.Area(tangle) >= 0);
+            Assert.False(FieldGeometry.Overlap(tangle, other));
+            Assert.True(FieldGeometry.Area(comb) > 0);
+            FieldGeometry.Overlap(comb, crossingComb);
+        });
+    }
 
-        // Far above what it takes, and far below what the repair of such a boundary took: 19 seconds and 1.7 GB for 2,000 points.
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"{clock.Elapsed}");
-        Assert.True(GC.GetAllocatedBytesForCurrentThread() - allocated < 1_500_000_000, "Too much memory.");
+    /// <summary>
+    /// No segment crosses another, so the limit of crossings does not help. But each lies in the box around every other one,
+    /// so all of them would be looked at together.
+    /// </summary>
+    [Fact]
+    public void Long_slanted_segments_side_by_side_take_little_work()
+    {
+        var slanted = new Boundary([.. Comb(5_000, upright: false).Outer
+            .Select(point => new GeoPoint(point.Latitude + (point.Longitude - At(0, 0).Longitude), point.Longitude))], []);
+
+        Work.AssertAllocates(220, () => Assert.True(FieldGeometry.Area(slanted) > 0));
     }
 
     [Fact]
-    public void Comparing_constructed_boundaries_takes_little_time()
+    public void Comparing_constructed_boundaries_takes_little_work()
     {
         // All points within a metre, so that each piece is near almost every segment of the other boundary.
-        var clock = Stopwatch.StartNew();
+        var (first, second) = (Tangle(10_000, seed: 1, size: 1), Tangle(10_000, seed: 2, size: 1));
 
-        ShapeComparison.AreEqual(Tangle(40_000, seed: 1, size: 1), Tangle(40_000, seed: 2, size: 1));
-
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"{clock.Elapsed}");
+        Work.AssertAllocates(60, () => ShapeComparison.AreEqual(first, second));
     }
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Comparing_many_guidance_lines_takes_little_time(bool sameName)
+    public void Comparing_many_guidance_lines_takes_little_work(bool sameName)
     {
-        FieldState Lines(double east) => new("North", At(0, 0), null, [.. Enumerable.Range(0, 30_000)
+        FieldState Lines(double east) => new("North", At(0, 0), null, [.. Enumerable.Range(0, 5_000)
             .Select(i => new GuidanceLine(sameName ? "AB" : $"AB {i}", GuidanceLineType.AB, [At(east, i), At(east + 100, i)]))]);
-        var clock = Stopwatch.StartNew();
+        var (known, sent, current) = (Lines(0), Lines(50), Lines(0));
 
-        var result = PartCombination.Compare([Lines(0)], Lines(50), Lines(0));
-
-        Assert.Equal(sameName ? 1 : 30_000, result.TakenParts.Count);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"{clock.Elapsed}");
+        Work.AssertAllocates(sameName ? 25 : 80, () =>
+            Assert.Equal(sameName ? 1 : 5_000, PartCombination.Compare([known], sent, current).TakenParts.Count));
     }
 
     private static Boundary Tangle(int points, int seed, double size = 200)

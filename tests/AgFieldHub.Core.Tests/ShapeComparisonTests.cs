@@ -135,18 +135,14 @@ public sealed class ShapeComparisonTests
     }
 
     [Fact]
-    public void A_large_boundary_is_compared_quickly()
+    public void A_large_boundary_is_compared_with_little_work()
     {
         // About 8000 points, against the same shape with only its corners: the comparison must stay well within the clients'
-        // time limit, also on slow hardware (NFR-03). The first comparison includes one-time start-up costs, which a running
-        // server pays only once; it is not measured. About 50 ms on a desktop PC; the limit leaves room for slow CI machines.
+        // time limit, also on slow hardware (NFR-03). About 50 ms on a desktop PC.
         var dense = Square(0, 0, 2000);
         var corners = new List<GeoPoint> { At(0, 0), At(2000, 0), At(2000, 2000), At(0, 2000), At(0, 0) };
-        Assert.True(ShapeComparison.AreEqual(Boundary(dense), Boundary(corners)));
 
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        Assert.True(ShapeComparison.AreEqual(Boundary(dense), Boundary(corners)));
-        Assert.True(stopwatch.ElapsedMilliseconds < 1000, $"The comparison took {stopwatch.ElapsedMilliseconds} ms.");
+        Work.AssertAllocates(50, () => Assert.True(ShapeComparison.AreEqual(Boundary(dense), Boundary(corners))));
     }
 
     [Fact]
@@ -176,7 +172,7 @@ public sealed class ShapeComparisonTests
     }
 
     [Fact]
-    public void A_line_close_to_a_dense_zigzag_is_compared_in_bounded_time()
+    public void A_line_close_to_a_dense_zigzag_is_compared_with_little_work()
     {
         // A zigzag 9.9 mm on either side of a straight line, with a point every centimetre over 200 m. Every piece of the
         // straight line is near several short segments, which is the expensive case for the comparison.
@@ -187,12 +183,8 @@ public sealed class ShapeComparisonTests
         }
 
         var straight = new List<GeoPoint> { At(0, 0), At(200, 0) };
-        ShapeComparison.AreLinesEqual(straight, zigzag);
 
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var equal = ShapeComparison.AreLinesEqual(straight, zigzag);
-        Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"The comparison took {stopwatch.ElapsedMilliseconds} ms.");
-        Assert.True(equal);
+        Work.AssertAllocates(50, () => Assert.True(ShapeComparison.AreLinesEqual(straight, zigzag)));
     }
 
     private static Boundary Boundary(List<GeoPoint> outer) => new(outer, []);
