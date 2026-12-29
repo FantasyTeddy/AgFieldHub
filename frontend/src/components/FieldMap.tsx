@@ -35,6 +35,8 @@ export interface FieldMapProps {
   others?: FieldState[];
   /** Solid yellow, for a field in conflict. */
   conflict?: boolean;
+  /** How much of the map something covers, from the top, in pixels: the fields are shown below it. */
+  covered?: number;
 }
 
 const toLatLng = (point: Point): L.LatLngTuple => [point.lat, point.lon];
@@ -215,6 +217,7 @@ export function FieldMap({
   state,
   others,
   conflict = false,
+  covered = 0,
 }: FieldMapProps) {
   const { t } = useTranslation();
   const container = useRef<HTMLDivElement>(null);
@@ -226,10 +229,21 @@ export function FieldMap({
   const shown = useRef<L.LatLngBounds | null>(null);
   /** The zoom that shows the whole area, until the user moves the map. */
   const fitted = useRef<number | null>(null);
+  const top = useRef(covered);
+  /** Refits the map when what covers it changes; during an animation, only after it. */
+  const refit = useRef<() => void>(() => {});
   const select = useRef(onSelect);
   useEffect(() => {
     select.current = onSelect;
   }, [onSelect]);
+
+  // Before the content is drawn, so that it already keeps clear of the card.
+  useEffect(() => {
+    if (top.current !== covered) {
+      top.current = covered;
+      refit.current();
+    }
+  }, [covered]);
 
   // The map is created once; its content follows the props below.
   useEffect(() => {
@@ -263,6 +277,26 @@ export function FieldMap({
     created.on("dragstart keydown", () => {
       fitted.current = null;
     });
+    // Leaflet reaches the zoom of an animation only at its end.
+    let waiting = false;
+    refit.current = () => {
+      if (shown.current === null || fitted.current === null) {
+        return;
+      }
+      if (fitted.current === created.getZoom()) {
+        waiting = false;
+        fitted.current = fitTo(created, shown.current, top.current);
+      } else {
+        waiting = true;
+      }
+    };
+    created.on("zoomend", () => {
+      if (waiting) {
+        waiting = false;
+        refit.current();
+        waiting = false;
+      }
+    });
     const fit = () => {
       const before = created.getSize();
       // Keeps the middle of the map where it is.
@@ -271,7 +305,7 @@ export function FieldMap({
         return;
       }
       if (pending.current !== null) {
-        fitted.current = fitTo(created, pending.current);
+        fitted.current = fitTo(created, pending.current, top.current);
         pending.current = null;
       } else if (
         // The map got wider or narrower, and still shows what it was fitted to: a user's own view stays.
@@ -279,7 +313,7 @@ export function FieldMap({
         fitted.current === created.getZoom() &&
         !created.getSize().equals(before)
       ) {
-        fitted.current = fitTo(created, shown.current, false);
+        fitted.current = fitTo(created, shown.current, top.current, false);
       }
     };
     const observer = new ResizeObserver(fit);
@@ -335,7 +369,7 @@ export function FieldMap({
     if (bounds.isValid() && !shown.current?.equals(bounds)) {
       shown.current = bounds;
       if (current.getContainer().clientWidth > 0) {
-        fitted.current = fitTo(current, bounds);
+        fitted.current = fitTo(current, bounds, top.current);
       } else {
         pending.current = bounds;
       }
@@ -353,12 +387,20 @@ export function FieldMap({
   );
 }
 
-/** Shows the whole area, with room for the legend above it. Returns the zoom, which an animation reaches only later. */
-function fitTo(map: L.Map, bounds: L.LatLngBounds, animate?: boolean): number {
+/** Shows the whole area, with room for the legend or a card above it. Returns the zoom, which an animation reaches only later. */
+function fitTo(
+  map: L.Map,
+  bounds: L.LatLngBounds,
+  covered: number,
+  animate?: boolean,
+): number {
   // The page may have made the map wider or narrower just now.
   map.invalidateSize({ pan: false });
   // On a narrow map, the legend can take two lines.
-  const topLeft = L.point(24, map.getSize().x < 480 ? 68 : 52);
+  const topLeft = L.point(
+    24,
+    covered > 0 ? covered + 24 : map.getSize().x < 480 ? 68 : 52,
+  );
   const bottomRight = L.point(24, 36);
   const maxZoom = 18;
   map.fitBounds(bounds, {

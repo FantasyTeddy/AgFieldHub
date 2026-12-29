@@ -256,9 +256,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **UI-04: Field list** (agreed; discovery)
   - Fields are shown as a list and on a map, with markers for conflicts, entries to check and possible duplicates.
   - Acceptance: review.
-- **UI-05: Field detail** (agreed; discovery)
+- **UI-05: Field detail** (agreed; discovery; amended 2026-12-29)
   - The field page shows the field on a map and its version history, with consecutive versions from the same device grouped into one upload.
   - It allows comparing a version with the current one, restoring, exporting and deleting, resolving conflicts, and handling notices and attention entries (CON-06).
+  - What needs attention is in a card at the top of the map, on phones below the name of the field: one at a time, conflicts first, then uploads to check and possible duplicates. The map shows the version in use and, dashed, the other one.
   - Acceptance: review.
 - **UI-06: Map** (agreed; ADR-0013, discovery; amended 2026-12-25)
   - Maps use OpenStreetMap.

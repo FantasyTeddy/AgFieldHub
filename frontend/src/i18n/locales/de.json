@@ -117,7 +117,8 @@
     "conflict": "Konflikt",
     "duplicate": {
       "title": "Das ist vielleicht dasselbe Feld wie <field>{{other}}</field>",
-      "help": "Sie haben denselben Namen, oder ihre Feldgrenzen überlappen. Felder werden nie automatisch zusammengeführt."
+      "help": "Sie haben denselben Namen, oder ihre Feldgrenzen überlappen. Felder werden nie automatisch zusammengeführt.",
+      "otherField": "Das andere Feld"
     },
     "noBoundary": "Keine Feldgrenze",
     "mapLabel": "Karte aller Felder",
@@ -179,7 +180,6 @@
       "line": "Führungslinie"
     },
     "conflicts": {
-      "title": "Konflikt vom {{time}}",
       "explanation": "{{upload}} und {{other}} haben dieselben Teile unabhängig voneinander geändert. Wählen Sie, was bleibt; alle Versionen bleiben im Verlauf. Bis dahin laden Geräte die verwendete Version herunter.",
       "mapLabel": "Die Versionen von {{name}} auf einer Karte",
       "inUse": "jetzt in Verwendung",
@@ -195,7 +195,7 @@
       "inTrash": "Dieses Feld ist im Papierkorb. Stellen Sie es aus dem Papierkorb wieder her, um den Konflikt zu lösen.",
       "nameValue": "„{{name}}“",
       "pageTitle": "Zwei Versionen von {{name}}",
-      "parts": "Im Konflikt: {{parts}}.",
+      "parts": "Im Konflikt: {{parts}}",
       "open": "Lösen",
       "notOpen": "Dieser Konflikt ist gelöst.",
       "removed": "entfernt",
@@ -206,22 +206,23 @@
       "shown": "Jetzt in Verwendung",
       "notShown": "Andere Version",
       "yourChoice": "Ihre Auswahl",
-      "leftOut": "Nicht gewählt"
+      "leftOut": "Nicht gewählt",
+      "onePart": {
+        "Boundary": "Die Feldgrenze ist im Konflikt",
+        "Name": "Der Name ist im Konflikt",
+        "Origin": "Der Bezugspunkt ist im Konflikt",
+        "other": "{{part}} ist im Konflikt"
+      }
     },
     "entries": {
-      "title": "Braucht Ihre Aufmerksamkeit",
-      "intro": "AgFieldHub hat diese Uploads automatisch verarbeitet, aber Sie möchten sie vielleicht prüfen. Jeder Upload bleibt im Verlauf erhalten.",
       "noticeTitle": "{{device}} hat eine andere Änderung ersetzt",
-      "noticeText": "Dieser Upload hat die Änderung eines anderen Geräts ersetzt, vielleicht mit Absicht. Version {{number}}, der Upload, ist jetzt in Verwendung. Die ersetzte Änderung ist in Version {{other}}.",
-      "trashText": "{{device}} hat dieses Feld hochgeladen, während es im Papierkorb war, und es damit wiederhergestellt.",
       "attentionTitle": "Nicht übernommen: Upload von {{device}}",
-      "attentionText": "Dieser Upload hat andere Werte als das Feld. AgFieldHub konnte nicht erkennen, ob das Absicht war, und hat deshalb die aktuellen Werte behalten.",
+      "attentionText": "AgFieldHub konnte nicht erkennen, ob die anderen Werte Absicht sind, und hat deshalb die aktuellen Werte behalten.",
       "outdated": "Seither erneut geändert: {{parts}}. Nur die übrigen Teile werden wiederhergestellt oder übernommen.",
       "confirm": "Upload behalten",
       "restore": "Ersetzte Version wiederherstellen",
       "dismiss": "Aktuelle Werte behalten",
       "apply": "Hochgeladene Werte übernehmen",
-      "showMap": "Auf der Karte zeigen",
       "confirmAll": "Alle als geprüft markieren",
       "restoreTitle": "Ersetzte Version wiederherstellen?",
       "restoreSummary": "Eine neue Version macht diese Änderungen des Uploads rückgängig und übernimmt wieder die Werte von Version {{other}}: {{parts}}. Frühere Versionen bleiben im Verlauf.",
@@ -238,11 +239,14 @@
       "confirmedAll_one": "{{count}} Upload geprüft.",
       "confirmedAll_other": "{{count}} Uploads geprüft.",
       "legendReplaced": "Version {{number}} (ersetzt)",
-      "legendUpload": "Upload, nicht übernommen",
+      "legendUpload": "{{device}}, nicht übernommen",
       "concerns": "Im Upload: {{parts}}",
       "linesAddedTitle": "{{device}} hat Führungslinien hinzugefügt",
       "linesAddedText": "{{device}} hat Führungslinien unter einem Namen hinzugefügt, den bereits andere Führungslinien tragen. Die älteren Führungslinien wurden behalten und sind vielleicht veraltet. Um Führungslinien zu entfernen, stellen Sie eine frühere Version aus dem Verlauf wieder her.",
-      "moveToTrashAgain": "Wieder in den Papierkorb"
+      "moveToTrashAgain": "Wieder in den Papierkorb",
+      "noticeTitleOf": "{{device}} hat eine Änderung von {{other}} ersetzt",
+      "noticeTitleWeb": "{{device}} hat eine Änderung aus der Weboberfläche ersetzt",
+      "trashTitle": "{{device}} hat dieses Feld hochgeladen, während es im Papierkorb war, und es damit wiederhergestellt"
     },
     "notTheSame": "Nicht dasselbe Feld",
     "summary_one": "1 Feld, {{area}}",
@@ -270,6 +274,13 @@
       "name": "Der Name ist „{{name}}“",
       "smaller": "Die Feldgrenze ist kleiner, {{area}} statt {{current}}",
       "larger": "Die Feldgrenze ist größer, {{area}} statt {{current}}"
+    },
+    "problems": {
+      "inUse": "Jetzt in Verwendung",
+      "inUseBy": "{{source}}, jetzt in Verwendung",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "position": "{{number}} von {{count}}"
     }
   },
   "devices": {

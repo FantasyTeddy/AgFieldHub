@@ -117,7 +117,8 @@
     "conflict": "Conflict",
     "duplicate": {
       "title": "This may be the same field as <field>{{other}}</field>",
-      "help": "They have the same name, or their boundaries overlap. Fields are never merged automatically."
+      "help": "They have the same name, or their boundaries overlap. Fields are never merged automatically.",
+      "otherField": "The other field"
     },
     "noBoundary": "No boundary",
     "mapLabel": "Map of all fields",
@@ -179,7 +180,6 @@
       "line": "Guidance line"
     },
     "conflicts": {
-      "title": "Conflict from {{time}}",
       "explanation": "{{upload}} and {{other}} changed the same parts independently. Choose what to keep; all versions stay in the history. Until then, devices download the version in use.",
       "mapLabel": "The versions of {{name}} on a map",
       "inUse": "in use now",
@@ -195,7 +195,7 @@
       "inTrash": "This field is in the trash. Restore it from the trash to resolve the conflict.",
       "nameValue": "“{{name}}”",
       "pageTitle": "Two versions of {{name}}",
-      "parts": "In conflict: {{parts}}.",
+      "parts": "In conflict: {{parts}}",
       "open": "Resolve",
       "notOpen": "This conflict is resolved.",
       "removed": "removed",
@@ -206,22 +206,23 @@
       "shown": "In use now",
       "notShown": "Other version",
       "yourChoice": "Your choice",
-      "leftOut": "Left out"
+      "leftOut": "Left out",
+      "onePart": {
+        "Boundary": "The boundary is in conflict",
+        "Name": "The name is in conflict",
+        "Origin": "The reference point is in conflict",
+        "other": "{{part}} is in conflict"
+      }
     },
     "entries": {
-      "title": "Needs your attention",
-      "intro": "AgFieldHub handled these uploads automatically, but you may want to check them. Every upload stays in the history.",
       "noticeTitle": "{{device}} replaced another change",
-      "noticeText": "This upload replaced another device's change, perhaps on purpose. Version {{number}}, the upload, is in use now. The replaced change is in version {{other}}.",
-      "trashText": "{{device}} uploaded this field while it was in the trash, which restored it.",
       "attentionTitle": "Not applied: upload from {{device}}",
-      "attentionText": "This upload has different values than the field. AgFieldHub could not tell whether that was on purpose, so it kept the current values.",
+      "attentionText": "AgFieldHub could not tell whether the different values are on purpose, so it kept the current values.",
       "outdated": "Changed again since: {{parts}}. Only the other parts are restored or used.",
       "confirm": "Keep the upload",
       "restore": "Restore the replaced version",
       "dismiss": "Keep the current values",
       "apply": "Use the uploaded values",
-      "showMap": "Show on map",
       "confirmAll": "Mark all as checked",
       "restoreTitle": "Restore the replaced version?",
       "restoreSummary": "A new version undoes these changes of the upload and takes the values of version {{other}} again: {{parts}}. Earlier versions stay in the history.",
@@ -238,11 +239,14 @@
       "confirmedAll_one": "{{count}} upload checked.",
       "confirmedAll_other": "{{count}} uploads checked.",
       "legendReplaced": "Version {{number}} (replaced)",
-      "legendUpload": "Upload, not applied",
+      "legendUpload": "{{device}}, not applied",
       "concerns": "In the upload: {{parts}}",
       "linesAddedTitle": "{{device}} added guidance lines",
       "linesAddedText": "{{device}} added guidance lines under a name that other lines already have. The older lines were kept and may be obsolete. To remove lines, restore an earlier version from the history.",
-      "moveToTrashAgain": "Move to the trash again"
+      "moveToTrashAgain": "Move to the trash again",
+      "noticeTitleOf": "{{device}} replaced a change of {{other}}",
+      "noticeTitleWeb": "{{device}} replaced a change made in the web interface",
+      "trashTitle": "{{device}} uploaded this field while it was in the trash, which restored it"
     },
     "notTheSame": "Not the same field",
     "summary_one": "1 field, {{area}}",
@@ -270,6 +274,13 @@
       "name": "The name is “{{name}}”",
       "smaller": "The boundary is smaller, {{area}} instead of {{current}}",
       "larger": "The boundary is larger, {{area}} instead of {{current}}"
+    },
+    "problems": {
+      "inUse": "In use now",
+      "inUseBy": "{{source}}, in use now",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "{{number}} of {{count}}"
     }
   },
   "devices": {

@@ -3,7 +3,7 @@
   flex-wrap: wrap;
   gap: 2px var(--mantine-spacing-md);
   margin: 0;
-  padding: 8px 14px;
+  padding: 0;
   list-style: none;
   font-size: var(--mantine-font-size-sm);
 }
@@ -18,7 +18,7 @@
   flex: none;
   width: 20px;
   height: 14px;
-  border: 2px solid #eef5f3;
+  border: 2px solid currentColor;
   background: #2f7a6b;
 }
 
@@ -34,7 +34,8 @@
   opacity: 0.45;
 }
 
-.sample[data-look="trashed"] {
+.sample[data-look="trashed"],
+.sample[data-look="other"] {
   border-style: dashed;
   background: none;
 }
@@ -43,7 +44,7 @@
 .sample[data-look="line"] {
   height: 0;
   border: 0;
-  border-top: 3px dashed #eef5f3;
+  border-top: 3px dashed currentColor;
   background: none;
 }
 

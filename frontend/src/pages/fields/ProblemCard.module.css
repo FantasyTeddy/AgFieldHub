@@ -1,0 +1,11 @@
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* The arrow, not its larger area to click, is in line with the text. */
+  margin-left: -6px;
+}
+
+.step {
+  color: inherit;
+}

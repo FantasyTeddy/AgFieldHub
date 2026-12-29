@@ -1,10 +1,9 @@
-import { Alert, Button, Radio, Stack, Text } from "@mantine/core";
+import { Alert, Radio, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconAlertTriangle } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { ApiProblem } from "../../api/client.ts";
 import {
   fieldConflictsQuery,
@@ -20,7 +19,6 @@ import {
   type FieldState,
   type VersionInfo,
 } from "../../api/fields.ts";
-import { Callout } from "../../components/Callout.tsx";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { isRefused } from "../../api/reachability.ts";
 import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
@@ -31,7 +29,7 @@ import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
 import { StageMap } from "../../layout/Stage.tsx";
 import { conflictResult } from "./comparison.ts";
-import { useListFormat, usePartName, useSource } from "./parts.ts";
+import { usePartName, useSource } from "./parts.ts";
 import classes from "./ConflictPage.module.css";
 
 /** The version that changed the part last. The history has the newest version first. */
@@ -292,39 +290,6 @@ function ConflictResolution({
         </>
       )}
     </>
-  );
-}
-
-/** An open conflict on the field page: what is in conflict, and a link to its resolution (UI-05). */
-export function ConflictNotice({
-  fieldId,
-  conflict,
-}: {
-  fieldId: string;
-  conflict: FieldConflict;
-}) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const partName = usePartName();
-  const parts = useListFormat()(conflict.parts.map(partName), true);
-  return (
-    <Callout
-      tone="conflict"
-      icon={IconAlertTriangle}
-      title={t("fields.conflicts.title", {
-        time: format.dateTime(conflict.createdAt),
-      })}
-      actions={
-        <Button
-          component={Link}
-          to={`/fields/${fieldId}/conflicts/${conflict.id}`}
-        >
-          {t("fields.conflicts.open")}
-        </Button>
-      }
-    >
-      <Text size="sm">{t("fields.conflicts.parts", { parts })}</Text>
-    </Callout>
   );
 }
 

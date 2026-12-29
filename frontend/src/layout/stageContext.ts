@@ -2,7 +2,7 @@ import { createContext, use } from "react";
 import type { FieldMapProps } from "../components/FieldMap.tsx";
 import type { LegendItem } from "../components/MapLegend.tsx";
 
-export interface StageMapProps extends FieldMapProps {
+export interface StageMapProps extends Omit<FieldMapProps, "covered"> {
   legend: LegendItem[];
   /** The map belongs to a comparison: on phones it stays in view while the choices are scrolled. */
   comparing?: boolean;
@@ -18,16 +18,21 @@ interface StageActions {
   /** Shows the map beside the light page instead of behind it; returns how to stop that. */
   addMapBeside: () => () => void;
   sheet: HTMLElement | null;
+  /** The place of a card at the top of the map. */
+  card: HTMLElement | null;
 }
 
 export const ActionsContext = createContext<StageActions | null>(null);
-export const ContentContext = createContext<{
+export interface StageContent {
   map: StageMapProps | null;
   sheets: number;
   mainSheets: number;
   mapBeside: boolean;
   setSheet: (element: HTMLElement | null) => void;
-} | null>(null);
+  setCard: (element: HTMLElement | null) => void;
+}
+
+export const ContentContext = createContext<StageContent | null>(null);
 
 export function useStage(): StageActions {
   const stage = use(ActionsContext);

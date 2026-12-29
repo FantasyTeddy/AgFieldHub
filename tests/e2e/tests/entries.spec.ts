@@ -31,14 +31,12 @@ test("a notice's replaced variant is restored and an attention entry applied, an
 
   await page.goto("/fields");
   await page.getByRole("link", { name: "North", exact: true }).click();
-  const section = page.getByRole("region", {
-    name: texts.fields.entries.title,
+  const notice = page.getByRole("region", {
+    name: texts.fields.entries.noticeTitleOf
+      .replace("{{device}}", "Second tractor")
+      .replace("{{other}}", "Fendt 724"),
   });
-  const noticeTitle = texts.fields.entries.noticeTitle.replace(
-    "{{device}}",
-    "Second tractor",
-  );
-  await expect(section).toContainText(noticeTitle);
+  await expect(notice).toBeVisible();
 
   // The replaced variant on the map, dashed beside the field.
   const outlines = page
@@ -46,17 +44,23 @@ test("a notice's replaced variant is restored and an attention entry applied, an
       name: texts.fields.detail.mapLabel.replace("{{name}}", "North"),
     })
     .locator("path.leaflet-interactive");
-  await expect(outlines).toHaveCount(1);
-  const show = section.getByRole("button", {
-    name: texts.fields.entries.showMap,
-  });
-  await show.click();
   await expect(outlines).toHaveCount(2);
-  await show.click();
-  await expect(outlines).toHaveCount(1);
+  // The card covers neither of them.
+  await expect
+    .poll(async () => {
+      const card = await notice.boundingBox();
+      const field = await outlines.first().boundingBox();
+      return (
+        card !== null &&
+        field !== null &&
+        // On phones, the card is in the page below the map.
+        (field.y >= card.y + card.height || field.y + field.height <= card.y)
+      );
+    })
+    .toBe(true);
 
   // Restore the first device's boundary.
-  await section
+  await notice
     .getByRole("button", { name: texts.fields.entries.restore })
     .click();
   const dialog = page.getByRole("dialog", {
@@ -79,12 +83,13 @@ test("a notice's replaced variant is restored and an attention entry applied, an
   // The second device uploads its unchanged boundary again: it may have changed it back, so it is not applied.
   await second.fullUpload(id, fieldUpload("North", { side: 150 }));
   await page.reload();
-  const attentionTitle = texts.fields.entries.attentionTitle.replace(
-    "{{device}}",
-    "Second tractor",
-  );
-  await expect(section).toContainText(attentionTitle);
-  await section
+  const attention = page.getByRole("region", {
+    name: texts.fields.entries.attentionTitle.replace(
+      "{{device}}",
+      "Second tractor",
+    ),
+  });
+  await attention
     .getByRole("button", { name: texts.fields.entries.apply })
     .click();
   await page
@@ -94,7 +99,7 @@ test("a notice's replaced variant is restored and an attention entry applied, an
   await expect(
     page.getByText(texts.fields.entries.applied.replace("{{number}}", "5")),
   ).toBeVisible();
-  await expect(section).toHaveCount(0);
+  await expect(attention).toHaveCount(0);
   expect(await first.eastEdge(id)).toBeCloseTo(widest, 9);
   await agOpenGps.dispose();
 });

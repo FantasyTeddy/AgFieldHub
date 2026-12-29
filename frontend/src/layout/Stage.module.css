@@ -45,7 +45,33 @@
   right: var(--mantine-spacing-md);
   z-index: 1;
   max-width: calc(100% - 90px);
+  padding: 8px 14px;
   border-radius: var(--mantine-radius-sm);
+}
+
+/* The place of a card at the top of the map, beside the zoom buttons. The map can be moved around the card. */
+.card {
+  position: absolute;
+  top: var(--mantine-spacing-md);
+  right: 64px;
+  left: 64px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  container: stage-card / inline-size;
+}
+
+.card > * {
+  max-width: 1000px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  pointer-events: auto;
+}
+
+@media (max-width: 62em) {
+  .card {
+    right: var(--mantine-spacing-md);
+  }
 }
 
 @media (max-width: 48em) {

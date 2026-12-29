@@ -2,7 +2,15 @@ import classes from "./MapLegend.module.css";
 
 /** A legend entry: how something looks on the map, and what it means. */
 export interface LegendItem {
-  look: "field" | "conflict" | "check" | "pale" | "trashed" | "dashed" | "line";
+  look:
+    | "field"
+    | "conflict"
+    | "check"
+    | "pale"
+    | "trashed"
+    | "other"
+    | "dashed"
+    | "line";
   label: string;
 }
 

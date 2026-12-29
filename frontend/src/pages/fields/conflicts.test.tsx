@@ -173,15 +173,15 @@ describe("conflicts", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows a short notice on the field page that leads to the resolution", async () => {
+  it("shows a card on the field page that leads to the resolution", async () => {
     serverWithConflict(twoParts, () => ({ body: {} }));
 
     renderAt(`/fields/${fieldId}`, <App />);
 
     expect(
-      await screen.findByText(
-        "In conflict: boundary and guidance line “AB 1”.",
-      ),
+      await screen.findByRole("region", {
+        name: "In conflict: boundary and guidance line “AB 1”",
+      }),
     ).toBeInTheDocument();
     // The choices are on their own page, so that the field page stays clear.
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
@@ -189,6 +189,105 @@ describe("conflicts", () => {
       "href",
       `/fields/${fieldId}/conflicts/c1`,
     );
+  });
+
+  it("shows both versions on the map, conflicts before uploads to check, and makes way for a comparison", async () => {
+    const withLine = (lat: number) => ({
+      ...state,
+      guidanceLines: [{ name: "AB 1", type: "AB", points: [{ lat, lon: 8 }] }],
+    });
+    const open = conflict([
+      { part: "GuidanceLine", lineName: "AB 1", inUse: "Upload" },
+    ]);
+    const version = {
+      id: "v1",
+      number: 1,
+      createdAt: "2026-11-17T08:00:00+00:00",
+      deviceId: "d1",
+      deviceName: "Fendt 724",
+      kind: "Upload",
+      restoredVersionNumber: null,
+      changes: [],
+    };
+    fakeServer((request) => {
+      switch (request.path) {
+        case `/app/api/fields/${fieldId}`:
+          return {
+            body: {
+              ...detail,
+              state: withLine(3),
+              history: [{ versions: [version] }],
+            },
+          };
+        case `/app/api/fields/${fieldId}/conflicts`:
+          return {
+            body: [
+              {
+                ...open,
+                upload: { ...open.upload, state: withLine(3) },
+                other: { ...open.other, state: withLine(2) },
+              },
+            ],
+          };
+        case `/app/api/fields/${fieldId}/entries`:
+          return {
+            body: {
+              currentVersionId: "v3",
+              entries: [
+                {
+                  receiptId: "r1",
+                  kind: "Notice",
+                  receivedAt: "2026-11-17T10:00:00+00:00",
+                  deviceId: "d2",
+                  deviceName: "Second tractor",
+                  parts: [{ part: "Field", lineName: null, outdated: false }],
+                  versionNumber: 3,
+                  otherVersionId: null,
+                  otherVersionNumber: null,
+                  canRestoreVariant: false,
+                  canApply: false,
+                  linesAdded: false,
+                  canMoveToTrash: false,
+                },
+              ],
+            },
+          };
+        case `/app/api/fields/${fieldId}/versions/v1`:
+          return {
+            body: {
+              ...version,
+              state: withLine(1),
+              area: 0,
+              differencesToCurrent: [],
+            },
+          };
+        default:
+          return { body: { account: testAccount } };
+      }
+    });
+    renderAt(`/fields/${fieldId}`, <App />);
+
+    const name = "Guidance line “AB 1” is in conflict";
+    const card = await screen.findByRole("region", { name });
+    expect(card).toHaveTextContent("1 of 2");
+    expect(
+      within(card).getByText("Second tractor, in use now"),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("Fendt 724")).toBeInTheDocument();
+    const map = await screen.findByRole("region", { name: "Map of North" });
+    expect(map).toHaveTextContent("solid 3, dashed 2");
+
+    // The card explains the map, so it goes while the map shows an earlier version.
+    await userEvent.click(
+      screen.getByRole("button", { name: /Field created/ }),
+    );
+    await waitFor(() => expect(map).toHaveTextContent("solid 1, dashed"));
+    expect(screen.queryByRole("region", { name })).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to the current one" }),
+    );
+    expect(await screen.findByRole("region", { name })).toBeInTheDocument();
+    expect(map).toHaveTextContent("solid 3, dashed 2");
   });
 
   it("resolves a conflict with a choice for each part, none preselected (CON-04, CON-05, UI-08)", async () => {

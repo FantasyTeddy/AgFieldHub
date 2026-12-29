@@ -5,6 +5,7 @@ import {
   useCallback,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -17,6 +18,7 @@ import {
   ContentContext,
   mainId,
   useStage,
+  type StageContent,
   type StageMapProps,
 } from "./stageContext.ts";
 import classes from "./Stage.module.css";
@@ -38,6 +40,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const [mainSheets, setMainSheets] = useState(0);
   const [besides, setBesides] = useState(0);
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
+  const [card, setCard] = useState<HTMLElement | null>(null);
   const addSheet = useCallback((main: boolean) => {
     const add = (by: number) => {
       setSheets((count) => count + by);
@@ -53,11 +56,18 @@ export function StageProvider({ children }: { children: ReactNode }) {
     return () => setBesides((count) => count - 1);
   }, []);
   const actions = useMemo(
-    () => ({ showMap, addSheet, addMapBeside, sheet }),
-    [addSheet, addMapBeside, sheet],
+    () => ({ showMap, addSheet, addMapBeside, sheet, card }),
+    [addSheet, addMapBeside, sheet, card],
   );
   const content = useMemo(
-    () => ({ map, sheets, mainSheets, mapBeside: besides > 0, setSheet }),
+    () => ({
+      map,
+      sheets,
+      mainSheets,
+      mapBeside: besides > 0,
+      setSheet,
+      setCard,
+    }),
     [map, sheets, mainSheets, besides],
   );
   return (
@@ -128,13 +138,48 @@ export function SheetPage() {
   );
 }
 
+/** How much of the map its card covers, from the top. */
+function useCovered(setCard: (element: HTMLElement | null) => void) {
+  const [covered, setCovered] = useState(0);
+  const observer = useRef<ResizeObserver | null>(null);
+  const place = useCallback(
+    (element: HTMLElement | null) => {
+      setCard(element);
+      observer.current?.disconnect();
+      observer.current = null;
+      if (element !== null) {
+        observer.current = new ResizeObserver(() =>
+          setCovered(
+            element.offsetHeight > 0
+              ? element.offsetTop + element.offsetHeight
+              : 0,
+          ),
+        );
+        observer.current.observe(element);
+      }
+    },
+    [setCard],
+  );
+  return { covered, place };
+}
+
 /** The place of the stage in the frame. */
 export function Stage() {
   const content = use(ContentContext);
   if (content === null) {
     return null;
   }
-  const { map, sheets, mapBeside, setSheet } = content;
+  return <StageAreas {...content} />;
+}
+
+function StageAreas({
+  map,
+  sheets,
+  mapBeside,
+  setSheet,
+  setCard,
+}: StageContent) {
+  const { covered, place } = useCovered(setCard);
   const kind = sheets > 0 ? "sheet" : map ? "map" : "empty";
   return (
     <div
@@ -147,14 +192,17 @@ export function Stage() {
       <div ref={setSheet} className={classes.sheet} />
       {map && (
         <div className={classes.map}>
+          <div ref={place} className={classes.card} />
           <Suspense fallback={null}>
-            <FieldMap {...map} />
-            <div
-              className={`${classes.legend} deep`}
-              data-mantine-color-scheme="dark"
-            >
-              <MapLegend items={map.legend} />
-            </div>
+            <FieldMap {...map} covered={covered} />
+            {map.legend.length > 0 && (
+              <div
+                className={`${classes.legend} deep`}
+                data-mantine-color-scheme="dark"
+              >
+                <MapLegend items={map.legend} />
+              </div>
+            )}
           </Suspense>
         </div>
       )}

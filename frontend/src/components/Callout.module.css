@@ -1,27 +1,10 @@
-/* A box about something that needs the user. As on the map, the yellow edge says how urgent it is: wide for a conflict,
-   thin for something to check. The text keeps the text colour, so it has the same contrast as elsewhere (NFR-09). */
 .callout {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 6px 12px;
   padding: 14px;
-  border: 1px solid transparent;
   border-radius: var(--mantine-radius-md);
   background: var(--app-quiet);
-}
-
-.callout[data-tone="conflict"] {
-  border-color: var(--app-notice-edge);
-  box-shadow: inset 6px 0 0 #ffd02e;
-  padding-left: 20px;
-}
-
-.callout[data-tone="check"] {
-  border-color: var(--app-notice-edge);
-}
-
-.callout:not([data-tone="trash"]) .icon {
-  color: var(--app-notice-text);
 }
 
 .text {

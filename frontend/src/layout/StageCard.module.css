@@ -1,0 +1,119 @@
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 2px solid #ffd02e;
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* On the yellow, dark text and the dark green button of the light pages. */
+.card[data-tone="conflict"] {
+  --mantine-color-text: #2b2200;
+  --mantine-color-anchor: #2b2200;
+  --app-main: #0d3832;
+  --app-main-hover: #1b5148;
+  --app-on-main: #fff;
+  background: #ffd02e;
+}
+
+.card[data-tone="conflict"] :focus-visible {
+  outline-color: #0d2f2b;
+}
+
+.icon {
+  color: #ffd02e;
+}
+
+.card[data-tone="conflict"] .icon {
+  color: inherit;
+}
+
+.text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.text p {
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.footer {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--mantine-spacing-md);
+}
+
+/* Long German names of actions take a second line where the card is narrow. */
+.actions > button {
+  height: auto;
+  min-height: var(--button-height);
+  padding-block: 6px;
+}
+
+.actions :global(.mantine-Button-label) {
+  height: auto;
+  white-space: normal;
+}
+
+/* Two buttons with long names would leave too little room for the text beside them. */
+.card[data-tone="check"] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.card[data-tone="check"] .actions {
+  grid-column: 2;
+}
+
+/* The container is the place on the map. */
+@container stage-card (max-width: 460px) {
+  .card,
+  .card[data-tone="check"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .card .actions,
+  .card[data-tone="check"] .actions {
+    grid-column: 1 / -1;
+  }
+
+  .footer {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48em) {
+  .card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 14px;
+  }
+
+  .card .actions,
+  .card[data-tone="check"] .actions,
+  .footer {
+    grid-column: 1 / -1;
+  }
+}

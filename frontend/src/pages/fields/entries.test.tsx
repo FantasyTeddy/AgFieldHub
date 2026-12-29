@@ -25,6 +25,18 @@ const state = {
   guidanceLines: [],
 };
 
+const replaced = {
+  ...state,
+  boundary: {
+    outer: [
+      { lat: 47, lon: 8 },
+      { lat: 47, lon: 8.001 },
+      { lat: 47.001, lon: 8 },
+    ],
+    holes: [],
+  },
+};
+
 const detail = {
   id: fieldId,
   state,
@@ -85,6 +97,7 @@ function serverWithEntries(
   } = () => ({
     body: { versionId: "v4", number: 4 },
   }),
+  field: object = detail,
 ) {
   return fakeServer((request) => {
     if (request.method === "POST") {
@@ -94,28 +107,26 @@ function serverWithEntries(
       return { body: { currentVersionId: "v3", entries } };
     }
     if (request.path.endsWith("/state")) {
-      return { body: state };
+      return { body: replaced };
     }
     if (request.path === `/app/api/fields/${fieldId}`) {
-      return { body: detail };
+      return { body: field };
     }
     return { body: { account: testAccount } };
   });
 }
 
 describe("notices and attention entries", () => {
-  it("explains each entry and its parts, including parts changed again since (CON-06, UI-08)", async () => {
+  it("explains each entry and its parts, one at a time, including parts changed again since (CON-06, UI-08)", async () => {
     serverWithEntries([attention, notice]);
 
     renderAt(`/fields/${fieldId}`, <App />);
 
-    const section = await screen.findByRole("region", {
-      name: "Needs your attention",
+    const first = await screen.findByRole("region", {
+      name: "Not applied: upload from Fendt 724",
     });
-    const [first, second] = within(section).getAllByRole("listitem");
-    expect(first).toHaveTextContent("Not applied: upload from Fendt 724");
     expect(first).toHaveTextContent(
-      "This upload has different values than the field.",
+      "AgFieldHub could not tell whether the different values are on purpose, so it kept the current values.",
     );
     // What the upload did to the part.
     expect(first).toHaveTextContent(
@@ -124,18 +135,67 @@ describe("notices and attention entries", () => {
     expect(first).toHaveTextContent(
       "Changed again since: Boundary. Only the other parts are restored or used.",
     );
-    expect(second).toHaveTextContent("Second tractor replaced another change");
-    expect(second).toHaveTextContent(
-      "Version 3, the upload, is in use now. The replaced change is in version 2.",
-    );
+    expect(first).toHaveTextContent("1 of 2");
     expect(
       within(first).getByRole("button", { name: "Use the uploaded values" }),
     ).toBeInTheDocument();
+
+    await userEvent.click(within(first).getByRole("button", { name: "Next" }));
+    const second = await screen.findByRole("region", {
+      name: "Second tractor replaced another change",
+    });
+    expect(second).toHaveTextContent("In the upload: Boundary changed");
+    expect(second).toHaveTextContent("2 of 2");
     expect(
       within(second).getByRole("button", {
         name: "Restore the replaced version",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: /^Not applied/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names whose change the upload replaced: the last one to the same parts", async () => {
+    const version = (
+      number: number,
+      deviceName: string | null,
+      part: string,
+    ) => ({
+      versions: [
+        {
+          id: `v${number}`,
+          number,
+          createdAt: "2026-11-17T09:00:00+00:00",
+          deviceId: deviceName,
+          deviceName,
+          kind: "Upload",
+          restoredVersionNumber: null,
+          changes: [{ part, lineName: null, change: "Changed" }],
+        },
+      ],
+    });
+    const show = async (history: unknown[], title: string) => {
+      serverWithEntries([notice], undefined, { ...detail, history });
+      const view = renderAt(`/fields/${fieldId}`, <App />);
+      expect(
+        await screen.findByRole("region", { name: title }),
+      ).toBeInTheDocument();
+      view.unmount();
+    };
+    // Version 2 is the one before the upload, but it changed another part.
+    await show(
+      [
+        version(3, "Second tractor", "Boundary"),
+        version(2, "Claas", "Name"),
+        version(1, "Fendt 724", "Boundary"),
+      ],
+      "Second tractor replaced a change of Fendt 724",
+    );
+    await show(
+      [version(3, "Second tractor", "Boundary"), version(2, null, "Boundary")],
+      "Second tractor replaced a change made in the web interface",
+    );
   });
 
   it("shows nothing when there are no entries", async () => {
@@ -154,7 +214,7 @@ describe("notices and attention entries", () => {
     );
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(
-      screen.queryByRole("region", { name: "Needs your attention" }),
+      screen.queryByRole("button", { name: "Keep the upload" }),
     ).not.toBeInTheDocument();
   });
 
@@ -277,7 +337,7 @@ describe("notices and attention entries", () => {
 
     expect(
       await screen.findByText(
-        "Second tractor uploaded this field while it was in the trash, which restored it.",
+        "Second tractor uploaded this field while it was in the trash, which restored it",
       ),
     ).toBeInTheDocument();
     expect(
@@ -306,11 +366,9 @@ describe("notices and attention entries", () => {
     ]);
     renderAt(`/fields/${fieldId}`, <App />);
 
-    const section = await screen.findByRole("region", {
-      name: "Needs your attention",
+    const card = await screen.findByRole("region", {
+      name: "Second tractor added guidance lines",
     });
-    const card = within(section).getByRole("listitem");
-    expect(card).toHaveTextContent("Second tractor added guidance lines");
     expect(card).toHaveTextContent(
       "The older lines were kept and may be obsolete.",
     );
@@ -326,11 +384,12 @@ describe("notices and attention entries", () => {
     renderAt(`/fields/${fieldId}`, <App />);
 
     expect(
+      await screen.findByRole("button", { name: "Use the uploaded values" }),
+    ).toHaveAccessibleDescription("Not applied: upload from Fendt 724");
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(
       await screen.findByRole("button", { name: "Keep the upload" }),
     ).toHaveAccessibleDescription("Second tractor replaced another change");
-    expect(
-      screen.getByRole("button", { name: "Use the uploaded values" }),
-    ).toHaveAccessibleDescription("Not applied: upload from Fendt 724");
   });
 
   it("does not mention parts changed again when nothing can be restored", async () => {
@@ -357,28 +416,24 @@ describe("notices and attention entries", () => {
     expect(screen.queryByText(/Changed again since/)).not.toBeInTheDocument();
   });
 
-  it("shows the replaced variant on the map beside it, until it is hidden again", async () => {
+  it("shows the replaced variant dashed on the map, with a key in the card", async () => {
     const requests = serverWithEntries([notice]);
     renderAt(`/fields/${fieldId}`, <App />);
     const map = await screen.findByRole("region", { name: "Map of North" });
-    expect(map).toHaveTextContent("0 dashed");
-
-    const show = await screen.findByRole("button", { name: "Show on map" });
-    expect(show).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(show);
 
     await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
-    expect(show).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Version 2 (replaced)")).toBeInTheDocument();
+    const card = screen.getByRole("region", {
+      name: "Second tractor replaced another change",
+    });
+    expect(
+      within(card).getByText("Second tractor, in use now"),
+    ).toBeInTheDocument();
+    expect(within(card).getByText("Version 2 (replaced)")).toBeInTheDocument();
     expect(
       requests.some(
         (r) => r.path === `/app/api/fields/${fieldId}/entries/r1/Notice/state`,
       ),
     ).toBe(true);
-
-    await userEvent.click(show);
-    expect(map).toHaveTextContent("0 dashed");
-    expect(screen.queryByText("Version 2 (replaced)")).not.toBeInTheDocument();
   });
 
   it("ends the comparison on the map with the entry", async () => {
@@ -400,9 +455,6 @@ describe("notices and attention entries", () => {
     });
     renderAt(`/fields/${fieldId}`, <App />);
     const map = await screen.findByRole("region", { name: "Map of North" });
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Show on map" }),
-    );
     await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
 
     await userEvent.click(

@@ -55,7 +55,7 @@
 }
 
 .version[data-open]::after,
-ol:not(:has([data-open])) > .version[data-current]::after {
+ol:not(:has([data-open])) > li > ol > .version[data-current]::after {
   background: var(--mantine-color-text);
 }
 

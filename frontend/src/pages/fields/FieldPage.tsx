@@ -1,4 +1,5 @@
 import { Button, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import { IconTrash } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,16 +12,8 @@ import {
   useMoveToTrash,
   useRestoreFromTrash,
 } from "../../api/trash.ts";
-import { fieldConflictsQuery } from "../../api/conflicts.ts";
-import {
-  entriesQuery,
-  entryKey,
-  entryStateQuery,
-  type Entry,
-} from "../../api/entries.ts";
 import {
   fieldQuery,
-  fieldsQuery,
   useRestoreVersion,
   versionQuery,
   type FieldDetail,
@@ -40,11 +33,10 @@ import { StatusBadge } from "../../components/StatusBadge.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { StageMap } from "../../layout/Stage.tsx";
 import { onlyParts } from "./comparison.ts";
-import { ConflictNotice } from "./ConflictPage.tsx";
 import { useDescribeDifference, useDescribeVersion } from "./describe.ts";
-import { DuplicateNotice } from "./DuplicateNotice.tsx";
-import { EntriesSection } from "./EntriesSection.tsx";
 import { inOneSentence, useDeletion, useSource } from "./parts.ts";
+import { ProblemCard } from "./ProblemCard.tsx";
+import { problemKey, useProblemOnMap, useProblems } from "./problems.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import classes from "./FieldPage.module.css";
 
@@ -280,20 +272,6 @@ function OpenVersion({
   return <Comparison field={field} version={query.data} onClose={onClose} />;
 }
 
-/** The open conflicts of the field, oldest first. */
-function Conflicts({ field }: { field: FieldDetail }) {
-  const query = useQuery(fieldConflictsQuery(field.id));
-  if (query.isPending) {
-    return <Loader size="sm" />;
-  }
-  if (query.isLoadingError || isRefused(query.error)) {
-    return <LoadError error={query.error} />;
-  }
-  return query.data.map((conflict) => (
-    <ConflictNotice key={conflict.id} fieldId={field.id} conflict={conflict} />
-  ));
-}
-
 /** A field in the trash: who deleted it, and restoring or removing it (DEL-01, DEL-02, DEL-03). */
 function InTrash({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
@@ -304,7 +282,6 @@ function InTrash({ field }: { field: FieldDetail }) {
   const remove = useDeletePermanently(field.id);
   return (
     <Callout
-      tone="trash"
       icon={IconTrash}
       title={deletion(
         {
@@ -365,36 +342,24 @@ function DeleteSection({ field }: { field: FieldDetail }) {
   );
 }
 
-/** What the page compares the field with, on the map: an earlier version, or what an entry replaced or did not apply. */
-type Compared =
-  { kind: "version"; id: string } | { kind: "entry"; entry: Entry };
-
-/** The map of the field: alone, beside possible duplicates, or compared with another state (UI-05). */
+/** The map of the field: with what needs the user, or an earlier version compared with the current one (UI-05). */
 function FieldOnMap({
   field,
-  compared,
-  duplicates,
+  version,
+  drawn,
+  carded,
 }: {
   field: FieldDetail;
-  compared: Compared | null;
-  duplicates: FieldState[];
+  /** The version to compare with, once it is loaded. */
+  version: VersionDetail | null;
+  drawn: { state: FieldState; others: FieldState[] };
+  /** A card explains the map. */
+  carded: boolean;
 }) {
   const { t } = useTranslation();
-  const version = useQuery({
-    ...versionQuery(field.id, compared?.kind === "version" ? compared.id : ""),
-    enabled: compared?.kind === "version",
-  }).data;
-  const entry = compared?.kind === "entry" ? compared.entry : null;
-  const entryState = useQuery({
-    // The query of an entry needs one; without it, it does not run.
-    ...entryStateQuery(field.id, entry ?? noEntry),
-    enabled: entry !== null,
-  }).data;
-  const line: LegendItem = { look: "line", label: t("fields.legend.line") };
-
-  const shown = useMemo(() => {
-    if (compared?.kind === "version" && version) {
-      return {
+  const compared = useMemo(
+    () =>
+      version && {
         state: version.state,
         others: [
           onlyParts(
@@ -404,122 +369,65 @@ function FieldOnMap({
             ),
           ),
         ],
-      };
-    }
-    if (entry && entryState) {
-      return {
-        state: field.state,
-        others: [onlyParts(entryState, entry.parts)],
-      };
-    }
-    return { state: field.state, others: duplicates };
-  }, [compared, version, entry, entryState, field.state, duplicates]);
-
-  const legend = (): LegendItem[] => {
-    if (compared?.kind === "version" && version) {
-      return [
+      },
+    [version, field.state],
+  );
+  const legend: LegendItem[] = version
+    ? [
         {
           look: "field",
           label: t("fields.detail.version", { number: version.number }),
         },
         { look: "dashed", label: t("fields.detail.onlyCurrent") },
-      ];
-    }
-    if (entry && entryState) {
-      return [
-        { look: "field", label: t("fields.detail.current") },
-        {
-          look: "dashed",
-          label:
-            entry.kind === "Notice"
-              ? t("fields.entries.legendReplaced", {
-                  number: entry.otherVersionNumber,
-                })
-              : t("fields.entries.legendUpload"),
-        },
-      ];
-    }
-    return [
-      field.openConflicts > 0
-        ? { look: "conflict", label: t("fields.legend.conflict") }
-        : { look: "field", label: t("fields.legend.field") },
-      ...(field.state.guidanceLines.length > 0 ? [line] : []),
-      ...duplicates.map((other): LegendItem => ({
-        look: "dashed",
-        label: other.name,
-      })),
-    ];
-  };
+      ]
+    : carded
+      ? []
+      : [
+          field.openConflicts > 0
+            ? { look: "conflict", label: t("fields.legend.conflict") }
+            : { look: "field", label: t("fields.legend.field") },
+          ...(field.state.guidanceLines.length > 0
+            ? [{ look: "line" as const, label: t("fields.legend.line") }]
+            : []),
+        ];
   return (
     <StageMap
       label={t("fields.detail.mapLabel", { name: field.state.name })}
-      {...shown}
-      conflict={field.openConflicts > 0 && compared === null}
-      comparing={compared !== null}
-      legend={legend()}
+      state={(compared ?? drawn).state}
+      others={(compared ?? drawn).others}
+      conflict={field.openConflicts > 0 && version === null}
+      comparing={version !== null}
+      legend={legend}
     />
   );
 }
 
-const noEntry: Entry = {
-  receiptId: "",
-  kind: "Notice",
-  receivedAt: "",
-  deviceId: "",
-  deviceName: null,
-  parts: [],
-  versionNumber: 0,
-  otherVersionId: null,
-  otherVersionNumber: null,
-  canRestoreVariant: false,
-  canApply: false,
-  linesAdded: false,
-  canMoveToTrash: false,
-};
-
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [chosen, setChosen] = useState<Compared | null>(null);
+  /** The version compared with the current one. */
+  const [chosen, setChosen] = useState<string | null>(null);
   const close = () => setChosen(null);
-  // The comparison with an entry ends with the entry: once it is handled, here or elsewhere, its button is gone too.
-  const entries = useQuery({
-    ...entriesQuery(field.id),
-    enabled: chosen?.kind === "entry",
-  }).data?.entries;
-  const compared = useMemo(() => {
-    if (chosen?.kind !== "entry") {
-      return chosen;
-    }
-    const entry = entries?.find(
-      (item) => entryKey(item) === entryKey(chosen.entry),
-    );
-    return entry ? { kind: "entry" as const, entry } : null;
-  }, [chosen, entries]);
-  // The fields that may be the same are in the field list only.
-  const fields = useQuery(fieldsQuery).data;
-  const duplicates = useMemo(() => {
-    const ids =
-      fields?.find((other) => other.id === field.id)?.possibleDuplicates ?? [];
-    return (fields ?? []).filter((other) => ids.includes(other.id));
-  }, [fields, field.id]);
-  const duplicateStates = useMemo(
-    () =>
-      duplicates.map((other): FieldState => ({
-        name: other.name,
-        origin: field.state.origin,
-        boundary: other.boundary,
-        guidanceLines: [],
-      })),
-    [duplicates, field.state.origin],
+  const { problems, conflicts, entries } = useProblems(field);
+  const [problemShown, setProblemShown] = useState<string | null>(null);
+  // Once a problem is dealt with, here or elsewhere, the first of the others follows.
+  const index = Math.max(
+    problems.findIndex((problem) => problemKey(problem) === problemShown),
+    0,
   );
+  const problem = problems[index] ?? null;
+  const { legend, ...drawn } = useProblemOnMap(field, problem);
+  const phone = useMediaQuery("(max-width: 48em)", undefined, {
+    getInitialValueInEffect: false,
+  });
   // The figures are those of what the map shows.
-  const version = useQuery({
-    ...versionQuery(field.id, compared?.kind === "version" ? compared.id : ""),
-    enabled: compared?.kind === "version",
-  }).data;
-  const { state, area } =
-    compared?.kind === "version" && version ? version : field;
+  const version =
+    useQuery({
+      ...versionQuery(field.id, chosen ?? ""),
+      enabled: chosen !== null,
+    }).data ?? null;
+  const compared = chosen === null ? null : version;
+  const { state, area } = compared ?? field;
 
   return (
     <Page
@@ -533,21 +441,32 @@ function FieldDetails({ field }: { field: FieldDetail }) {
     >
       <FieldOnMap
         field={field}
-        compared={compared}
-        duplicates={duplicateStates}
+        version={compared}
+        drawn={drawn}
+        carded={problem !== null}
       />
       {field.trashedAt && <InTrash field={field} />}
-      {field.openConflicts > 0 && <Conflicts field={field} />}
-      {duplicates.map((other) => (
-        <DuplicateNotice key={other.id} id={field.id} other={other} />
-      ))}
-      <EntriesSection
-        field={field}
-        shown={compared?.kind === "entry" ? entryKey(compared.entry) : null}
-        onShow={(entry) =>
-          setChosen(entry === null ? null : { kind: "entry", entry })
-        }
-      />
+      {[conflicts, entries]
+        .filter((query) => query.isLoadingError || isRefused(query.error))
+        .map((query, position) => (
+          <LoadError key={position} error={query.error} />
+        ))}
+      {/* It explains the map, so it makes way for a comparison there; on phones, it is in the page. */}
+      {(phone || chosen === null) && (
+        <ProblemCard
+          field={field}
+          problems={problems}
+          index={index}
+          onIndex={(next) => {
+            const other = problems[next];
+            setProblemShown(other === undefined ? null : problemKey(other));
+          }}
+          currentVersionId={
+            entries.data?.currentVersionId ?? field.currentVersionId
+          }
+          legend={chosen === null ? legend : []}
+        />
+      )}
       <dl className={classes.facts}>
         <Fact
           label={t("fields.detail.area")}
@@ -575,10 +494,8 @@ function FieldDetails({ field }: { field: FieldDetail }) {
                     key={item.id}
                     field={field}
                     version={item}
-                    open={
-                      compared?.kind === "version" && compared.id === item.id
-                    }
-                    onOpen={() => setChosen({ kind: "version", id: item.id })}
+                    open={chosen === item.id}
+                    onOpen={() => setChosen(item.id)}
                     onClose={close}
                   />
                 ))}
