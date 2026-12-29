@@ -24,7 +24,7 @@ Import and export of field data are planned for version 1.0.
 
 ## Set it up
 
-There is no release yet. The guide leads from the download to the first connected AgOpenGPS:
+The guide leads from the download to the first connected AgOpenGPS:
 
 | Your computer | Installation |
 |---|---|

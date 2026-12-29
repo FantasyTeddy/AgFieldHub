@@ -370,7 +370,7 @@ A release is made in three steps:
 
 1. A tag such as `v1.2.3` on the released commit starts the release workflow. It runs all checks of the CI, builds the downloads, installers and packages for x64 and ARM64, installs and tests them on real systems of both kinds, and tests the Docker image. If everything passes, it leaves a draft of the release on GitHub, with all files attached.
 2. The maintainer does the manual tests (section 7) with the files of the draft and writes the release notes.
-3. Publishing the draft makes the release visible to the update check, and starts the workflows that publish the Docker image and the website ([ADR-0037](adr/0037-website.md)). The image contains the program of the released Linux downloads. It gets the exact version as its tag. From 1.0.0, the newest release of a major version also gets that number as a tag; a pre-release never does.
+3. Publishing the draft makes the release visible to the update check, and starts the workflow that publishes the Docker image. The image contains the program of the released Linux downloads. It gets the exact version as its tag. From 1.0.0, the newest release of a major version also gets that number as a tag; a pre-release never does.
 
 Versions with a suffix, such as `v1.2.3-beta.1`, are pre-releases, which the update check does not announce. Started by hand, the release workflow only builds and tests.
 

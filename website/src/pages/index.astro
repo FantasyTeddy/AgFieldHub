@@ -10,7 +10,7 @@ import dockerIcon from "../assets/icons/docker.svg?raw";
 import linuxIcon from "../assets/icons/linux.svg?raw";
 import windowsIcon from "../assets/icons/windows.svg?raw";
 import logo from "../assets/logo.svg?raw";
-import { base, repository, version } from "../site.mjs";
+import { base, repository } from "../site.mjs";
 import "../styles/theme.css";
 
 const guide = `${base}/guide/`;
@@ -76,7 +76,6 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
             <a class="button" href="#computers">
               Set up AgFieldHub
             </a>
-            {version === "" && <p class="status">There is no release yet.</p>}
           </div>
           <div>
             <Picture
@@ -382,13 +381,6 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
 
   .button:hover {
     background: #dcebe5;
-  }
-
-  .status {
-    max-width: 36em;
-    padding-left: 0.9rem;
-    border-left: 4px solid #ffd02e;
-    font-size: 1rem;
   }
 
   /* The picture runs a little past the text column on the right. */

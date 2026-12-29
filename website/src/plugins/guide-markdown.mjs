@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { base, repository, version } from "../site.mjs";
+import { base, repository } from "../site.mjs";
 
 const docs = fileURLToPath(new URL("../content/docs/", import.meta.url));
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -35,17 +35,6 @@ function address(link, from) {
   return `${repository}/blob/main/${inside(root, file)}${hash}`;
 }
 
-/** Puts the version of the latest release in the place of <version>. */
-function insertVersion(node, context) {
-  if (version !== "" && node.value.includes("<version>")) {
-    context.setProperty(
-      node,
-      "value",
-      node.value.replaceAll("<version>", version),
-    );
-  }
-}
-
 export const guideMarkdown = {
   name: "guide-markdown",
   link(node, context) {
@@ -53,6 +42,4 @@ export const guideMarkdown = {
       context.setProperty(node, "url", address(node.url, context.fileURL));
     }
   },
-  code: insertVersion,
-  inlineCode: insertVersion,
 };

@@ -85,7 +85,7 @@ npm ci
 npm run dev
 ```
 
-The operator guide is in `website/src/content/docs/guide/`. Link to other pages by their file, for example `backups.md#windows`, so that the links also work on GitHub. In commands and file names, `<version>` becomes the version of the latest release.
+The operator guide is in `website/src/content/docs/guide/`. Link to other pages by their file, for example `backups.md#windows`, so that the links also work on GitHub. A push to `main` that changes the website publishes it.
 
 `npm run build` builds the website and checks its links. `npm run format` formats everything except the guide. CI does both checks for pull requests that change the website.
 

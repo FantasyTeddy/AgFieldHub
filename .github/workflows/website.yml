@@ -1,5 +1,5 @@
-# Builds the website and publishes it on GitHub Pages (ADR-0037): with each release, and when started by hand on main.
-# Pull requests and pushes to main that change it are only built and checked.
+# Builds the website and publishes it on GitHub Pages (ADR-0037): with each push to main that changes
+# it. Pull requests are only built and checked.
 name: Website
 
 on:
@@ -14,16 +14,12 @@ on:
   push:
     branches: [main]
     paths: *paths
-  release:
-    # Not for pre-releases.
-    types: [released]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: website-${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && 'publish' || github.ref }}
+  group: website-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -47,23 +43,16 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npm run format:check
-      - name: Get the version of the latest release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          version=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq 'map(select(.isLatest))[0].tagName // ""')
-          echo "SITE_VERSION=$version" >> "$GITHUB_ENV"
       - name: Build and check the links
         run: npm run build
-      - if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: website/dist
 
   publish:
     name: Publish the website
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
