@@ -1,12 +1,15 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace AgFieldHub.Host.Tests;
 
 /// <summary>
-/// A mail server for tests: speaks just enough unencrypted SMTP for MailKit, and keeps every mail and login it received.
+/// A mail server for tests: speaks just enough SMTP for MailKit, and keeps every mail and login it received.
 /// </summary>
 public sealed class FakeSmtpServer : IAsyncDisposable
 {
@@ -42,6 +45,12 @@ public sealed class FakeSmtpServer : IAsyncDisposable
     /// <summary>Whether the server offers a login (AUTH PLAIN). A relay that only accepts mail from its network offers none.</summary>
     public bool OfferLogin { get; set; } = true;
 
+    /// <summary>While set, the server offers STARTTLS with this certificate.</summary>
+    public X509Certificate2? Certificate { get; set; }
+
+    /// <summary>Whether connections are encrypted from the start, with <see cref="Certificate"/>, instead of by STARTTLS.</summary>
+    public bool EncryptFromStart { get; set; }
+
     /// <summary>While set, recipients are refused with this reply, as a mail server does for an unknown mailbox.</summary>
     public string? RefuseRecipients { get; set; }
 
@@ -75,10 +84,38 @@ public sealed class FakeSmtpServer : IAsyncDisposable
             return;
         }
 
-        var stream = client.GetStream();
+        try
+        {
+            Stream stream = client.GetStream();
+            if (EncryptFromStart)
+            {
+                stream = await EncryptAsync(stream);
+            }
+
+            await TalkAsync(stream, greet: true);
+        }
+        catch (Exception exception) when (exception is AuthenticationException or IOException)
+        {
+            // The sender ended the connection, for example because it does not trust the certificate.
+        }
+    }
+
+    private async Task<Stream> EncryptAsync(Stream stream)
+    {
+        var encrypted = new SslStream(stream);
+        await encrypted.AuthenticateAsServerAsync(Certificate!);
+        return encrypted;
+    }
+
+    private async Task TalkAsync(Stream stream, bool greet)
+    {
         using var reader = new StreamReader(stream, Encoding.ASCII);
         await using var writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\r\n", AutoFlush = true };
-        await writer.WriteLineAsync("220 fake.example ESMTP");
+        if (greet)
+        {
+            await writer.WriteLineAsync("220 fake.example ESMTP");
+        }
+
         var recipients = new List<string>();
         string? from = null;
         while (await reader.ReadLineAsync() is { } line)
@@ -87,17 +124,23 @@ public sealed class FakeSmtpServer : IAsyncDisposable
             switch (command)
             {
                 case "EHLO":
-                    if (OfferLogin)
+                    await writer.WriteLineAsync("250-fake.example");
+                    if (Certificate is not null && stream is not SslStream)
                     {
-                        await writer.WriteLineAsync("250-fake.example");
-                        await writer.WriteLineAsync("250 AUTH PLAIN");
-                    }
-                    else
-                    {
-                        await writer.WriteLineAsync("250 fake.example");
+                        await writer.WriteLineAsync("250-STARTTLS");
                     }
 
+                    if (OfferLogin)
+                    {
+                        await writer.WriteLineAsync("250-AUTH PLAIN");
+                    }
+
+                    await writer.WriteLineAsync("250 HELP");
                     break;
+                case "STAR":
+                    await writer.WriteLineAsync("220 Go ahead");
+                    await TalkAsync(await EncryptAsync(stream), greet: false);
+                    return;
                 case "HELO":
                     await writer.WriteLineAsync("250 fake.example");
                     break;

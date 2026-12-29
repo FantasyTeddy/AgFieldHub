@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using AgFieldHub.Testing;
@@ -145,6 +147,34 @@ public sealed class EmailSettingsTests : IAsyncLifetime
         var error = (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!;
         Assert.Equal("EmailFailed", error.Code);
         Assert.Contains("does not support", error.Detail, StringComparison.Ordinal);
+    }
+
+    /// <summary>Someone who redirects the connection to a server of their own gets neither the password nor the mail.</summary>
+    [Theory]
+    [InlineData("StartTls")]
+    [InlineData("Tls")]
+    public async Task A_mail_server_with_an_untrusted_certificate_gets_no_login_and_no_mail(string security)
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=127.0.0.1", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddIpAddress(IPAddress.Loopback);
+        request.CertificateExtensions.Add(names.Build());
+        using var selfSigned = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        // Windows needs the key in this form to serve TLS with it.
+        using var certificate = X509CertificateLoader.LoadPkcs12(selfSigned.Export(X509ContentType.Pkcs12), null);
+        _smtp.Certificate = certificate;
+        _smtp.EncryptFromStart = security == "Tls";
+        await SaveAsync(SmtpPassword, security: security);
+
+        using var response = await _admin.PostAsync("/app/api/admin/settings/email/test", null);
+
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ErrorDto>(WebClient.Json, Cancellation))!;
+        Assert.Equal("EmailFailed", error.Code);
+        Assert.Contains("certificate", error.Detail, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_smtp.Logins);
+        Assert.Empty(_smtp.Mails);
     }
 
     /// <summary>A mail sent after the answer that fails the same way is logged; the server keeps running.</summary>

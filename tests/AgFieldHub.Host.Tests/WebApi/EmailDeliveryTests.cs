@@ -62,6 +62,17 @@ public sealed partial class EmailDeliveryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_address_that_no_mail_can_be_sent_to_is_reported_and_the_link_shown()
+    {
+        var invitation = await InviteAsync("lea miller@example.com");
+
+        Assert.False(invitation.Sent);
+        Assert.NotNull(invitation.SendError);
+        Assert.NotNull(invitation.Link);
+        Assert.Empty(_smtp.Mails);
+    }
+
+    [Fact]
     public async Task Showing_the_link_instead_makes_a_new_link_and_the_mailed_one_stops_working()
     {
         var invitation = await InviteAsync("lea@example.com");
