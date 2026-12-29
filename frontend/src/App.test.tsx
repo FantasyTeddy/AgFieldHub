@@ -128,11 +128,11 @@ describe("App", () => {
     expect(
       await screen.findByRole("menuitem", { name: "Settings" }),
     ).toHaveAttribute("href", "/settings");
-    // The guide and the form for problems are on GitHub, which does not learn the address of this server.
+    // The website of the project and GitHub do not learn the address of this server.
     const guide = screen.getByRole("menuitem", { name: "Guide" });
     expect(guide).toHaveAttribute(
       "href",
-      "https://github.com/FantasyTeddy/AgFieldHub/blob/main/docs/guide/README.md",
+      "https://fantasyteddy.github.io/AgFieldHub/guide/",
     );
     expect(guide).toHaveAttribute("rel", "noreferrer");
     expect(

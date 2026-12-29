@@ -19,11 +19,11 @@ import classes from "./AccountMenu.module.css";
 
 const project = "https://github.com/FantasyTeddy/AgFieldHub";
 
-/** The guide and the form for reporting a problem, both on GitHub. */
+/** The guide on the website of the project, and the form for reporting a problem on GitHub. */
 const helpLinks = [
   {
     label: "account.guide",
-    href: `${project}/blob/main/docs/guide/README.md`,
+    href: "https://fantasyteddy.github.io/AgFieldHub/guide/",
     icon: IconBook2,
   },
   {
