@@ -1,8 +1,11 @@
 ---
 import { Picture } from "astro:assets";
 import conflict from "../assets/pictures/conflict.webp";
+import conflictDark from "../assets/pictures/conflict-dark.webp";
 import overview from "../assets/pictures/overview.webp";
+import overviewDark from "../assets/pictures/overview-dark.webp";
 import versions from "../assets/pictures/versions.webp";
+import versionsDark from "../assets/pictures/versions-dark.webp";
 import logo from "../assets/logo.svg?raw";
 import { base, repository, version } from "../site.mjs";
 import "../styles/theme.css";
@@ -81,16 +84,26 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
             </a>
             {version === "" && <p class="status">There is no release yet.</p>}
           </div>
-          <Picture
-            class="overview"
-            src={overview}
-            alt="The overview of AgFieldHub: seven fields on a map, one of them in conflict, with devices and activity beside it"
-            formats={["webp"]}
-            fallbackFormat="webp"
-            widths={[800, 1300, overview.width]}
-            sizes={wide}
-            loading="eager"
-          />
+          <div>
+            <Picture
+              class="overview light-only"
+              src={overview}
+              alt="The overview of AgFieldHub: seven fields on a map, one of them in conflict, with devices and activity beside it"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, overview.width]}
+              sizes={wide}
+            />
+            <Picture
+              class="overview dark-only"
+              src={overviewDark}
+              alt="The overview of AgFieldHub: seven fields on a map, one of them in conflict, with devices and activity beside it"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, overview.width]}
+              sizes={wide}
+            />
+          </div>
         </div>
       </section>
 
@@ -103,14 +116,26 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
               map what changed, compare versions, and restore an earlier one.
             </p>
           </div>
-          <Picture
-            src={versions}
-            alt="A field on the map, with its three versions listed beside it"
-            formats={["webp"]}
-            fallbackFormat="webp"
-            widths={[800, 1300, versions.width]}
-            sizes={wide}
-          />
+          <div>
+            <Picture
+              class="light-only"
+              src={versions}
+              alt="A field on the map, with its three versions listed beside it"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, versions.width]}
+              sizes={wide}
+            />
+            <Picture
+              class="dark-only"
+              src={versionsDark}
+              alt="A field on the map, with its three versions listed beside it"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, versions.width]}
+              sizes={wide}
+            />
+          </div>
         </div>
       </section>
 
@@ -123,14 +148,26 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
               both versions. You choose in the web interface which one to use.
             </p>
           </div>
-          <Picture
-            src={conflict}
-            alt="A field in conflict: the boundaries from both devices on the map"
-            formats={["webp"]}
-            fallbackFormat="webp"
-            widths={[800, 1300, conflict.width]}
-            sizes={wide}
-          />
+          <div>
+            <Picture
+              class="light-only"
+              src={conflict}
+              alt="A field in conflict: the boundaries from both devices on the map"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, conflict.width]}
+              sizes={wide}
+            />
+            <Picture
+              class="dark-only"
+              src={conflictDark}
+              alt="A field in conflict: the boundaries from both devices on the map"
+              formats={["webp"]}
+              fallbackFormat="webp"
+              widths={[800, 1300, conflict.width]}
+              sizes={wide}
+            />
+          </div>
         </div>
       </section>
 
@@ -199,7 +236,7 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
 
   body {
     margin: 0;
-    background: var(--sl-color-black);
+    background: var(--site-page);
     color: var(--sl-color-white);
     font:
       1.0625rem/1.6 "Atkinson Hyperlegible Next Variable",
@@ -233,6 +270,12 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  /* Each picture shows the app in the colours of the page. The hidden ones are lazy, so they are not loaded. */
+  html[data-theme="light"] .dark-only,
+  html:not([data-theme="light"]) .light-only {
+    display: none;
   }
 
   :focus-visible {
@@ -380,7 +423,7 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
 
   .computers {
     padding-block: 5rem;
-    background: var(--sl-color-bg-sidebar);
+    background: var(--site-band);
   }
 
   .computers .wrap {
