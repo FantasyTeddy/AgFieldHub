@@ -120,9 +120,10 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         });
 
         var email = new Argument<string>("email") { Description = "Email address of the user." };
+        // ACC-06
         var resetPassword = new Command(
             "reset-password",
-            "Gives a user a new generated password, ends all of the user's sessions and lifts a lockout (ACC-06).")
+            "Gives a user a new generated password, ends all of the user's sessions and lifts a lockout.")
         {
             email,
         };
@@ -208,7 +209,8 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         {
             Description = "Folder to write the backup to. Without it, the backup goes to the backup folder, where old backups are deleted by the retention policy.",
         };
-        var backup = new Command("backup", "Creates a backup of the data folder while AgFieldHub may keep running (OPS-03).") { to };
+        // OPS-03
+        var backup = new Command("backup", "Creates a backup of the data folder while AgFieldHub may keep running.") { to };
         backup.SetAction(async (parseResult, cancellationToken) =>
         {
             var dataFolder = services.GetRequiredService<DataFolder>();
@@ -315,9 +317,10 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
     private Command CreateRestoreCommand()
     {
         var file = new Argument<string>("file") { Description = "The backup file to restore." };
+        // OPS-04
         var restore = new Command(
             "restore",
-            "Restores a backup into the data folder, which must be empty except for its folder \"backups\". AgFieldHub must not be running (OPS-04).")
+            "Restores a backup into the data folder, which must be empty except for its folder \"backups\". AgFieldHub must not be running.")
         {
             file,
         };

@@ -233,6 +233,19 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         Assert.Matches(@"^0\.0\.0-dev(\+[0-9a-f]{7})?\s*$", output);
     }
 
+    [Theory]
+    [InlineData]
+    [InlineData("user")]
+    [InlineData("user", "reset-password")]
+    [InlineData("device")]
+    public async Task Help_does_not_show_the_numbers_of_requirements(params string[] command)
+    {
+        var (exitCode, output, _) = await RunAsync([.. command, "--help"]);
+
+        Assert.Equal(0, exitCode);
+        Assert.DoesNotMatch("[A-Z]{2,}-[0-9]{2}", output);
+    }
+
     private async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
     {
         using var output = new StringWriter();
