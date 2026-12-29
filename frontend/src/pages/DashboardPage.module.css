@@ -1,3 +1,35 @@
+/* A line from edge to edge of the panel divides the sections, stronger than the lines between the rows. */
+.sections > section {
+  margin: 0 calc(-1 * var(--panel-inset));
+  padding: 22px var(--panel-inset) 24px;
+  border-top: 1px solid var(--app-section-line);
+}
+
+/* What needs the user: rows that bring their own space, below the heading of the page. */
+.sections > section[data-tasks] {
+  padding-block: 8px 14px;
+}
+
+.sections > section[data-tasks] li:first-child {
+  border-top: 0;
+}
+
+.heading {
+  margin: 0 0 12px;
+  font-size: var(--mantine-font-size-lg);
+}
+
+.day + .day {
+  margin-top: 18px;
+}
+
+.day h3 {
+  margin: 0 0 8px;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+
 .devices,
 .activity {
   display: grid;

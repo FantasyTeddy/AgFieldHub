@@ -38,7 +38,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--mantine-spacing-xs);
-  padding: 16px 24px 10px;
+  padding: 24px 24px 20px;
+  background: var(--app-rim);
 }
 
 .account {
@@ -53,9 +54,9 @@
 .topNav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 0 16px 16px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  gap: 2px;
+  padding: 0 16px;
+  background: var(--app-rim);
 }
 
 .navItem {
@@ -73,17 +74,34 @@
   background: var(--mantine-color-default-hover);
 }
 
+/* Like the tabs of folders: the open one belongs to the page below it. */
+.topNav .navItem {
+  padding-block: 11px 12px;
+  border-radius: 10px 10px 0 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.topNav .navItem:hover {
+  color: var(--mantine-color-text);
+}
+
 .topNav .navItem[aria-current] {
-  background: var(--app-selected);
-  color: var(--app-on-selected);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-bright);
   font-weight: 700;
+}
+
+/* Inside the tab, as the page below would cover the lower edge of the ring. */
+.topNav .navItem:focus-visible {
+  outline-offset: -4px;
 }
 
 .main {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 24px;
+  --panel-inset: 24px;
+  padding: 22px var(--panel-inset);
 }
 
 .main:focus {
@@ -116,11 +134,13 @@
 
   .header {
     padding: 14px 20px 4px;
+    background: none;
   }
 
   .main {
+    --panel-inset: 20px;
     overflow: visible;
-    padding: 12px 20px 26px;
+    padding: 12px var(--panel-inset) 26px;
   }
 
   .main:empty {

@@ -67,9 +67,6 @@ describe("the attention bell (UI-03)", () => {
       within(list).getByRole("link", { name: /North and Meadow.*Check/ }),
     ).toHaveAttribute("href", `/fields/${north}`);
     expect(
-      within(list).getByRole("link", { name: "Show all" }),
-    ).toHaveAttribute("href", "/");
-    expect(
       within(list).queryByRole("region", { name: "Server" }),
     ).not.toBeInTheDocument();
   });

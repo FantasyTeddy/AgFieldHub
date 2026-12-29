@@ -370,14 +370,19 @@ describe("dashboard", () => {
     expect(
       within(devices).getByRole("link", { name: "Fendt 724" }),
     ).toHaveAttribute("href", "/devices/d1");
-    const newest = screen.getByRole("region", {
-      name: formatDay(new Date(hourAgo), "en"),
-    });
-    expect(newest).toHaveTextContent("Fendt 724 uploaded North (version 3)");
-    const older = screen.getByRole("region", {
-      name: formatDay(new Date(threeDaysAgo), "en"),
-    });
+    // One section, with the days as headings in it.
+    const activity = screen.getByRole("region", { name: "Activity" });
+    const day = (time: string) =>
+      within(activity).getByRole("heading", {
+        level: 3,
+        name: formatDay(new Date(time), "en"),
+      }).parentElement!;
+    expect(day(hourAgo)).toHaveTextContent(
+      "Fendt 724 uploaded North (version 3)",
+    );
+    const older = day(threeDaysAgo);
     expect(older).toHaveTextContent("You moved East to the trash");
+    expect(older).not.toHaveTextContent("North");
     expect(within(older).getByRole("link", { name: "East" })).toHaveAttribute(
       "href",
       `/fields/${east}`,

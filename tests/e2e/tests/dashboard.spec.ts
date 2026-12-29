@@ -49,14 +49,16 @@ test("the overview guides a new account and then shows what needs attention and 
       name: texts.dashboard.heading.conflicts_one.replace("{{count}}", "1"),
     }),
   ).toBeVisible();
-  // Everything happened today.
-  await expect(
-    page.getByRole("region", {
-      name: new Intl.RelativeTimeFormat(language, { numeric: "auto" })
-        .format(0, "day")
-        .replace(/^./, (letter) => letter.toUpperCase()),
-    }),
-  ).toContainText("Fendt 724");
+  // Everything happened today: the only day in the activity.
+  const activity = page.getByRole("region", {
+    name: texts.dashboard.activityTitle,
+  });
+  await expect(activity.getByRole("heading", { level: 3 })).toHaveText([
+    new Intl.RelativeTimeFormat(language, { numeric: "auto" })
+      .format(0, "day")
+      .replace(/^./, (letter) => letter.toUpperCase()),
+  ]);
+  await expect(activity).toContainText("Fendt 724");
   await expect(
     page.getByRole("region", { name: texts.devices.title }),
   ).toContainText("Second tractor");

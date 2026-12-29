@@ -130,7 +130,7 @@ function Tasks({ dashboard }: { dashboard: Dashboard }) {
     ...(all ? checks : checks.slice(0, shownFields)),
   ];
   return (
-    <section aria-label={t("dashboard.attention.title")}>
+    <section aria-label={t("dashboard.attention.title")} data-tasks>
       <ul className={list.list}>
         {shown.map((task) => (
           <li key={task.key} className={list.row}>
@@ -213,7 +213,7 @@ function useHeading({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <Title order={2} className={list.heading}>
+      <Title order={2} className={classes.heading}>
         {title}
       </Title>
       {children}
@@ -251,6 +251,7 @@ function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
 
 /** Recent activity, by day (UI-02). */
 function RecentActivity({ activity }: { activity: Activity[] }) {
+  const { t } = useTranslation();
   const format = useFormat();
   const days: { day: string; entries: Activity[] }[] = [];
   for (const entry of activity) {
@@ -262,22 +263,33 @@ function RecentActivity({ activity }: { activity: Activity[] }) {
       days.push({ day, entries: [entry] });
     }
   }
-  return days.map(({ day, entries }) => (
-    <Section key={day} title={day}>
-      <ul className={classes.activity}>
-        {entries.map((entry, index) => (
-          <li key={`${entry.time}:${index}`}>
-            <time dateTime={entry.time} title={format.relativeTime(entry.time)}>
-              {format.time(entry.time)}
-            </time>
-            <span>
-              <ActivityText activity={entry} />
-            </span>
-          </li>
-        ))}
-      </ul>
+  if (days.length === 0) {
+    return null;
+  }
+  return (
+    <Section title={t("dashboard.activityTitle")}>
+      {days.map(({ day, entries }) => (
+        <div key={day} className={classes.day}>
+          <Title order={3}>{day}</Title>
+          <ul className={classes.activity}>
+            {entries.map((entry, index) => (
+              <li key={`${entry.time}:${index}`}>
+                <time
+                  dateTime={entry.time}
+                  title={format.relativeTime(entry.time)}
+                >
+                  {format.time(entry.time)}
+                </time>
+                <span>
+                  <ActivityText activity={entry} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </Section>
-  ));
+  );
 }
 
 /**
@@ -340,20 +352,22 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
         onSelect={(id) => void navigate(`/fields/${id}`)}
         legend={legend}
       />
-      <Tasks dashboard={dashboard} />
-      <Section title={t("devices.title")}>
-        {dashboard.devices.length === 0 ? (
-          <Stack gap="xs" align="flex-start">
-            <Text>{t("dashboard.noDevices")}</Text>
-            <Button component={Link} to="/devices/new" variant="default">
-              {t("devices.add")}
-            </Button>
-          </Stack>
-        ) : (
-          <DeviceList devices={dashboard.devices} />
-        )}
-      </Section>
-      <RecentActivity activity={dashboard.activity} />
+      <div className={classes.sections}>
+        <Tasks dashboard={dashboard} />
+        <Section title={t("devices.title")}>
+          {dashboard.devices.length === 0 ? (
+            <Stack gap="xs" align="flex-start">
+              <Text>{t("dashboard.noDevices")}</Text>
+              <Button component={Link} to="/devices/new" variant="default">
+                {t("devices.add")}
+              </Button>
+            </Stack>
+          ) : (
+            <DeviceList devices={dashboard.devices} />
+          )}
+        </Section>
+        <RecentActivity activity={dashboard.activity} />
+      </div>
     </Page>
   );
 }

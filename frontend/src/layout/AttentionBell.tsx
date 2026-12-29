@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Anchor,
   Indicator,
   Popover,
   Stack,
@@ -194,15 +193,6 @@ export function AttentionBell() {
           <Text component="h2" id={headingId} fw={700} size="md" m={0}>
             {t("bell.label")}
           </Text>
-          <Anchor
-            component={Link}
-            to="/"
-            size="sm"
-            onClick={close}
-            style={{ whiteSpace: "nowrap" }}
-          >
-            {t("bell.showAll")}
-          </Anchor>
         </div>
         {data === undefined ? (
           // Not known yet, or the server could not be asked: never "nothing needs attention" then.

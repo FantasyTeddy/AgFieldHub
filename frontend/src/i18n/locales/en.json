@@ -47,6 +47,7 @@
   "dashboard": {
     "title": "Overview",
     "noDevices": "No devices connected.",
+    "activityTitle": "Activity",
     "heading": {
       "conflicts_one": "1 conflict",
       "conflicts_other": "{{count}} conflicts",
@@ -724,7 +725,6 @@
     "count_one": "Needs your attention: {{count}} thing",
     "count_other": "Needs your attention: {{count}} things",
     "nothing": "Nothing needs your attention.",
-    "showAll": "Show all",
     "server": "Server",
     "conflicts": "Conflicts",
     "toReview": "To check",
