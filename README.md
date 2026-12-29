@@ -2,7 +2,7 @@
 
 Open. Sync. Share.
 
-AgFieldHub is an open-source server for managing, synchronising and backing up field data created with [AgOpenGPS](https://github.com/AgOpenGPS-Official/AgOpenGPS). It replaces AgShare and is designed to be self-hosted, so users keep control of their own data.
+AgFieldHub is an open-source server for managing, synchronising and backing up field data created with [AgOpenGPS](https://github.com/AgOpenGPS-Official/AgOpenGPS). It is a drop-in replacement for AgShare that you host yourself, so you keep control of your own data.
 
 - AgOpenGPS connects to it through its existing AgShare settings. It does not need to be changed.
 - Every upload is kept as a version. Earlier versions can be compared and restored.
