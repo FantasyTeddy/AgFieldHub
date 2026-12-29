@@ -187,10 +187,11 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.5 Devices (DEV)
 
-- **DEV-01: Device management** (agreed; ADR-0008, discovery)
+- **DEV-01: Device management** (agreed; ADR-0008, discovery; amended 2026-12-29)
   - The user creates devices with a name. Each device has its own API key.
   - Devices can be renamed, and their keys revoked.
-  - Acceptance: a revoked key is rejected with `401` (API-01).
+  - A device that never uploaded or deleted a field can be deleted. Any other device stays, because the history refers to it.
+  - Acceptance: a revoked key is rejected with `401` (API-01), and so is the key of a deleted device. A device in the history cannot be deleted.
 - **DEV-02: Connecting a device** (agreed; discovery)
   - When a device is created, the web interface shows the server address, the API key and instructions for AgOpenGPS.
   - It confirms the device's first successful contact live.

@@ -114,6 +114,7 @@ const problemCodes: Record<ProblemCode, true> = {
   InvalidLink: true,
   InvalidRequest: true,
   InvalidDeviceName: true,
+  DeviceInHistory: true,
   TooManyAttempts: true,
   AlreadyCurrent: true,
   FieldInTrash: true,

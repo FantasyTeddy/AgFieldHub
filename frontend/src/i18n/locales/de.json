@@ -328,6 +328,15 @@
       "revokeWarning": "AgOpenGPS kann mit diesem Schlüssel nicht mehr synchronisieren",
       "revokeDetails": "Ein neuer Schlüssel macht das Gerät wieder nutzbar."
     },
+    "delete": {
+      "title": "Gerät löschen",
+      "help": "Dieses Gerät hat noch keine Felder hochgeladen oder gelöscht und kann deshalb gelöscht werden.",
+      "inHistory": "Dieses Gerät kann nicht gelöscht werden, weil es zum Verlauf Ihrer Felder gehört.",
+      "action": "Gerät löschen",
+      "question": "{{name}} löschen?",
+      "summary": "Das Gerät wird aus der Liste entfernt. Ihre Felder ändern sich nicht.",
+      "warning": "Sein Schlüssel funktioniert sofort nicht mehr"
+    },
     "changes": {
       "title": "Letzte Änderungen",
       "none": "Dieses Gerät hat noch nichts geändert.",
@@ -394,6 +403,7 @@
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
     "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein.",
+    "DeviceInHistory": "Dieses Gerät kann nicht gelöscht werden, weil es inzwischen Felder hochgeladen oder gelöscht hat.",
     "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
     "TooManyAttempts_other": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunden erneut.",
     "AlreadyCurrent": "Die aktuelle Version hat bereits diesen Inhalt.",

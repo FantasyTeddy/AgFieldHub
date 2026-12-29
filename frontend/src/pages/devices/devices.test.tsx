@@ -10,6 +10,7 @@ const device = {
   createdAt: "2026-11-17T10:00:00+00:00",
   lastSeenAt: null as string | null,
   revokedAt: null as string | null,
+  canDelete: false,
 };
 const apiKey = "AgFieldHub-3f2b9c1e-8a4d-4f6b-9e2a-7c5d1b0e4a93";
 
@@ -120,6 +121,82 @@ describe("devices", () => {
     ]);
     expect(links[3]).toHaveAttribute("href", "/fields/f1");
     expect(changes).toHaveTextContent(/version 3Nov 17, 2026/);
+  });
+
+  it("deletes a device that never sent anything, and leads back to the list (DEV-01)", async () => {
+    let deleted = false;
+    const office = {
+      ...device,
+      id: "0195a1b2-0000-7000-8000-0000000000d2",
+      name: "Office",
+    };
+    fakeServer((request) => {
+      if (request.method === "DELETE") {
+        deleted = request.path === `/app/api/devices/${device.id}`;
+        return { status: 204 };
+      }
+      return request.path === "/app/api/devices"
+        ? {
+            body: deleted ? [office] : [{ ...device, canDelete: true }, office],
+          }
+        : request.path.endsWith("/activity")
+          ? { body: [] }
+          : { body: { account: testAccount } };
+    });
+    renderAt(`/devices/${device.id}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete device" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Delete Fendt 724?");
+    expect(deleted).toBe(false);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Delete device" }),
+    );
+
+    expect(await screen.findByLabelText("Server address")).toBeInTheDocument();
+    expect(deleted).toBe(true);
+    expect(screen.queryByText(/Fendt 724/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Office/ })).toBeInTheDocument();
+  });
+
+  it("says why a device stays, also when it sent something meanwhile (DEV-01)", async () => {
+    let sent = false;
+    fakeServer((request) => {
+      if (request.method === "DELETE") {
+        sent = true;
+        return { status: 409, body: { code: "DeviceInHistory" } };
+      }
+      return request.path === "/app/api/devices"
+        ? { body: [{ ...device, canDelete: !sent }] }
+        : request.path.endsWith("/activity")
+          ? { body: [] }
+          : { body: { account: testAccount } };
+    });
+    renderAt(`/devices/${device.id}`, <App />);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Delete device" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete device",
+      }),
+    );
+
+    expect(
+      await screen.findByText(/has uploaded or deleted fields by now/),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/belongs to the history of your fields/),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Delete device" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Fendt 724");
   });
 
   it("says when the device of an address does not exist", async () => {

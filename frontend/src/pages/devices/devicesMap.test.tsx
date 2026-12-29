@@ -32,6 +32,7 @@ const fendt = {
   createdAt: "2026-11-17T10:00:00+00:00",
   lastSeenAt: "2026-11-17T11:00:00+00:00",
   revokedAt: null,
+  canDelete: false,
 };
 const office = {
   ...fendt,

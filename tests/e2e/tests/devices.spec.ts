@@ -91,6 +91,16 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   await expect(item).toContainText(texts.devices.revoked);
   expect(await connectionTest(agOpenGps, newKey)).toBe(401);
 
+  // It never sent anything, so it can be deleted (DEV-01).
+  await item.getByRole("link").click();
+  await page.getByRole("button", { name: texts.devices.delete.action }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: texts.devices.delete.action })
+    .click();
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(item).toHaveCount(0);
+
   await agOpenGps.dispose();
 });
 

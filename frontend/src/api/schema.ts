@@ -1041,7 +1041,51 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3432,6 +3476,7 @@ export interface components {
             lastSeenAt: null | string;
             /** Format: date-time */
             revokedAt: null | string;
+            canDelete: boolean;
         };
         DeviceNameRequest: {
             name: string;
@@ -3444,7 +3489,7 @@ export interface components {
         DisabledRequest: {
             disabled: boolean;
         };
-        /** @description Two fields that may be the same (VER-07). */
+        /** @description Two fields that may be the same (VER-07). Neither is the main one: they are in the order of their names. */
         DuplicateInfo: {
             /** Format: uuid */
             fieldId: string;
@@ -3742,7 +3787,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             email: string;

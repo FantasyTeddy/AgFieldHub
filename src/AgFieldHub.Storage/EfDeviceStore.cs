@@ -27,6 +27,17 @@ public sealed class EfDeviceStore(AgFieldHubDbContext db) : IDeviceStore
 
     public void Add(Device device) => db.Devices.Add(device);
 
+    public void Remove(Device device) => db.Devices.Remove(device);
+
+    public async Task<IReadOnlySet<Guid>> ListInHistoryAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.Devices
+            .Where(device => device.UserId == userId
+                && (db.Receipts.Any(receipt => receipt.DeviceId == device.Id)
+                    || db.Versions.Any(version => version.DeviceId == device.Id)
+                    || db.Activities.Any(activity => activity.DeviceId == device.Id)))
+            .Select(device => device.Id)
+            .ToHashSetAsync(cancellationToken);
+
     public async Task SetLastSeenAsync(Guid deviceId, DateTimeOffset time, CancellationToken cancellationToken)
     {
         await ConnectionSettings.OpenForQuickWriteAsync(db, cancellationToken);

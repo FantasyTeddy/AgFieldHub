@@ -66,6 +66,9 @@ public enum ProblemCode
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
 
+    /// <summary>The device sent something, so the history refers to it and it cannot be deleted (DEV-01).</summary>
+    DeviceInHistory,
+
     /// <summary>The current version of the field already has this content; nothing was restored.</summary>
     AlreadyCurrent,
 

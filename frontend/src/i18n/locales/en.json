@@ -328,6 +328,15 @@
       "revokeWarning": "AgOpenGPS can no longer synchronize with this key",
       "revokeDetails": "A new key makes the device usable again."
     },
+    "delete": {
+      "title": "Delete device",
+      "help": "This device has not uploaded or deleted any fields yet, so it can be deleted.",
+      "inHistory": "This device cannot be deleted, because it belongs to the history of your fields.",
+      "action": "Delete device",
+      "question": "Delete {{name}}?",
+      "summary": "The device is removed from the list. Your fields do not change.",
+      "warning": "Its key stops working at once"
+    },
     "changes": {
       "title": "Last changes",
       "none": "This device has not changed anything yet.",
@@ -394,6 +403,7 @@
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",
     "InvalidDeviceName": "The device name must not be empty or longer than 100 characters.",
+    "DeviceInHistory": "This device cannot be deleted, because it has uploaded or deleted fields by now.",
     "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
     "TooManyAttempts_other": "Too many failed attempts. Try again in {{count}} seconds.",
     "AlreadyCurrent": "The current version already has this content.",

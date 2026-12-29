@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { api, unwrap } from "./client.ts";
+import { api, ensureOk, unwrap } from "./client.ts";
 import type { components } from "./schema.ts";
 
 export type DeviceInfo = components["schemas"]["DeviceInfo"];
@@ -83,6 +83,31 @@ export function useRevokeDevice(id: string) {
         }),
       ),
     onSuccess: update,
+  });
+}
+
+/** Deletes a device that never sent anything (DEV-01). */
+export function useDeleteDevice(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      ensureOk(
+        await api.DELETE("/app/api/devices/{id}", { params: { path: { id } } }),
+      ),
+    onSuccess: () => {
+      queryClient.setQueryData(devicesQuery.queryKey, (devices) =>
+        devices?.filter((device) => device.id !== id),
+      );
+    },
+    // After a failure too: the device may have sent something since the page was loaded.
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: devicesQuery.queryKey,
+        exact: true,
+      });
+      // The dashboard lists the devices.
+      void queryClient.invalidateQueries({ queryKey: ["fields", "dashboard"] });
+    },
   });
 }
 

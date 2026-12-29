@@ -10,10 +10,11 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import type { Activity } from "../../api/dashboard.ts";
 import {
   deviceActivityQuery,
+  useDeleteDevice,
   useRenameDevice,
   useReplaceKey,
   useRevokeDevice,
@@ -179,8 +180,48 @@ function KeySection({
   );
 }
 
+/** Deletes a device that never sent anything, or says why the device stays (DEV-01). */
+function DeleteSection({ device }: { device: DeviceInfo }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const remove = useDeleteDevice(device.id);
+  return (
+    <Stack
+      gap="xs"
+      component="section"
+      className={classes.section}
+      aria-labelledby="delete-title"
+    >
+      <Title order={3} id="delete-title" fz="lg">
+        {t("devices.delete.title")}
+      </Title>
+      <Text size="sm">
+        {t(
+          device.canDelete ? "devices.delete.help" : "devices.delete.inHistory",
+        )}
+      </Text>
+      <ErrorAlert error={remove.error} />
+      {device.canDelete && (
+        <div>
+          <ConfirmButton
+            label={t("devices.delete.action")}
+            title={t("devices.delete.question", { name: device.name })}
+            summary={t("devices.delete.summary")}
+            highlight={{ title: t("devices.delete.warning"), warning: true }}
+            onConfirm={async () => {
+              await remove.mutateAsync();
+              await navigate("/devices", { replace: true });
+            }}
+            color="red"
+          />
+        </div>
+      )}
+    </Stack>
+  );
+}
+
 /**
- * A device beside the list: its name, what it did last and its key (DEV-01, DEV-05, DEV-06).
+ * A device beside the list: its name, what it did last, its key and deleting it (DEV-01, DEV-05, DEV-06).
  *
  * After the key was replaced, the new key is shown on its own with the steps in AgOpenGPS, until the user is done: it is
  * never next to other actions such as revoking. The list is told, so that it opens no other device meanwhile.
@@ -226,6 +267,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
       </div>
       <LastChanges device={device} />
       <KeySection device={device} replaceKey={replaceKey} />
+      <DeleteSection device={device} />
     </DeviceSheet>
   );
 }

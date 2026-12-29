@@ -861,6 +861,50 @@
             "description": "Not Found"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/app/api/devices/{id}/activity": {
@@ -3332,7 +3376,8 @@
           "name",
           "createdAt",
           "lastSeenAt",
-          "revokedAt"
+          "revokedAt",
+          "canDelete"
         ],
         "type": "object",
         "properties": {
@@ -3360,6 +3405,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "canDelete": {
+            "type": "boolean"
           }
         }
       },
@@ -4358,6 +4406,7 @@
           "InvalidLink",
           "InvalidRequest",
           "InvalidDeviceName",
+          "DeviceInHistory",
           "AlreadyCurrent",
           "FieldChanged",
           "AlreadyResolved",
