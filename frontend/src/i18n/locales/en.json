@@ -752,7 +752,7 @@
   },
   "agShare": {
     "title": "Moving from AgShare",
-    "intro": "AgFieldHub replaces AgShare; only the buttons in AgOpenGPS are still called “AgShare”. You upload your fields from the tractors, not directly from AgShare: a tractor can have newer fields than AgShare, and AgFieldHub needs no access to your AgShare account.",
+    "intro": "AgFieldHub replaces AgShare. You upload your fields from the tractors, because they can be newer there than on AgShare.",
     "download": {
       "title": "Download what exists only on AgShare",
       "text": "While the tractor still uses AgShare: field dialog → “AgShare Download” → open the field."
@@ -763,7 +763,7 @@
     },
     "upload": {
       "title": "Upload its fields",
-      "text": "Field dialog → “AgShare Upload” → select the fields → upload."
+      "text": "Field dialog → “AgShare Upload” → select the fields → upload. They now go to AgFieldHub."
     },
     "repeat": {
       "title": "Repeat this for each tractor",
