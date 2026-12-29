@@ -9,7 +9,8 @@ You need:
 
 - A computer that runs whenever devices should synchronise: a Windows PC, a Raspberry Pi 4 with at least 2 GB of memory, or another computer or rented server with Linux. It needs a 64-bit system, x64 or ARM64.
 - A network connection between this computer and your devices.
-- A second place for copies of the backups, for example a USB drive.
+
+Optional but recommended: a second place for copies of the backups, for example a USB drive.
 
 On a Raspberry Pi with an SD card, a single upload can take too long for AgOpenGPS during the daily backup, or when many fields are uploaded directly after one another. See [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive).
 

@@ -3,7 +3,7 @@ title: Backups
 description: What is backed up, copies in another place, and restoring.
 ---
 
-AgFieldHub makes backups itself. They are in the folder `backups` in the data folder. This protects against mistakes, but not against a failed disk, theft or fire. For that, copy the backups to another place.
+AgFieldHub makes backups itself. They are in the folder `backups` in the data folder. This protects against mistakes, but not against a failed disk, theft or fire. Copies in another place protect against these too. They are optional but recommended.
 
 ## What AgFieldHub does
 
