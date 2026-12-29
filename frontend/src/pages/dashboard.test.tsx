@@ -386,16 +386,47 @@ describe("dashboard", () => {
         level: 3,
         name: formatDay(new Date(time), "en"),
       }).parentElement!;
-    expect(day(hourAgo)).toHaveTextContent(
-      "Fendt 724 uploaded North (version 3)",
+    const north3 = within(day(hourAgo)).getByRole("listitem");
+    expect(north3).toHaveTextContent("Uploaded by Fendt 724, version 3");
+    expect(within(north3).getByRole("link", { name: "North" })).toHaveAttribute(
+      "href",
+      `/fields/${north}`,
     );
     const older = day(threeDaysAgo);
-    expect(older).toHaveTextContent("You moved East to the trash");
+    expect(older).toHaveTextContent("You moved it to the trash");
     expect(older).not.toHaveTextContent("North");
     expect(within(older).getByRole("link", { name: "East" })).toHaveAttribute(
       "href",
       `/fields/${east}`,
     );
+  });
+
+  it("marks a conflict in the activity only while it is open", async () => {
+    const entry = (time: string, fieldId: string, fieldName: string) => ({
+      ...dashboard.activity[0],
+      kind: "Conflict",
+      time,
+      fieldId,
+      fieldName,
+    });
+    server({
+      ...dashboard,
+      activity: [
+        entry(hourAgo, north, "North"),
+        // An earlier one of the same field, resolved since.
+        entry(threeDaysAgo, north, "North"),
+        entry(threeDaysAgo, east, "East"),
+      ],
+    });
+
+    renderAt("/", <App />);
+
+    const activity = await screen.findByRole("region", { name: "Activity" });
+    expect(
+      within(activity)
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector("[data-open]") !== null),
+    ).toEqual([true, false, false]);
   });
 
   it("says when everything is up to date", async () => {

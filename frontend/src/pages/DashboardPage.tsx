@@ -10,7 +10,7 @@ import {
   type Dashboard,
 } from "../api/dashboard.ts";
 import { fieldsQuery } from "../api/fields.ts";
-import { ActivityText } from "../components/ActivityText.tsx";
+import { ActivityTimeline } from "../components/ActivityTimeline.tsx";
 import { AgShareGuide } from "../components/AgShareGuide.tsx";
 import { DeviceDot } from "../components/DeviceDot.tsx";
 import { isRefused } from "../api/reachability.ts";
@@ -271,7 +271,7 @@ function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
 }
 
 /** Recent activity, by day (UI-02). */
-function RecentActivity({ activity }: { activity: Activity[] }) {
+function RecentActivity({ activity, conflicts }: Dashboard) {
   const { t } = useTranslation();
   const format = useFormat();
   const days: { day: string; entries: Activity[] }[] = [];
@@ -292,21 +292,16 @@ function RecentActivity({ activity }: { activity: Activity[] }) {
       {days.map(({ day, entries }) => (
         <div key={day} className={classes.day}>
           <Title order={3}>{day}</Title>
-          <ul className={classes.activity}>
-            {entries.map((entry, index) => (
-              <li key={`${entry.time}:${index}`}>
-                <time
-                  dateTime={entry.time}
-                  title={format.relativeTime(entry.time)}
-                >
-                  {format.time(entry.time)}
-                </time>
-                <span>
-                  <ActivityText activity={entry} />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <ActivityTimeline
+            entries={entries}
+            isOpen={(entry) =>
+              conflicts.some(
+                (conflict) =>
+                  conflict.fieldId === entry.fieldId &&
+                  conflict.createdAt === entry.time,
+              )
+            }
+          />
         </div>
       ))}
     </Section>
@@ -387,7 +382,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
             <DeviceList devices={dashboard.devices} />
           )}
         </Section>
-        <RecentActivity activity={dashboard.activity} />
+        <RecentActivity {...dashboard} />
       </div>
     </Page>
   );

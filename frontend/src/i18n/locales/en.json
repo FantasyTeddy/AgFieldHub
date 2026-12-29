@@ -80,30 +80,30 @@
     },
     "activity": {
       "device": {
-        "Upload": "{{device}} uploaded <field>{{field}}</field> (version {{number}})",
-        "Deletion": "{{device}} moved <field>{{field}}</field> to the trash",
-        "Restoration": "{{device}} uploaded <field>{{field}}</field>, which brought it back from the trash (version {{number}})",
-        "Conflict": "Conflict in <field>{{field}}</field>: an upload of {{device}} conflicts with the current version",
-        "VersionRestored": "{{device}} restored a version of <field>{{field}}</field>",
-        "ConflictResolved": "{{device}} resolved a conflict in <field>{{field}}</field>",
-        "NoticeConfirmed": "{{device}} confirmed a notice for <field>{{field}}</field>",
-        "VariantRestored": "{{device}} restored a replaced variant of <field>{{field}}</field>",
-        "AttentionApplied": "{{device}} applied the values of an upload to <field>{{field}}</field>",
-        "AttentionDismissed": "{{device}} dismissed an upload of <field>{{field}}</field> that was not applied",
-        "TrashRestored": "{{device}} restored <field>{{field}}</field> from the trash"
+        "Upload": "Uploaded by {{device}}, version {{number}}",
+        "Deletion": "Moved to the trash by {{device}}",
+        "Restoration": "Back from the trash by an upload of {{device}}, version {{number}}",
+        "Conflict": "Conflict with an upload of {{device}}",
+        "VersionRestored": "Earlier version restored by {{device}}",
+        "ConflictResolved": "Conflict resolved by {{device}}",
+        "NoticeConfirmed": "Notice confirmed by {{device}}",
+        "VariantRestored": "Replaced variant restored by {{device}}",
+        "AttentionApplied": "Values of an upload applied by {{device}}",
+        "AttentionDismissed": "Upload that was not applied dismissed by {{device}}",
+        "TrashRestored": "Restored from the trash by {{device}}"
       },
       "web": {
-        "Upload": "<field>{{field}}</field> was uploaded (version {{number}})",
-        "Deletion": "You moved <field>{{field}}</field> to the trash",
-        "Restoration": "<field>{{field}}</field> came back from the trash by an upload (version {{number}})",
-        "Conflict": "Conflict in <field>{{field}}</field>",
-        "VersionRestored": "You restored an earlier version of <field>{{field}}</field> (as version {{number}})",
-        "ConflictResolved": "You resolved a conflict in <field>{{field}}</field>",
-        "NoticeConfirmed": "You confirmed a notice for <field>{{field}}</field>",
-        "VariantRestored": "You restored a replaced variant of <field>{{field}}</field>",
-        "AttentionApplied": "You applied the values of an upload to <field>{{field}}</field>",
-        "AttentionDismissed": "You dismissed an upload of <field>{{field}}</field> that was not applied",
-        "TrashRestored": "You restored <field>{{field}}</field> from the trash"
+        "Upload": "Uploaded, version {{number}}",
+        "Deletion": "You moved it to the trash",
+        "Restoration": "Back from the trash by an upload, version {{number}}",
+        "Conflict": "Conflict with an upload",
+        "VersionRestored": "You restored an earlier version, as version {{number}}",
+        "ConflictResolved": "You resolved a conflict",
+        "NoticeConfirmed": "You confirmed a notice",
+        "VariantRestored": "You restored a replaced variant",
+        "AttentionApplied": "You applied the values of an upload",
+        "AttentionDismissed": "You dismissed an upload that was not applied",
+        "TrashRestored": "You restored it from the trash"
       }
     },
     "welcome": {

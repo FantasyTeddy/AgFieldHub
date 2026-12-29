@@ -1,0 +1,83 @@
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 14px;
+  padding: 8px 0;
+}
+
+/* The line from one sign to the next. */
+.timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 46px;
+  bottom: -2px;
+  left: 15px;
+  width: 2px;
+  background: var(--app-section-line);
+}
+
+.sign {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--app-quiet);
+  color: var(--mantine-color-anchor);
+}
+
+.sign[data-open] {
+  background: #ffd02e;
+  color: #3a2d00;
+}
+
+.field {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the whole entry. */
+.field::after {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.timeline li:hover .field {
+  text-decoration: underline;
+}
+
+.field:focus-visible {
+  outline: none;
+}
+
+.field:focus-visible::after {
+  outline: 2px solid #fff;
+}
+
+.timeline time,
+.text {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.timeline time {
+  padding-top: 2px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.text {
+  grid-column: 2 / -1;
+}
