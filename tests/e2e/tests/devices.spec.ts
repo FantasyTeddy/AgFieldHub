@@ -1,4 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
+import { createDevice, fieldUpload, uploadField } from "./agshare.ts";
 import { expect, test } from "./fixtures.ts";
 
 /** The connection test of AgOpenGPS: the field list with the API key. */
@@ -91,4 +92,75 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   expect(await connectionTest(agOpenGps, newKey)).toBe(401);
 
   await agOpenGps.dispose();
+});
+
+test("on a wide window, the map beside a device points out what it changed last (DEV-06)", async ({
+  loggedIn: page,
+  texts,
+  playwright,
+  baseURL,
+  clientAddress,
+}) => {
+  const agOpenGps = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": clientAddress },
+  });
+  const fendt = await createDevice(page, "Fendt 724");
+  const deere = await createDevice(page, "John Deere");
+  const upload = (key: string, name: string, east: number) =>
+    uploadField(
+      agOpenGps,
+      key,
+      crypto.randomUUID(),
+      fieldUpload(name, { east }),
+    );
+  await upload(fendt, "West", 0);
+  await upload(deere, "East", 1_000);
+
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await page.goto("/");
+  const map = page.getByRole("region", { name: texts.fields.mapLabel });
+  const outlines = map.locator("path.leaflet-interactive");
+  await expect(outlines).toHaveCount(2);
+
+  // The map gives room to the page, and still shows all fields.
+  await page
+    .getByRole("navigation", { name: texts.nav.label })
+    .getByRole("link", { name: texts.nav.devices })
+    .click();
+  const heading = page.getByRole("heading", {
+    name: texts.devices.connect.title,
+  });
+  await expect(heading).toBeVisible();
+  const allInView = async () => {
+    const area = (await map.boundingBox())!;
+    for (const outline of await outlines.all()) {
+      const box = (await outline.boundingBox())!;
+      expect(box.x).toBeGreaterThan(area.x);
+      expect(box.x + box.width).toBeLessThan(area.x + area.width);
+    }
+  };
+  await expect(allInView).toPass();
+  const title = (await heading.boundingBox())!;
+  expect(title.x + title.width).toBeLessThanOrEqual(
+    (await map.boundingBox())!.x,
+  );
+
+  // Only the field of the opened device keeps its name on the map; the other one is pale.
+  await page.getByRole("link", { name: /^Fendt 724/ }).click();
+  await expect(map.getByText("East", { exact: true })).toHaveCount(0);
+  await expect(map.getByText("West", { exact: true })).toBeVisible();
+  await expect(page.getByText(texts.fields.legend.pale)).toBeVisible();
+
+  // A narrower window has only the page.
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await expect(map).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: texts.devices.changes.title }),
+  ).toBeVisible();
+
+  // Wide again, but less than before.
+  await page.setViewportSize({ width: 1620, height: 700 });
+  await expect(map).toBeVisible();
+  await expect(allInView).toPass();
 });

@@ -14,10 +14,12 @@
   top: var(--mantine-spacing-xs);
 }
 
-/* The panel scrolls by itself; the map beside it stays. */
+/* The panel scrolls by itself; the map beside it stays. The panel grows on windows wider than 1600 px, up to 520 px. */
 .shell {
   display: grid;
-  grid-template-columns: min(420px, 52vw) minmax(0, 1fr);
+  grid-template-columns:
+    min(clamp(420px, 148px + 17vw, 520px), 52vw)
+    minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   background: var(--app-ground);

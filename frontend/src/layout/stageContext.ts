@@ -15,6 +15,8 @@ interface StageActions {
   showMap: (map: StageMapProps) => void;
   /** Counts the light pages on the stage; returns how to remove this one. */
   addSheet: (main: boolean) => () => void;
+  /** Shows the map beside the light page instead of behind it; returns how to stop that. */
+  addMapBeside: () => () => void;
   sheet: HTMLElement | null;
 }
 
@@ -23,6 +25,7 @@ export const ContentContext = createContext<{
   map: StageMapProps | null;
   sheets: number;
   mainSheets: number;
+  mapBeside: boolean;
   setSheet: (element: HTMLElement | null) => void;
 } | null>(null);
 

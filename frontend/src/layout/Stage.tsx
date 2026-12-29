@@ -36,6 +36,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const [map, showMap] = useState<StageMapProps | null>(null);
   const [sheets, setSheets] = useState(0);
   const [mainSheets, setMainSheets] = useState(0);
+  const [besides, setBesides] = useState(0);
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const addSheet = useCallback((main: boolean) => {
     const add = (by: number) => {
@@ -47,13 +48,17 @@ export function StageProvider({ children }: { children: ReactNode }) {
     add(1);
     return () => add(-1);
   }, []);
+  const addMapBeside = useCallback(() => {
+    setBesides((count) => count + 1);
+    return () => setBesides((count) => count - 1);
+  }, []);
   const actions = useMemo(
-    () => ({ showMap, addSheet, sheet }),
-    [addSheet, sheet],
+    () => ({ showMap, addSheet, addMapBeside, sheet }),
+    [addSheet, addMapBeside, sheet],
   );
   const content = useMemo(
-    () => ({ map, sheets, mainSheets, setSheet }),
-    [map, sheets, mainSheets],
+    () => ({ map, sheets, mainSheets, mapBeside: besides > 0, setSheet }),
+    [map, sheets, mainSheets, besides],
   );
   return (
     <ActionsContext value={actions}>
@@ -69,6 +74,16 @@ export function StageMap(props: StageMapProps) {
     showMap(props);
   });
   return null;
+}
+
+/**
+ * The map beside a light page, on windows that have room for both. Without this, a light page covers the map, which then
+ * still shows what the page before it did.
+ */
+export function StageMapBeside(props: StageMapProps) {
+  const { addMapBeside } = useStage();
+  useLayoutEffect(() => addMapBeside(), [addMapBeside]);
+  return <StageMap {...props} />;
 }
 
 /**
@@ -119,14 +134,17 @@ export function Stage() {
   if (content === null) {
     return null;
   }
-  const { map, sheets, setSheet } = content;
+  const { map, sheets, mapBeside, setSheet } = content;
   const kind = sheets > 0 ? "sheet" : map ? "map" : "empty";
   return (
     <div
       className={classes.stage}
       data-stage={kind}
+      data-map-beside={(kind === "sheet" && mapBeside) || undefined}
       data-comparing={(kind === "map" && map?.comparing) || undefined}
     >
+      {/* Before the map, so that the keyboard goes from the page to the map beside it. */}
+      <div ref={setSheet} className={classes.sheet} />
       {map && (
         <div className={classes.map}>
           <Suspense fallback={null}>
@@ -140,7 +158,6 @@ export function Stage() {
           </Suspense>
         </div>
       )}
-      <div ref={setSheet} className={classes.sheet} />
     </div>
   );
 }

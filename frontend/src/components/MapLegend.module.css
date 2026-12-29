@@ -30,6 +30,10 @@
   border: 3px solid #ffd02e;
 }
 
+.sample[data-look="pale"] {
+  opacity: 0.45;
+}
+
 .sample[data-look="dashed"],
 .sample[data-look="line"] {
   height: 0;

@@ -11,6 +11,7 @@ import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
 import { useFormat, useMinuteTick } from "../../i18n/format.ts";
 import { Sheet } from "../../layout/Stage.tsx";
+import { DevicesMap } from "./DevicesMap.tsx";
 import type { DevicesContext } from "./devicesContext.ts";
 import { ServerAddress } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
@@ -65,6 +66,11 @@ export function DevicesPage() {
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
   });
+  // From here on, the map has room beside the light page.
+  const wide = useMediaQuery("(min-width: 100em)", undefined, {
+    getInitialValueInEffect: false,
+  });
+  const opened = useMatch("/devices/:id")?.params.id;
   const onlyList = useMatch("/devices") !== null;
   const alone = phone && !onlyList;
   // Refreshed regularly, so that "last seen" stays current (ADR-0017).
@@ -103,6 +109,12 @@ export function DevicesPage() {
             )}
           </div>
         </Page>
+      )}
+      {wide && (
+        <DevicesMap
+          device={devices.find((device) => device.id === opened)}
+          locked={keyShown}
+        />
       )}
       <Outlet
         context={

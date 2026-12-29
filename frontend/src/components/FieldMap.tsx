@@ -17,6 +17,8 @@ export interface MapField {
   name: string;
   boundary: Boundary | null | undefined;
   marker?: FieldMarker;
+  /** Steps back behind the others; its name shows only under the mouse. */
+  pale?: boolean;
 }
 
 export interface FieldMapProps {
@@ -62,12 +64,13 @@ const order = { field: 0, duplicate: 1, review: 1, conflict: 2 };
 function fieldLayers(field: MapField & { boundary: Boundary }) {
   const marker = field.marker ?? "field";
   const check = marker === "review" || marker === "duplicate";
+  const pale = field.pale ? ` ${classes.pale}` : "";
   return {
     // The yellow edge of a field to check has a dark line around it, so that it shows on any ground.
     below: check
       ? [
           polygon(field.boundary, {
-            className: classes.edge,
+            className: classes.edge + pale,
             weight: 7,
             fill: false,
             interactive: false,
@@ -76,11 +79,11 @@ function fieldLayers(field: MapField & { boundary: Boundary }) {
       : [],
     outline: polygon(field.boundary, {
       className:
-        marker === "conflict"
+        (marker === "conflict"
           ? classes.conflict
           : check
             ? classes.check
-            : classes.field,
+            : classes.field) + pale,
       weight: check ? 3.5 : 2,
       fillOpacity: 0.92,
     }),
@@ -131,6 +134,7 @@ function stateLayers(state: FieldState, conflict: boolean, dashed: boolean) {
 interface Label {
   name: string;
   conflict: boolean;
+  pale: boolean;
   outline: L.Polygon;
 }
 
@@ -145,7 +149,7 @@ function drawLabels(map: L.Map, group: L.LayerGroup, labels: Label[]) {
   group.clearLayers();
   const taken: L.Bounds[] = [];
   const view = map.getPixelBounds();
-  for (const { name, conflict, outline } of labels) {
+  for (const { name, conflict, pale, outline } of labels) {
     outline.unbindTooltip();
     const bounds = outline.getBounds();
     const pixels = L.bounds(
@@ -157,6 +161,7 @@ function drawLabels(map: L.Map, group: L.LayerGroup, labels: Label[]) {
     const box = L.bounds(center.subtract(half), center.add(half));
     const size = pixels.getSize();
     if (
+      !pale &&
       size.x * 1.25 > half.x * 2 &&
       size.y > 18 &&
       view.intersects(box) &&
@@ -203,6 +208,8 @@ export function FieldMap({
   /** The area to show, until the map has a size to show it in, and the last one shown. */
   const pending = useRef<L.LatLngBounds | null>(null);
   const shown = useRef<L.LatLngBounds | null>(null);
+  /** The zoom that shows the whole area, until the user moves the map. */
+  const fitted = useRef<number | null>(null);
   const select = useRef(onSelect);
   useEffect(() => {
     select.current = onSelect;
@@ -217,6 +224,8 @@ export function FieldMap({
     const animate = !reducedMotion();
     const created = L.map(element, {
       zoomSnap: 0.5,
+      // The observer below does this, also when only the page changes, and has to see the size before.
+      trackResize: false,
       zoomAnimation: animate,
       fadeAnimation: animate,
       markerZoomAnimation: animate,
@@ -234,11 +243,26 @@ export function FieldMap({
     );
     created.setView([47, 8], 6);
     map.current = created;
+    created.on("dragstart keydown", () => {
+      fitted.current = null;
+    });
     const fit = () => {
-      created.invalidateSize({ pan: false });
-      if (pending.current !== null && element.clientWidth > 0) {
-        fitTo(created, pending.current);
+      const before = created.getSize();
+      // Keeps the middle of the map where it is.
+      created.invalidateSize();
+      if (element.clientWidth === 0) {
+        return;
+      }
+      if (pending.current !== null) {
+        fitted.current = fitTo(created, pending.current);
         pending.current = null;
+      } else if (
+        // The map got wider or narrower, and still shows what it was fitted to: a user's own view stays.
+        shown.current !== null &&
+        fitted.current === created.getZoom() &&
+        !created.getSize().equals(before)
+      ) {
+        fitted.current = fitTo(created, shown.current, false);
       }
     };
     const observer = new ResizeObserver(fit);
@@ -275,6 +299,7 @@ export function FieldMap({
       labels.current.push({
         name: field.name,
         conflict: field.marker === "conflict",
+        pale: field.pale === true,
         outline,
       });
     }
@@ -291,7 +316,7 @@ export function FieldMap({
     if (bounds.isValid() && !shown.current?.equals(bounds)) {
       shown.current = bounds;
       if (current.getContainer().clientWidth > 0) {
-        fitTo(current, bounds);
+        fitted.current = fitTo(current, bounds);
       } else {
         pending.current = bounds;
       }
@@ -309,12 +334,22 @@ export function FieldMap({
   );
 }
 
-/** Shows the whole area, with room for the legend above it. */
-function fitTo(map: L.Map, bounds: L.LatLngBounds) {
+/** Shows the whole area, with room for the legend above it. Returns the zoom, which an animation reaches only later. */
+function fitTo(map: L.Map, bounds: L.LatLngBounds, animate?: boolean): number {
+  // The page may have made the map wider or narrower just now.
+  map.invalidateSize({ pan: false });
+  // On a narrow map, the legend can take two lines.
+  const topLeft = L.point(24, map.getSize().x < 480 ? 68 : 52);
+  const bottomRight = L.point(24, 36);
+  const maxZoom = 18;
   map.fitBounds(bounds, {
-    // On a narrow map, the legend can take two lines.
-    paddingTopLeft: [24, map.getSize().x < 480 ? 68 : 52],
-    paddingBottomRight: [24, 36],
-    maxZoom: 18,
+    paddingTopLeft: topLeft,
+    paddingBottomRight: bottomRight,
+    maxZoom,
+    animate,
   });
+  return Math.min(
+    maxZoom,
+    map.getBoundsZoom(bounds, false, topLeft.add(bottomRight)),
+  );
 }

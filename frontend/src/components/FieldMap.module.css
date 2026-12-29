@@ -76,6 +76,11 @@
   stroke: var(--map-yellow);
 }
 
+.map .pale {
+  fill-opacity: 0.25;
+  stroke-opacity: 0.6;
+}
+
 .map :global(path.leaflet-interactive):hover {
   fill-opacity: 1;
 }

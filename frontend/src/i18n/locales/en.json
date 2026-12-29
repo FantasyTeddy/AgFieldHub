@@ -171,6 +171,7 @@
       "field": "Field",
       "conflict": "Conflict",
       "check": "To check",
+      "pale": "Not among the last changes",
       "line": "Guidance line"
     },
     "conflicts": {

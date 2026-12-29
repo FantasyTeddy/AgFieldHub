@@ -10,13 +10,28 @@
   inset: 0;
 }
 
-.stage:not([data-stage="map"]) .map,
+.stage:not([data-stage="map"], [data-map-beside]) .map,
 .stage:not([data-stage="sheet"]) .sheet {
   display: none;
 }
 
 .sheet {
   overflow-y: auto;
+}
+
+/* The page keeps a width that reads well, and the map takes the rest. */
+.stage[data-map-beside] {
+  --page-width: clamp(640px, 34vw, 760px);
+}
+
+.stage[data-map-beside] .sheet {
+  right: auto;
+  width: var(--page-width);
+}
+
+.stage[data-map-beside] .map {
+  left: var(--page-width);
+  border-left: 1px solid var(--mantine-color-default-border);
 }
 
 .page {
