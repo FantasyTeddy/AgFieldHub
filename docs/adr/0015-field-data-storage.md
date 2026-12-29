@@ -17,7 +17,7 @@ Every field version consists of the original data as received ([ADR-0005](0005-o
   - uploads and imports: the format reader reads the original, together with the previous state for change-only uploads;
   - restores: the state of the referenced version is copied;
   - resolutions: each part is taken from the chosen variant.
-- **Activity log:** events (uploads, downloads, deletions, restorations, conflicts arising and being resolved) are recorded in an activity log for display. Downloads are recorded only when a read counts as a download under requirement CON-01. The activity log is not used to rebuild states.
+- **Activity log:** events (uploads, downloads, deletions, restorations, conflicts arising and being resolved) are recorded in an activity log for display. Downloads are recorded only when a read counts as a download under requirement CON-01. The activity log is not used to rebuild states. (Amended 2026-12-29: downloads are not recorded, as a read does not tell whether the device stored the field; see [ADR-0031](0031-possible-bases-and-graded-flags.md).)
 - **Conflicts:** each conflict is a separate record. A field can have several open conflicts, which are resolved one after another.
 - **Identifiers:** internal identifiers are time-ordered UUIDs (version 7). Version numbers per field (1, 2, 3, ...) are used for display only.
 

@@ -27,7 +27,7 @@ A changed decision gets a new record that supersedes the old one. Accepted recor
 | [0011](0011-single-self-contained-application.md) | Single self-contained application | Accepted, scripts superseded by ADR-0035 |
 | [0012](0012-built-in-backups.md) | Built-in backups | Accepted |
 | [0013](0013-technology-stack.md) | Technology stack | Accepted |
-| [0014](0014-component-structure.md) | Component structure | Accepted |
+| [0014](0014-component-structure.md) | Component structure | Accepted, scripts superseded by ADR-0035 |
 | [0015](0015-field-data-storage.md) | Field data storage | Accepted |
 | [0016](0016-change-detection-and-combination.md) | Change detection and combination | Accepted |
 | [0017](0017-web-api.md) | Web API | Accepted |
