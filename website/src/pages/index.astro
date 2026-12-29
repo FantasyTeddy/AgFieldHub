@@ -12,14 +12,10 @@ const description =
   "AgFieldHub keeps field data from AgOpenGPS on a computer that you run yourself.";
 
 // Before version 1.0.0, AgFieldHub is a test version.
-const release =
+const status =
   version === ""
     ? "There is no release yet."
     : `Version ${version}${version.startsWith("0.") ? " is a test version" : ""}.`;
-const status =
-  version === "" || version.startsWith("0.")
-    ? `${release} AgFieldHub has been tested with the AgOpenGPS simulator, but not yet in daily work on a farm.`
-    : release;
 
 const installations = [
   ["windows", "Windows", "Windows 10 or 11, with an installer"],
