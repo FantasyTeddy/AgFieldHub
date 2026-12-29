@@ -11,12 +11,6 @@ const guide = `${base}/guide/`;
 const description =
   "AgFieldHub keeps field data from AgOpenGPS on a computer that you run yourself.";
 
-// Before version 1.0.0, AgFieldHub is a test version.
-const status =
-  version === ""
-    ? "There is no release yet."
-    : `Version ${version}${version.startsWith("0.") ? " is a test version" : ""}.`;
-
 const installations = [
   ["windows", "Windows", "Windows 10 or 11, with an installer"],
   [
@@ -85,7 +79,7 @@ const wide = "(max-width: 50rem) 100vw, 60rem";
             <a class="button" href="#computers">
               Set up AgFieldHub
             </a>
-            <p class="status">{status}</p>
+            {version === "" && <p class="status">There is no release yet.</p>}
           </div>
           <Picture
             class="overview"

@@ -12,7 +12,7 @@ AgFieldHub is an open-source server for managing, synchronising and backing up f
 
 ## Status
 
-AgFieldHub is under development towards version 1.0. There is no release yet. Import and export of field data are not available yet.
+There is no release yet. Import and export of field data are planned for version 1.0.
 
 ## Documentation
 
