@@ -356,13 +356,13 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **OPS-02: Storage** (agreed; ADR-0011, ADR-0013)
   - AgFieldHub stores all data locally, in an SQLite database and a data folder.
   - Acceptance: a fresh installation needs no external database or storage service.
-- **OPS-03: Backups** (agreed; ADR-0012)
+- **OPS-03: Backups** (agreed; ADR-0012; amended 2026-12-29)
   - Backups are created:
-    - automatically (daily by default),
+    - automatically, once a day,
     - on demand,
     - by command,
     - before each upgrade.
-  - Each backup is a consistent snapshot, written to a configurable folder and pruned by a retention policy.
+  - Each backup is a consistent snapshot, written to the folder `backups` in the data folder and pruned by a retention policy.
   - The admin area shows the last successful backup and warns about failures or old backups.
   - Acceptance: see NFR-01.
 - **OPS-04: Restore** (agreed; ADR-0012)

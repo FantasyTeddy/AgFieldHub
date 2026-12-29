@@ -11,7 +11,7 @@ AgFieldHub is operated by people with very different technical skills ([ADR-0003
 
 - **Configuration:**
   - Settings needed to start the program (data folder, network address and port, certificate) come from a configuration file and environment variables.
-  - All other settings (for example registration, email, map provider, legal pages, log retention, update check, backup schedule and destination) are stored in the database and changed in the admin area.
+  - All other settings (for example registration, email, map provider, legal pages, log retention, update check, backup schedule and destination) are stored in the database and changed in the admin area. (Amended 2026-12-29: the schedule and folder of the backups are fixed; see ADR-0012.)
 - **Backup format:** each backup is a single zip file. It contains the database, all originals, the keys that ASP.NET Core uses to protect cookies and links, and a description (AgFieldHub version, time, contents).
 - **File cleanup:**
   - Original files are never deleted directly when a field or account is deleted permanently.
