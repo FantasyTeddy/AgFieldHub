@@ -13,8 +13,8 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
 
     /// <summary>
     /// Creates the admin account from the web interface, with the set-up code. The code is needed from every computer, the
-    /// server itself too: behind a reverse proxy, every request may come from the server (user's choice after the review of
-    /// M4 part 2). The address of the server as the admin's browser sees it is stored for links in mails, and
+    /// server itself too: behind a reverse proxy, every request may come from the server.
+    /// The address of the server as the admin's browser sees it is stored for links in mails, and
     /// the language of that browser as the main language of the server.
     /// </summary>
     public async Task<SetupOutcome> SetUpAsync(

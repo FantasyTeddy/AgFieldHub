@@ -114,7 +114,7 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
     /// <summary>
     /// A pair marked as not the same field is no longer shown, on the dashboard and in the field list, until one of the two
-    /// changes its boundary (the user's decision).
+    /// changes its boundary.
     /// </summary>
     [Fact]
     [Requirement("VER-07")]

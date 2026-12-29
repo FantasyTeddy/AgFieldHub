@@ -78,7 +78,7 @@ internal static class AccountEndpoints
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
 
-        // The email address, which is also the login (UI-09). Other sessions stay (the user's decision).
+        // The email address, which is also the login (UI-09). Other sessions stay.
         account.MapPut("/email", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
             EmailChangeRequest request, HttpContext context, IAccountStore accounts, LoginThrottle throttle) =>
         {
@@ -173,7 +173,7 @@ public sealed record DeletionRequest(string? CurrentPassword);
 /// <summary>When an account will be deleted for good.</summary>
 public sealed record DeletionInfo(DateTimeOffset DueAt);
 
-/// <summary>The mail that tells an account about its deletion (ACC-09, user's choice in M4).</summary>
+/// <summary>The mail that tells an account about its deletion (ACC-09).</summary>
 internal static class DeletionMails
 {
     /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's

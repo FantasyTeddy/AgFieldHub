@@ -21,6 +21,12 @@ public interface IFieldStore
     /// <summary>The versions with the given ids, by id.</summary>
     Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Whether the device still exists with a valid key. A request waits for other writes after its key was checked, and the
+    /// device can be deleted or its key revoked meanwhile.
+    /// </summary>
+    Task<bool> IsDeviceValidAsync(Guid deviceId, CancellationToken cancellationToken);
+
     Task<bool> OriginalExistsAsync(string hash, CancellationToken cancellationToken);
 
     /// <summary>The format of an original, or null if there is no such original.</summary>

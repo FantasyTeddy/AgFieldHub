@@ -1,5 +1,7 @@
 using System.Net;
+using AgFieldHub.Core.Ports;
 using AgFieldHub.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
 
@@ -28,6 +30,28 @@ public sealed class CredentialTests(AgFieldHubFactory factory) : IClassFixture<A
         using var newLogin = await factory.CreateWebClient().LoginAsync(email, AgFieldHubFactory.Password);
         Assert.Equal(HttpStatusCode.Unauthorized, oldLogin.StatusCode);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+    }
+
+    /// <summary>A link to set a new password that was sent to the old address must not open the account any more.</summary>
+    [Fact]
+    public async Task Links_sent_to_the_old_address_stop_working_when_the_address_changes()
+    {
+        var user = await factory.AddUserAsync();
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var token = await scope.ServiceProvider.GetRequiredService<IAccountStore>().CreatePasswordResetTokenAsync(user.Id, Cancellation);
+
+        using (var change = await client.PutAsync(
+            "/app/api/account/email", new { email = $"{Guid.NewGuid():N}@example.com", currentPassword = AgFieldHubFactory.Password }))
+        {
+            Assert.Equal(HttpStatusCode.OK, change.StatusCode);
+        }
+
+        using var visitor = factory.CreateWebClient();
+        await visitor.OpenAsync();
+        using var reset = await visitor.PostAsync("/app/api/password-reset", new { userId = user.Id, token, password = NewPassword });
+        Assert.Equal(HttpStatusCode.BadRequest, reset.StatusCode);
+        Assert.Equal("InvalidLink", (await reset.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
     }
 
     [Theory]

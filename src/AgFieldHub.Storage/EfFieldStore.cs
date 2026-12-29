@@ -11,6 +11,9 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public Task<Field?> FindFieldAsync(Guid userId, Guid externalId, CancellationToken cancellationToken) =>
         db.Fields.SingleOrDefaultAsync(field => field.UserId == userId && field.ExternalId == externalId, cancellationToken);
 
+    public Task<bool> IsDeviceValidAsync(Guid deviceId, CancellationToken cancellationToken) =>
+        db.Devices.AnyAsync(device => device.Id == deviceId && device.RevokedAt == null, cancellationToken);
+
     public Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.Where(original => original.Hash == hash).Select(original => original.Format).SingleOrDefaultAsync(cancellationToken);
 

@@ -6,7 +6,7 @@ namespace AgFieldHub.Core.Operations;
 
 /// <summary>
 /// Keeps open notices and attention entries up to date when a new version is written: the parts the version changes are
-/// marked as changed again, and an entry whose parts were all changed again closes by itself (the user's decision for CON-06).
+/// marked as changed again, and an entry whose parts were all changed again closes by itself (CON-06).
 /// Marks are kept, so a closed entry stays closed even if an older value comes back later.
 /// </summary>
 public static class OpenEntries

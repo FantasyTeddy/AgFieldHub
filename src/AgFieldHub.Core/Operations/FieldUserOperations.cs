@@ -93,9 +93,7 @@ public sealed class FieldUserOperations(
         };
         store.Add(version);
         await OpenEntries.MarkChangedAsync(store, field.Id, current.State, state, now, cancellationToken);
-        field.CurrentVersionId = version.Id;
-        field.Name = state.Name;
-        field.Origin = state.Origin;
+        field.SetCurrent(version);
         conflict.ResolutionVersionId = version.Id;
         AddActivity(field, ActivityKind.ConflictResolved, now, version.Id);
 
@@ -181,9 +179,7 @@ public sealed class FieldUserOperations(
             {
                 store.Add(version);
                 await OpenEntries.MarkChangedAsync(store, field.Id, current.State, version.State, now, cancellationToken);
-                field.CurrentVersionId = version.Id;
-                field.Name = version.State.Name;
-                field.Origin = version.State.Origin;
+                field.SetCurrent(version);
             }
         }
 
@@ -546,9 +542,7 @@ public sealed class FieldUserOperations(
         };
         store.Add(version);
         await OpenEntries.MarkChangedAsync(store, field.Id, current.State, restored.State, now, cancellationToken);
-        field.CurrentVersionId = version.Id;
-        field.Name = version.State.Name;
-        field.Origin = version.State.Origin;
+        field.SetCurrent(version);
         AddActivity(field, ActivityKind.VersionRestored, now, version.Id);
 
         await store.SaveChangesAsync(cancellationToken);

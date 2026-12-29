@@ -113,6 +113,7 @@ public static class AgShareApi
     {
         WriteResult.Created => Results.Created(),
         WriteResult.NotFound => Results.NotFound(),
+        WriteResult.DeviceRemoved => Results.Unauthorized(),
         _ => Results.Ok(),
     };
 

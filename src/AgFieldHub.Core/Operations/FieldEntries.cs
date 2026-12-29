@@ -25,12 +25,12 @@ public sealed record FieldEntry(Receipt Receipt, EntryKind Kind, FieldVersion Re
     /// <summary>The parts not changed again since: the ones a restore or an apply takes.</summary>
     public IReadOnlyList<string> OpenParts => [.. Parts.Where(part => !part.Outdated).Select(part => part.Part)];
 
-    /// <summary>An entry whose parts were all changed again is moot and closes by itself (the user's decision).</summary>
+    /// <summary>An entry whose parts were all changed again is moot and closes by itself.</summary>
     public bool IsOpen => OpenParts.Count > 0;
 
     /// <summary>
     /// A notice that guidance lines were added under a name that has other lines (ADR-0032, ADR-0033): nothing was replaced;
-    /// the older lines were kept. It can only be confirmed (the user's decision).
+    /// the older lines were kept. It can only be confirmed.
     /// </summary>
     public bool LinesAdded => Kind == EntryKind.Notice && Reference.AddsGuidanceLine;
 

@@ -142,7 +142,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         Assert.Equal(1.2, East((await scenario.DetailAsync()).State) / HundredMetres, 3);
     }
 
-    /// <summary>The user's decision: an entry whose parts were all changed again later is moot and closes by itself.</summary>
+    /// <summary>An entry whose parts were all changed again later is moot and closes by itself.</summary>
     [Fact]
     public async Task An_entry_whose_parts_were_changed_again_closes_by_itself()
     {

@@ -1,6 +1,9 @@
 using System.Net;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Testing;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
 
@@ -34,6 +37,20 @@ public sealed class LoginThrottleTests
 
         // Someone else at the same address logs in to their own account.
         Assert.Equal(HttpStatusCode.OK, await LoginAsync(other, colleague.Email, AgFieldHubFactory.Password));
+    }
+
+    /// <summary>Anyone can send these requests. The server's default of 30 MB would let them fill its memory.</summary>
+    [Fact]
+    public async Task Requests_to_the_web_API_have_a_size_limit()
+    {
+        await using var factory = new AgFieldHubFactory();
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("/app/api/", StringComparison.Ordinal))
+            // The answer to unknown addresses, which reads no body.
+            .Where(endpoint => endpoint.RoutePattern.RawText != "/app/api/{**path}").ToList();
+
+        Assert.NotEmpty(endpoints);
+        Assert.All(endpoints, endpoint => Assert.InRange(endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize ?? long.MaxValue, 1, 1_000_000));
     }
 
     [Fact]

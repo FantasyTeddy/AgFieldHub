@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace AgFieldHub.Core.Operations;
 
@@ -87,6 +89,8 @@ public sealed class LoginThrottle(TimeProvider time)
 
     private static string AddressSource(IPAddress? address) => FailureThrottle.Source("login", address, ipv6PrefixLength: 48);
 
+    /// <remarks>The address is hashed: sent by anyone, it can have any length, and it is remembered for a while.</remarks>
     private static string AccountSource(IPAddress? address, string email) =>
-        FailureThrottle.Source("login", address) + ":" + email.Trim().ToUpperInvariant();
+        FailureThrottle.Source("login", address) + ":"
+        + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(email.Trim().ToUpperInvariant())));
 }

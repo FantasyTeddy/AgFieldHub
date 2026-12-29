@@ -28,4 +28,13 @@ public sealed class Field
 
     /// <summary>The device that moved the field to the trash, or null if the user did so in the web interface.</summary>
     public Guid? TrashedByDeviceId { get; set; }
+
+    /// <summary>Makes a version the current one, with the values that are copied from it for lists.</summary>
+    public void SetCurrent(FieldVersion version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        CurrentVersionId = version.Id;
+        Name = version.State.Name;
+        Origin = version.State.Origin;
+    }
 }

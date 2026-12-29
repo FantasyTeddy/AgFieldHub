@@ -76,7 +76,7 @@ internal static class SessionEndpoints
             }
 
             // The account is to be deleted: only with the right password is this said, and only then can the user cancel the
-            // deletion and log in (ACC-09, user's choice in M4).
+            // deletion and log in (ACC-09).
             if (check is { Result: PasswordCheckResult.DeletionScheduled, Account: { } scheduled, DeletionDueAt: { } dueAt })
             {
                 if (!request.CancelDeletion)

@@ -77,6 +77,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         var result = await users.UpdateAsync(user);
         if (result.Succeeded)
         {
+            // Links sent to the old address, for example to set a new password, stop working.
+            await users.UpdateSecurityStampAsync(user);
             return new AccountChange(AccountChangeResult.Changed, user.ToAccount());
         }
 
@@ -380,7 +382,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
         await db.Devices.Where(device => device.UserId == id).ExecuteDeleteAsync(cancellationToken);
 
-        // Open invitations of an admin stay valid without naming who made them (user's choice after the review of M4 part 3).
+        // Open invitations of an admin stay valid without naming who made them.
         await db.Invitations.Where(invitation => invitation.CreatedBy == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(invitation => invitation.CreatedBy, (Guid?)null), cancellationToken);
         await db.Users.Where(user => user.Id == id).ExecuteDeleteAsync(cancellationToken);

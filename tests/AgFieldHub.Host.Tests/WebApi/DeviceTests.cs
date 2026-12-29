@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
+using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.WebApi;
 
@@ -42,6 +46,32 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         await ConnectionTestAsync(created.ApiKey);
         var second = await client.GetJsonAsync<DeviceDto>($"/app/api/devices/{created.Device.Id}");
         Assert.Equal(first.LastSeenAt + TimeSpan.FromMinutes(3), second.LastSeenAt);
+    }
+
+    /// <summary>The key is checked before a request waits for other writes, and the device can disappear meanwhile.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Requirement("DEV-01")]
+    public async Task An_upload_that_waited_while_its_device_was_removed_is_refused(bool deleted)
+    {
+        var user = await factory.AddUserAsync();
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        var created = await CreateAsync(client, "Tractor");
+        await using var scope = factory.Services.CreateAsyncScope();
+        var device = (await scope.ServiceProvider.GetRequiredService<DeviceOperations>().AuthenticateAsync(created.ApiKey, Cancellation)).Device!;
+        using (var removal = deleted
+            ? await client.DeleteAsync($"/app/api/devices/{device.Id}")
+            : await client.PostAsync($"/app/api/devices/{device.Id}/revoke", null))
+        {
+            Assert.True(removal.IsSuccessStatusCode);
+        }
+
+        var result = await scope.ServiceProvider.GetRequiredService<FieldOperations>().StoreUploadAsync(
+            device, Guid.NewGuid(), Encoding.UTF8.GetBytes(AgShareUploads.Field("North")), FormatNames.AgShareUpload, "agshare", Cancellation);
+
+        Assert.Equal(WriteResult.DeviceRemoved, result);
+        Assert.Empty(await client.GetJsonAsync<DeviceDto[]>("/app/api/fields"));
     }
 
     [Fact]

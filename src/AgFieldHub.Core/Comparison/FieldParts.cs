@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AgFieldHub.Core.Domain;
 
 namespace AgFieldHub.Core.Comparison;
@@ -27,13 +28,27 @@ public static class FieldParts
     public static string GuidanceLine(string name) => GuidanceLinePrefix + name;
 
     /// <summary>The guidance lines of a state, grouped by their part key, in the order in which each name first appears.</summary>
-    public static Dictionary<string, IReadOnlyList<GuidanceLine>> GuidanceLinesByKey(FieldState state)
+    /// <remarks>
+    /// A comparison asks for them once per part. States never change, so they are grouped once: otherwise the time would grow
+    /// with the square of the number of lines.
+    /// </remarks>
+    public static IReadOnlyDictionary<string, IReadOnlyList<GuidanceLine>> GuidanceLinesByKey(FieldState state) =>
+        Groups.GetValue(state, static each => Group(each.GuidanceLines));
+
+    private static readonly ConditionalWeakTable<FieldState, IReadOnlyDictionary<string, IReadOnlyList<GuidanceLine>>> Groups = [];
+
+    private static Dictionary<string, IReadOnlyList<GuidanceLine>> Group(IReadOnlyList<GuidanceLine> lines)
     {
         var groups = new Dictionary<string, IReadOnlyList<GuidanceLine>>(StringComparer.Ordinal);
-        foreach (var line in state.GuidanceLines)
+        foreach (var line in lines)
         {
             var key = GuidanceLine(line.Name);
-            groups[key] = groups.TryGetValue(key, out var existing) ? [.. existing, line] : [line];
+            if (!groups.TryGetValue(key, out var group))
+            {
+                groups[key] = group = new List<GuidanceLine>();
+            }
+
+            ((List<GuidanceLine>)group).Add(line);
         }
 
         return groups;

@@ -4,7 +4,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// The main language of this server (user's choice, M4): the operator's texts are shown in it to visitors whose own
+/// The main language of this server: the operator's texts are shown in it to visitors whose own
 /// language is not written (ACC-10), and mails go out in it to people whose language is not known, such as invited ones.
 /// </summary>
 public sealed class ServerLanguage(ISettingsStore settings, IAccountStore accounts, WriteLock writeLock)

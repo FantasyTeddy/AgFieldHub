@@ -229,7 +229,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, invited.StatusCode);
     }
 
-    /// <summary>Open invitations of a deleted admin stay valid (user's choice after the review of M4 part 3).</summary>
+    /// <summary>Open invitations of a deleted admin stay valid.</summary>
     [Fact]
     [Requirement("ACC-05")]
     public async Task Invitations_of_a_deleted_admin_stay_valid()

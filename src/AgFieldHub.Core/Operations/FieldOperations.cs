@@ -88,7 +88,7 @@ public sealed class FieldOperations(
         requests.Other(device.Id);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
-        if (field is null || field.TrashedAt is not null)
+        if (field is null || field.TrashedAt is not null || !await store.IsDeviceValidAsync(device.Id, cancellationToken))
         {
             return false;
         }
@@ -135,7 +135,7 @@ public sealed class FieldOperations(
         await using var transaction = await store.BeginQuickTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
-        if (field is null || field.TrashedAt is not null)
+        if (field is null || field.TrashedAt is not null || !await store.IsDeviceValidAsync(device.Id, cancellationToken))
         {
             requests.Other(device.Id);
             return null;
@@ -159,6 +159,10 @@ public sealed class FieldOperations(
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        if (!await store.IsDeviceValidAsync(device.Id, cancellationToken))
+        {
+            return WriteResult.DeviceRemoved;
+        }
 
         var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
         var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id, now);
@@ -406,9 +410,7 @@ public sealed class FieldOperations(
         };
         store.Add(version);
 
-        field.CurrentVersionId = version.Id;
-        field.Name = version.State.Name;
-        field.Origin = version.State.Origin;
+        field.SetCurrent(version);
         return version;
     }
 
@@ -489,4 +491,7 @@ public enum WriteResult
 
     /// <summary>The field does not exist or is in the trash.</summary>
     NotFound,
+
+    /// <summary>The device was deleted or its key revoked while the request waited for other writes.</summary>
+    DeviceRemoved,
 }

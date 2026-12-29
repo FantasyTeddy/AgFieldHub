@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Routing;
 namespace AgFieldHub.WebApi;
 
 /// <summary>
-/// The bell in the header of every page (UI-03, user's choice in M4): what needs attention now. Nothing is stored; an entry
+/// The bell in the header of every page (UI-03): what needs attention now. Nothing is stored; an entry
 /// disappears when it is resolved.
 /// </summary>
 internal static class AttentionEndpoints

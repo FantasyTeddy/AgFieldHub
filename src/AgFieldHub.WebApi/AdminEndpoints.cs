@@ -28,7 +28,7 @@ internal static class AdminEndpoints
             return await next(invocation);
         });
 
-        // A page of 25 accounts, newest first; the search finds addresses that contain it (user's choices, M4).
+        // A page of 25 accounts, newest first; the search finds addresses that contain it.
         admin.MapGet("/users", async Task<Ok<AdminUserPage>> (HttpContext context, IAccountStore accounts, string? search, int? page) =>
         {
             var you = WebApiUser.GetUserId(context);
@@ -384,7 +384,7 @@ public sealed record AdminUser(
 /// <summary>A page of the account list and the number of all matching accounts.</summary>
 public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, int Total)
 {
-    /// <summary>Accounts per page (user's choice, M4).</summary>
+    /// <summary>Accounts per page.</summary>
     public const int Size = 25;
 }
 

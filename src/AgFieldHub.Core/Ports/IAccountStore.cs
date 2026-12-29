@@ -105,7 +105,7 @@ public interface IAccountStore
     /// <summary>Sets a new password with a token from <see cref="CreatePasswordResetTokenAsync"/>, and lifts a lockout.</summary>
     Task<PasswordReset> ResetPasswordAsync(Guid id, string token, string newPassword, CancellationToken cancellationToken);
 
-    /// <summary>How long a password reset link is valid (user's choice, M4).</summary>
+    /// <summary>How long a password reset link is valid.</summary>
     static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromHours(24);
 }
 

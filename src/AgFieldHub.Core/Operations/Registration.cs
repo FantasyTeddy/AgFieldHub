@@ -10,7 +10,7 @@ public sealed class Registration(IAccountStore accounts, ISettingsStore settings
 
     /// <summary>
     /// Creates an account, if sign-up is open; null when it is closed. With email set up, the account waits for its address
-    /// to be confirmed (user's choice, M4): <see cref="SignUp.ConfirmationPending"/>.
+    /// to be confirmed: <see cref="SignUp.ConfirmationPending"/>.
     /// </summary>
     public async Task<SignUp?> SignUpAsync(string email, string password, CancellationToken cancellationToken)
     {

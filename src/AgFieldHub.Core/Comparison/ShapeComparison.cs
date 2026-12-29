@@ -23,6 +23,10 @@ public static class ShapeComparison
     // which only constructed input does, count as different: that is the safe side, because it keeps both variants.
     private const int MaximumPieces = 200_000;
 
+    // The most distances one comparison calculates, for the same reason: each piece is compared with every segment near it,
+    // and constructed input can have all its segments in one place. A device waits at most 5 seconds for the answer.
+    private const int MaximumDistances = 1_000_000;
+
     public static bool AreEqual(GeoPoint first, GeoPoint second)
     {
         var plane = new LocalPlane(first);
@@ -63,8 +67,9 @@ public static class ShapeComparison
         var firstLines = firstPoints.Select(line => ToMetres(plane, line, rings)).ToList();
         var secondLines = secondPoints.Select(line => ToMetres(plane, line, rings)).ToList();
 
-        return MatchPointByPoint(firstLines, secondLines)
-            || (IsWithinTolerance(firstLines, secondLines) && IsWithinTolerance(secondLines, firstLines));
+        return HaveSameExtent(firstLines, secondLines)
+            && (MatchPointByPoint(firstLines, secondLines)
+                || (IsWithinTolerance(firstLines, secondLines) && IsWithinTolerance(secondLines, firstLines)));
     }
 
     /// <summary>
@@ -81,6 +86,28 @@ public static class ShapeComparison
 
         var result = points.Take(count).Select(plane.ToMetres);
         return ring && count > 1 ? [.. result, plane.ToMetres(points[0])] : [.. result];
+    }
+
+    /// <summary>
+    /// Shapes within the tolerance of each other reach equally far in each direction. This tells different lines apart without
+    /// an index, when a field has many. Twice the tolerance leaves room for rounding.
+    /// </summary>
+    private static bool HaveSameExtent(List<Coordinate[]> first, List<Coordinate[]> second)
+    {
+        var (a, b) = (Extent(first), Extent(second));
+        return Math.Abs(a.MinX - b.MinX) <= 2 * Tolerance && Math.Abs(a.MaxX - b.MaxX) <= 2 * Tolerance
+            && Math.Abs(a.MinY - b.MinY) <= 2 * Tolerance && Math.Abs(a.MaxY - b.MaxY) <= 2 * Tolerance;
+    }
+
+    private static Envelope Extent(List<Coordinate[]> lines)
+    {
+        var extent = new Envelope();
+        foreach (var point in lines.SelectMany(line => line))
+        {
+            extent.ExpandToInclude(point);
+        }
+
+        return extent;
     }
 
     /// <summary>The shortcut of ADR-0016: the point lists already match point by point.</summary>
@@ -133,6 +160,11 @@ public static class ShapeComparison
         var envelope = new Envelope(start, end);
         envelope.ExpandBy(Tolerance);
         var candidates = index.Query(envelope);
+        budget.RemainingDistances -= candidates.Count;
+        if (budget.RemainingDistances < 0)
+        {
+            return false;
+        }
 
         var startNear = false;
         var endNear = false;
@@ -163,10 +195,12 @@ public static class ShapeComparison
         return IsWithinTolerance(start, middle, index, budget) && IsWithinTolerance(middle, end, index, budget);
     }
 
-    /// <summary>The number of pieces a comparison may still examine.</summary>
+    /// <summary>What a comparison may still examine.</summary>
     private sealed class Budget
     {
         public int Remaining { get; set; } = MaximumPieces;
+
+        public int RemainingDistances { get; set; } = MaximumDistances;
     }
 
     /// <summary>A plane in metres around a reference point (equirectangular projection).</summary>
