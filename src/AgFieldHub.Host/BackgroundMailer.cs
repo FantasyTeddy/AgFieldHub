@@ -42,6 +42,6 @@ internal sealed partial class BackgroundMailer(IServiceProvider services, ILogge
     [LoggerMessage(Level = LogLevel.Warning, Message = "A mail could not be sent.")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Too many mails are waiting to be sent; one was dropped.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Too many emails are waiting to be sent; one was dropped.")]
     private static partial void LogQueueFull(ILogger logger);
 }

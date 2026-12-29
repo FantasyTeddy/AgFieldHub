@@ -47,10 +47,10 @@ public static class EmailTexts
     private static readonly Translated Deletion = new(
         new(
             "Your AgFieldHub account will be deleted",
-            "Your account {email} at AgFieldHub at {server} will be deleted on {due}, with all its fields, versions and devices. Until then it is locked.\n\nTo keep it, log in at {server} before then with your password and choose \"Cancel the deletion\", or ask the person who runs the server.\n\nData in backups disappears as old backups are deleted."),
+            "Your account {email} at AgFieldHub at {server} will be deleted on {due}, with all its fields, versions and devices. Until then it is locked.\n\nTo keep it, log in at {server} before then with your password and choose \"Cancel the deletion and log in\", or ask the person who runs the server.\n\nData in backups disappears as old backups are deleted."),
         new(
             "Ihr AgFieldHub-Konto wird gelöscht",
-            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen „Löschung abbrechen“, oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
+            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen „Löschung abbrechen und anmelden“, oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
 
     /// <summary>The deletion of an account was asked for (ACC-09): when it happens, and how to keep the account.</summary>
     public static EmailMessage DeletionMail(string to, string server, DateTimeOffset due, TimeZoneInfo timeZone, string? language) =>

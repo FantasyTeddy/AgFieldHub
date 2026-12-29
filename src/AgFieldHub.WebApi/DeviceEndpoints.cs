@@ -22,7 +22,11 @@ internal static class DeviceEndpoints
             var userId = WebApiUser.GetUserId(context);
             var list = await operations.ListAsync(userId, context.RequestAborted);
             var inHistory = await operations.ListInHistoryAsync(userId, context.RequestAborted);
-            return TypedResults.Ok(list.Select(device => DeviceInfo.From(device, inHistory)).ToArray());
+            // In the order of the overview.
+            return TypedResults.Ok(list
+                .OrderBy(device => device.Name, StringComparer.CurrentCulture)
+                .Select(device => DeviceInfo.From(device, inHistory))
+                .ToArray());
         });
 
         // Polled by the set-up wizard to confirm the first contact (DEV-02).
