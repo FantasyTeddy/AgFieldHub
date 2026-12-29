@@ -25,3 +25,8 @@
 .starlight-aside--caution {
   color: var(--sl-color-orange-high);
 }
+
+/* Options such as --certificate-key are not broken at their hyphens. */
+.sl-markdown-content td:first-child code {
+  white-space: nowrap;
+}
