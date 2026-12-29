@@ -19,6 +19,8 @@ export interface MapField {
   marker?: FieldMarker;
   /** Steps back behind the others; its name shows only under the mouse. */
   pale?: boolean;
+  /** In the trash: drawn dashed, above the others. */
+  trashed?: boolean;
 }
 
 export interface FieldMapProps {
@@ -60,8 +62,22 @@ function polygon(boundary: Boundary, options: L.PolylineOptions) {
 /** Later ones are drawn on top: a small field in conflict must not be hidden by another field. */
 const order = { field: 0, duplicate: 1, review: 1, conflict: 2 };
 
+const orderOf = (field: MapField) =>
+  field.trashed ? 3 : order[field.marker ?? "field"];
+
 /** The fields of an overview, each with what to draw below it and the outline that can be selected. */
 function fieldLayers(field: MapField & { boundary: Boundary }) {
+  if (field.trashed) {
+    return {
+      below: [],
+      outline: polygon(field.boundary, {
+        className: classes.trashed,
+        weight: 2.5,
+        fillOpacity: 0.55,
+        dashArray: "7 5",
+      }),
+    };
+  }
   const marker = field.marker ?? "field";
   const check = marker === "review" || marker === "duplicate";
   const pale = field.pale ? ` ${classes.pale}` : "";
@@ -133,7 +149,7 @@ function stateLayers(state: FieldState, conflict: boolean, dashed: boolean) {
 
 interface Label {
   name: string;
-  conflict: boolean;
+  className: string;
   pale: boolean;
   outline: L.Polygon;
 }
@@ -149,7 +165,7 @@ function drawLabels(map: L.Map, group: L.LayerGroup, labels: Label[]) {
   group.clearLayers();
   const taken: L.Bounds[] = [];
   const view = map.getPixelBounds();
-  for (const { name, conflict, pale, outline } of labels) {
+  for (const { name, className, pale, outline } of labels) {
     outline.unbindTooltip();
     const bounds = outline.getBounds();
     const pixels = L.bounds(
@@ -172,7 +188,7 @@ function drawLabels(map: L.Map, group: L.LayerGroup, labels: Label[]) {
         L.tooltip({
           permanent: true,
           direction: "center",
-          className: conflict ? classes.conflictLabel : classes.label,
+          className,
           opacity: 1,
         })
           .setLatLng(outline.getCenter())
@@ -290,16 +306,18 @@ export function FieldMap({
       .filter((field): field is MapField & { boundary: Boundary } =>
         Boolean(field.boundary),
       )
-      .toSorted(
-        (a, b) => order[a.marker ?? "field"] - order[b.marker ?? "field"],
-      );
+      .toSorted((a, b) => orderOf(a) - orderOf(b));
     for (const field of drawn) {
       const { below, outline } = fieldLayers(field);
       outline.on("click", () => select.current?.(field.id));
       [...below, outline].forEach((layer) => group.addLayer(layer));
       labels.current.push({
         name: field.name,
-        conflict: field.marker === "conflict",
+        className: field.trashed
+          ? classes.trashedLabel
+          : field.marker === "conflict"
+            ? classes.conflictLabel
+            : classes.label,
         pale: field.pale === true,
         outline,
       });

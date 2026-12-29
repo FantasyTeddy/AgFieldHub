@@ -3,6 +3,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { useTabTitle } from "../layout/windows.ts";
+import classes from "./Page.module.css";
 
 /**
  * A page with its heading and, below it, an optional short description.
@@ -15,6 +16,7 @@ export function Page({
   back,
   badges,
   action,
+  footer,
   children,
 }: {
   title: string;
@@ -29,12 +31,14 @@ export function Page({
   badges?: ReactNode;
   /** The main action of the page, at the right of the heading; below it on narrow screens. */
   action?: ReactNode;
+  /** At the lower edge of the side panel, always in view; below the content on phones. */
+  footer?: ReactNode;
   children?: ReactNode;
 }) {
   useTabTitle(tabTitle);
 
   return (
-    <Stack gap="lg">
+    <Stack gap="lg" className={footer ? classes.withFooter : undefined}>
       <Group justify="space-between" align="flex-end" gap="md">
         <Stack gap={6}>
           {back && (
@@ -69,6 +73,7 @@ export function Page({
         {action}
       </Group>
       {children}
+      {footer && <div className={classes.footer}>{footer}</div>}
     </Stack>
   );
 }

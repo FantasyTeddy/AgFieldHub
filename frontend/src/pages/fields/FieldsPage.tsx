@@ -21,16 +21,14 @@ function TrashLink() {
   const { t } = useTranslation();
   const count = useQuery(trashQuery).data?.length ?? 0;
   return (
-    <div>
-      <Button
-        component={Link}
-        to="/fields/trash"
-        variant="default"
-        leftSection={<IconTrash size={18} aria-hidden />}
-      >
-        {count > 0 ? t("trash.linkCount", { count }) : t("trash.link")}
-      </Button>
-    </div>
+    <Button
+      component={Link}
+      to="/fields/trash"
+      variant="default"
+      leftSection={<IconTrash size={18} aria-hidden />}
+    >
+      {count > 0 ? t("trash.linkCount", { count }) : t("trash.link")}
+    </Button>
   );
 }
 
@@ -185,9 +183,8 @@ export function FieldsPage() {
 
   if (fields.length === 0) {
     return (
-      <Page title={t("fields.title")}>
+      <Page title={t("fields.title")} footer={<TrashLink />}>
         <Text>{t("fields.empty")}</Text>
-        <TrashLink />
         <Sheet label={t("agShare.title")}>
           <AgShareGuide />
         </Sheet>
@@ -201,6 +198,7 @@ export function FieldsPage() {
         area: format.area(fields.reduce((sum, field) => sum + field.area, 0)),
       })}
       tabTitle={t("fields.title")}
+      footer={<TrashLink />}
     >
       <StageMap
         label={t("fields.mapLabel")}
@@ -242,7 +240,6 @@ export function FieldsPage() {
           </ul>
         )}
       </div>
-      <TrashLink />
     </Page>
   );
 }

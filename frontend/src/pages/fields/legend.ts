@@ -23,3 +23,17 @@ export function useOverviewLegend(fields: MapField[]): LegendItem[] {
       : []),
   ];
 }
+
+/** The legend of the map of the trash: the deleted fields, and the others behind them. */
+export function useTrashLegend(fields: MapField[]): LegendItem[] {
+  const { t } = useTranslation();
+  const drawn = fields.filter((field) => field.boundary);
+  return [
+    ...(drawn.some((field) => field.trashed)
+      ? [{ look: "trashed" as const, label: t("fields.legend.trashed") }]
+      : []),
+    ...(drawn.some((field) => !field.trashed)
+      ? [{ look: "pale" as const, label: t("fields.legend.others") }]
+      : []),
+  ];
+}

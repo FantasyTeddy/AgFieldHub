@@ -15,13 +15,13 @@ import {
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { isRefused } from "../../api/reachability.ts";
 import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
+import { FieldShape } from "../../components/FieldShape.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
 import { useFormat } from "../../i18n/format.ts";
 import { StageMap } from "../../layout/Stage.tsx";
-import { useOverviewLegend } from "./legend.ts";
-import { toMapFields } from "./marker.ts";
+import { useTrashLegend } from "./legend.ts";
 import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
 import classes from "./TrashPage.module.css";
@@ -36,6 +36,7 @@ function TrashEntry({ item }: { item: TrashItem }) {
   const titleId = `trash-${item.id}`;
   return (
     <li className={`${list.row} ${classes.item}`}>
+      <FieldShape boundary={item.boundary} trashed size={30} />
       <Anchor
         component={Link}
         to={`/fields/${item.id}`}
@@ -45,7 +46,10 @@ function TrashEntry({ item }: { item: TrashItem }) {
       >
         {item.name}
       </Anchor>
-      <Text size="sm" c="dimmed">
+      <Text component="span">
+        {item.boundary ? format.area(item.area) : t("fields.noBoundary")}
+      </Text>
+      <Text size="sm" c="dimmed" className={list.text}>
         {deletion(
           {
             deviceId: item.trashedByDeviceId,
@@ -55,8 +59,10 @@ function TrashEntry({ item }: { item: TrashItem }) {
           { time: format.dateTime(item.trashedAt) },
         )}
       </Text>
-      <ErrorAlert error={restore.error ?? remove.error} />
-      <Group gap="xs">
+      <div className={list.text}>
+        <ErrorAlert error={restore.error ?? remove.error} />
+      </div>
+      <Group gap={8} className={list.text}>
         <Button
           variant="default"
           aria-describedby={titleId}
@@ -91,10 +97,27 @@ export function TrashPage() {
   const query = useQuery(trashQuery);
   const empty = useEmptyTrash();
   const navigate = useNavigate();
-  // The map keeps showing the other fields.
+  // The map shows where the deleted fields were, among the others.
   const fields = useQuery(fieldsQuery).data;
-  const mapFields = useMemo(() => toMapFields(fields ?? []), [fields]);
-  const legend = useOverviewLegend(mapFields);
+  const trashed = query.data;
+  const mapFields = useMemo(
+    () => [
+      ...(fields ?? []).map(({ id, name, boundary }) => ({
+        id,
+        name,
+        boundary,
+        pale: true,
+      })),
+      ...(trashed ?? []).map(({ id, name, boundary }) => ({
+        id,
+        name,
+        boundary,
+        trashed: true,
+      })),
+    ],
+    [fields, trashed],
+  );
+  const legend = useTrashLegend(mapFields);
 
   if (query.isPending) {
     return <Loading />;

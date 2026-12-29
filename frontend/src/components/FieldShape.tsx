@@ -12,11 +12,14 @@ export function FieldShape({
   boundary,
   other,
   marker,
+  trashed = false,
   size = 40,
 }: {
   boundary: Boundary | null | undefined;
   other?: Boundary | null;
   marker?: FieldMarker;
+  /** Dashed, as on the map of the trash. */
+  trashed?: boolean;
   size?: number;
 }) {
   const paths = shapePaths(
@@ -26,6 +29,7 @@ export function FieldShape({
     <span
       className={classes.shape}
       data-marker={marker}
+      data-trashed={trashed || undefined}
       data-empty={paths.length === 0 || undefined}
       style={{ width: size, height: size }}
       aria-hidden

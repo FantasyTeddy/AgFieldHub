@@ -11,8 +11,28 @@ import {
 
 // Leaflet needs a real layout; the end-to-end tests cover the map.
 vi.mock("../../components/FieldMap.tsx", () => ({
-  FieldMap: ({ label }: { label: string }) => (
-    <section aria-label={label}>map</section>
+  FieldMap: ({
+    label,
+    fields = [],
+  }: {
+    label: string;
+    fields?: {
+      id: string;
+      name: string;
+      boundary: unknown;
+      pale?: boolean;
+      trashed?: boolean;
+    }[];
+  }) => (
+    <section aria-label={label}>
+      {fields
+        .filter((field) => field.boundary)
+        .map((field) => (
+          <span key={field.id} data-testid="on-map">
+            {`${field.name}${field.pale ? " (pale)" : ""}${field.trashed ? " (trashed)" : ""}`}
+          </span>
+        ))}
+    </section>
   ),
 }));
 
@@ -118,6 +138,50 @@ function server(
 }
 
 describe("trash", () => {
+  it("shows where the deleted fields were, among the other fields", async () => {
+    const boundary = {
+      outer: [
+        { lat: 10, lon: 10 },
+        { lat: 10.001, lon: 10.001 },
+        { lat: 10.001, lon: 10 },
+      ],
+      holes: [],
+    };
+    fakeServer((request) =>
+      request.path === "/app/api/trash"
+        ? { body: [{ ...trash[0], boundary, area: 12_000 }, trash[1]] }
+        : request.path === "/app/api/fields"
+          ? {
+              body: [
+                {
+                  id: "f3",
+                  name: "West",
+                  boundary,
+                  area: 12_000,
+                  openConflicts: 1,
+                  openEntries: 0,
+                  possibleDuplicates: [],
+                },
+              ],
+            }
+          : { body: { account: testAccount } },
+    );
+    renderAt("/fields/trash", <App />);
+
+    const list = await screen.findByRole("list", { name: "Trash" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("1.2 ha");
+    // Without a boundary, there is nothing to show on the map.
+    expect(items[1]).toHaveTextContent("No boundary");
+    await waitFor(() =>
+      expect(
+        screen.getAllByTestId("on-map").map((field) => field.textContent),
+      ).toEqual(["West (pale)", "North (trashed)"]),
+    );
+    expect(screen.getByText("In the trash")).toBeInTheDocument();
+    expect(screen.getByText("Other fields")).toBeInTheDocument();
+  });
+
   it("lists deleted fields with who deleted them, and restores one (DEL-01)", async () => {
     const requests = server();
     renderAt("/fields/trash", <App />);

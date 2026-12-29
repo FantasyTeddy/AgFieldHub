@@ -34,6 +34,11 @@
   opacity: 0.45;
 }
 
+.sample[data-look="trashed"] {
+  border-style: dashed;
+  background: none;
+}
+
 .sample[data-look="dashed"],
 .sample[data-look="line"] {
   height: 0;

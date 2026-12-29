@@ -1,5 +1,15 @@
 .item {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
+  gap: 6px 14px;
   padding: 14px 0;
+}
+
+/* The drawing stands beside the name and the line below it. */
+.item > :first-child {
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+
+/* No error: no gap for it. */
+.item > div:empty {
+  display: none;
 }
