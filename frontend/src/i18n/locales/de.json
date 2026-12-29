@@ -755,7 +755,7 @@
     "intro": "AgFieldHub ersetzt AgShare, greift aber nicht direkt darauf zu. Ihre Felder laden Sie von den Traktoren hoch, wo sie neuer sein können als auf AgShare.",
     "download": {
       "title": "Herunterladen, was nur auf AgShare liegt",
-      "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → Feld öffnen."
+      "text": "Solange der Traktor noch AgShare verwendet: Feld-Dialog → „AgShare Download“ → „Alle herunterladen“. Felder, die der Traktor schon von AgShare hat, werden übersprungen. Ein anderes Feld mit demselben Namen wird überschrieben."
     },
     "add": {
       "title": "Den Traktor hier hinzufügen",

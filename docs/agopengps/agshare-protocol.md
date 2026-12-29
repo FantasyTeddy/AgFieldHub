@@ -206,7 +206,7 @@ Observed on 2026-11-15 with two installations of AgOpenGPS 6.8.6 on one Windows 
 - All responses took less than 0.2 seconds, well within the client's time limit.
 - Opening the download dialog requests endpoint 1 and then reads the first field in the list (endpoint 2) as a preview, without the user selecting it. Selecting another field reads that field.
 - "Download All" requests endpoint 1 twice and then reads each field once (endpoint 2), within milliseconds. Without "force overwrite", fields that are already present locally are not read.
-- In the user interface, the settings (server, key, "Activated", "Test Connection", "Save") are in the File menu (top left) under "AgShare API". The field dialog has the buttons "AgShare Upload", which opens the bulk upload dialog (fields are ticked, then uploaded), and "AgShare Download", which opens the download dialog (a field is opened with "Open").
+- In the user interface, the settings (server, key, "Activated", "Test Connection", "Save") are in the File menu (top left) under "AgShare API". The field dialog has the buttons "AgShare Upload", which opens the bulk upload dialog (fields are ticked, then uploaded), and "AgShare Download", which opens the download dialog ("Get Selected" saves the selected field and opens it, "Get All" downloads all fields).
 
 ## 12. Observed behaviour of the `develop` branch
 
