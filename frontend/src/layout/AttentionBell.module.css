@@ -1,4 +1,4 @@
-/* The bell lies on the green header, like the account menu: white, with a light hover. */
+/* The bell lies on the green header, like the account button: white, with a light hover. */
 .target,
 .target:hover {
   color: #fff;
@@ -6,6 +6,8 @@
 
 .target {
   background: transparent;
+  /* Mantine cuts off what sticks out of a button; the count does. */
+  overflow: visible;
 }
 
 .target:hover {

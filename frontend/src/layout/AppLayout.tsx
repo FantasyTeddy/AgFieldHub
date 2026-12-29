@@ -123,7 +123,7 @@ export function AppLayout() {
             <Brand />
             <div className={classes.account}>
               <AttentionBell />
-              <AccountMenu phone={phone} />
+              <AccountMenu />
             </div>
           </header>
           {!phone && (

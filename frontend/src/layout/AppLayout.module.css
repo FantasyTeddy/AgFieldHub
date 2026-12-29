@@ -42,8 +42,10 @@
 .account {
   display: flex;
   align-items: center;
-  gap: 2px;
-  min-width: 0;
+  gap: 8px;
+  flex: none;
+  /* The icons, not the invisible edges of their buttons, line up with the page below. */
+  margin-right: -5px;
 }
 
 .topNav {

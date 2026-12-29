@@ -1,8 +1,7 @@
-import { ActionIcon, Button, Menu } from "@mantine/core";
+import { ActionIcon, Menu } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   IconBook2,
-  IconChevronDown,
   IconExternalLink,
   IconFileText,
   IconLogout,
@@ -36,7 +35,7 @@ const helpLinks = [
 
 /** The logged-in user, with the way to the settings, the legal pages (ACC-10), help and to log out, at the top of
  * every page. */
-export function AccountMenu({ phone }: { phone: boolean }) {
+export function AccountMenu() {
   const { t } = useTranslation();
   const account = useRequiredAccount();
   const errorText = useErrorText();
@@ -61,39 +60,16 @@ export function AccountMenu({ phone }: { phone: boolean }) {
       withInitialFocusPlaceholder={false}
     >
       <Menu.Target>
-        {phone ? (
-          <ActionIcon
-            variant="subtle"
-            size="lg"
-            className={classes.target}
-            aria-label={t("account.menu")}
-            loading={logout.isPending}
-          >
-            <IconUserCircle size={24} aria-hidden />
-          </ActionIcon>
-        ) : (
-          <Button
-            variant="subtle"
-            color="gray"
-            className={classes.target}
-            leftSection={<IconUserCircle size={20} aria-hidden />}
-            rightSection={<IconChevronDown size={16} aria-hidden />}
-            aria-label={`${t("account.menu")}: ${account.email}`}
-            loading={logout.isPending}
-            // A long address is cut off; the menu and the accessible name show it in full.
-            maw={320}
-            styles={{
-              label: {
-                display: "block",
-                height: "auto",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              },
-            }}
-          >
-            {account.email}
-          </Button>
-        )}
+        <ActionIcon
+          variant="subtle"
+          size="lg"
+          className={classes.target}
+          // The address is in the menu; the button only says it to screen readers.
+          aria-label={`${t("account.menu")}: ${account.email}`}
+          loading={logout.isPending}
+        >
+          <IconUserCircle size={24} aria-hidden />
+        </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{account.email}</Menu.Label>
