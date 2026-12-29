@@ -1,12 +1,4 @@
-import {
-  Anchor,
-  Button,
-  Group,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from "@mantine/core";
+import { Button, Group, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,10 +12,15 @@ import {
   useRevokeDevice,
   type DeviceInfo,
 } from "../../api/devices.ts";
+import { fieldsQuery, type FieldListItem } from "../../api/fields.ts";
+import { trashQuery, type TrashItem } from "../../api/trash.ts";
 import { ConfirmButton } from "../../components/ConfirmButton.tsx";
 import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
+import { FieldShape } from "../../components/FieldShape.tsx";
+import list from "../../components/PanelList.module.css";
 import { useFormErrors } from "../../components/useFormErrors.ts";
 import { useFormat } from "../../i18n/format.ts";
+import { markerOf } from "../fields/marker.ts";
 import { useDevicesContext, useKeyShown } from "./devicesContext.ts";
 import { DeviceSheet } from "./DeviceSheet.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
@@ -66,36 +63,59 @@ function RenameForm({ device }: { device: DeviceInfo }) {
   );
 }
 
-/** What the device did, for example "Uploaded Mill Field, version 3". Other kinds are actions in the web interface. */
+/** What the device did to a field, for example "Uploaded, version 3". Other kinds are actions in the web interface. */
 function useChangeText(): (activity: Activity) => string {
   const { t } = useTranslation();
-  return ({ kind, fieldName: field, versionNumber }) => {
+  return ({ kind, versionNumber }) => {
     const number = versionNumber ?? "";
     switch (kind) {
       case "Upload":
-        return t("devices.changes.uploaded", { field, number });
+        return t("devices.changes.uploaded", { number });
       case "Conflict":
-        return t("devices.changes.conflict", { field });
+        return t("devices.changes.conflict", { number });
       case "Deletion":
-        return t("devices.changes.deleted", { field });
+        return t("devices.changes.deleted");
       case "Restoration":
-        return t("devices.changes.restored", { field, number });
+        return t("devices.changes.restored", { number });
       default:
-        return field;
+        return "";
     }
   };
 }
 
-/** What the device did last (DEV-06), each entry leading to its field. */
+/** The shape of a field as the lists show it: with its marker, or dashed if it is in the trash. */
+function ChangedShape({
+  fieldId,
+  fields,
+  trash,
+}: {
+  fieldId: string;
+  fields: FieldListItem[] | undefined;
+  trash: TrashItem[] | undefined;
+}) {
+  const field = fields?.find((each) => each.id === fieldId);
+  if (field) {
+    return <FieldShape boundary={field.boundary} marker={markerOf(field)} />;
+  }
+  const trashed = trash?.find((each) => each.id === fieldId);
+  return <FieldShape boundary={trashed?.boundary} trashed />;
+}
+
+/** The fields the device changed last, each with the last thing the device did to it (DEV-06). */
 function LastChanges({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const format = useFormat();
   const text = useChangeText();
   // Refreshed as often as "last seen" (ADR-0017).
+  const refetchInterval = 30_000;
   const query = useQuery({
     ...deviceActivityQuery(device.id),
-    refetchInterval: 30_000,
+    refetchInterval,
   });
+  // Only for the shapes: the list needs no message if they are missing, but waits for them, so that none appears late.
+  const fields = useQuery({ ...fieldsQuery, refetchInterval });
+  const trash = useQuery({ ...trashQuery, refetchInterval });
+  const ready = !fields.isPending && !trash.isPending;
   return (
     <section className={classes.section} aria-labelledby="changes-title">
       <Title order={3} id="changes-title" fz="lg" mb="xs">
@@ -105,16 +125,27 @@ function LastChanges({ device }: { device: DeviceInfo }) {
       {query.data?.length === 0 && (
         <Text c="dimmed">{t("devices.changes.none")}</Text>
       )}
-      <ul className={classes.changes}>
-        {query.data?.map((entry, index) => (
-          <li key={`${entry.time}:${index}`}>
-            <Anchor component={Link} to={`/fields/${entry.fieldId}`} fw={700}>
-              {text(entry)}
-            </Anchor>
-            <time dateTime={entry.time}>{format.moment(entry.time)}</time>
-          </li>
-        ))}
-      </ul>
+      {ready && query.data && query.data.length > 0 && (
+        <ul className={classes.changes}>
+          {query.data.map((entry) => (
+            <li key={entry.fieldId}>
+              <ChangedShape
+                fieldId={entry.fieldId}
+                fields={fields.data}
+                trash={trash.data}
+              />
+              <Link
+                to={`/fields/${entry.fieldId}`}
+                className={`${list.link} ${list.name}`}
+              >
+                {entry.fieldName}
+              </Link>
+              <time dateTime={entry.time}>{format.moment(entry.time)}</time>
+              <span className={classes.change}>{text(entry)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

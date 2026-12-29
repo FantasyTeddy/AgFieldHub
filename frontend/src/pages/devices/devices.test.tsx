@@ -86,41 +86,95 @@ describe("devices", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lists what a device did last, each leading to its field (DEV-06)", async () => {
-    const entry = {
+  it("lists the fields a device changed last, each with its shape and leading to it (DEV-06)", async () => {
+    const boundary = {
+      outer: [
+        { lat: 47, lon: 8 },
+        { lat: 47, lon: 8.001 },
+        { lat: 47.001, lon: 8.001 },
+      ],
+      holes: [],
+    };
+    const change = (kind: string, id: string, fieldName: string) => ({
       time: "2026-11-17T10:00:00+00:00",
-      fieldId: "f1",
-      fieldName: "Mill Field",
+      kind,
+      fieldId: id,
+      fieldName,
       deviceId: device.id,
       deviceName: device.name,
-      versionNumber: 3,
+      versionNumber: kind === "Deletion" ? null : 3,
+    });
+    const field = {
+      id: "f1",
+      name: "Mill Field",
+      boundary,
+      area: 12_500,
+      lastChangedAt: "2026-11-17T10:00:00+00:00",
+      openConflicts: 0,
+      possibleDuplicates: [],
+      openEntries: 0,
     };
-    fakeServer((request) =>
-      request.path === "/app/api/devices"
-        ? { body: [device] }
-        : request.path === `/app/api/devices/${device.id}/activity`
-          ? {
-              body: [
-                { ...entry, kind: "Restoration" },
-                { ...entry, kind: "Deletion", versionNumber: null },
-                { ...entry, kind: "Conflict" },
-                { ...entry, kind: "Upload" },
-              ],
-            }
-          : { body: { account: testAccount } },
-    );
+    fakeServer((request) => {
+      switch (request.path) {
+        case "/app/api/devices":
+          return { body: [device] };
+        case "/app/api/fields":
+          return {
+            body: [
+              field,
+              { ...field, id: "f2", name: "Long Acre", openConflicts: 1 },
+              { ...field, id: "f3", name: "Brook", boundary: null },
+            ],
+          };
+        case "/app/api/trash":
+          return {
+            body: [
+              {
+                id: "f4",
+                name: "Old Paddock",
+                boundary,
+                area: 12_500,
+                trashedAt: "2026-11-17T10:00:00+00:00",
+                trashedByDeviceId: device.id,
+                trashedByDeviceName: device.name,
+              },
+            ],
+          };
+        case `/app/api/devices/${device.id}/activity`:
+          return {
+            body: [
+              change("Restoration", "f3", "Brook"),
+              change("Deletion", "f4", "Old Paddock"),
+              change("Conflict", "f2", "Long Acre"),
+              change("Upload", "f1", "Mill Field"),
+            ],
+          };
+        default:
+          return { body: { account: testAccount } };
+      }
+    });
     renderAt(`/devices/${device.id}`, <App />);
 
     const changes = await screen.findByRole("region", { name: "Last changes" });
-    const links = await within(changes).findAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Uploaded Mill Field from the trash, version 3",
-      "Moved Mill Field to the trash",
-      "Conflict in Mill Field",
-      "Uploaded Mill Field, version 3",
+    const rows = await within(changes).findAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(
+        /^BrookNov 17, 2026.*Back from the trash by an upload, version 3$/,
+      ),
+      expect.stringMatching(/^Old Paddock.*Moved to the trash$/),
+      expect.stringMatching(/^Long Acre.*Uploaded with a conflict, version 3$/),
+      expect.stringMatching(/^Mill Field.*Uploaded, version 3$/),
     ]);
-    expect(links[3]).toHaveAttribute("href", "/fields/f1");
-    expect(changes).toHaveTextContent(/version 3Nov 17, 2026/);
+    expect(
+      within(rows[3]).getByRole("link", { name: "Mill Field" }),
+    ).toHaveAttribute("href", "/fields/f1");
+    // As in the lists of fields: an empty frame without a boundary, dashed in the trash, yellow in conflict.
+    const shapes = rows.map((row) => row.querySelector("[aria-hidden]"));
+    expect(shapes[0]).toHaveAttribute("data-empty");
+    expect(shapes[1]).toHaveAttribute("data-trashed");
+    expect(shapes[1]).not.toHaveAttribute("data-empty");
+    expect(shapes[2]).toHaveAttribute("data-marker", "conflict");
+    expect(shapes[3]).not.toHaveAttribute("data-marker");
   });
 
   it("deletes a device that never sent anything, and leads back to the list (DEV-01)", async () => {

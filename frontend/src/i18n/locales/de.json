@@ -340,10 +340,10 @@
     "changes": {
       "title": "Letzte Änderungen",
       "none": "Dieses Gerät hat noch nichts geändert.",
-      "uploaded": "{{field}} hochgeladen, Version {{number}}",
-      "conflict": "Konflikt in {{field}}",
-      "deleted": "{{field}} in den Papierkorb verschoben",
-      "restored": "{{field}} aus dem Papierkorb geholt, Version {{number}}"
+      "uploaded": "Hochgeladen, Version {{number}}",
+      "conflict": "Mit Konflikt hochgeladen, Version {{number}}",
+      "deleted": "In den Papierkorb verschoben",
+      "restored": "Durch einen Upload aus dem Papierkorb geholt, Version {{number}}"
     }
   },
   "settings": {

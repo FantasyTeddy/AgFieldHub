@@ -207,9 +207,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - A lost key is replaced by creating a new key for the device; the old key is revoked.
   - Acceptance: after leaving the creation page, the full key cannot be displayed again.
 - **DEV-06: Last changes** (agreed; 2026-12-28; amended 2026-12-29)
-  - The page of a device lists what the device did last, for example "Uploaded Mill Field, version 3". Each entry leads to the field.
-  - On wide windows, from 1600 pixels, a map beside the page shows all fields. The fields that the device did not change last are pale.
-  - Acceptance: an upload of the device appears in its list, and not in the list of another device.
+  - The page of a device lists the ten fields that the device changed last. Each field appears once, with its shape and the last thing the device did to it, for example "Uploaded, version 3", and leads to its page.
+  - On wide windows, from 1600 pixels, a map beside the page shows all fields. The fields that are not in this list are pale.
+  - Acceptance: an upload of the device appears in its list, and not in the list of another device. Several uploads of a field appear as one entry.
 
 ### 4.6 Import and export (IO)
 

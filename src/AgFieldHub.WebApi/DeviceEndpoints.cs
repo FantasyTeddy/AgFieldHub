@@ -10,7 +10,7 @@ namespace AgFieldHub.WebApi;
 /// <summary>The user's devices and their API keys (DEV-01 to DEV-05).</summary>
 internal static class DeviceEndpoints
 {
-    /// <summary>How many of its last changes a device shows.</summary>
+    /// <summary>How many of the fields it changed last a device shows.</summary>
     private const int LastChanges = 10;
 
     public static void MapDeviceEndpoints(this RouteGroupBuilder api)
@@ -33,7 +33,7 @@ internal static class DeviceEndpoints
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         });
 
-        // What the device did last (DEV-06). An unknown device and one of another user are the same to the caller.
+        // The fields the device changed last, each with the last change (DEV-06). An unknown device and one of another user are the same to the caller.
         devices.MapGet("{id:guid}/activity", async Task<Results<Ok<ActivityInfo[]>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations, FieldViews views) =>
         {
@@ -45,7 +45,7 @@ internal static class DeviceEndpoints
             }
 
             var deviceNames = new Dictionary<Guid, string> { [device.Id] = device.Name };
-            var activity = await views.ListDeviceActivityAsync(userId, device.Id, LastChanges, context.RequestAborted);
+            var activity = await views.ListLastChangesAsync(userId, device.Id, LastChanges, context.RequestAborted);
             return TypedResults.Ok(activity.Select(entry => ActivityInfo.From(entry, deviceNames)).ToArray());
         });
 

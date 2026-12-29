@@ -231,24 +231,68 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         Assert.Empty(await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["New tablet"]}/activity"));
     }
 
+    /// <summary>Each field is listed once, with the last thing the device did to it, and the ten changed last are listed.</summary>
     [Fact]
     [Requirement("DEV-06")]
-    public async Task The_last_changes_of_a_device_are_limited()
+    public async Task A_device_lists_each_field_once()
     {
         var user = await factory.AddUserAsync();
         var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
         using var client = await factory.CreateLoggedInClientAsync(user);
-        var id = Guid.NewGuid();
-        for (var side = 100; side < 112; side++)
+        var ids = Enumerable.Range(0, 12).Select(_ => Guid.NewGuid()).ToArray();
+        async Task UploadAsync(int index, int side)
         {
-            await AgShareUploads.FullUploadAsync(device, factory.Clock, id, AgShareUploads.Field("North", side: side));
+            await AgShareUploads.FullUploadAsync(device, factory.Clock, ids[index], AgShareUploads.Field($"Field {index}", side: side, east: index * 1_000));
             factory.Clock.Advance(TimeSpan.FromMinutes(5));
         }
 
-        var deviceId = Assert.Single(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Id;
-        var activity = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{deviceId}/activity");
+        for (var index = 0; index < ids.Length; index++)
+        {
+            await UploadAsync(index, side: 100);
+        }
 
-        Assert.Equal(Enumerable.Range(3, 10).Reverse(), activity.Select(entry => entry.VersionNumber));
+        await UploadAsync(0, side: 120);
+        await UploadAsync(0, side: 140);
+        (await device.DeleteAsync($"/api/fields/{ids[5]}", Cancellation)).Dispose();
+
+        var deviceId = Assert.Single(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Id;
+        var changes = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{deviceId}/activity");
+
+        Assert.Equal(
+            ["Field 5", "Field 0", "Field 11", "Field 10", "Field 9", "Field 8", "Field 7", "Field 6", "Field 4", "Field 3"],
+            changes.Select(change => change.FieldName));
+        Assert.Equal(("Deletion", null), (changes[0].Kind, changes[0].VersionNumber));
+        Assert.Equal(("Upload", 3), (changes[1].Kind, changes[1].VersionNumber));
+    }
+
+    /// <summary>An upload and the conflict it causes have the same time. Several fields, since their order is random.</summary>
+    [Fact]
+    [Requirement("DEV-06")]
+    public async Task An_upload_that_caused_a_conflict_is_listed_as_the_conflict()
+    {
+        var user = await factory.AddUserAsync();
+        var first = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Tractor"));
+        var secondDevice = await factory.AddDeviceAsync(user.Id, "Second tractor");
+        var second = factory.CreateClient(secondDevice);
+        using var client = await factory.CreateLoggedInClientAsync(user);
+        for (var index = 0; index < 6; index++)
+        {
+            var id = Guid.NewGuid();
+            var name = $"Field {index}";
+            foreach (var (device, side) in new[] { (first, 100), (second, 100), (first, 120) })
+            {
+                await AgShareUploads.FullUploadAsync(device, factory.Clock, id, AgShareUploads.Field(name, side: side, east: index * 1_000));
+                factory.Clock.Advance(TimeSpan.FromMinutes(5));
+            }
+
+            await AgShareUploads.PatchBoundaryAsync(second, id, AgShareUploads.Field(name, side: 150, east: index * 1_000));
+            factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        }
+
+        var changes = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{secondDevice.DeviceId}/activity");
+
+        Assert.Equal(6, changes.Length);
+        Assert.All(changes, change => Assert.Equal(("Conflict", 3), (change.Kind, change.VersionNumber)));
     }
 
     [Fact]
@@ -302,7 +346,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
 
     private sealed record FieldDto(Guid Id, string Name);
 
-    private sealed record ActivityDto(string Kind, string FieldName, string? DeviceName, int VersionNumber);
+    private sealed record ActivityDto(string Kind, string FieldName, string? DeviceName, int? VersionNumber);
 
     private sealed record NewDeviceDto(DeviceDto Device, string ApiKey);
 }

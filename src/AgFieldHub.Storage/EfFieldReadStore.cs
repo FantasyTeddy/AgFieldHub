@@ -125,13 +125,38 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
     }
 
     public async Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(
-        Guid userId, Guid? deviceId, int limit, CancellationToken cancellationToken)
+        Guid userId, int limit, CancellationToken cancellationToken) =>
+        await ListEntriesAsync(
+            db.Activities.AsNoTracking()
+                .Where(activity => activity.UserId == userId)
+                .OrderByDescending(activity => activity.Time)
+                .ThenByDescending(activity => activity.Id)
+                .Take(limit),
+            cancellationToken);
+
+    public async Task<IReadOnlyList<ActivityEntry>> ListLastChangesAsync(
+        Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken)
     {
-        var rows = await db.Activities.AsNoTracking()
-            .Where(activity => activity.UserId == userId && (deviceId == null || activity.DeviceId == deviceId))
-            .OrderByDescending(activity => activity.Time)
-            .ThenByDescending(activity => activity.Id)
-            .Take(limit)
+        var ofDevice = db.Activities.AsNoTracking().Where(activity => activity.UserId == userId && activity.DeviceId == deviceId);
+        var last = ofDevice
+            .GroupBy(activity => activity.FieldId)
+            .Select(group => new { FieldId = group.Key, Time = group.Max(activity => activity.Time) })
+            .OrderByDescending(row => row.Time)
+            .ThenBy(row => row.FieldId)
+            .Take(limit);
+        var entries = await ListEntriesAsync(
+            ofDevice.Join(last, activity => new { activity.FieldId, activity.Time }, row => row, (activity, row) => activity),
+            cancellationToken);
+        // An upload and its conflict have the same time.
+        return [.. entries
+            .GroupBy(entry => entry.Activity.FieldId)
+            .Select(group => group.FirstOrDefault(entry => entry.Activity.Kind == ActivityKind.Conflict) ?? group.First())];
+    }
+
+    /// <summary>The activities with the names of their fields and the numbers of their versions, newest first.</summary>
+    private async Task<IReadOnlyList<ActivityEntry>> ListEntriesAsync(IQueryable<Activity> activities, CancellationToken cancellationToken)
+    {
+        var rows = await activities
             .Join(db.Fields.AsNoTracking(), activity => activity.FieldId, field => field.Id, (activity, field) => new { activity, field.Name })
             .GroupJoin(
                 db.Versions.AsNoTracking(),

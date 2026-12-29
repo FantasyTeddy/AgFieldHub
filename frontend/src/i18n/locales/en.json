@@ -340,10 +340,10 @@
     "changes": {
       "title": "Last changes",
       "none": "This device has not changed anything yet.",
-      "uploaded": "Uploaded {{field}}, version {{number}}",
-      "conflict": "Conflict in {{field}}",
-      "deleted": "Moved {{field}} to the trash",
-      "restored": "Uploaded {{field}} from the trash, version {{number}}"
+      "uploaded": "Uploaded, version {{number}}",
+      "conflict": "Uploaded with a conflict, version {{number}}",
+      "deleted": "Moved to the trash",
+      "restored": "Back from the trash by an upload, version {{number}}"
     }
   },
   "settings": {

@@ -54,10 +54,15 @@ public interface IFieldReadStore
     Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The user's most recent activity entries, or those of one device, newest first, with the field's name and the version's
-    /// number.
+    /// The user's most recent activity entries, newest first, with the field's name and the version's number.
     /// </summary>
-    Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, Guid? deviceId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The fields a device changed most recently, each with the last thing the device did to it, newest first. Of an upload
+    /// that caused a conflict, this is the conflict.
+    /// </summary>
+    Task<IReadOnlyList<ActivityEntry>> ListLastChangesAsync(Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken);
 
     /// <summary>The user's fields outside the trash, each with its name and current version; cheap, for counts and caches.</summary>
     Task<IReadOnlyList<FieldStamp>> ListFieldStampsAsync(Guid userId, CancellationToken cancellationToken);

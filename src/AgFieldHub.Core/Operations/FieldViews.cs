@@ -166,11 +166,11 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
     /// <summary>The user's most recent activity, newest first (UI-02).</summary>
     public Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
-        store.ListRecentActivityAsync(userId, deviceId: null, limit, cancellationToken);
+        store.ListRecentActivityAsync(userId, limit, cancellationToken);
 
-    /// <summary>What one of the user's devices did most recently, newest first (DEV-06).</summary>
-    public Task<IReadOnlyList<ActivityEntry>> ListDeviceActivityAsync(Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken) =>
-        store.ListRecentActivityAsync(userId, deviceId, limit, cancellationToken);
+    /// <summary>The fields one of the user's devices changed most recently, each with the last change, newest first (DEV-06).</summary>
+    public Task<IReadOnlyList<ActivityEntry>> ListLastChangesAsync(Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken) =>
+        store.ListLastChangesAsync(userId, deviceId, limit, cancellationToken);
 
     /// <summary>The user's fields in the trash, most recently deleted first (DEL-01).</summary>
     public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid userId, CancellationToken cancellationToken) =>

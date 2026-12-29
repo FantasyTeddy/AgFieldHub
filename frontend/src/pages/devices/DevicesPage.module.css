@@ -43,16 +43,35 @@
   list-style: none;
 }
 
+/* The shape beside the name and, below it, what the device did. The whole row leads to the field. */
 .changes li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 14px;
   padding: 10px 0;
+}
+
+.changes li:not(:first-child) {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-.changes time {
-  flex: none;
-  max-width: 45%;
+.changes li > :first-child {
+  grid-row: 1 / 3;
+}
+
+/* The link's area is the row, not only the name. */
+.changes li > a {
+  position: static;
+}
+
+.changes time,
+.change {
   color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.change {
+  grid-column: 2 / -1;
 }
