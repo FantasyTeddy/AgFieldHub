@@ -16,7 +16,7 @@ AgFieldHub is under development towards version 1.0. There is no release yet. It
 
 ## Documentation
 
-- [Operator guide](docs/guide/README.md): installing, network and HTTPS, backups and updates
+- [Website](https://fantasyteddy.github.io/AgFieldHub/) with the [operator guide](https://fantasyteddy.github.io/AgFieldHub/guide/): installing, network and HTTPS, backups and updates
 - [Roadmap](docs/roadmap.md)
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)

@@ -1,0 +1,49 @@
+---
+title: Without installing
+description: Try AgFieldHub without installing it.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminAccount from "../../../partials/admin-account.mdx";
+import ConnectAgOpenGps from "../../../partials/connect-agopengps.mdx";
+
+The plain downloads run without being installed. AgFieldHub then runs only as long as its window is open, and only this computer can reach it.
+
+## Set up
+
+<Steps>
+
+1. ### Start AgFieldHub
+
+   The files are on the [releases page](https://github.com/FantasyTeddy/AgFieldHub/releases). For an ARM processor, use the files with `arm64` instead of `x64`.
+
+   - **Windows:** unpack `agfieldhub-<version>-win-x64.zip` into a folder of its own and start `AgFieldHub.Host.exe`.
+   - **Linux:** unpack `agfieldhub-<version>-linux-x64.tar.gz` and start `./AgFieldHub.Host` in its folder.
+
+   The address is `http://localhost:5080`. The window shows the set-up code.
+
+2. ### Create the admin account
+
+   <AdminAccount />
+
+   Until the set-up is complete, the code is also in the file `data/setup-code.txt` next to the program.
+
+3. ### Let other devices connect
+
+   This step is not needed if AgOpenGPS runs on the same computer.
+
+   Stop AgFieldHub, run this command in its folder, and start it again:
+
+   ```sh
+   ./AgFieldHub.Host configure --address 'http://*:5080'
+   ```
+
+   Before you use AgFieldHub over the internet, read [Network and HTTPS](network.md).
+
+4. ### Connect AgOpenGPS
+
+   <ConnectAgOpenGps />
+
+</Steps>
+
+The data is in the folder `data` next to the program.

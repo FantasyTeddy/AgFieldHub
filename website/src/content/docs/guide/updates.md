@@ -1,4 +1,7 @@
-# Updates
+---
+title: Updates
+description: Installing a new version, and going back.
+---
 
 AgFieldHub does not update itself. It asks GitHub once a day whether there is a new version, and shows it under "Administration", "Server". GitHub sees the IP address of the server. The check can be switched off there.
 

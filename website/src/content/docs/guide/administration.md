@@ -1,4 +1,7 @@
-# Administration
+---
+title: Administration
+description: Email, accounts, forgotten passwords and data protection.
+---
 
 "Administration" is in the account menu of admins. It opens as a window with the tabs "Users", "Server" and "Backups".
 
@@ -28,7 +31,7 @@ Each person should have an account of their own. All devices of a farm that shar
 ## Forgotten passwords
 
 - **Users:** with email set up, they use "Forgot your password?" on the login page. Otherwise, an admin creates a link under "Users", "Manage".
-- **Admins without email:** run this command on the server. It shows a new password, which you can change in the settings after logging in. How to run commands is described under [Commands](installation.md#commands).
+- **Admins without email:** run this command on the server. It shows a new password, which you can change in the settings after logging in. How to run commands is described under [Commands](commands.md).
 
   ```sh
   sudo agfieldhub user reset-password you@example.com

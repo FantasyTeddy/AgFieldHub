@@ -1,0 +1,94 @@
+---
+title: Docker
+description: Run AgFieldHub with Docker and connect AgOpenGPS.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminAccount from "../../../partials/admin-account.mdx";
+import ConnectAgOpenGps from "../../../partials/connect-agopengps.mdx";
+
+You need Docker with Compose version 2.
+
+## Set up
+
+<Steps>
+
+1. ### Choose the compose file
+
+   There are two, both on the [releases page](https://github.com/FantasyTeddy/AgFieldHub/releases):
+
+   - `compose.yaml`: for your own network, or behind a reverse proxy that you already have.
+   - `compose.https.yaml`: for the internet, with a domain and HTTPS. It also starts [Caddy](https://caddyserver.com), which obtains the certificate. Read [A domain with HTTPS](network.md#a-domain-with-https) first.
+
+   Create a folder and put the compose file into it.
+
+2. ### Create the file .env
+
+   In the same folder, create a file named `.env`:
+
+   ```ini
+   AGFIELDHUB_VERSION=<version>
+   ```
+
+   An exact version changes only when you change it here. From version 1.0.0 on, `1` gives you the newest version 1 each time you pull the image.
+
+   With `compose.https.yaml`, add these two lines. The second one makes `docker compose` use this file, so all commands in this guide work without `-f`:
+
+   ```ini
+   DOMAIN=fields.example.com
+   COMPOSE_FILE=compose.https.yaml
+   ```
+
+3. ### Start AgFieldHub
+
+   The second command shows the set-up code:
+
+   ```sh
+   docker compose up -d
+   docker compose logs agfieldhub
+   ```
+
+   The address is `http://<this computer>:5080`, or `https://<your domain>` with `compose.https.yaml`.
+
+4. ### Create the admin account
+
+   <AdminAccount />
+
+   Until the set-up is complete, `docker compose logs agfieldhub` shows the code again after each start.
+
+5. ### Connect AgOpenGPS
+
+   <ConnectAgOpenGps />
+
+6. ### Copy the backups to another place
+
+   AgFieldHub makes a backup every day, inside the volume with its data. [Backups](backups.md#docker) describes how to copy them out, and how to restore a backup.
+
+</Steps>
+
+## On the road or over the internet
+
+With `compose.yaml`, AgFieldHub works in the home network after these steps. Set your router to always give the computer the same IP address.
+
+For devices outside the home network, use a VPN or `compose.https.yaml`. Do not forward port 5080 of your router to AgFieldHub. [Network and HTTPS](network.md) describes the options.
+
+## Data and commands
+
+The data is in a Docker volume. `docker compose down` keeps it. `docker compose down -v` deletes it, with all backups in it.
+
+Run [commands](commands.md) in the running container:
+
+```sh
+docker compose exec agfieldhub AgFieldHub.Host status
+```
+
+## Change the port or the time zone
+
+With `compose.yaml`, the line `AGFIELDHUB_PORT=5081` in `.env` selects another port.
+
+Daily backups are made at 03:00 UTC. To use your own time zone, add this to the service `agfieldhub` in the compose file. If the file already has an `environment:` line there, add only the second line to it:
+
+```yaml
+    environment:
+      TZ: Europe/Berlin
+```

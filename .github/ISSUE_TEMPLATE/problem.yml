@@ -15,7 +15,7 @@ body:
 
         **Security problems do not belong here.** Report them privately, as described in [SECURITY.md](https://github.com/FantasyTeddy/AgFieldHub/blob/main/SECURITY.md).
 
-        The guide says [what helps for which problem](https://github.com/FantasyTeddy/AgFieldHub/blob/main/docs/guide/troubleshooting.md#reporting-a-problem).
+        The guide says [what helps for which problem](https://fantasyteddy.github.io/AgFieldHub/guide/troubleshooting/#reporting-a-problem).
   - type: input
     id: version
     attributes:

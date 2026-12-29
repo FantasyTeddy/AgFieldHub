@@ -1,0 +1,6 @@
+dist/
+.astro/
+package-lock.json
+# Prettier would break the components inside lists.
+**/*.md
+**/*.mdx

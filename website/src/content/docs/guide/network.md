@@ -1,4 +1,7 @@
-# Network and HTTPS
+---
+title: Network and HTTPS
+description: Home network, VPN, a domain with HTTPS, reverse proxies and your own certificate.
+---
 
 Without HTTPS, passwords and device keys are sent unencrypted. In your own network this is usually acceptable. Over the internet it is not: use a VPN or HTTPS there.
 
@@ -46,7 +49,7 @@ Before the first start:
 
 1. You need a domain or subdomain, for example `fields.example.com`, whose DNS entry leads to the public IP address of the server. If that address changes from time to time, use a dynamic DNS service.
 2. The ports 80 and 443 must be reachable from the internet. At home, forward both from the router to the server.
-3. Write the domain into `.env`, as described under [Docker](installation.md#docker).
+3. Write the domain into `.env`, as described under [Docker](docker.mdx).
 
 Then start it with `docker compose up -d` and open `https://<your domain>`. If the page does not appear, `docker compose logs caddy` shows why Caddy got no certificate.
 

@@ -1,0 +1,82 @@
+---
+title: Windows
+description: Install AgFieldHub on Windows and connect AgOpenGPS.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import AdminAccount from "../../../partials/admin-account.mdx";
+import ConnectAgOpenGps from "../../../partials/connect-agopengps.mdx";
+
+For Windows 10 (version 1809 or later), Windows 11, and Windows Server 2019 or later.
+
+## Set up
+
+<Steps>
+
+1. ### Install AgFieldHub
+
+   Download `agfieldhub-<version>-setup-x64.exe` from the [releases page](https://github.com/FantasyTeddy/AgFieldHub/releases) and start it. For an ARM processor, use `agfieldhub-<version>-setup-arm64.exe`. The installer is not signed, so Windows warns about an unknown publisher. Choose "More info" and "Run anyway" if you downloaded the file from the releases page.
+
+   Choose who can connect:
+
+   - "Devices in my network": Setup opens the Windows Firewall for private and company networks.
+   - "Only this computer": for a trial, or behind a reverse proxy on the same computer.
+
+   "Change folders and port" is needed only if the suggestions do not suit you. The last page shows the addresses and the set-up code.
+
+   :::caution[If Setup says that Windows treats your network as public]
+   Other devices cannot connect. If it is your home network, set it to "Private" in the Windows network settings.
+   :::
+
+   AgFieldHub starts with Windows, also when nobody is logged in. Make sure that the computer does not go to sleep.
+
+2. ### Create the admin account
+
+   <AdminAccount />
+
+   Until the set-up is complete, the code is also in the file `C:\ProgramData\AgFieldHub\setup-code.txt`.
+
+3. ### Connect AgOpenGPS
+
+   <ConnectAgOpenGps />
+
+4. ### Copy the backups to another place
+
+   AgFieldHub makes a backup every day, on the same disk. This copies new backups to a USB drive with the letter `E:`. It needs a PowerShell window opened with "Run as administrator":
+
+   ```powershell
+   robocopy C:\ProgramData\AgFieldHub\backups E:\AgFieldHub-backups *.zip
+   ```
+
+   [Backups](backups.md#windows) describes how to run this regularly, and how to restore a backup.
+
+</Steps>
+
+## On the road or over the internet
+
+In the home network, AgFieldHub works after these steps. Set your router to always give the computer the same IP address.
+
+For devices outside the home network, use a VPN or HTTPS. Do not forward port 5080 of your router to AgFieldHub. [Network and HTTPS](network.md) describes the options.
+
+## Folders and service
+
+| | |
+|---|---|
+| Program | `C:\Program Files\AgFieldHub` |
+| Settings | `C:\Program Files\AgFieldHub\agfieldhub.json` |
+| Data | `C:\ProgramData\AgFieldHub`, readable only by administrators and the service |
+| Service | `AgFieldHub` |
+
+Setup refuses a data folder to which other accounts of the computer have access, because they could have changed its contents.
+
+Run [commands](commands.md) in a PowerShell window opened with "Run as administrator":
+
+```powershell
+& "C:\Program Files\AgFieldHub\AgFieldHub.Host.exe" status
+```
+
+## Change or remove
+
+To change who can connect or the port, run Setup again and choose "Change settings".
+
+To remove AgFieldHub, uninstall it in the Windows settings. The settings file is deleted. The data is kept unless you choose "Delete everything".

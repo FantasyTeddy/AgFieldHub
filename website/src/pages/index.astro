@@ -1,0 +1,485 @@
+---
+import { Picture } from "astro:assets";
+import conflict from "../assets/pictures/conflict.webp";
+import overview from "../assets/pictures/overview.webp";
+import versions from "../assets/pictures/versions.webp";
+import logo from "../assets/logo.svg?raw";
+import { base, repository, version } from "../site.mjs";
+import "../styles/theme.css";
+
+const guide = `${base}/guide/`;
+const description =
+  "AgFieldHub keeps field data from AgOpenGPS on a computer that you run yourself.";
+
+// Before version 1.0.0, AgFieldHub is a test version.
+const release =
+  version === ""
+    ? "There is no release yet."
+    : `Version ${version}${version.startsWith("0.") ? " is a test version" : ""}.`;
+const status =
+  version === "" || version.startsWith("0.")
+    ? `${release} AgFieldHub has been tested with the AgOpenGPS simulator, but not yet in daily work on a farm.`
+    : release;
+
+const installations = [
+  ["windows", "Windows", "Windows 10 or 11, with an installer"],
+  [
+    "raspberry-pi-debian-ubuntu",
+    "Raspberry Pi, Debian, Ubuntu",
+    "As a package. Raspberry Pi 4 with 2 GB of memory or more",
+  ],
+  ["docker", "Docker", "Also with a domain and HTTPS"],
+  [
+    "without-installing",
+    "Without installing",
+    "For a short trial, on Windows or Linux",
+  ],
+];
+const wide = "(max-width: 50rem) 100vw, 60rem";
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgFieldHub: your AgOpenGPS fields, on your own server</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="AgFieldHub" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(`${base}/`, Astro.site)} />
+    <meta property="og:image" content={new URL(overview.src, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={new URL(`${base}/`, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <script is:inline>
+      // The colour scheme chosen in the guide, or the one of the device.
+      try {
+        var chosen = localStorage.getItem("starlight-theme");
+      } catch {}
+      document.documentElement.dataset.theme =
+        chosen ||
+        (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href={`${base}/`}>
+          <Fragment set:html={logo} />
+          AgFieldHub
+        </a>
+        <nav aria-label="Main">
+          <a href={guide}>Guide</a>
+          <a href={repository}>GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="wrap">
+          <div class="text">
+            <h1>Your AgOpenGPS fields, on your own server</h1>
+            <p class="lead">
+              AgFieldHub keeps field data from AgOpenGPS on a computer that you
+              run yourself. AgOpenGPS connects to it through its AgShare
+              settings and does not need to be changed.
+            </p>
+            <a class="button" href="#computers">
+              Set up AgFieldHub
+            </a>
+            <p class="status">{status}</p>
+          </div>
+          <Picture
+            class="overview"
+            src={overview}
+            alt="The overview of AgFieldHub: seven fields on a map, one of them in conflict, with devices and activity beside it"
+            formats={["webp"]}
+            fallbackFormat="webp"
+            widths={[800, 1300, overview.width]}
+            sizes={wide}
+            loading="eager"
+          />
+        </div>
+      </section>
+
+      <section class="feature">
+        <div class="wrap">
+          <div class="text">
+            <h2>Every change is kept as a version</h2>
+            <p>
+              Each upload that changes a field adds a version. You see on the
+              map what changed, compare versions, and restore an earlier one.
+            </p>
+          </div>
+          <Picture
+            src={versions}
+            alt="A field on the map, with its three versions listed beside it"
+            formats={["webp"]}
+            fallbackFormat="webp"
+            widths={[800, 1300, versions.width]}
+            sizes={wide}
+          />
+        </div>
+      </section>
+
+      <section class="feature">
+        <div class="wrap">
+          <div class="text">
+            <h2>Two devices, one field</h2>
+            <p>
+              When two devices change the same part of a field, AgFieldHub keeps
+              both versions. You choose in the web interface which one to use.
+            </p>
+          </div>
+          <Picture
+            src={conflict}
+            alt="A field in conflict: the boundaries from both devices on the map"
+            formats={["webp"]}
+            fallbackFormat="webp"
+            widths={[800, 1300, conflict.width]}
+            sizes={wide}
+          />
+        </div>
+      </section>
+
+      <section class="computers" id="computers">
+        <div class="wrap">
+          <h2>Which computer should it run on?</h2>
+          <p class="lead">
+            AgFieldHub needs a 64-bit system, and no separate database or web
+            server. It makes a backup every day.
+          </p>
+          <ul>
+            {installations.map(([page, name, note]) => (
+              <li>
+                <a href={`${guide}${page}/`}>{name}</a>
+                <p>{note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>
+          AgFieldHub is an independent project. It is not affiliated with or
+          endorsed by the AgOpenGPS project or the AgShare service. Map data in
+          the pictures:{" "}
+          <a href="https://www.openstreetmap.org/copyright">
+            © OpenStreetMap contributors
+          </a>
+          .
+        </p>
+        <nav aria-label="Project">
+          <a href={`${repository}/releases`}>Releases</a>
+          <a href={`${repository}/issues/new?template=problem.yml`}>
+            Report a problem
+          </a>
+          <a href={`${repository}/blob/main/LICENSE`}>MIT licence</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font:
+      1.0625rem/1.6 "Atkinson Hyperlegible Next Variable",
+      system-ui,
+      sans-serif;
+  }
+
+  h1,
+  h2,
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+
+  h1,
+  h2 {
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: 2rem;
+  }
+
+  a {
+    color: var(--sl-color-accent-high);
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--sl-color-accent-high);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: 77.5rem;
+    margin: auto;
+    padding-inline: 2rem;
+  }
+
+  .lead {
+    max-width: 34em;
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+
+  header,
+  footer {
+    background: var(--site-rim);
+    color: #eef5f3;
+  }
+
+  header .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4.25rem;
+  }
+
+  header a,
+  footer a {
+    color: #cbe6d3;
+  }
+
+  header nav {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  header nav a {
+    padding-block: 0.6rem;
+    text-decoration: none;
+  }
+
+  header nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  header :focus-visible,
+  .intro :focus-visible,
+  footer :focus-visible {
+    outline-color: #f0b400;
+  }
+
+  .intro {
+    overflow: hidden;
+    background: var(--site-deep);
+    color: #eef5f3;
+  }
+
+  .intro .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 3.5rem;
+    align-items: end;
+    padding-top: 4.5rem;
+  }
+
+  .intro .text {
+    display: grid;
+    gap: 1.4rem;
+    justify-items: start;
+    align-self: center;
+    padding-bottom: 4.5rem;
+  }
+
+  h1 {
+    font-size: clamp(2.125rem, 4.4vw, 3.625rem);
+    font-weight: 750;
+    letter-spacing: -0.015em;
+  }
+
+  .button {
+    padding: 0.7rem 1.4rem;
+    border-radius: 8px;
+    background: #fff;
+    color: #0d2f2b;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .button:hover {
+    background: #dcebe5;
+  }
+
+  .status {
+    max-width: 36em;
+    padding-left: 0.9rem;
+    border-left: 4px solid #ffd02e;
+    font-size: 1rem;
+  }
+
+  /* The picture runs a little past the text column on the right. */
+  .overview {
+    width: calc(100% + 7.5rem);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 0 0 6px var(--site-rim);
+  }
+
+  .feature {
+    padding-block: 5rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+
+  .feature .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 3.5rem;
+  }
+
+  .feature .text {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+
+  .feature img {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 10px;
+  }
+
+  .computers {
+    padding-block: 5rem;
+    background: var(--sl-color-bg-sidebar);
+  }
+
+  .computers .wrap {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .computers ul {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 1.5rem;
+    border-top: 1px solid var(--sl-color-gray-4);
+    list-style: none;
+  }
+
+  .computers li {
+    padding-block: 1.25rem;
+  }
+
+  .computers li a {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-underline-offset: 0.2em;
+  }
+
+  .computers li p {
+    margin-top: 0.4rem;
+  }
+
+  footer {
+    padding-block: 2.75rem;
+    font-size: 1rem;
+  }
+
+  footer .wrap {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+  }
+
+  footer p {
+    max-width: 44em;
+    color: #a9c2bd;
+  }
+
+  footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    align-content: start;
+  }
+
+  @media (max-width: 50rem) {
+    .wrap {
+      padding-inline: 1.25rem;
+    }
+
+    .intro .wrap,
+    .feature .wrap,
+    .computers ul,
+    footer .wrap {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .intro .wrap {
+      gap: 2.25rem;
+      padding-top: 2.75rem;
+    }
+
+    .intro .text {
+      padding-bottom: 0;
+    }
+
+    .lead {
+      font-size: 1.125rem;
+    }
+
+    .feature,
+    .computers {
+      padding-block: 3.25rem;
+    }
+
+    .feature .wrap {
+      gap: 1.75rem;
+    }
+
+    .computers li {
+      border-bottom: 1px solid var(--sl-color-gray-5);
+    }
+  }
+</style>

@@ -10,4 +10,4 @@ AgFieldHub is maintained by volunteers. There is no guaranteed response time and
 
 ## Supported versions
 
-Only the latest release gets security fixes. They are published as a new release; older versions are not patched. The [operator guide](docs/guide/updates.md) describes how to update.
+Only the latest release gets security fixes. They are published as a new release; older versions are not patched. The [operator guide](https://fantasyteddy.github.io/AgFieldHub/guide/updates/) describes how to update.

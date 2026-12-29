@@ -50,3 +50,4 @@ A changed decision gets a new record that supersedes the old one. Accepted recor
 | [0034](0034-web-interface-libraries.md) | Web interface libraries | Accepted |
 | [0035](0035-installers-and-https-with-docker.md) | Installers instead of scripts, and HTTPS with Docker | Accepted |
 | [0036](0036-ci-for-every-pull-request.md) | CI for every pull request | Accepted |
+| [0037](0037-website.md) | Website with the operator guide | Accepted |

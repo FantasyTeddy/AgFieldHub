@@ -2,9 +2,10 @@
 
 This folder contains the project documentation: what AgFieldHub must do, how it is built, and the decisions behind it. How to build and test the code is described in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
+The [operator guide](https://fantasyteddy.github.io/AgFieldHub/guide/) is on the website: installing, network and HTTPS, backups, updates and administration. Its files are in [website/](../website/src/content/docs/guide/).
+
 ## Contents
 
-- [guide/](guide/README.md): Operator guide: installing, network and HTTPS, backups, updates and administration.
 - [requirements.md](requirements.md): Functional and non-functional requirements for the first version.
 - [architecture.md](architecture.md): How AgFieldHub is built.
 - [roadmap.md](roadmap.md): Milestones towards version 1.0.

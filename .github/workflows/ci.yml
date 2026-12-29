@@ -4,7 +4,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**/*.md"]
+    paths-ignore: ["docs/**", "website/**", "**/*.md"]
   # Without paths-ignore: the checks are required, and the required check of a skipped workflow waits forever.
   pull_request:
   # Before a release (release.yml).

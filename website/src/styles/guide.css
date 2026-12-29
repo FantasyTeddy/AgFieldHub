@@ -1,0 +1,27 @@
+:root {
+  --sl-text-h1: 2.25rem;
+  --sl-text-h2: 1.625rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-body: 1.0625rem;
+  --sl-line-height: 1.6;
+}
+
+/* The header is dark in both colour schemes, as in the web interface. */
+.page > .header {
+  --sl-color-text: #eef5f3;
+  --sl-color-text-accent: #fff;
+  --sl-color-hairline-shade: transparent;
+  background: var(--site-rim);
+  color: #eef5f3;
+}
+
+/* The open page has the pale green of a selected choice. */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover {
+  background: var(--site-selected);
+  color: var(--site-on-selected);
+}
+
+.starlight-aside--caution {
+  color: var(--sl-color-orange-high);
+}

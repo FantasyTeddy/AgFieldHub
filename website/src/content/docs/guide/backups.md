@@ -1,4 +1,7 @@
-# Backups
+---
+title: Backups
+description: What is backed up, copies in another place, and restoring.
+---
 
 AgFieldHub makes backups itself. They are in the folder `backups` in the data folder. This protects against mistakes, but not against a failed disk, theft or fire. For that, copy the backups to another place.
 
@@ -106,7 +109,7 @@ A backup replaces everything: accounts, devices, fields and settings return to t
 
 To get back a single field, you do not need a backup. The field list has a trash, and each field has a history of its versions.
 
-The backup can be restored on the same or another computer, also from Windows to Linux or the other way round. The installed AgFieldHub must have the same version as the backup or a newer one. On a new computer, first [install AgFieldHub](installation.md); you do not need to set it up.
+The backup can be restored on the same or another computer, also from Windows to Linux or the other way round. The installed AgFieldHub must have the same version as the backup or a newer one. On a new computer, first [install AgFieldHub](index.md#which-installation-to-choose); do only the step that installs and starts it, and do not create an account.
 
 The data folder must be empty, except for the folder `backups`. The steps below therefore first move the present data aside, into a folder named `before-restore` with the date and time. Do not delete it before you have checked the result.
 

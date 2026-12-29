@@ -1,8 +1,11 @@
-# Troubleshooting
+---
+title: Troubleshooting
+description: What to check when something does not work.
+---
 
 ## The log
 
-The log contains the reason if AgFieldHub does not start or something fails. How to run the command `status` is described under [Commands](installation.md#commands).
+The log contains the reason if AgFieldHub does not start or something fails. How to run the command `status` is described under [Commands](commands.md).
 
 | Installation | Log |
 |---|---|
@@ -33,7 +36,7 @@ If a device repeats the same request, the log shows it at most every 10 minutes,
 
 ## Another program uses the port
 
-The log then says that the address is already in use. Choose another port, as described under [Installation](installation.md), and change the address in all devices.
+The log then says that the address is already in use. Choose another port, as described on the page of your [installation](index.md#which-installation-to-choose), and change the address in all devices.
 
 ## AgOpenGPS does not connect
 
@@ -88,4 +91,4 @@ Everything on GitHub is public and may be copied, even if it is deleted later. N
 
 The log contains no API keys, passwords or coordinates. It can contain IP addresses, email addresses, names of devices, names of folders and, until the set-up is complete, the set-up code. Replace them before you post it, for example with "192.168.x.x".
 
-Report security problems privately, as described in [SECURITY.md](../../SECURITY.md).
+Report security problems privately, as described in [SECURITY.md](../../../../../SECURITY.md).

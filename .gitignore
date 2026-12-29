@@ -492,3 +492,7 @@ tests/e2e/blob-report/
 
 # Frontend build output
 frontend/dist/
+
+# Website build output
+website/dist/
+website/.astro/

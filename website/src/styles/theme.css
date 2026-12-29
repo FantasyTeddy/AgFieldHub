@@ -1,0 +1,56 @@
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+
+/* The colours of the web interface (frontend/src/theme.ts and surfaces.css), under the names that Starlight uses. */
+:root,
+.page > .header {
+  --sl-color-white: #fff;
+  --sl-color-gray-1: #eef5f3;
+  --sl-color-gray-2: #eef5f3;
+  --sl-color-gray-3: #a9bebb;
+  --sl-color-gray-4: #6f8986;
+  --sl-color-gray-5: #27403d;
+  --sl-color-gray-6: #182f2c;
+  --sl-color-black: #122624;
+  --sl-color-accent-low: #2c5f51;
+  --sl-color-accent: #3b8a78;
+  --sl-color-accent-high: #8fcf9b;
+  --sl-color-text-invert: #0d2f2b;
+  --sl-color-orange-low: #3a3208;
+  --sl-color-orange: #ffd02e;
+  --sl-color-orange-high: #ffeeb0;
+  --sl-color-bg-nav: #0a1614;
+  --sl-color-bg-sidebar: #0c1917;
+  --site-selected: #2c5f51;
+  --site-on-selected: #fff;
+}
+
+:root {
+  --sl-font: "Atkinson Hyperlegible Next Variable";
+  --site-deep: #122624;
+  --site-rim: #0a1614;
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: #0d2f2b;
+  --sl-color-gray-1: #0d2f2b;
+  --sl-color-gray-2: #0d2f2b;
+  --sl-color-gray-3: #4b625f;
+  --sl-color-gray-4: #6d8380;
+  --sl-color-gray-5: #d0dad7;
+  --sl-color-gray-6: #e6eeeb;
+  --sl-color-gray-7: #f2f5f4;
+  --sl-color-black: #fff;
+  --sl-color-accent-low: #cbe6d3;
+  --sl-color-accent: #17594c;
+  --sl-color-accent-high: #0d3832;
+  --sl-color-text-invert: #fff;
+  --sl-color-orange-low: #fff3c4;
+  --sl-color-orange: #8f6a00;
+  --sl-color-orange-high: #4a3600;
+  --sl-color-bg-nav: #f2f5f4;
+  --sl-color-bg-sidebar: #f2f5f4;
+  --site-selected: #cbe6d3;
+  --site-on-selected: #0d3832;
+  --site-deep: #0d3832;
+  --site-rim: #082723;
+}
