@@ -21,7 +21,9 @@ For permissions within a farm, no roles, two roles, an additional role that can 
 
 - Fields and devices belong to a farm, not to an account. A device reads and writes the fields of its farm.
 - A new account gets a farm of its own, unless it is created with an invitation to a farm. Existing accounts get one with their fields and devices.
+- These farms are called "My farm", in the person's language. An owner can rename a farm at any time; the first invitation asks for a name.
 - An account can be a member of several farms, and can create further farms.
+- The devices of a farm work as long as one of its members has an active account.
 - Fields and devices are not moved between farms in the first version.
 - Fields will be shared between farms, not between accounts. This follows in a later version, with its own record.
 
@@ -45,6 +47,8 @@ For permissions within a farm, no roles, two roles, an additional role that can 
 - An owner invites a person by email address. The person joins with their account or creates one with the invitation, also if accounts are otherwise created only by invitation of an admin. The admin can switch off that owners bring in people without an account.
 - When a member leaves or is removed, the fields, the devices and the history stay with the farm.
 - If the only owner deletes their account and the farm has other members, they first make another member an owner, or choose to delete the farm too. A farm without other members is deleted with the account.
+- If an admin deletes the account of the only owner, the person who joined first becomes an owner once the account is deleted for good.
+- An owner can delete a farm. It is locked at once and deleted permanently after 7 days, as an account is. Until then, an owner can cancel the deletion.
 - After an account is deleted, the history of its farms shows "Deleted account" instead of the person.
 
 ## Consequences

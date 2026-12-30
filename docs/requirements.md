@@ -413,9 +413,12 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **FRM-01: Farms** (agreed; ADR-0038)
   - Fields and devices belong to a farm. An account can be a member of several farms.
   - A new account gets a farm of its own, unless it is created with an invitation to a farm. Every user can create further farms.
+  - These farms are called "My farm", in the language of the person. Owners can rename a farm. The first invitation to a farm that still has this name asks for another one.
+  - The devices of a farm work as long as one of its members has an active account.
   - Acceptance:
     - an account created with an invitation to a farm sees only that farm, until the user creates another one;
     - all members of a farm see the same fields and devices, and nobody else does;
+    - with two members, the devices keep working while the account of one is disabled, and are refused while both are;
     - after an upgrade from 0.9, every account has its fields, devices and history as before, and its devices work with their existing keys.
 - **FRM-02: Roles** (agreed; ADR-0038)
   - Members see all fields and their history, restore versions, resolve conflicts, handle notices and attention entries, move fields to the trash and restore them.
@@ -430,6 +433,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: the person no longer sees the farm, and nothing in the farm has changed.
 - **FRM-05: Deleting an account** (agreed; ADR-0038)
   - If the only owner of a farm with other members deletes their account, they first make another member an owner, or choose to delete the farm too. A farm without other members is deleted with the account.
+  - If an admin deletes the account of the only owner, the person who joined first becomes an owner when the account is deleted for good, unless the farm has another owner by then.
   - The history of a farm that remains shows "Deleted account" for what the person did.
   - Acceptance: an automated test for each case.
 - **FRM-06: Farms in the web interface** (agreed; 2026-12-30)
@@ -445,6 +449,11 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - a version restored by a member shows the member's name to the other members;
     - no account can be created in the web interface without a name;
     - after an upgrade from 0.9, a person is asked for the name once, and the devices keep working before that.
+- **FRM-08: Deleting a farm** (agreed; ADR-0038)
+  - An owner can delete a farm, after explicit confirmation. It is locked immediately, its devices are refused, and it is deleted permanently after 7 days with its fields, devices and history. Until then, an owner can cancel the deletion.
+  - Acceptance:
+    - after 7 days, no data of the farm remains outside backups, and its members keep their accounts and other farms;
+    - a deletion cancelled within 7 days leaves all data intact, and the devices work again with their keys.
 
 ## 5. Non-functional requirements
 
@@ -453,7 +462,7 @@ Several requirements in this document support data protection laws such as the G
 - **NFR-01: Backup and restore** (agreed; ADR-0012)
   - Acceptance: an automated test backs up an installation with fields, versions and conflicts, restores it into an empty installation, and finds all data identical.
 - **NFR-02: No silent data loss** (agreed; ADR-0005, ADR-0008)
-  - No request from a client and no action in the web interface makes stored data unrecoverable, except permanently deleting fields (DEL-03) and deleting an account (ACC-09).
+  - No request from a client and no action in the web interface makes stored data unrecoverable, except permanently deleting fields (DEL-03), deleting an account (ACC-09) and deleting a farm (FRM-08).
   - Acceptance: the test suite covers every write path and checks that all previous versions remain available.
 - **NFR-03: Response time** (agreed; ADR-0007, discovery)
   - In normal use, the server answers client requests well within the clients' 5-second time limit. Normal use means up to four devices, each with one upload and three downloads about every 10 seconds.
