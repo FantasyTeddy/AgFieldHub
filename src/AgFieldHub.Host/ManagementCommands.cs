@@ -228,6 +228,12 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
                 || string.Equals(farm.Name, wanted.Trim(), StringComparison.OrdinalIgnoreCase)
                 || (Guid.TryParse(wanted, out var id) && farm.Id == id))
             .ToList();
+        if (found is [{ DeletionDueAt: not null }])
+        {
+            error.WriteLine($"The farm {found[0].Name ?? $"{found[0].Id}"} is to be deleted. An owner can cancel that in the web interface.");
+            return null;
+        }
+
         if (found.Count == 1)
         {
             return found[0].Id;

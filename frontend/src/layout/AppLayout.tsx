@@ -99,6 +99,8 @@ export function AppLayout() {
   const { t } = useTranslation();
   const { behindWindow } = use(PageFrameContext);
   const { farms, farm } = useFarmPlace();
+  // A farm that is to be deleted has only the page that says so (FRM-08).
+  const openFarm = farm?.deletion ? null : farm;
   const { isAdmin } = useRequiredAccount();
   // Mantine's "sm" breakpoint. Read synchronously, so that the first render already has the right navigation.
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
@@ -128,10 +130,10 @@ export function AppLayout() {
               <AccountMenu />
             </div>
           </header>
-          {!phone && farm && (
+          {!phone && openFarm && (
             <nav aria-label={t("nav.label")} className={classes.topNav}>
               {navigation.map((item) => (
-                <NavigationLink key={item.path} item={item} farm={farm} />
+                <NavigationLink key={item.path} item={item} farm={openFarm} />
               ))}
             </nav>
           )}
@@ -140,14 +142,14 @@ export function AppLayout() {
           <Content />
         </div>
         <Stage />
-        {phone && farm && (
+        {phone && openFarm && (
           <nav
             aria-label={t("nav.label")}
             className={`${classes.bottomNav} deep`}
             data-mantine-color-scheme="dark"
           >
             {navigation.map((item) => (
-              <NavigationLink key={item.path} item={item} farm={farm} />
+              <NavigationLink key={item.path} item={item} farm={openFarm} />
             ))}
           </nav>
         )}

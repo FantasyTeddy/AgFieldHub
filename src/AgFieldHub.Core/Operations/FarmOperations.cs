@@ -78,7 +78,8 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, TimePr
             return MembershipChange.NotAMember;
         }
 
-        return person.Role == FarmRole.Owner && !staysOwner && members.Count(member => member.Role == FarmRole.Owner) == 1
+        // An owner whose account is locked does not count: nobody could manage the farm.
+        return person.Role == FarmRole.Owner && !staysOwner && !members.Any(member => member.UserId != userId && member.IsActiveOwner)
             ? MembershipChange.LastOwner
             : MembershipChange.Done;
     }
@@ -95,6 +96,6 @@ public enum MembershipChange
     /// <summary>Only owners can do this, and the user is not one, or not any more.</summary>
     OwnerRequired,
 
-    /// <summary>The farm would be left without an owner (FRM-02).</summary>
+    /// <summary>The farm would be left without an owner who can log in (FRM-02).</summary>
     LastOwner,
 }

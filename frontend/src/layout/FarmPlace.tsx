@@ -18,7 +18,7 @@ import { sessionQuery, useRequiredAccount } from "../api/session.ts";
 import { lastFarm } from "./lastFarm.ts";
 
 /**
- * Says that the user is no longer a member of a farm that was in the list before (FRM-04). The list can also be that of
+ * Says that the user is no longer a member of a farm that was in the list before (FRM-04), or that it was deleted (FRM-08). The list can also be that of
  * someone else, who logged in in another tab: the server is asked first who is logged in.
  */
 function useFarewell(farms: Farm[]) {
@@ -41,9 +41,11 @@ function useFarewell(farms: Farm[]) {
         staleTime: 0,
       });
       if (account?.id === userId) {
-        for (const { name } of gone) {
+        for (const { name, deletion } of gone) {
           notifications.show({
-            message: t("farm.members.gone", { farm: nameOf(name) }),
+            message: t(deletion ? "farm.deletion.gone" : "farm.members.gone", {
+              farm: nameOf(name),
+            }),
           });
         }
       }
@@ -67,19 +69,20 @@ export function FarmPlaceProvider({ children }: { children: ReactNode }) {
 
   useFarewell(farms);
 
-  // The bell asks regularly, and names the farms with the user's role. When it knows others, someone changed them: in
+  // The bell asks regularly, and names the farms with the user's role and whether they are to be deleted. When it knows others, someone changed them: in
   // another tab, or an owner.
   const { data: attention } = useQuery(attentionQuery);
   const known = JSON.stringify(
-    farms.map(({ id, name, role }) => [id, name, role]),
+    farms.map(({ id, name, role, deletion }) => [id, name, role, !!deletion]),
   );
   const seen =
     attention &&
     JSON.stringify(
-      attention.farms.map(({ farmId, farmName, role }) => [
+      attention.farms.map(({ farmId, farmName, role, locked }) => [
         farmId,
         farmName,
         role,
+        locked,
       ]),
     );
   useEffect(() => {

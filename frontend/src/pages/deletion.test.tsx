@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { FarmAtDeletion } from "../api/session.ts";
 import { App } from "../App.tsx";
 import {
   emptyDashboard,
@@ -24,6 +25,11 @@ describe("deleting an account (ACC-09)", () => {
     renderAt("/settings", <App />);
 
     const form = await screen.findByRole("group", { name: "Delete account" });
+    expect(
+      await within(form).findByText(
+        "Your farm is deleted with it, with all fields, versions and devices.",
+      ),
+    ).toBeInTheDocument();
     await userEvent.type(
       within(form).getByLabelText(/Current password/),
       "the password of the farmer",
@@ -41,9 +47,234 @@ describe("deleting an account (ACC-09)", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      requests.find((request) => request.path === "/app/api/account/deletion")
-        ?.body,
-    ).toEqual({ currentPassword: "the password of the farmer" });
+      requests.find(
+        ({ path, method }) =>
+          path === "/app/api/account/deletion" && method === "POST",
+      )?.body,
+    ).toEqual({
+      currentPassword: "the password of the farmer",
+      farms: [{ farmId: "farm-1", newOwner: null, delete: true }],
+    });
+  });
+
+  describe("with several farms (FRM-05)", () => {
+    const farms: FarmAtDeletion[] = [
+      {
+        id: "farm-1",
+        name: "Miller Farm",
+        outcome: "NeedsChoice",
+        deletionDueAt: null,
+        candidates: [
+          { userId: "anna", name: "Anna Miller" },
+          { userId: "jan", name: "Jan Novak" },
+        ],
+      },
+      {
+        id: "farm-2",
+        name: "Home Farm",
+        outcome: "Deleted",
+        deletionDueAt: null,
+        candidates: [],
+      },
+      {
+        id: "farm-3",
+        name: "Baker & Sons",
+        outcome: "Stays",
+        deletionDueAt: null,
+        candidates: [],
+      },
+      {
+        id: "farm-4",
+        name: "Old Farm",
+        outcome: "DeletionScheduled",
+        deletionDueAt: dueAt,
+        candidates: [],
+      },
+    ];
+
+    /** Opens the settings and asks for the deletion. The first answers of the server can be refusals. */
+    async function askedFor(refusals: string[] = []) {
+      let account: typeof testAccount | null = testAccount;
+      const farmsAtDeletion = [...farms];
+      const requests = fakeServer(
+        (request) => {
+          if (request.path === "/app/api/account/deletion") {
+            const code = refusals.shift();
+            if (code !== undefined) {
+              return {
+                status: code === "WrongPassword" ? 400 : 409,
+                body: { code },
+              };
+            }
+            account = null;
+            return { body: { dueAt } };
+          }
+          return { body: { account } };
+        },
+        { farmsAtDeletion },
+      );
+      renderAt("/settings", <App />);
+      const form = await screen.findByRole("group", { name: "Delete account" });
+      await userEvent.type(
+        within(form).getByLabelText(/Current password/),
+        "the password of the farmer",
+      );
+      await userEvent.click(
+        await within(form).findByRole("button", { name: "Delete account…" }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: "Delete your account?",
+      });
+      const sent = () =>
+        requests
+          .filter(
+            ({ path, method }) =>
+              path === "/app/api/account/deletion" && method === "POST",
+          )
+          .map(({ body }) => body);
+      return { form, dialog, sent, farmsAtDeletion };
+    }
+
+    const confirm = (dialog: HTMLElement) =>
+      userEvent.click(
+        within(dialog).getByRole("button", { name: "Delete account" }),
+      );
+
+    it("lists what happens to each and asks for a choice", async () => {
+      const { dialog, sent } = await askedFor();
+      const rows = within(dialog)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent);
+      expect(rows[0]).toContain("You are the only owner who can log in.");
+      expect(rows[1]).toContain("No other members.");
+      expect(rows[2]).toContain("Stays with its other members.");
+      expect(rows[3]).toContain("Will be deleted on Nov 29, 2026.");
+      const choice = within(dialog).getByRole("combobox", {
+        name: "What happens to Miller Farm",
+      });
+
+      await confirm(dialog);
+      expect(choice).toBeInvalid();
+      await waitFor(() => expect(choice).toHaveFocus());
+      expect(dialog).toHaveTextContent("Choose what happens to the farm.");
+      expect(sent()).toEqual([]);
+
+      await userEvent.selectOptions(choice, "Anna Miller becomes an owner");
+      expect(choice).toBeValid();
+      expect(dialog).toHaveTextContent("The new owner has the role at once");
+      await confirm(dialog);
+      expect(
+        await screen.findByRole("button", { name: "Log in" }),
+      ).toBeInTheDocument();
+      expect(sent()).toEqual([
+        {
+          currentPassword: "the password of the farmer",
+          farms: [
+            { farmId: "farm-1", newOwner: "anna", delete: false },
+            { farmId: "farm-2", newOwner: null, delete: true },
+          ],
+        },
+      ]);
+    });
+
+    it("deletes the farm too on request", async () => {
+      const { dialog, sent } = await askedFor();
+      await userEvent.selectOptions(
+        within(dialog).getByRole("combobox"),
+        "Delete the farm too",
+      );
+      expect(dialog).not.toHaveTextContent("The new owner has the role");
+      await confirm(dialog);
+      await screen.findByRole("button", { name: "Log in" });
+      expect(sent()).toEqual([
+        {
+          currentPassword: "the password of the farmer",
+          farms: [
+            { farmId: "farm-1", newOwner: null, delete: true },
+            { farmId: "farm-2", newOwner: null, delete: true },
+          ],
+        },
+      ]);
+    });
+
+    it("can only delete a farm in which nobody else can log in", async () => {
+      const { dialog, farmsAtDeletion } = await askedFor(["FarmsNeedChoice"]);
+      farmsAtDeletion[0] = { ...farms[0], candidates: [] };
+      await userEvent.selectOptions(
+        within(dialog).getByRole("combobox"),
+        "Anna Miller becomes an owner",
+      );
+      await confirm(dialog);
+      expect(
+        await within(dialog).findByText(/^No other member can log in/),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog)
+          .getAllByRole("option")
+          .map((option) => option.textContent),
+      ).toEqual(["Choose…", "Delete the farm too"]);
+    });
+
+    it("says at the password that it is wrong", async () => {
+      const { form, dialog } = await askedFor(["WrongPassword"]);
+      await userEvent.selectOptions(
+        within(dialog).getByRole("combobox"),
+        "Delete the farm too",
+      );
+      await confirm(dialog);
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(within(form).getByLabelText(/Current password/)).toBeInvalid();
+    });
+
+    it("shows the farms again when they have changed", async () => {
+      const { dialog, sent, farmsAtDeletion } = await askedFor([
+        "FarmsNeedChoice",
+      ]);
+      const choice = () => within(dialog).getByRole("combobox");
+      await userEvent.selectOptions(choice(), "Anna Miller becomes an owner");
+      // Anna leaves the farm meanwhile.
+      farmsAtDeletion[0] = {
+        ...farms[0],
+        candidates: [farms[0].candidates[1]],
+      };
+      await confirm(dialog);
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Your farms or their members have changed.",
+      );
+      expect(choice()).toHaveDisplayValue("Choose…");
+      await confirm(dialog);
+      expect(choice()).toBeInvalid();
+      expect(sent()).toHaveLength(1);
+      await userEvent.selectOptions(choice(), "Jan Novak becomes an owner");
+      await confirm(dialog);
+      await screen.findByRole("button", { name: "Log in" });
+      expect(sent()).toHaveLength(2);
+    });
+  });
+
+  it.each([
+    [["Miller Farm"], "together with the farm “Miller Farm”. To keep them,"],
+    [
+      [null, "Home Farm"],
+      "together with these farms: My farm, Home Farm. To keep them,",
+    ],
+  ])("names the farms that go with it at login (%j)", async (farms, text) => {
+    fakeServer((request) =>
+      request.path === "/app/api/session" && request.method === "POST"
+        ? {
+            status: 403,
+            body: { code: "DeletionScheduled", detail: dueAt, farms },
+          }
+        : { body: { account: null } },
+    );
+    renderAt("/", <App />);
+    await userEvent.type(
+      await screen.findByLabelText(/Email address/),
+      testAccount.email,
+    );
+    await userEvent.type(screen.getByLabelText(/Password/), "a long password");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
 
   it("shows the date at login and cancels the deletion on request", async () => {
@@ -83,7 +314,7 @@ describe("deleting an account (ACC-09)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This account will be deleted on Nov 29, 2026, with all its fields, versions and devices. To keep it, cancel the deletion.",
+      "This account will be deleted on Nov 29, 2026. To keep it, cancel the deletion.",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Cancel the deletion and log in" }),

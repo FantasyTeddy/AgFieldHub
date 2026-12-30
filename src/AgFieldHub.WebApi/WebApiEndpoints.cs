@@ -40,7 +40,11 @@ public static class WebApiEndpoints
         authorised.MapAttentionEndpoints();
 
         // Fields and devices belong to a farm, which is part of the address, so that browser tabs can show different ones.
-        var farm = authorised.MapGroup(WebApiFarm.Path).AddEndpointFilter(WebApiFarm.RequireAsync);
+        var anyFarm = authorised.MapGroup(WebApiFarm.Path).AddEndpointFilter(WebApiFarm.RequireAsync);
+        anyFarm.MapFarmDeletionEndpoints();
+
+        // Nothing else in a farm can be opened while it is to be deleted.
+        var farm = anyFarm.MapGroup("").AddEndpointFilter(WebApiFarm.RefuseLockedAsync);
         farm.MapFarmEndpoints();
         farm.MapFarmInvitationEndpoints();
         farm.MapDeviceEndpoints();

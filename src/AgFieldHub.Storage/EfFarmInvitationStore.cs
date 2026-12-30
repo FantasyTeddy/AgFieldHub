@@ -25,7 +25,8 @@ public sealed class EfFarmInvitationStore(AgFieldHubDbContext db) : IFarmInvitat
     public Task<FarmInvitation?> FindByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.FarmInvitations.SingleOrDefaultAsync(
             invitation => invitation.TokenHash == tokenHash
-                && db.Users.Any(user => user.Id == invitation.CreatedBy && user.DisabledAt == null && user.DeletionDueAt == null),
+                && db.Users.Any(user => user.Id == invitation.CreatedBy && user.DisabledAt == null && user.DeletionDueAt == null)
+                && db.Farms.Any(farm => farm.Id == invitation.FarmId && farm.DeletionDueAt == null),
             cancellationToken);
 
     public Task<int> CountOpenAsync(Guid farmId, string exceptEmail, DateTimeOffset now, CancellationToken cancellationToken)

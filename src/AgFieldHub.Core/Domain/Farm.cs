@@ -10,6 +10,18 @@ public sealed class Farm
 
     public required DateTimeOffset CreatedAt { get; init; }
 
+    /// <summary>
+    /// When the farm is deleted for good, or null. Until then it is locked: nobody can open its fields and devices, and its devices
+    /// are refused (FRM-08).
+    /// </summary>
+    public DateTimeOffset? DeletionDueAt { get; set; }
+
+    /// <summary>The owner who deleted the farm. Null while it is not to be deleted, and once that account is deleted.</summary>
+    public Guid? DeletedBy { get; set; }
+
+    /// <summary>The farm is deleted together with the account of <see cref="DeletedBy"/>; cancelling that also keeps the farm (FRM-05).</summary>
+    public bool DeletedWithAccount { get; set; }
+
     /// <summary>The name of a farm as it is stored, or null if it is not accepted: the same rules as for the name of a person.</summary>
     public static string? NormaliseName(string? name) => Account.NormaliseName(name);
 
@@ -41,4 +53,5 @@ public enum FarmRole
 }
 
 /// <summary>A user who works in a farm they are a member of: whose fields and devices, and who does something with them.</summary>
-public sealed record FarmAccess(Guid FarmId, Guid UserId, FarmRole Role);
+/// <remarks><c>Locked</c>: the farm is to be deleted, so nothing in it can be opened or changed (FRM-08).</remarks>
+public sealed record FarmAccess(Guid FarmId, Guid UserId, FarmRole Role, bool Locked = false);

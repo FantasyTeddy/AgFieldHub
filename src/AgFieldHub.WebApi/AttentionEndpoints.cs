@@ -25,11 +25,19 @@ internal static class AttentionEndpoints
             var ofFarms = new List<FarmAttentionInfo>();
             foreach (var (farm, role) in await farms.ListAsync(userId, cancellation))
             {
+                // Nothing in it can be opened, so nothing in it needs attention.
+                if (farm.DeletionDueAt is not null)
+                {
+                    ofFarms.Add(new FarmAttentionInfo(farm.Id, farm.Name, role, Locked: true, [], [], []));
+                    continue;
+                }
+
                 var (_, pairs) = await views.SummarizeAsync(farm.Id, cancellation);
                 ofFarms.Add(new FarmAttentionInfo(
                     farm.Id,
                     farm.Name,
                     role,
+                    Locked: false,
                     [.. (await views.ListOpenConflictsAsync(farm.Id, cancellation))
                         .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
                     [.. (await views.CountOpenEntriesAsync(farm.Id, cancellation))
@@ -65,13 +73,14 @@ internal static class AttentionEndpoints
 public sealed record AttentionInfo(FarmAttentionInfo[] Farms, BackupStatusInfo? Backups, string? NewVersion);
 
 /// <summary>
-/// What needs attention in a farm. Its name is null while no owner has given it one. The name and the role tell the web interface
-/// that someone else changed them.
+/// What needs attention in a farm. Its name is null while no owner has given it one. The name, the role and whether it is
+/// to be deleted tell the web interface that someone else changed them.
 /// </summary>
 public sealed record FarmAttentionInfo(
     Guid FarmId,
     string? FarmName,
     FarmRole Role,
+    bool Locked,
     OpenConflictInfo[] Conflicts,
     OpenEntriesInfo[] OpenEntries,
     DuplicateInfo[] PossibleDuplicates);

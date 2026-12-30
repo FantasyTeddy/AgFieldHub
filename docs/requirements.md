@@ -420,9 +420,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - all members of a farm see the same fields and devices, and nobody else does;
     - with two members, the devices keep working while the account of one is disabled, and are refused while both are;
     - after an upgrade from 0.9, every account has its fields, devices and history as before, and its devices work with their existing keys.
-- **FRM-02: Roles** (agreed; ADR-0038)
+- **FRM-02: Roles** (agreed; ADR-0038; amended 2026-12-30)
   - Members see all fields and their history, restore versions, resolve conflicts, handle notices and attention entries, move fields to the trash and restore them.
-  - Owners can also delete fields permanently, manage devices and their keys, and invite members, remove them and change their role. A farm has at least one owner and can have several.
+  - Owners can also delete fields permanently, manage devices and their keys, and invite members, remove them and change their role. A farm can have several owners. The last one who can log in, whose account is neither disabled nor to be deleted, cannot leave or give up the role.
   - Acceptance: an automated test for each right, for both roles and for a person who is not a member.
 - **FRM-03: Inviting members** (agreed; ADR-0038)
   - An owner invites a person by email address. The invitation is sent or shown as in ACC-05.
@@ -431,8 +431,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **FRM-04: Leaving** (agreed; ADR-0038)
   - When a member leaves or is removed, the farm keeps its fields, devices and history.
   - Acceptance: the person no longer sees the farm, and nothing in the farm has changed.
-- **FRM-05: Deleting an account** (agreed; ADR-0038)
-  - If the only owner of a farm with other members deletes their account, they first make another member an owner, or choose to delete the farm too. A farm without other members is deleted with the account.
+- **FRM-05: Deleting an account** (agreed; ADR-0038; amended 2026-12-30)
+  - If the last owner who can log in (FRM-02) of a farm with other members deletes their account, they choose a new owner or delete the farm too. A dialog lists what happens to each of their farms. A farm without other members is deleted with the account.
+  - Cancelling the deletion of the account also keeps the farms that were deleted with it. A new owner keeps the role.
   - If an admin deletes the account of the only owner, the person who joined first becomes an owner when the account is deleted for good, unless the farm has another owner by then.
   - The history of a farm that remains shows "Deleted account" for what the person did.
   - Acceptance: an automated test for each case.
@@ -449,8 +450,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - a version restored by a member shows the member's name to the other members;
     - no account can be created in the web interface without a name;
     - after an upgrade from 0.9, a person is asked for the name once, and the devices keep working before that.
-- **FRM-08: Deleting a farm** (agreed; ADR-0038)
+- **FRM-08: Deleting a farm** (agreed; ADR-0038; amended 2026-12-30)
   - An owner can delete a farm, after explicit confirmation. It is locked immediately, its devices are refused, and it is deleted permanently after 7 days with its fields, devices and history. Until then, an owner can cancel the deletion.
+  - During these 7 days, the farm stays in the menu of all members. Its page shows who deleted it, when it will be gone and who can cancel this. Nothing else in it can be opened.
+  - With email set up, all other members get an email when an owner deletes a farm.
   - Acceptance:
     - after 7 days, no data of the farm remains outside backups, and its members keep their accounts and other farms;
     - a deletion cancelled within 7 days leaves all data intact, and the devices work again with their keys.

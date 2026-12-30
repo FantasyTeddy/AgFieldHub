@@ -16,6 +16,8 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
     private static readonly string[] _forOwners =
     [
         "PUT name",
+        "POST deletion",
+        "DELETE deletion",
         "PUT members/{userId:guid}/role",
         "GET invitations",
         "POST invitations",

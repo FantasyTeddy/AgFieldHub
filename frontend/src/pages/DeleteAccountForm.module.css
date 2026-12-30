@@ -1,0 +1,16 @@
+.farms {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.farm {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.farm + .farm {
+  border-top: 1px solid var(--mantine-color-default-border);
+}

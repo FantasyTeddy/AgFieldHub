@@ -33,6 +33,15 @@ internal static class WebApiFarm
     }
 
     /// <summary>
+    /// Refuses the request with 409 while the farm is to be deleted (FRM-08). It runs after <see cref="RequireAsync"/>; only the
+    /// addresses that delete the farm and cancel that are not behind it.
+    /// </summary>
+    public static async ValueTask<object?> RefuseLockedAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
+        GetAccess(invocation.HttpContext).Locked
+            ? Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FarmLocked)
+            : await next(invocation);
+
+    /// <summary>
     /// Refuses the request with 403 if the user is not an owner of the farm (FRM-02). It runs after <see cref="RequireAsync"/>:
     /// only members learn that the farm exists.
     /// </summary>

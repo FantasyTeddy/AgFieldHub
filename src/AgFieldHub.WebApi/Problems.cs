@@ -75,6 +75,14 @@ public enum ProblemCode
     /// <summary>The farm would be left without an owner (FRM-02).</summary>
     LastOwner,
 
+    /// <summary>The farm is to be deleted; until then, nothing in it can be opened (FRM-08).</summary>
+    FarmLocked,
+
+    /// <summary>
+    /// Deleting the account would leave a farm without an owner, or the choices for the farms no longer fit them (FRM-05).
+    /// </summary>
+    FarmsNeedChoice,
+
     /// <summary>The person is not a member of the farm, for example because another owner removed them before.</summary>
     NotAMember,
 
@@ -136,18 +144,19 @@ public enum ProblemCode
 /// <summary>
 /// The body of a failed request. <c>RetryAfterSeconds</c> is set for <see cref="ProblemCode.TooManyAttempts"/>;
 /// <c>Detail</c> for <see cref="ProblemCode.EmailFailed"/>: the mail server's reason, which is technical and not translated.
+/// <c>Farms</c> for <see cref="ProblemCode.DeletionScheduled"/>: the names of the farms deleted together with the account.
 /// </summary>
-public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null, string? Detail = null);
+public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null, string? Detail = null, string?[]? Farms = null);
 
 internal static class Problems
 {
     public static JsonHttpResult<ApiError> Create(int statusCode, ProblemCode code) =>
         TypedResults.Json(new ApiError(code), statusCode: statusCode);
 
-    /// <summary>403: the account is to be deleted at the given time (ACC-09).</summary>
-    public static JsonHttpResult<ApiError> DeletionScheduled(DateTimeOffset dueAt) =>
+    /// <summary>403: the account is to be deleted at the given time, together with the farms (ACC-09).</summary>
+    public static JsonHttpResult<ApiError> DeletionScheduled(DateTimeOffset dueAt, string?[] farms) =>
         TypedResults.Json(
-            new ApiError(ProblemCode.DeletionScheduled, Detail: dueAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture)),
+            new ApiError(ProblemCode.DeletionScheduled, Detail: dueAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture), Farms: farms),
             statusCode: StatusCodes.Status403Forbidden);
 
     /// <summary>502: the mail server refused or could not be reached; the reason is passed on for the admin.</summary>

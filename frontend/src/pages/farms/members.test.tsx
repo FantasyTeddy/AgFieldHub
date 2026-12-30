@@ -25,12 +25,14 @@ const you = {
   name: testAccount.name,
   email: testAccount.email,
   isYou: true,
+  account: "Active" as const,
 };
 const anna = {
   userId: "anna",
   name: "Anna Miller",
   email: "anna@example.com",
   isYou: false,
+  account: "Active" as const,
 };
 // An account from version 0.9 that has no name yet.
 const jan = {
@@ -38,6 +40,7 @@ const jan = {
   name: null,
   email: "jan@example.com",
   isYou: false,
+  account: "Active" as const,
 };
 
 const device = {
@@ -67,18 +70,23 @@ function server(
     devices = [],
     others = [],
     fieldCount = 1,
+    anna: annasAccount = "Active",
   }: {
     refuse?: { status: number; code: string };
     devices?: object[];
     others?: (typeof testFarm)[];
     fieldCount?: number;
+    /** Whether Anna can log in. */
+    anna?: "Active" | "Disabled" | "DeletionScheduled";
   } = {},
 ) {
   let account = testAccount;
   const farm = { ...testFarm, name: "Miller Farm", role: roles.you };
   const farms = [farm, ...others];
   let members = [
-    ...(roles.anna ? [{ ...anna, role: roles.anna }] : []),
+    ...(roles.anna
+      ? [{ ...anna, role: roles.anna, account: annasAccount }]
+      : []),
     { ...you, role: roles.you },
     ...(roles.jan ? [{ ...jan, role: roles.jan }] : []),
   ];
@@ -331,10 +339,32 @@ describe("members of a farm (FRM-02)", () => {
       within(dialog).getByRole("button", { name: "Leave farm" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "A farm needs at least one owner.",
+      "A farm needs at least one owner who can log in.",
     );
     expect(screen.queryByText("Anna Miller")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["Disabled" as const, "Disabled"],
+    ["DeletionScheduled" as const, "Account will be deleted"],
+  ])(
+    "does not count another owner whose account is locked (%s)",
+    async (account, badge) => {
+      server({ you: "Owner", anna: "Owner", jan: "Member" }, { anna: account });
+      renderAt("/farms/farm-1/manage", <App />);
+      const row = (await screen.findByText("Anna Miller")).closest("li")!;
+      expect(row).toHaveTextContent(badge);
+      expect(
+        screen.getByText(/^The other owner cannot log in at the moment\./),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Leave farm" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("combobox", { name: `Role of ${you.name}` }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("explains a refusal and shows the members as they are now", async () => {
     const { requests } = server(
@@ -351,7 +381,7 @@ describe("members of a farm (FRM-02)", () => {
       await screen.findByRole("button", { name: "Make member" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "A farm needs at least one owner.",
+      "A farm needs at least one owner who can log in.",
     );
     expect(
       requests.some(({ path }) => path === "/app/api/farms/farm-1/members"),

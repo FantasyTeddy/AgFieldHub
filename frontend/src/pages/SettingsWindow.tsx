@@ -7,14 +7,12 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ColorScheme, UnitSystem } from "../api/client.ts";
 import {
   useChangeEmail,
   useChangePassword,
-  useDeleteAccount,
   useRequiredAccount,
   useSetName,
   useSetPreferences,
@@ -27,10 +25,10 @@ import {
   newPasswordProblems,
   useFormErrors,
 } from "../components/useFormErrors.ts";
-import { useFormat } from "../i18n/format.ts";
 import { languages } from "../i18n/i18n.ts";
 import { AppWindow, WindowBody, WindowSection } from "../layout/AppWindow.tsx";
 import { useTabTitle } from "../layout/windows.ts";
+import { DeleteAccountForm } from "./DeleteAccountForm.tsx";
 
 /** The name of the person (FRM-07). */
 function NameForm() {
@@ -238,67 +236,6 @@ function PasswordForm() {
           <Text size="sm" c="dimmed" aria-live="polite">
             {change.isSuccess ? t("settings.password.saved") : ""}
           </Text>
-        </Stack>
-      </form>
-    </WindowSection>
-  );
-}
-
-/** Deleting the own account (ACC-09), confirmed with the password. */
-function DeleteAccountForm() {
-  const { t } = useTranslation();
-  const account = useRequiredAccount();
-  const remove = useDeleteAccount();
-  const errors = useFormErrors(remove.error, { current: ["WrongPassword"] });
-  const format = useFormat();
-  const [password, setPassword] = useState("");
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    remove.mutate(password, {
-      // The login page follows; the date stays in view there until the user closes it.
-      onSuccess: (deletion) =>
-        notifications.show({
-          message: t("settings.delete.done", {
-            date: format.date(deletion.dueAt),
-          }),
-          autoClose: false,
-        }),
-    });
-  }
-  return (
-    <WindowSection
-      title={t("settings.delete.title")}
-      help={t("settings.delete.help")}
-    >
-      <form onSubmit={submit}>
-        <Stack gap="sm">
-          <ErrorAlert error={errors.form} />
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            value={account.email}
-            readOnly
-            hidden
-          />
-          <PasswordInput
-            label={t("settings.currentPassword")}
-            {...errors.at("current")}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.currentTarget.value)}
-          />
-          <div>
-            <Button
-              type="submit"
-              variant="outline"
-              color="red"
-              loading={remove.isPending}
-            >
-              {t("settings.delete.submit")}
-            </Button>
-          </div>
         </Stack>
       </form>
     </WindowSection>

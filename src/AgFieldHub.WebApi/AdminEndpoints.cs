@@ -68,14 +68,14 @@ internal static class AdminEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.OwnAccount);
             }
 
-            var (result, dueAt) = await deletion.ScheduleAsync(id, context.RequestAborted);
+            var (result, dueAt) = await deletion.ScheduleByAdminAsync(id, context.RequestAborted);
             switch (result)
             {
-                case RoleChangeResult.NotFound:
+                case AccountDeletionResult.NotFound:
                     return TypedResults.NotFound();
-                case RoleChangeResult.LastAdmin:
+                case AccountDeletionResult.LastAdmin:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
-                case RoleChangeResult.Unchanged:
+                case AccountDeletionResult.Unchanged:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
             }
 

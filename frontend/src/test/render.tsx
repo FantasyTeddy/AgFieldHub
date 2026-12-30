@@ -7,9 +7,18 @@ import type { components } from "../api/schema.ts";
 import { Providers } from "../Providers.tsx";
 
 type FarmInfo = components["schemas"]["FarmInfo"];
+type FarmAtDeletionInfo = components["schemas"]["FarmAtDeletionInfo"];
 
 /** The farm of the logged-in user. It has no name yet, as for every new account. */
 export const testFarm: FarmInfo = { id: "farm-1", name: null, role: "Owner" };
+
+const aloneAtDeletion: FarmAtDeletionInfo = {
+  id: "farm-1",
+  name: null,
+  outcome: "Deleted",
+  deletionDueAt: null,
+  candidates: [],
+};
 
 export interface FakeResponse {
   status?: number;
@@ -48,6 +57,7 @@ export function fakeServer(
     farms = [testFarm],
     attentionFails = false,
     siteTexts = {},
+    farmsAtDeletion = [aloneAtDeletion],
   }: {
     /** What needs attention in the first farm. */
     conflicts?: unknown[];
@@ -58,6 +68,8 @@ export function fakeServer(
     attentionFails?: boolean;
     /** The operator's texts; none by default (ACC-10). */
     siteTexts?: object;
+    /** What happens to the farms when the user deletes their account: the settings ask. By default, the only farm goes too. */
+    farmsAtDeletion?: FarmAtDeletionInfo[];
   } = {},
 ) {
   const requests: ReceivedRequest[] = [];
@@ -87,10 +99,11 @@ export function fakeServer(
             !attentionFails
           ? {
               body: {
-                farms: farms.map(({ id, name, role }, index) => ({
+                farms: farms.map(({ id, name, role, deletion }, index) => ({
                   farmId: id,
                   farmName: name,
                   role,
+                  locked: !!deletion,
                   conflicts: index === 0 ? conflicts : [],
                   openEntries: index === 0 ? openEntries : [],
                   possibleDuplicates: index === 0 ? possibleDuplicates : [],
@@ -102,7 +115,10 @@ export function fakeServer(
             }
           : request.method === "GET" && request.path === "/app/api/farms"
             ? { body: farms }
-            : ((await handler(request)) ?? { status: 404 });
+            : request.method === "GET" &&
+                request.path === "/app/api/account/deletion"
+              ? { body: farmsAtDeletion }
+              : ((await handler(request)) ?? { status: 404 });
     const status = response.status ?? 200;
     if (
       request.path === `/app/api/farms/${testFarm.id}/fields` &&

@@ -43,10 +43,10 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
         var found = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
         return found switch
         {
-            null => new KeyCheck(null, FarmInactive: false),
-            { Device: { RevokedAt: not null } device } => new KeyCheck(null, FarmInactive: false, Refused: device),
-            { FarmInactive: true, Device: var device } => new KeyCheck(null, FarmInactive: true, Refused: device),
-            { Device: var device } => new KeyCheck(device, FarmInactive: false),
+            null => new KeyCheck(null),
+            { Device: { RevokedAt: not null } device } => new KeyCheck(null, Refused: device),
+            { Farm: { } reason, Device: var device } => new KeyCheck(null, reason, device),
+            { Device: var device } => new KeyCheck(device),
         };
     }
 
@@ -160,7 +160,7 @@ public enum DeviceDeletion
 public sealed record NewDevice(Device Device, string ApiKey);
 
 /// <summary>
-/// The result of checking an API key: the device, or none, and whether no member of its farm has an active account.
+/// The result of checking an API key: the device, or none, and why a known key is refused because of its farm.
 /// <paramref name="Refused"/> is the device whose key is known but not valid, only for the log.
 /// </summary>
-public sealed record KeyCheck(Device? Device, bool FarmInactive, Device? Refused = null);
+public sealed record KeyCheck(Device? Device, DeviceRefusal? Farm = null, Device? Refused = null);

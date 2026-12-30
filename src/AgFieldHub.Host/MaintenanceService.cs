@@ -50,7 +50,22 @@ internal sealed partial class MaintenanceService(
             LogRetry(logger);
         }
 
-        // Accounts whose deletion is due go first, so that the cleanup that follows removes their original files (ACC-09).
+        // Farms and accounts whose deletion is due go first, so that the cleanup that follows removes their original files (FRM-08, ACC-09).
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
+            var run = await scope.ServiceProvider.GetRequiredService<FarmDeletion>().DeleteDueAsync(cancellationToken);
+            LogFarms(logger, run.Deleted);
+            foreach (var (id, error) in run.Failed)
+            {
+                LogFarmFailed(logger, error, id);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogFarmsFailed(logger, exception);
+        }
+
         try
         {
             await using var scope = services.CreateAsyncScope();
@@ -97,6 +112,15 @@ internal sealed partial class MaintenanceService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The cleanup removed {Count} original files that nothing refers to.")]
     private static partial void LogCleanup(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} farms whose deletion was due.")]
+    private static partial void LogFarms(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The farm {Id} could not be deleted. It is tried again with the next run.")]
+    private static partial void LogFarmFailed(ILogger logger, Exception exception, Guid id);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The deletion of farms that were due failed. It is tried again with the next run.")]
+    private static partial void LogFarmsFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Deleted {Count} accounts whose deletion was due.")]
     private static partial void LogAccounts(ILogger logger, int count);

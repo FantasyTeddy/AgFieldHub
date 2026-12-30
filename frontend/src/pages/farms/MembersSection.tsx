@@ -124,6 +124,17 @@ function MemberRow({
         {member.isYou && (
           <span className={classes.dim}> {t("farm.members.you")}</span>
         )}
+        {/* Only owners are told, because such an owner does not count as the last one. */}
+        {(member.account === "Disabled" ||
+          member.account === "DeletionScheduled") && (
+          <Badge variant="light" color="gray" component="span" ml={8} tt="none">
+            {t(
+              member.account === "Disabled"
+                ? "farm.members.disabled"
+                : "farm.members.deletionScheduled",
+            )}
+          </Badge>
+        )}
         {member.name !== null && (
           <span className={classes.email}>{member.email}</span>
         )}
@@ -171,6 +182,9 @@ export function MembersSection({ farm }: { farm: Farm }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const isOwner = farm.role === "Owner";
   const onlyOwner = isOnlyOwner(farm, members);
+  const lockedOwners = members.filter(
+    ({ role, isYou }) => role === "Owner" && !isYou,
+  ).length;
   const { data: invitations, error: invitationsError } = useQuery({
     ...farmInvitationsQuery(farm.id),
     enabled: isOwner,
@@ -274,21 +288,29 @@ export function MembersSection({ farm }: { farm: Farm }) {
           {t("farm.members.rights")}
         </Text>
         {onlyOwner && members.length > 1 && (
-          <Text inherit>{t("farm.members.onlyOwner")}</Text>
+          <Text inherit>
+            {lockedOwners > 0
+              ? t("farm.members.otherOwnersLocked", { count: lockedOwners })
+              : t("farm.members.onlyOwner")}
+          </Text>
         )}
       </div>
     </section>
   );
 }
 
+/** Whether no other owner can log in: the farm needs one who can (FRM-02). */
 function isOnlyOwner(farm: Farm, members: FarmMember[]) {
   return (
     farm.role === "Owner" &&
-    !members.some(({ role, isYou }) => role === "Owner" && !isYou)
+    !members.some(
+      ({ role, isYou, account }) =>
+        role === "Owner" && !isYou && account === "Active",
+    )
   );
 }
 
-/** Leaving the farm (FRM-04). A farm keeps an owner, so the only one cannot leave. */
+/** Leaving the farm (FRM-04). A farm keeps an owner who can log in, so the only one cannot leave. */
 export function LeaveSection({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   const nameOf = useFarmName();

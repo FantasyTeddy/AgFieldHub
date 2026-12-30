@@ -15,18 +15,22 @@ export class ApiProblem extends Error {
   readonly retryAfterSeconds: number | undefined;
   /** For EmailFailed: the mail server's reason, which is technical and not translated. */
   readonly detail: string | undefined;
+  /** For DeletionScheduled: the names of the farms deleted together with the account; null for one without a name. */
+  readonly farms: (string | null)[];
 
   constructor(
     status: number,
     code: ProblemCode | "Unexpected",
     retryAfterSeconds?: number,
     detail?: string,
+    farms: (string | null)[] = [],
   ) {
     super(`The request failed with status ${status} (${code}).`);
     this.status = status;
     this.code = code;
     this.retryAfterSeconds = retryAfterSeconds;
     this.detail = detail;
+    this.farms = farms;
   }
 }
 
@@ -82,17 +86,19 @@ let onFarmRefused: () => void = () => {};
 
 /**
  * Called when something in a farm was not found or not allowed. Someone may have removed the user from the farm meanwhile,
- * or changed the role (FRM-02, FRM-04).
+ * changed the role (FRM-02, FRM-04), or deleted the farm (FRM-08).
  */
 export function setFarmRefusedHandler(handler: () => void) {
   onFarmRefused = handler;
 }
 
 const farmRefused: Middleware = {
-  onResponse({ response, request }) {
+  async onResponse({ response, request }) {
     if (
-      [403, 404].includes(response.status) &&
-      new URL(request.url).pathname.startsWith("/app/api/farms/")
+      new URL(request.url).pathname.startsWith("/app/api/farms/") &&
+      ([403, 404].includes(response.status) ||
+        (response.status === 409 &&
+          (await response.clone().text()).includes('"FarmLocked"')))
     ) {
       onFarmRefused();
     }
@@ -139,6 +145,8 @@ const problemCodes: Record<ProblemCode, true> = {
   NameRequired: true,
   OwnerRequired: true,
   LastOwner: true,
+  FarmLocked: true,
+  FarmsNeedChoice: true,
   NotAMember: true,
   AlreadyMember: true,
   TooManyInvitations: true,
@@ -205,10 +213,20 @@ function problemOf(result: { error?: unknown; response: Response }) {
     typeof result.error.detail === "string"
       ? result.error.detail
       : undefined;
+  const farms =
+    typeof result.error === "object" &&
+    result.error !== null &&
+    "farms" in result.error &&
+    Array.isArray(result.error.farms)
+      ? result.error.farms.map((name) =>
+          typeof name === "string" ? name : null,
+        )
+      : [];
   return new ApiProblem(
     result.response.status,
     code,
     retryAfterSeconds,
     detail,
+    farms,
   );
 }

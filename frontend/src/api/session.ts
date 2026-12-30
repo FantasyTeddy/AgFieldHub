@@ -16,6 +16,7 @@ import {
   type ColorScheme,
   type UnitSystem,
 } from "./client.ts";
+import type { components } from "./schema.ts";
 import { textDraftsKey } from "./textDrafts.ts";
 
 export const sessionQuery = queryOptions({
@@ -192,6 +193,14 @@ export function useSignUp() {
   });
 }
 
+export type FarmAtDeletion = components["schemas"]["FarmAtDeletionInfo"];
+
+/** What happens to each farm of the user when they delete their account (FRM-05). */
+export const farmsAtDeletionQuery = queryOptions({
+  queryKey: ["farmsAtDeletion"],
+  queryFn: async () => unwrap(await api.GET("/app/api/account/deletion")),
+});
+
 /**
  * Deletes the own account (ACC-09), confirmed with the password: it is locked at once and deleted after 7 days. The session
  * ends, so the login page follows.
@@ -199,12 +208,11 @@ export function useSignUp() {
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (currentPassword: string) =>
-      unwrap(
-        await api.POST("/app/api/account/deletion", {
-          body: { currentPassword },
-        }),
-      ),
+    mutationFn: async (body: {
+      currentPassword: string;
+      /** For each farm that would be without an owner (FRM-05). */
+      farms: { farmId: string; newOwner: string | null; delete: boolean }[];
+    }) => unwrap(await api.POST("/app/api/account/deletion", { body })),
     onSuccess: async () => {
       forgetUser(queryClient);
       await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });

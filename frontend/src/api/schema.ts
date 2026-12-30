@@ -865,7 +865,26 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FarmAtDeletionInfo"][];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -1220,6 +1239,80 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeletionInfo"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4113,6 +4206,8 @@ export interface components {
             colorScheme: components["schemas"]["ColorScheme"];
             isAdmin: boolean;
         };
+        /** @enum {unknown} */
+        AccountState: "Active" | "Disabled" | "DeletionScheduled" | null;
         /**
          * @description An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web
          *     interface), and the version it created, if any.
@@ -4172,12 +4267,14 @@ export interface components {
         /**
          * @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;
          *     `Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated.
+         *     `Farms` for ProblemCode.DeletionScheduled: the names of the farms deleted together with the account.
          */
         ApiError: {
             code: components["schemas"]["ProblemCode"];
             /** Format: int32 */
             retryAfterSeconds?: null | number;
             detail?: null | string;
+            farms?: null | string[];
         };
         /**
          * @description What needs attention: in each farm of the user the same as on its dashboard, and for admins a problem of the backups and a
@@ -4215,6 +4312,12 @@ export interface components {
         BoundaryInfo: {
             outer: components["schemas"]["PointInfo"][];
             holes: components["schemas"]["PointInfo"][][];
+        };
+        /** @description A member who can become the owner of a farm. */
+        CandidateInfo: {
+            /** Format: uuid */
+            userId: string;
+            name: string;
         };
         /**
          * @description The colour scheme of the web interface. Automatic follows the device's setting.
@@ -4326,9 +4429,13 @@ export interface components {
             /** Format: date-time */
             dueAt: string;
         };
-        /** @description The deletion of the own account, confirmed with the password (ACC-09). */
+        /**
+         * @description The deletion of the own account, confirmed with the password (ACC-09), with a choice for each farm that would be without an owner.
+         *     The farms without other members are named as deleted, so that none is of which the user has not seen that.
+         */
         DeletionRequest: {
             currentPassword: null | string;
+            farms?: null | components["schemas"]["FarmChoiceRequest"][];
         };
         DeviceInfo: {
             /** Format: uuid */
@@ -4462,28 +4569,61 @@ export interface components {
             receiptId: string;
             kind: components["schemas"]["EntryKind"];
         };
+        /** @description What happens to a farm when the user deletes their account. The candidates are set if it needs a new owner. */
+        FarmAtDeletionInfo: {
+            /** Format: uuid */
+            id: string;
+            name: null | string;
+            outcome: components["schemas"]["FarmOutcome"];
+            /** Format: date-time */
+            deletionDueAt: null | string;
+            candidates: components["schemas"]["CandidateInfo"][];
+        };
         /**
-         * @description What needs attention in a farm. Its name is null while no owner has given it one. The name and the role tell the web interface
-         *     that someone else changed them.
+         * @description What needs attention in a farm. Its name is null while no owner has given it one. The name, the role and whether it is
+         *     to be deleted tell the web interface that someone else changed them.
          */
         FarmAttentionInfo: {
             /** Format: uuid */
             farmId: string;
             farmName: null | string;
             role: components["schemas"]["FarmRole"];
+            locked: boolean;
             conflicts: components["schemas"]["OpenConflictInfo"][];
             openEntries: components["schemas"]["OpenEntriesInfo"][];
             possibleDuplicates: components["schemas"]["DuplicateInfo"][];
         };
+        /** @description Who becomes an owner of the farm, or that it is deleted with the account: one of the two. */
+        FarmChoiceRequest: {
+            /** Format: uuid */
+            farmId: string;
+            /** Format: uuid */
+            newOwner?: null | string;
+            /** @default false */
+            delete: boolean;
+        };
+        /**
+         * @description The deletion of a farm (FRM-08): when it happens, when and by whom it was asked for (without a name if that account is deleted),
+         *     and the owners, who can cancel it.
+         */
+        FarmDeletionInfo: {
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            deletedAt: string;
+            deletedBy: components["schemas"]["PersonInfo"];
+            owners: string[];
+        };
         /**
          * @description A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface
-         *                 calls it "My farm".
+         *                 calls it "My farm". `Deletion` is set while the farm is to be deleted; nothing in it can be opened then.
          */
         FarmInfo: {
             /** Format: uuid */
             id: string;
             name: null | string;
             role: components["schemas"]["FarmRole"];
+            deletion?: null | components["schemas"]["FarmDeletionInfo"];
         };
         FarmInvitationInfo: {
             /** Format: uuid */
@@ -4505,7 +4645,10 @@ export interface components {
             role: null | components["schemas"]["FarmRole"];
             farmName?: null | string;
         };
-        /** @description A member of a farm (FRM-02), as the other members see it. */
+        /**
+         * @description A member of a farm (FRM-02), as the other members see it. Whether the account is locked is only for owners, who need to know why
+         *     another owner does not count.
+         */
         FarmMemberInfo: {
             /** Format: uuid */
             userId: string;
@@ -4513,10 +4656,16 @@ export interface components {
             email: string;
             role: components["schemas"]["FarmRole"];
             isYou: boolean;
+            account: null | components["schemas"]["AccountState"];
         };
         FarmNameRequest: {
             name: string;
         };
+        /**
+         * @description What happens to a farm when a member deletes their account (FRM-05).
+         * @enum {unknown}
+         */
+        FarmOutcome: "NeedsChoice" | "Deleted" | "Stays" | "DeletionScheduled";
         /**
          * @description What a member may do in a farm (FRM-02).
          * @enum {unknown}
@@ -4638,7 +4787,7 @@ export interface components {
             token: string;
         };
         /**
-         * @description The farm of an invitation. `InviterName` is null once that account is deleted. Without `NewAccounts`, only someone who
+         * @description The farm of an invitation. `InviterName` is null if that account has no name. Without `NewAccounts`, only someone who
          *     has an account can join. `AlreadyMember` is about the user who is logged in.
          */
         InvitedToFarm: {
@@ -4769,7 +4918,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "NotAMember" | "AlreadyMember" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "FarmLocked" | "FarmsNeedChoice" | "NotAMember" | "AlreadyMember" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             name: string;

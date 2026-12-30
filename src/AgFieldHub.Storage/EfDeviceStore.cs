@@ -6,18 +6,20 @@ namespace AgFieldHub.Storage;
 
 public sealed class EfDeviceStore(AgFieldHubDbContext db) : IDeviceStore
 {
-    public async Task<(Device Device, bool FarmInactive)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken)
+    public async Task<(Device Device, DeviceRefusal? Farm)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken)
     {
         var found = await db.Devices.AsNoTracking()
             .Where(device => device.KeyHash == keyHash)
             .Select(device => new
             {
                 Device = device,
+                FarmLocked = db.Farms.Any(farm => farm.Id == device.FarmId && farm.DeletionDueAt != null),
                 FarmInactive = !db.FarmMembers.Any(member => member.FarmId == device.FarmId
                     && db.Users.Any(user => user.Id == member.UserId && user.DisabledAt == null && user.DeletionDueAt == null)),
             })
             .SingleOrDefaultAsync(cancellationToken);
-        return found is null ? null : (found.Device, found.FarmInactive);
+        return found is null ? null
+            : (found.Device, found.FarmLocked ? DeviceRefusal.FarmLocked : found.FarmInactive ? DeviceRefusal.NoActiveMember : null);
     }
 
     public async Task<IReadOnlyList<Device>> ListAsync(Guid farmId, CancellationToken cancellationToken) =>

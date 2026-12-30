@@ -2,6 +2,7 @@ import {
   queryOptions,
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
@@ -99,6 +100,40 @@ export function useRenameFarm(farmId: string) {
       void queryClient.invalidateQueries({ queryKey: ["fields", "attention"] });
     },
   });
+}
+
+/** Deletes the farm after 7 days; it is locked at once (FRM-08). */
+export function useDeleteFarm(farmId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/app/api/farms/{farmId}/deletion", {
+          params: { path: { farmId } },
+        }),
+      ),
+    // The list says who deleted the farm and who can cancel it.
+    onSuccess: () => refetchFarms(queryClient),
+  });
+}
+
+/** Cancels the deletion: the farm is as before. */
+export function useCancelFarmDeletion(farmId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      ensureOk(
+        await api.DELETE("/app/api/farms/{farmId}/deletion", {
+          params: { path: { farmId } },
+        }),
+      ),
+    onSuccess: () => refetchFarms(queryClient),
+  });
+}
+
+async function refetchFarms(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ["fields", "attention"] });
+  await queryClient.invalidateQueries({ queryKey: farmsQuery.queryKey });
 }
 
 /** The members of a farm (FRM-02). */

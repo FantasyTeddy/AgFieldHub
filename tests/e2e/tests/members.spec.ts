@@ -1,46 +1,6 @@
-import type { Browser, Page } from "@playwright/test";
 import { createDevice, fieldUpload, uploadField } from "./agshare.ts";
-import {
-  enterName,
-  expect,
-  logIn,
-  newUnnamedUser,
-  test,
-  type Texts,
-} from "./fixtures.ts";
-import { addMember, farmName } from "./members.ts";
-
-/** Someone else with a browser of their own, who is a member of the user's farm and has another one. */
-async function openAsMember(
-  browser: Browser,
-  baseURL: string,
-  owner: Page,
-  texts: Texts,
-  options: Parameters<Browser["newContext"]>[0],
-) {
-  const member = await newUnnamedUser();
-  await enterName(baseURL, member);
-  const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
-  const context = await browser.newContext({
-    ...options,
-    baseURL,
-    extraHTTPHeaders: { "X-Forwarded-For": `10.${a}.${b}.${c}` },
-  });
-  const page = await context.newPage();
-  await logIn(page, member, texts);
-  // The farm the account got when it was created is without fields.
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: texts.dashboard.welcome.title,
-    }),
-  ).toBeVisible();
-  await addMember(owner, page);
-  return { member, page };
-}
-
-const farmOf = (page: Page) =>
-  /^\/farms\/[^/]+/.exec(new URL(page.url()).pathname)![0];
+import { expect, test } from "./fixtures.ts";
+import { farmName, farmOf, openAsMember } from "./members.ts";
 
 test("an owner changes a role and removes the member, who notices it (FRM-02, FRM-04)", async ({
   loggedIn: page,

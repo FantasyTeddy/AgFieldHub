@@ -421,7 +421,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return user is null ? failure : new AccountChange(AccountChangeResult.Changed, user.ToAccount());
     }
 
-    public async Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken)
+    public async Task<RoleChangeResult> SetDeletionAsync(
+        Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken, IReadOnlyList<FarmChoice>? farms = null)
     {
         if (await users.FindByIdAsync(id.ToString()) is not { } user)
         {
@@ -438,9 +439,39 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             return RoleChangeResult.LastAdmin;
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         user.DeletionDueAt = dueAt;
         var result = await users.UpdateAsync(user);
-        return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
+        if (!result.Succeeded)
+        {
+            throw Unexpected(result);
+        }
+
+        if (dueAt is null)
+        {
+            await EfFarmStore.CancelDeletionAsync(db.Farms.Where(farm => farm.DeletedBy == id && farm.DeletedWithAccount), cancellationToken);
+        }
+
+        foreach (var (farmId, newOwner) in farms ?? [])
+        {
+            if (newOwner is { } person)
+            {
+                await db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == person)
+                    .ExecuteUpdateAsync(set => set.SetProperty(member => member.Role, FarmRole.Owner), cancellationToken);
+            }
+            else
+            {
+                await db.Farms.Where(farm => farm.Id == farmId)
+                    .ExecuteUpdateAsync(
+                        set => set.SetProperty(farm => farm.DeletionDueAt, dueAt)
+                            .SetProperty(farm => farm.DeletedBy, id)
+                            .SetProperty(farm => farm.DeletedWithAccount, true),
+                        cancellationToken);
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return RoleChangeResult.Changed;
     }
 
     public async Task<IReadOnlyList<Guid>> ListDueForDeletionAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -453,33 +484,55 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     {
         // In the order of the references, in one transaction, as for a field deleted for good (architecture 3.6).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        // The farms without another member are deleted with the account. In the others, what the user did stays (FRM-05).
+        // The farms without another member are deleted with the account, as are those the user chose. In the others, what the
+        // user did stays (FRM-05).
         var farms = await db.FarmMembers
-            .Where(member => member.UserId == id && !db.FarmMembers.Any(other => other.FarmId == member.FarmId && other.UserId != id))
+            .Where(member => member.UserId == id
+                && (!db.FarmMembers.Any(other => other.FarmId == member.FarmId && other.UserId != id)
+                    || db.Farms.Any(farm => farm.Id == member.FarmId && farm.DeletedBy == id && farm.DeletedWithAccount)))
             .Select(member => member.FarmId)
             .ToListAsync(cancellationToken);
-        var fields = db.Fields.Where(field => farms.Contains(field.FarmId)).Select(field => field.Id);
-        var devices = db.Devices.Where(device => farms.Contains(device.FarmId)).Select(device => device.Id);
-        await db.Activities.Where(activity => farms.Contains(activity.FarmId)).ExecuteDeleteAsync(cancellationToken);
-        await db.DismissedDuplicates.Where(row => farms.Contains(row.FarmId)).ExecuteDeleteAsync(cancellationToken);
-        await db.Conflicts.Where(conflict => fields.Contains(conflict.FieldId)).ExecuteDeleteAsync(cancellationToken);
-        await db.Receipts.Where(receipt => fields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId)).ExecuteDeleteAsync(cancellationToken);
-        await db.Versions.Where(version => fields.Contains(version.FieldId)).ExecuteDeleteAsync(cancellationToken);
-
-        // The database deletes the device bases, which are in two tables, with their field or device.
-        await db.Fields.Where(field => farms.Contains(field.FarmId)).ExecuteDeleteAsync(cancellationToken);
+        var owned = await db.FarmMembers
+            .Where(member => member.UserId == id && member.Role == FarmRole.Owner && !farms.Contains(member.FarmId))
+            .Select(member => member.FarmId)
+            .ToListAsync(cancellationToken);
+        await EfFarmStore.DeleteAllAsync(db, farms, cancellationToken);
         await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.Devices.Where(device => farms.Contains(device.FarmId)).ExecuteDeleteAsync(cancellationToken);
         await db.FarmMembers.Where(member => member.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.FarmInvitations.Where(invitation => farms.Contains(invitation.FarmId) || invitation.CreatedBy == id)
-            .ExecuteDeleteAsync(cancellationToken);
-        await db.Farms.Where(farm => farms.Contains(farm.Id)).ExecuteDeleteAsync(cancellationToken);
+        await db.FarmInvitations.Where(invitation => invitation.CreatedBy == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Farms.Where(farm => farm.DeletedBy == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(farm => farm.DeletedBy, (Guid?)null), cancellationToken);
+        foreach (var farmId in owned)
+        {
+            await AppointOwnerAsync(farmId, cancellationToken);
+        }
 
         // Open invitations of an admin are still valid without naming who made them.
         await db.Invitations.Where(invitation => invitation.CreatedBy == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(invitation => invitation.CreatedBy, (Guid?)null), cancellationToken);
         await db.Users.Where(user => user.Id == id).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The person who joined first becomes an owner if the farm has none who can log in (FRM-05). Someone who can log in goes first:
+    /// otherwise, still nobody could manage the farm.
+    /// </summary>
+    private async Task AppointOwnerAsync(Guid farmId, CancellationToken cancellationToken)
+    {
+        var members = await new EfFarmStore(db).ListMembersAsync(farmId, cancellationToken);
+        if (members.Any(member => member.IsActiveOwner))
+        {
+            return;
+        }
+
+        var next = members.FirstOrDefault(member => member.Account == AccountState.Active)
+            ?? (members.Any(member => member.Role == FarmRole.Owner) ? null : members[0]);
+        if (next is not null)
+        {
+            await db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == next.UserId)
+                .ExecuteUpdateAsync(set => set.SetProperty(member => member.Role, FarmRole.Owner), cancellationToken);
+        }
     }
 
     private Task<bool> OtherActiveAdminExistsAsync(Guid id, CancellationToken cancellationToken) =>

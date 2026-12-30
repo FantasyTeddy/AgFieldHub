@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
+using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -37,12 +38,15 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         var key = header[Prefix.Length..].Trim();
         var check = await devices.AuthenticateAsync(key, Context.RequestAborted);
-        if (check.FarmInactive)
+        if (check.Farm is { } refusal)
         {
-            RejectedRequests.SetReason(Context, "No member of this device's farm has an active account.", check.Refused);
-            // A known key of a farm without an active account is refused, but not counted as a guess: the devices of other farms behind
+            var reason = refusal == DeviceRefusal.FarmLocked
+                ? "This device's farm is to be deleted."
+                : "No member of this device's farm has an active account.";
+            RejectedRequests.SetReason(Context, reason, check.Refused);
+            // A known key of such a farm is refused, but not counted as a guess: the devices of other farms behind
             // the same address must not be slowed down because of it (NFR-10).
-            return AuthenticateResult.Fail("No member of this device's farm has an active account.");
+            return AuthenticateResult.Fail(reason);
         }
 
         if (check.Device is not { } device)

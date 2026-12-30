@@ -96,6 +96,7 @@ function server(
                 email: account.email,
                 role: farm.role,
                 isYou: true,
+                account: "Active" as const,
               },
             ],
           };

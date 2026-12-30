@@ -17,6 +17,7 @@ import {
 } from "../api/farms.ts";
 import { Logo } from "../components/Logo.tsx";
 import { StatusBadge } from "../components/StatusBadge.tsx";
+import { useFormat } from "../i18n/format.ts";
 import classes from "./FarmMenu.module.css";
 
 /** The window of the open farm, and creating another: in the menu of the farms, or with one farm in that of the account. */
@@ -24,13 +25,16 @@ export function FarmItems({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   return (
     <>
-      <Menu.Item
-        component={Link}
-        to={farmPath(farm.id, "/manage")}
-        leftSection={<IconUsers size={16} aria-hidden />}
-      >
-        {t(farm.role === "Owner" ? "farm.manage" : "farm.members.title")}
-      </Menu.Item>
+      {/* Nothing in a farm that is to be deleted can be opened (FRM-08). */}
+      {!farm.deletion && (
+        <Menu.Item
+          component={Link}
+          to={farmPath(farm.id, "/manage")}
+          leftSection={<IconUsers size={16} aria-hidden />}
+        >
+          {t(farm.role === "Owner" ? "farm.manage" : "farm.members.title")}
+        </Menu.Item>
+      )}
       <Menu.Item
         component={Link}
         to="/farms/new"
@@ -50,6 +54,7 @@ export function FarmMenu({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   const { farms } = useFarmPlace();
   const nameOf = useFarmName();
+  const format = useFormat();
   const { pathname } = useLocation();
   const attention = useQuery(attentionQuery).data;
   const section = ["/fields", "/devices"].find((path) =>
@@ -99,6 +104,13 @@ export function FarmMenu({ farm }: { farm: Farm }) {
                   <span className={classes.farm}>
                     <span className={classes.farmName}>
                       {nameOf(other.name)}
+                      {other.deletion && (
+                        <span className={classes.deletion}>
+                          {t("farm.deletion.menu", {
+                            date: format.date(other.deletion.dueAt),
+                          })}
+                        </span>
+                      )}
                     </span>{" "}
                     {conflicts > 0 && (
                       <StatusBadge status="conflict">

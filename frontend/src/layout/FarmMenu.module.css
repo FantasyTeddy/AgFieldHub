@@ -69,3 +69,10 @@
   flex: 1 1 5rem;
   min-width: 0;
 }
+
+/* Below the name, when the farm is to be deleted. */
+.deletion {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}

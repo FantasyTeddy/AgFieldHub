@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AgFieldHub.WebApi;
 
@@ -53,6 +54,12 @@ internal static class AccountEndpoints
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
 
+        // What happens to the farms, for the dialog that asks before (FRM-05).
+        account.MapGet("/deletion", async Task<Ok<FarmAtDeletionInfo[]>> (HttpContext context, AccountDeletion deletion) =>
+            TypedResults.Ok((await deletion.PreviewAsync(WebApiUser.GetUserId(context), context.RequestAborted))
+                .Select(FarmAtDeletionInfo.From)
+                .ToArray()));
+
         // Deleting the own account (ACC-09), after confirming the password: locked at once, deleted after 7 days. The session
         // ends; logging in again offers to cancel the deletion.
         account.MapPost("/deletion", async Task<Results<Ok<DeletionInfo>, JsonHttpResult<ApiError>, NotFound>> (
@@ -75,16 +82,30 @@ internal static class AccountEndpoints
                     return TypedResults.NotFound();
             }
 
-            var (result, dueAt) = await deletion.ScheduleAsync(userId, context.RequestAborted);
+            var choices = request.Farms ?? [];
+            if (choices.Any(choice => choice is null || (choice.NewOwner is null) == !choice.Delete))
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
+            }
+
+            var (result, dueAt) = await deletion.ScheduleOwnAsync(
+                userId, [.. choices.Select(choice => new FarmChoice(choice.FarmId, choice.NewOwner))], context.RequestAborted);
             switch (result)
             {
-                case RoleChangeResult.LastAdmin:
+                case AccountDeletionResult.LastAdmin:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastAdmin);
-                case RoleChangeResult.NotFound:
+                case AccountDeletionResult.FarmsNeedChoice:
+                    return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FarmsNeedChoice);
+                case AccountDeletionResult.NotFound:
                     return TypedResults.NotFound();
                 // Asked for twice at the same moment, for example in two tabs: the first one counts.
-                case RoleChangeResult.Unchanged:
+                case AccountDeletionResult.Unchanged:
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
+            }
+
+            foreach (var choice in choices.Where(choice => choice.Delete))
+            {
+                await DeletionMails.SendToMembersAsync(context, choice.FarmId, userId, dueAt!.Value);
             }
 
             await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time);
@@ -245,29 +266,88 @@ internal static class AccountEndpoints
 /// <summary>The account, with its new address or, if a link was sent to that address first, still with the present one.</summary>
 public sealed record EmailChangeResult(AccountInfo Account, bool ConfirmationSent);
 
-/// <summary>The deletion of the own account, confirmed with the password (ACC-09).</summary>
-public sealed record DeletionRequest(string? CurrentPassword);
+/// <summary>
+/// The deletion of the own account, confirmed with the password (ACC-09), with a choice for each farm that would be without an owner.
+/// The farms without other members are named as deleted, so that none is of which the user has not seen that.
+/// </summary>
+public sealed record DeletionRequest(string? CurrentPassword, FarmChoiceRequest[]? Farms = null);
+
+/// <summary>Who becomes an owner of the farm, or that it is deleted with the account: one of the two.</summary>
+public sealed record FarmChoiceRequest(Guid FarmId, Guid? NewOwner = null, bool Delete = false);
+
+/// <summary>What happens to a farm when the user deletes their account. The candidates are set if it needs a new owner.</summary>
+public sealed record FarmAtDeletionInfo(Guid Id, string? Name, FarmOutcome Outcome, DateTimeOffset? DeletionDueAt, CandidateInfo[] Candidates)
+{
+    internal static FarmAtDeletionInfo From(FarmAtDeletion farm) => new(
+        farm.Farm.Id, farm.Farm.Name, farm.Outcome, farm.Farm.DeletionDueAt,
+        [.. farm.Candidates.Select(person => new CandidateInfo(person.UserId, person.Name ?? person.Email))
+            .OrderBy(person => person.Name, StringComparer.CurrentCulture)]);
+}
+
+/// <summary>A member who can become the owner of a farm.</summary>
+public sealed record CandidateInfo(Guid UserId, string Name);
 
 /// <summary>When an account will be deleted for good.</summary>
 public sealed record DeletionInfo(DateTimeOffset DueAt);
 
-/// <summary>The mail that tells an account about its deletion (ACC-09).</summary>
-internal static class DeletionMails
+/// <summary>The mails about the deletion of an account (ACC-09) or a farm (FRM-08).</summary>
+internal static partial class DeletionMails
 {
     /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's
     /// language, or the server's if its user has not chosen one.</summary>
     public static async Task SendAsync(
         HttpContext context, Guid userId, DateTimeOffset dueAt, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time)
     {
-        if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(context.RequestAborted) is { } server
-            && await accounts.FindAsync(userId, context.RequestAborted) is { } account)
+        if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(CancellationToken.None) is { } server
+            && await accounts.FindAsync(userId, CancellationToken.None) is { } account)
         {
             // Without email set up, the queue sends nothing.
             var language = account.Language
-                ?? await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(context.RequestAborted);
-            mailer.Enqueue(EmailTexts.DeletionMail(account.Email, server, dueAt, time.LocalTimeZone, language));
+                ?? await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(CancellationToken.None);
+            var farms = await context.RequestServices.GetRequiredService<AccountDeletion>()
+                .ListFarmsDeletedWithAsync(userId, CancellationToken.None);
+            mailer.Enqueue(EmailTexts.DeletionMail(
+                account.Email, server, dueAt, [.. farms.Select(farm => farm.Name)], time.LocalTimeZone, language));
         }
     }
+
+    /// <summary>
+    /// Tells the other members of a farm that an owner deleted it, each in their language. The deletion has happened already, so this
+    /// goes on if the browser disconnects.
+    /// </summary>
+    public static async Task SendToMembersAsync(HttpContext context, Guid farmId, Guid deletedBy, DateTimeOffset dueAt)
+    {
+        var services = context.RequestServices;
+        var farms = services.GetRequiredService<IFarmStore>();
+        if (await services.GetRequiredService<ServerAddress>().GetAsync(CancellationToken.None) is not { } server
+            || !(await services.GetRequiredService<ISettingsStore>().GetAsync(CancellationToken.None)).EmailConfigured
+            || await farms.FindAsync(farmId, CancellationToken.None) is not { } farm)
+        {
+            return;
+        }
+
+        if (!services.GetRequiredService<FarmDeletionMailLimit>().TryAdd(farmId))
+        {
+            LogNotSent(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeletionMails)), farmId);
+            return;
+        }
+
+        var accounts = services.GetRequiredService<IAccountStore>();
+        var timeZone = services.GetRequiredService<TimeProvider>().LocalTimeZone;
+        var serverLanguage = await services.GetRequiredService<ServerLanguage>().GetAsync(CancellationToken.None);
+        var members = await farms.ListMembersAsync(farmId, CancellationToken.None);
+        var person = members.FirstOrDefault(member => member.UserId == deletedBy);
+        foreach (var member in members.Where(member => member.UserId != deletedBy))
+        {
+            var language = (await accounts.FindAsync(member.UserId, CancellationToken.None))?.Language ?? serverLanguage;
+            services.GetRequiredService<IBackgroundMailer>().Enqueue(EmailTexts.FarmDeletedMail(
+                member.Email, person?.Name ?? person?.Email ?? "AgFieldHub", farm.Name, server, $"{server.TrimEnd('/')}/farms/{farmId}",
+                dueAt, timeZone, language));
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The members of the farm {FarmId} were not told by email that it is to be deleted: they were told several times today.")]
+    private static partial void LogNotSent(ILogger logger, Guid farmId);
 }
 
 /// <summary>The name of the person.</summary>

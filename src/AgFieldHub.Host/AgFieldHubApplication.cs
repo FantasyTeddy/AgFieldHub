@@ -109,6 +109,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<Invitations>();
         services.AddScoped<FarmInvitations>();
         services.AddSingleton<InvitationMailLimit>();
+        services.AddSingleton<FarmDeletionMailLimit>();
         services.AddScoped<Registration>();
         services.AddScoped<EmailSetup>();
         services.AddScoped<ServerAddress>();
@@ -138,6 +139,7 @@ internal static class AgFieldHubApplication
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
         services.AddScoped<FarmOperations>();
+        services.AddScoped<FarmDeletion>();
         services.AddScoped<FieldUserOperations>();
 
         services.AddSingleton<IFormatReader, AgShareUploadReader>();

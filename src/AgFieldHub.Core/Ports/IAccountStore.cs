@@ -2,6 +2,9 @@ using AgFieldHub.Core.Domain;
 
 namespace AgFieldHub.Core.Ports;
 
+/// <summary>The choice for a farm that would be without an owner: who becomes one, or null to delete it with the account.</summary>
+public sealed record FarmChoice(Guid FarmId, Guid? NewOwner);
+
 /// <summary>User accounts and their passwords (ADR-0018).</summary>
 public interface IAccountStore
 {
@@ -89,9 +92,11 @@ public interface IAccountStore
 
     /// <summary>
     /// Schedules the deletion of the account for the given time, or cancels it with null (ACC-09). The last active admin
-    /// cannot be scheduled.
+    /// cannot be scheduled. What happens to the farms is stored with it: a new owner has the role at once and keeps it when the
+    /// deletion is cancelled; a farm to be deleted too is locked with the account, and cancelling keeps it (FRM-05).
     /// </summary>
-    Task<RoleChangeResult> SetDeletionAsync(Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken);
+    Task<RoleChangeResult> SetDeletionAsync(
+        Guid id, DateTimeOffset? dueAt, CancellationToken cancellationToken, IReadOnlyList<FarmChoice>? farms = null);
 
     /// <summary>The accounts whose deletion is due at the given time.</summary>
     Task<IReadOnlyList<Guid>> ListDueForDeletionAsync(DateTimeOffset now, CancellationToken cancellationToken);

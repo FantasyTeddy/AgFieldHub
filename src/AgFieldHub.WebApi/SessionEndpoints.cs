@@ -81,7 +81,8 @@ internal static class SessionEndpoints
             {
                 if (!request.CancelDeletion)
                 {
-                    return Problems.DeletionScheduled(dueAt);
+                    return Problems.DeletionScheduled(
+                        dueAt, [.. (await deletion.ListFarmsDeletedWithAsync(scheduled.Id, context.RequestAborted)).Select(farm => farm.Name)]);
                 }
 
                 // Deleted by the daily run in the meantime: there is no account to log in to any more.

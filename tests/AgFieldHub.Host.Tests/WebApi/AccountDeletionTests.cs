@@ -39,13 +39,21 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await _factory.DisposeAsync();
     }
 
+    /// <summary>The user deletes their account, and with it their farm, which has no other member.</summary>
+    private async Task<HttpResponseMessage> DeleteOwnAsync(WebClient browser, TestUser user) =>
+        await browser.PostAsync("/app/api/account/deletion", new
+        {
+            currentPassword = AgFieldHubFactory.Password,
+            farms = new[] { new { farmId = await _factory.FarmOfAsync(user.Id), delete = true } },
+        });
+
     [Fact]
     public async Task A_user_deletes_their_account_with_the_password_and_it_is_locked_at_once()
     {
         var (user, device) = await UserWithFieldAsync();
         using var browser = await _factory.CreateLoggedInClientAsync(user);
 
-        using var response = await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
+        using var response = await DeleteOwnAsync(browser, user);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var info = (await response.Content.ReadFromJsonAsync<DeletionDto>(WebClient.Json, Cancellation))!;
@@ -118,7 +126,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
     {
         var (user, device) = await UserWithFieldAsync();
         using var browser = await _factory.CreateLoggedInClientAsync(user);
-        (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
+        (await DeleteOwnAsync(browser, user)).Dispose();
         await browser.OpenAsync();
 
         using (var wrong = await browser.PostAsync("/app/api/session", new { email = user.Email, password = "a wrong password of some length", cancelDeletion = true }))
@@ -172,7 +180,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
             var pair = Assert.Single((await browser.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
             (await browser.PostAsync($"~/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null)).Dispose();
             Assert.NotEmpty((await browser.GetJsonAsync<DashboardDto>("~/dashboard")).Conflicts);
-            (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
+            (await DeleteOwnAsync(browser, user)).Dispose();
         }
 
         List<Guid> ownFields;
@@ -389,7 +397,8 @@ public sealed class AccountDeletionTests : IAsyncLifetime
             await AssertProblemAsync(own, HttpStatusCode.BadRequest, "OwnAccount");
         }
 
-        using var last = await _admin.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password });
+        var farms = (await _admin.GetJsonAsync<FarmDto[]>("/app/api/farms")).Select(farm => new { farmId = farm.Id, delete = true });
+        using var last = await _admin.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password, farms });
         await AssertProblemAsync(last, HttpStatusCode.Conflict, "LastAdmin");
         Assert.Null((await UserAsync(_adminUser.Email)).DeletionDueAt);
     }

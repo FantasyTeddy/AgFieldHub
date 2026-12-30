@@ -714,6 +714,26 @@
       }
     },
     "/app/api/account/deletion": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FarmAtDeletionInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Account"
@@ -1002,6 +1022,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AttentionInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/deletion": {
+      "post": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -3723,6 +3814,14 @@
         },
         "description": "The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07). While `Name`\n            is null, the web interface only asks for it (FRM-07)."
       },
+      "AccountState": {
+        "enum": [
+          "Active",
+          "Disabled",
+          "DeletionScheduled",
+          null
+        ]
+      },
       "ActivityInfo": {
         "required": [
           "time",
@@ -3927,9 +4026,18 @@
               "null",
               "string"
             ]
+          },
+          "farms": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated."
+        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated.\n`Farms` for ProblemCode.DeletionScheduled: the names of the farms deleted together with the account."
       },
       "AttentionInfo": {
         "required": [
@@ -4058,6 +4166,23 @@
             }
           }
         }
+      },
+      "CandidateInfo": {
+        "required": [
+          "userId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "A member who can become the owner of a farm."
       },
       "ColorScheme": {
         "enum": [
@@ -4422,9 +4547,18 @@
               "null",
               "string"
             ]
+          },
+          "farms": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FarmChoiceRequest"
+            }
           }
         },
-        "description": "The deletion of the own account, confirmed with the password (ACC-09)."
+        "description": "The deletion of the own account, confirmed with the password (ACC-09), with a choice for each farm that would be without an owner.\nThe farms without other members are named as deleted, so that none is of which the user has not seen that."
       },
       "DeviceInfo": {
         "required": [
@@ -4855,11 +4989,51 @@
         },
         "description": "An entry the user saw."
       },
+      "FarmAtDeletionInfo": {
+        "required": [
+          "id",
+          "name",
+          "outcome",
+          "deletionDueAt",
+          "candidates"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/FarmOutcome"
+          },
+          "deletionDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateInfo"
+            }
+          }
+        },
+        "description": "What happens to a farm when the user deletes their account. The candidates are set if it needs a new owner."
+      },
       "FarmAttentionInfo": {
         "required": [
           "farmId",
           "farmName",
           "role",
+          "locked",
           "conflicts",
           "openEntries",
           "possibleDuplicates"
@@ -4878,6 +5052,9 @@
           },
           "role": {
             "$ref": "#/components/schemas/FarmRole"
+          },
+          "locked": {
+            "type": "boolean"
           },
           "conflicts": {
             "type": "array",
@@ -4898,7 +5075,60 @@
             }
           }
         },
-        "description": "What needs attention in a farm. Its name is null while no owner has given it one. The name and the role tell the web interface\nthat someone else changed them."
+        "description": "What needs attention in a farm. Its name is null while no owner has given it one. The name, the role and whether it is\nto be deleted tell the web interface that someone else changed them."
+      },
+      "FarmChoiceRequest": {
+        "required": [
+          "farmId"
+        ],
+        "type": "object",
+        "properties": {
+          "farmId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "newOwner": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "delete": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "description": "Who becomes an owner of the farm, or that it is deleted with the account: one of the two."
+      },
+      "FarmDeletionInfo": {
+        "required": [
+          "dueAt",
+          "deletedAt",
+          "deletedBy",
+          "owners"
+        ],
+        "type": "object",
+        "properties": {
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedBy": {
+            "$ref": "#/components/schemas/PersonInfo"
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The deletion of a farm (FRM-08): when it happens, when and by whom it was asked for (without a name if that account is deleted),\nand the owners, who can cancel it."
       },
       "FarmInfo": {
         "required": [
@@ -4920,9 +5150,19 @@
           },
           "role": {
             "$ref": "#/components/schemas/FarmRole"
+          },
+          "deletion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FarmDeletionInfo"
+              }
+            ]
           }
         },
-        "description": "A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface\n            calls it \"My farm\"."
+        "description": "A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface\n            calls it \"My farm\". `Deletion` is set while the farm is to be deleted; nothing in it can be opened then."
       },
       "FarmInvitationInfo": {
         "required": [
@@ -5010,7 +5250,8 @@
           "name",
           "email",
           "role",
-          "isYou"
+          "isYou",
+          "account"
         ],
         "type": "object",
         "properties": {
@@ -5032,9 +5273,19 @@
           },
           "isYou": {
             "type": "boolean"
+          },
+          "account": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountState"
+              }
+            ]
           }
         },
-        "description": "A member of a farm (FRM-02), as the other members see it."
+        "description": "A member of a farm (FRM-02), as the other members see it. Whether the account is locked is only for owners, who need to know why\nanother owner does not count."
       },
       "FarmNameRequest": {
         "required": [
@@ -5046,6 +5297,15 @@
             "type": "string"
           }
         }
+      },
+      "FarmOutcome": {
+        "enum": [
+          "NeedsChoice",
+          "Deleted",
+          "Stays",
+          "DeletionScheduled"
+        ],
+        "description": "What happens to a farm when a member deletes their account (FRM-05)."
       },
       "FarmRole": {
         "enum": [
@@ -5862,6 +6122,8 @@
           "NameRequired",
           "OwnerRequired",
           "LastOwner",
+          "FarmLocked",
+          "FarmsNeedChoice",
           "NotAMember",
           "AlreadyMember",
           "TooManyInvitations",

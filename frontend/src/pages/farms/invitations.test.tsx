@@ -66,7 +66,17 @@ function server({
         if (slowMembers && changed) {
           await later();
         }
-        return { body: [{ ...testAccount, userId: "u", role, isYou: true }] };
+        return {
+          body: [
+            {
+              ...testAccount,
+              userId: "u",
+              role,
+              isYou: true,
+              account: "Active",
+            },
+          ],
+        };
       }
       if (page === "dashboard") {
         return { body: { ...emptyDashboard, fieldCount: 1 } };

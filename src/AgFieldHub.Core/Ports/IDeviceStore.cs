@@ -2,11 +2,21 @@ using AgFieldHub.Core.Domain;
 
 namespace AgFieldHub.Core.Ports;
 
+/// <summary>Why a device with a valid key is refused.</summary>
+public enum DeviceRefusal
+{
+    /// <summary>No member of its farm has an active account.</summary>
+    NoActiveMember,
+
+    /// <summary>Its farm is to be deleted (FRM-08).</summary>
+    FarmLocked,
+}
+
 /// <summary>Stores devices and their API key hashes.</summary>
 public interface IDeviceStore
 {
-    /// <summary>The device with the key, and whether its farm has no member with an active account.</summary>
-    Task<(Device Device, bool FarmInactive)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken);
+    /// <summary>The device with the key, and why it is refused because of its farm, if it is.</summary>
+    Task<(Device Device, DeviceRefusal? Farm)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken);
 
     /// <summary>The farm's devices, oldest first.</summary>
     Task<IReadOnlyList<Device>> ListAsync(Guid farmId, CancellationToken cancellationToken);

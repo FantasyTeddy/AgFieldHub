@@ -12,6 +12,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiProblem } from "../api/client.ts";
+import { useFarmName } from "../api/farms.ts";
 import {
   useLogin,
   usePasswordResetByEmail,
@@ -36,11 +37,15 @@ export function LoginPage() {
     login.error instanceof ApiProblem &&
     login.error.code === "EmailNotConfirmed";
   // The account is to be deleted: said only after the right password, with the way to keep it (ACC-09).
-  const deletionDueAt =
+  const deletion =
     login.error instanceof ApiProblem &&
     login.error.code === "DeletionScheduled"
-      ? (login.error.detail ?? null)
+      ? login.error
       : null;
+  const deletionDueAt = deletion?.detail ?? null;
+  // They are kept with the account (FRM-05).
+  const farms = deletion?.farms ?? [];
+  const nameOf = useFarmName();
   const format = useFormat();
   const registrationOpen = useRegistrationOpen();
   const passwordResetByEmail = usePasswordResetByEmail();
@@ -70,9 +75,15 @@ export function LoginPage() {
             <Alert variant="light" color="yellow" role="alert">
               <Stack gap="sm">
                 <Text size="sm">
-                  {t("login.deletionScheduled", {
-                    date: format.date(deletionDueAt),
-                  })}
+                  {farms.length === 0
+                    ? t("login.deletionScheduled", {
+                        date: format.date(deletionDueAt),
+                      })
+                    : t("login.deletionScheduledWith", {
+                        date: format.date(deletionDueAt),
+                        count: farms.length,
+                        farms: farms.map(nameOf).join(", "),
+                      })}
                 </Text>
                 <div>
                   <Button

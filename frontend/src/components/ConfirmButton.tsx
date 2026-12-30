@@ -3,6 +3,7 @@ import { useMediaQuery } from "@mantine/hooks";
 import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { stayOpen } from "./stayOpen.ts";
 
 /** What a dialog asks before something happens. */
 export interface Question {
@@ -14,6 +15,8 @@ export interface Question {
   highlight?: { title: string; text?: string; warning?: boolean };
   /** Further details, in smaller text. */
   details?: ReactNode;
+  /** Choices to make before confirming. */
+  children?: ReactNode;
   /** The button that acts is red for what deletes or revokes. */
   color?: string;
   /**
@@ -38,6 +41,7 @@ export function ConfirmDialog({
   summary,
   highlight,
   details,
+  children,
   color,
   onConfirm,
 }: Question & {
@@ -59,10 +63,12 @@ export function ConfirmDialog({
     setBusy(true);
     void onConfirm()
       .catch(() => undefined)
-      .finally(() => {
+      .then((result) => {
         running.current = false;
         setBusy(false);
-        onClose();
+        if (result !== stayOpen) {
+          onClose();
+        }
       });
   };
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
@@ -116,6 +122,7 @@ export function ConfirmDialog({
             {details}
           </Text>
         )}
+        {children}
         {phone ? (
           // On phones, full-width buttons with the action first, so that long labels do not wrap oddly.
           <Stack gap="xs">

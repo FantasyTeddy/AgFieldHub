@@ -29,7 +29,7 @@ import {
   type Location,
   NavigationType,
 } from "react-router";
-import { farmPath, farmsQuery, useFarmPlace } from "./api/farms.ts";
+import { farmPath, farmsQuery, useFarmPlace, type Farm } from "./api/farms.ts";
 import { AccountContext, useAccount, useSetupRequired } from "./api/session.ts";
 import { siteTextsQuery } from "./api/siteTexts.ts";
 import { textDraftsKey } from "./api/textDrafts.ts";
@@ -65,6 +65,7 @@ import { ConnectingPage, DevicesPage } from "./pages/devices/DevicesPage.tsx";
 import { NewDevicePage } from "./pages/devices/NewDevicePage.tsx";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 import { FarmWindow } from "./pages/farms/FarmWindow.tsx";
+import { LockedFarmPage } from "./pages/farms/LockedFarmPage.tsx";
 import { NewFarmPage } from "./pages/farms/NewFarmPage.tsx";
 import { ConflictPage } from "./pages/fields/ConflictPage.tsx";
 import { FieldPage } from "./pages/fields/FieldPage.tsx";
@@ -162,7 +163,7 @@ function NotFoundWindow({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The window of the farm of the address. It closes when the user is no longer a member. */
+/** The window of the farm of the address. It closes when the user is no longer a member, or the farm is to be deleted. */
 function OwnFarmWindow({ onClose }: { onClose: () => void }) {
   const { farmId } = useParams();
   const { data: farms } = useSuspenseQuery(farmsQuery);
@@ -171,7 +172,7 @@ function OwnFarmWindow({ onClose }: { onClose: () => void }) {
   if (farm && shown !== farm.id) {
     setShown(farm.id);
   }
-  const isGone = farm === undefined && shown === farmId;
+  const isGone = farm === undefined ? shown === farmId : !!farm.deletion;
   useEffect(() => {
     if (isGone) {
       onClose();
@@ -344,6 +345,15 @@ function useCameBy(): NavigationType {
     : type;
 }
 
+/** The overview of a farm; all that is left of one that is to be deleted (FRM-08). */
+function FarmStart({ farm }: { farm: Farm }) {
+  return farm.deletion ? (
+    <LockedFarmPage farm={farm} deletion={farm.deletion} />
+  ) : (
+    <DashboardPage />
+  );
+}
+
 /**
  * The start page leads to the farm that was open last. Addresses from version 0.9, without a farm, lead to the farm the user
  * joined first if they name a field or a device: it has everything the account had then.
@@ -357,7 +367,7 @@ function ToFarm() {
   }
   if (behindWindow) {
     // The address is that of the window, so it stays. Closing the window leads on.
-    return <DashboardPage />;
+    return <FarmStart farm={farm} />;
   }
   const to = /\/[0-9a-f]{8}-[0-9a-f-]{27}/i.test(pathname) ? farms[0] : farm;
   return (
@@ -391,7 +401,11 @@ function FarmPages() {
   }
   if (!isOpen && wasOpenHere(farmId)) {
     // Someone else has logged in at the address the user before left. Behind a window, the address is not this one.
-    return behindWindow ? <DashboardPage /> : <Navigate to="/" replace />;
+    return behindWindow ? (
+      <FarmStart farm={farm} />
+    ) : (
+      <Navigate to="/" replace />
+    );
   }
   if (!isOpen) {
     return (
@@ -400,7 +414,11 @@ function FarmPages() {
       </Sheet>
     );
   }
-  return <OneFarm key={farm.id} />;
+  return farm.deletion ? (
+    <LockedFarmPage key={farm.id} farm={farm} deletion={farm.deletion} />
+  ) : (
+    <OneFarm key={farm.id} />
+  );
 }
 
 /** Reloading or closing the page would lose texts that are not saved yet (ACC-10): the browser asks first. */

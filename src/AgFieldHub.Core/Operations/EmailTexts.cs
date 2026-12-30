@@ -82,14 +82,45 @@ public static partial class EmailTexts
     private static readonly Translated Deletion = new(
         new(
             "Your AgFieldHub account will be deleted",
-            "Your account {email} at AgFieldHub at {server} will be deleted on {due}, with all its fields, versions and devices. Until then it is locked.\n\nTo keep it, log in at {server} before then with your password and choose \"Cancel the deletion and log in\", or ask the person who runs the server.\n\nData in backups disappears as old backups are deleted."),
+            "Your account {email} at AgFieldHub at {server} will be deleted on {due}{farms}. Until then it is locked.\n\nTo keep it, log in at {server} before then with your password and choose \"Cancel the deletion and log in\", or ask the person who runs the server.\n\nData in backups disappears as old backups are deleted."),
         new(
             "Ihr AgFieldHub-Konto wird gelöscht",
-            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen „Löschung abbrechen und anmelden“, oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
+            "Ihr Konto {email} bei AgFieldHub unter {server} wird am {due} gelöscht{farms}. Bis dahin ist es gesperrt.\n\nUm es zu behalten, melden Sie sich vorher unter {server} mit Ihrem Passwort an und wählen „Löschung abbrechen und anmelden“, oder wenden Sie sich an die Person, die den Server betreibt.\n\nDaten in Sicherungen verschwinden, wenn alte Sicherungen gelöscht werden."));
 
-    /// <summary>The deletion of an account was asked for (ACC-09): when it happens, and how to keep the account.</summary>
-    public static EmailMessage DeletionMail(string to, string server, DateTimeOffset due, TimeZoneInfo timeZone, string? language) =>
-        Compose(Deletion, to, language, ("server", server), ("email", to), ("due", FormatTime(due, timeZone, language)));
+    /// <summary>
+    /// The deletion of an account was asked for (ACC-09): when it happens, which farms are deleted with it, and how to keep them.
+    /// </summary>
+    public static EmailMessage DeletionMail(
+        string to, string server, DateTimeOffset due, IReadOnlyList<string?> farms, TimeZoneInfo timeZone, string? language)
+    {
+        var names = farms.Select(name => FarmName(name, language)).ToList();
+        var german = language == Languages.German;
+        var with = names.Count switch
+        {
+            0 => string.Empty,
+            1 => german ? $", zusammen mit dem Betrieb „{names[0]}“" : $", together with the farm “{names[0]}”",
+            _ => (german ? ", zusammen mit diesen Betrieben: " : ", together with these farms: ") + string.Join(", ", names),
+        };
+        return Compose(Deletion, to, language, ("server", server), ("email", to), ("due", FormatTime(due, timeZone, language)), ("farms", with));
+    }
+
+    private static readonly Translated FarmDeleted = new(
+        new(
+            "{farm} will be deleted",
+            "{person} has deleted the farm “{farm}” in AgFieldHub at {server}.\n\nThe farm is locked. It will be deleted for good on {due}, with all its fields, versions and devices. Until then, its devices cannot synchronize.\n\nUntil then, an owner of the farm can cancel the deletion:\n\n{link}"),
+        new(
+            "{farm} wird gelöscht",
+            "{person} hat den Betrieb „{farm}“ in AgFieldHub unter {server} gelöscht.\n\nDer Betrieb ist gesperrt. Er wird am {due} endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können seine Geräte nicht synchronisieren.\n\nBis dahin kann ein Besitzer des Betriebs die Löschung abbrechen:\n\n{link}"));
+
+    /// <summary>An owner deleted a farm (FRM-08), sent to its other members.</summary>
+    public static EmailMessage FarmDeletedMail(
+        string to, string person, string? farm, string server, string link, DateTimeOffset due, TimeZoneInfo timeZone, string? language) =>
+        Compose(FarmDeleted, to, language, ("person", WithoutLinks(person)), ("farm", FarmName(farm, language)), ("server", server),
+            ("link", link), ("due", FormatDate(due, timeZone, language)));
+
+    /// <summary>The name of a farm in a mail; one without a name is called as in the web interface.</summary>
+    private static string FarmName(string? name, string? language) =>
+        name is null ? (language == Languages.German ? "Mein Betrieb" : "My farm") : WithoutLinks(name);
 
     private static readonly Translated AccountExists = new(
         new(
@@ -142,11 +173,18 @@ public static partial class EmailTexts
             ("expires", FormatTime(expires, timeZone, language)));
 
     /// <summary>A time as people of the language write it, in the server's time zone, for example "29 November 2026, 07:50".</summary>
-    private static string FormatTime(DateTimeOffset time, TimeZoneInfo timeZone, string? language)
+    private static string FormatTime(DateTimeOffset time, TimeZoneInfo timeZone, string? language) =>
+        Format(time, timeZone, language, ", HH:mm");
+
+    /// <summary>The day only, for example "29 November 2026".</summary>
+    private static string FormatDate(DateTimeOffset time, TimeZoneInfo timeZone, string? language) =>
+        Format(time, timeZone, language, string.Empty);
+
+    private static string Format(DateTimeOffset time, TimeZoneInfo timeZone, string? language, string hours)
     {
         var culture = System.Globalization.CultureInfo.GetCultureInfo(language == Languages.German ? "de-DE" : "en-GB");
         var local = TimeZoneInfo.ConvertTime(time, timeZone);
-        return local.ToString(language == Languages.German ? "d. MMMM yyyy, HH:mm" : "d MMMM yyyy, HH:mm", culture);
+        return local.ToString((language == Languages.German ? "d. MMMM yyyy" : "d MMMM yyyy") + hours, culture);
     }
 
     /// <summary>The test mail of the admin area.</summary>
