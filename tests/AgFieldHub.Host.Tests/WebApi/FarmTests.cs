@@ -132,6 +132,8 @@ public sealed partial class FarmTests(AgFieldHubFactory factory) : IClassFixture
         using var browser = await factory.CreateLoggedInClientAsync(user);
         var first = Assert.Single(await browser.GetJsonAsync<FarmDto[]>("/app/api/farms"));
         Assert.Null(first.Name);
+        // The farms are in the order in which the person joined them.
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
 
         FarmDto second;
         using (var response = await browser.PostAsync("/app/api/farms", new { name = "  Baker  &  Sons " }))

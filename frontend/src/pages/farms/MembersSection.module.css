@@ -1,0 +1,66 @@
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-sm);
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--mantine-spacing-sm);
+  padding: 10px 0;
+}
+
+.member + .member {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* With large text and on phones, the controls go below the name. */
+.who {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 650;
+}
+
+.dim {
+  color: var(--mantine-color-dimmed);
+}
+
+.email {
+  display: block;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.role {
+  width: 8.5rem;
+}
+
+.notes {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+  padding-bottom: 24px;
+  font-size: var(--mantine-font-size-sm);
+}

@@ -26,7 +26,7 @@ import { useKeyShown } from "./devicesContext.ts";
 import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
 import { isThisComputer } from "../../components/connection.ts";
 import { CopyableValue, KeyDisplay } from "./KeyDisplay.tsx";
-import { useFarmId, useFarmPath } from "../../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../../api/farms.ts";
 
 /** The address to enter in AgOpenGPS: the one this page was opened with. It is the same for every device. */
 export function ServerAddress() {
@@ -122,7 +122,16 @@ export function NewDevicePage() {
   }
 
   const created = create.data;
+  const isOwner = useIsOwner();
   useKeyShown(created !== undefined);
+  // A key that is shown stays, also if the user has just lost the role: it is shown only once.
+  if (!isOwner && created === undefined) {
+    return (
+      <DeviceSheet title={t("devices.member.title")}>
+        <Text>{t("devices.member.text")}</Text>
+      </DeviceSheet>
+    );
+  }
   return (
     <DeviceSheet
       // A page of its own after the form: its title is new and gets the focus.

@@ -1,5 +1,7 @@
 import { QueryCache, QueryClient } from "@tanstack/react-query";
-import { setUnauthorizedHandler } from "./client.ts";
+import { attentionQuery } from "./attention.ts";
+import { setFarmRefusedHandler, setUnauthorizedHandler } from "./client.ts";
+import { farmsQuery } from "./farms.ts";
 import { noteOutcome, resetReachability } from "./reachability.ts";
 import { sessionQuery, withAccount } from "./session.ts";
 
@@ -29,6 +31,10 @@ export function createQueryClient(): QueryClient {
   setUnauthorizedHandler(() => {
     queryClient.setQueryData(sessionQuery.queryKey, withAccount(null));
     void queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
+  });
+  setFarmRefusedHandler(() => {
+    void queryClient.invalidateQueries({ queryKey: farmsQuery.queryKey });
+    void queryClient.invalidateQueries({ queryKey: attentionQuery.queryKey });
   });
   return queryClient;
 }

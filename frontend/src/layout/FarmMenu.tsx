@@ -19,20 +19,18 @@ import { Logo } from "../components/Logo.tsx";
 import { StatusBadge } from "../components/StatusBadge.tsx";
 import classes from "./FarmMenu.module.css";
 
-/** Managing the open farm and creating another: in the menu of the farms, or with one farm in that of the account. */
+/** The window of the open farm, and creating another: in the menu of the farms, or with one farm in that of the account. */
 export function FarmItems({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   return (
     <>
-      {farm.role === "Owner" && (
-        <Menu.Item
-          component={Link}
-          to={farmPath(farm.id, "/manage")}
-          leftSection={<IconUsers size={16} aria-hidden />}
-        >
-          {t("farm.manage")}
-        </Menu.Item>
-      )}
+      <Menu.Item
+        component={Link}
+        to={farmPath(farm.id, "/manage")}
+        leftSection={<IconUsers size={16} aria-hidden />}
+      >
+        {t(farm.role === "Owner" ? "farm.manage" : "farm.members.title")}
+      </Menu.Item>
       <Menu.Item
         component={Link}
         to="/farms/new"

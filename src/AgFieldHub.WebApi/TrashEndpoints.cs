@@ -17,7 +17,9 @@ internal static class TrashEndpoints
         {
             var farmId = WebApiFarm.GetId(context);
             var deviceNames = (await devices.ListAsync(farmId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
-            return TypedResults.Ok((await views.ListTrashAsync(farmId, context.RequestAborted))
+            var items = await views.ListTrashAsync(farmId, context.RequestAborted);
+            var people = await People.LoadAsync(context, items.Select(item => item.TrashedByUserId));
+            return TypedResults.Ok(items
                 .Select(item => new TrashItemInfo(
                     item.Field.Id,
                     item.State.Name,
@@ -25,7 +27,8 @@ internal static class TrashEndpoints
                     item.Area,
                     item.Field.TrashedAt!.Value,
                     item.Field.TrashedByDeviceId,
-                    FieldDetailInfo.DeviceName(item.Field.TrashedByDeviceId, deviceNames)))
+                    FieldDetailInfo.DeviceName(item.Field.TrashedByDeviceId, deviceNames),
+                    people.Find(item.TrashedByUserId)))
                 .ToArray());
         });
 
@@ -39,7 +42,7 @@ internal static class TrashEndpoints
             Result(await operations.RestoreFromTrashAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted)))
             .ProducesProblems(StatusCodes.Status409Conflict);
 
-        // Only fields in the trash are removed permanently, so that removing always takes two steps, and only the trash entry
+        // Only owners remove fields permanently (FRM-02), and only fields in the trash, so that removing always takes two steps, and only the trash entry
         // the user saw, given by when it was deleted (DEL-03).
         trash.MapDelete("/fields/{id:guid}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, DateTimeOffset? trashedAt, HttpContext context, FieldUserOperations operations) =>
@@ -47,7 +50,8 @@ internal static class TrashEndpoints
             trashedAt is { } seen
                 ? Result(await operations.DeletePermanentlyAsync(WebApiFarm.GetAccess(context), id, seen, context.RequestAborted))
                 : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest))
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
 
         trash.MapPost("/trash/empty", async Task<Results<Ok<EmptiedTrashInfo>, JsonHttpResult<ApiError>>> (
             EmptyTrashRequest request, HttpContext context, FieldUserOperations operations) =>
@@ -62,7 +66,8 @@ internal static class TrashEndpoints
                 fields.ToDictionary(field => field.Id, field => field.TrashedAt),
                 context.RequestAborted)));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
     }
 
     private static Results<NoContent, NotFound, JsonHttpResult<ApiError>> Result(TrashOutcome outcome) => outcome switch
@@ -76,10 +81,12 @@ internal static class TrashEndpoints
 }
 
 /// <summary>
-/// A field in the trash, with who moved it there: a device, or the web interface if <c>TrashedByDeviceId</c> is null.
+/// A field in the trash, with who moved it there: a device, or a person in the web interface. Both are null
+/// if it was deleted there and nothing says by whom.
 /// </summary>
 public sealed record TrashItemInfo(
-    Guid Id, string Name, BoundaryInfo? Boundary, double Area, DateTimeOffset TrashedAt, Guid? TrashedByDeviceId, string? TrashedByDeviceName);
+    Guid Id, string Name, BoundaryInfo? Boundary, double Area, DateTimeOffset TrashedAt, Guid? TrashedByDeviceId, string? TrashedByDeviceName,
+    PersonInfo? TrashedBy);
 
 /// <summary>A trash entry the user saw: the field and when it was deleted.</summary>
 public sealed record SeenTrashItem(Guid Id, DateTimeOffset TrashedAt);

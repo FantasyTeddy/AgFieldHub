@@ -26,7 +26,7 @@ import { useOverviewLegend } from "./fields/legend.ts";
 import { toMapFields } from "./fields/marker.ts";
 import { useListFormat, usePartName, useSource } from "./fields/parts.ts";
 import classes from "./DashboardPage.module.css";
-import { useFarmId, useFarmPath } from "../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../api/farms.ts";
 
 /** At most this many fields to check are shown before "Show more". */
 const shownFields = 4;
@@ -325,27 +325,38 @@ function RecentActivity({ activity, conflicts }: Dashboard) {
 /**
  * For an account without fields: connect the devices and move from AgShare (UI-02, UI-08). It stays until the first field
  * arrives, so that its later steps remain visible after the first device was added. After that, the guide is on the
- * devices page.
+ * devices page. Members cannot add devices, so they only learn why there is nothing yet (FRM-02).
  */
 function Welcome({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   const inFarm = useFarmPath();
+  const isOwner = useIsOwner();
   return (
-    <Page title={t("dashboard.welcome.title")} tabTitle={t("dashboard.title")}>
-      <Text>{t("dashboard.welcome.text")}</Text>
+    <Page
+      title={t(isOwner ? "dashboard.welcome.title" : "dashboard.nothing.title")}
+      tabTitle={t("dashboard.title")}
+    >
+      {!isOwner && <StageMap label={t("fields.mapLabel")} legend={[]} />}
+      <Text>
+        {t(isOwner ? "dashboard.welcome.text" : "dashboard.nothing.text")}
+      </Text>
       {dashboard.devices.length > 0 && (
         <Section title={t("devices.title")}>
           <DeviceList devices={dashboard.devices} />
         </Section>
       )}
-      <div>
-        <Button component={Link} to={inFarm("/devices/new")}>
-          {t("devices.add")}
-        </Button>
-      </div>
-      <Sheet label={t("agShare.title")}>
-        <AgShareGuide />
-      </Sheet>
+      {isOwner && (
+        <>
+          <div>
+            <Button component={Link} to={inFarm("/devices/new")}>
+              {t("devices.add")}
+            </Button>
+          </div>
+          <Sheet label={t("agShare.title")}>
+            <AgShareGuide />
+          </Sheet>
+        </>
+      )}
     </Page>
   );
 }
@@ -356,6 +367,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
   const format = useFormat();
   const navigate = useNavigate();
   const inFarm = useFarmPath();
+  const isOwner = useIsOwner();
   const heading = useHeading(dashboard);
   const fields = useQuery(fieldsQuery(useFarmId())).data;
   // Kept between the regular refreshes, so that the map keeps the user's zoom until something changes.
@@ -390,13 +402,15 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           {dashboard.devices.length === 0 ? (
             <Stack gap="xs" align="flex-start">
               <Text>{t("dashboard.noDevices")}</Text>
-              <Button
-                component={Link}
-                to={inFarm("/devices/new")}
-                variant="default"
-              >
-                {t("devices.add")}
-              </Button>
+              {isOwner && (
+                <Button
+                  component={Link}
+                  to={inFarm("/devices/new")}
+                  variant="default"
+                >
+                  {t("devices.add")}
+                </Button>
+              )}
             </Stack>
           ) : (
             <DeviceList devices={dashboard.devices} />

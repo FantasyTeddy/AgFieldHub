@@ -5,10 +5,12 @@ import {
 } from "@tanstack/react-query";
 import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { api, unwrap } from "./client.ts";
+import { api, ensureOk, unwrap } from "./client.ts";
 import type { components } from "./schema.ts";
 
 export type Farm = components["schemas"]["FarmInfo"];
+export type FarmRole = components["schemas"]["FarmRole"];
+export type FarmMember = components["schemas"]["FarmMemberInfo"];
 
 /** The farms the user is a member of, in the order in which they joined (FRM-01). */
 export const farmsQuery = queryOptions({
@@ -40,6 +42,11 @@ export function useFarmId(): string {
     throw new Error("This page requires a farm.");
   }
   return farm.id;
+}
+
+/** Whether the user is an owner of the open farm. Members do not see what only owners can do (FRM-02, FRM-06). */
+export function useIsOwner(): boolean {
+  return useFarmPlace().farm?.role === "Owner";
 }
 
 /** The address of a page in a farm, for example "/farms/123/fields" for "/fields". */
@@ -91,5 +98,68 @@ export function useRenameFarm(farmId: string) {
       // The bell names the farms too.
       void queryClient.invalidateQueries({ queryKey: ["fields", "attention"] });
     },
+  });
+}
+
+/** The members of a farm (FRM-02). */
+export function membersQuery(farmId: string) {
+  return queryOptions({
+    queryKey: ["members", farmId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/farms/{farmId}/members", {
+          params: { path: { farmId } },
+        }),
+      ),
+  });
+}
+
+/** Changes the role of a member, or without a role ends the membership: an owner removes someone, or the user leaves. */
+export function useChangeMember(farmId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      member,
+      role,
+    }: {
+      member: FarmMember;
+      role: FarmRole | null;
+    }) => {
+      const path = { farmId, userId: member.userId };
+      ensureOk(
+        role === null
+          ? await api.DELETE("/app/api/farms/{farmId}/members/{userId}", {
+              params: { path },
+            })
+          : await api.PUT("/app/api/farms/{farmId}/members/{userId}/role", {
+              params: { path },
+              body: { role },
+            }),
+      );
+    },
+    onSuccess: (_, { member, role }) => {
+      if (member.isYou) {
+        queryClient.setQueryData(farmsQuery.queryKey, (farms) =>
+          farms?.flatMap((farm) =>
+            farm.id !== farmId
+              ? [farm]
+              : role === null
+                ? []
+                : [{ ...farm, role }],
+          ),
+        );
+        // The bell counts the farms of the user.
+        void queryClient.invalidateQueries({
+          queryKey: ["fields", "attention"],
+        });
+      }
+    },
+    // Also after a refusal: the list may be old.
+    onSettled: (_, error, { member, role }) =>
+      error === null && member.isYou && role === null
+        ? undefined
+        : queryClient.invalidateQueries({
+            queryKey: membersQuery(farmId).queryKey,
+          }),
   });
 }

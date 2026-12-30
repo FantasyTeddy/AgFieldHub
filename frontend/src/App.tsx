@@ -152,12 +152,25 @@ function NotFoundWindow({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The window of the farm of the address, for its owners. */
+/** The window of the farm of the address. It closes when the user is no longer a member. */
 function OwnFarmWindow({ onClose }: { onClose: () => void }) {
   const { farmId } = useParams();
   const { data: farms } = useSuspenseQuery(farmsQuery);
   const farm = farms.find(({ id }) => id === farmId);
-  return farm?.role === "Owner" ? (
+  const [shown, setShown] = useState<string | null>(null);
+  if (farm && shown !== farm.id) {
+    setShown(farm.id);
+  }
+  const isGone = farm === undefined && shown === farmId;
+  useEffect(() => {
+    if (isGone) {
+      onClose();
+    }
+  }, [isGone, onClose]);
+  if (isGone) {
+    return null;
+  }
+  return farm ? (
     <FarmWindow farm={farm} onClose={onClose} />
   ) : (
     <NotFoundWindow onClose={onClose} />

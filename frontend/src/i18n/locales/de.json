@@ -59,6 +59,50 @@
     "none": {
       "title": "Noch kein Betrieb",
       "text": "Sie sind in keinem Betrieb Mitglied. Erstellen Sie einen, oder öffnen Sie den Link einer Einladung."
+    },
+    "members": {
+      "title": "Mitglieder",
+      "owner": "Besitzer",
+      "member": "Mitglied",
+      "you": "(Sie)",
+      "roleOf": "Rolle von {{name}}",
+      "rights": "Mitglieder sehen alle Felder, stellen Versionen wieder her, lösen Konflikte und verschieben Felder in den Papierkorb. Besitzer verwalten zusätzlich Mitglieder und Geräte und löschen Felder endgültig.",
+      "onlyOwner": "Sie sind der einzige Besitzer. Sie können den Betrieb verlassen oder die Rolle abgeben, sobald ein anderes Mitglied Besitzer ist.",
+      "gone": "Sie sind nicht mehr Mitglied von „{{farm}}“.",
+      "makeOwner": {
+        "title": "{{name}} zum Besitzer machen?",
+        "summary": "{{name}} kann dann auch Mitglieder und Geräte verwalten, den Betrieb umbenennen und Felder endgültig löschen.",
+        "highlight": "Besitzer können auch andere Besitzer entfernen, auch Sie.",
+        "action": "Zum Besitzer machen"
+      },
+      "makeMember": {
+        "title": "{{name}} zum Mitglied machen?",
+        "summary": "{{name}} kann dann keine Mitglieder und Geräte mehr verwalten, den Betrieb nicht mehr umbenennen und Felder nicht mehr endgültig löschen.",
+        "details": "{{name}} sieht weiterhin alle Felder und kann sie ändern.",
+        "action": "Zum Mitglied machen"
+      },
+      "giveUp": {
+        "title": "Besitzerrolle abgeben?",
+        "summary": "Sie können dann keine Mitglieder und Geräte mehr verwalten, den Betrieb nicht mehr umbenennen und Felder nicht mehr endgültig löschen.",
+        "highlight": "Nur ein anderer Besitzer kann Ihnen die Rolle wieder geben.",
+        "action": "Besitzerrolle abgeben"
+      },
+      "remove": {
+        "button": "Entfernen",
+        "title": "{{name}} entfernen?",
+        "summary": "{{name}} sieht diesen Betrieb nicht mehr.",
+        "highlight": "Die Felder, die Geräte und der Verlauf bleiben.",
+        "details": "Die Geräte behalten ihre Schlüssel. Ein Gerät, das {{name}} verwendet, synchronisiert weiter, bis Sie seinen Schlüssel auf der Seite „Geräte“ sperren.",
+        "action": "Aus dem Betrieb entfernen"
+      },
+      "leave": {
+        "help": "Die Felder, die Geräte und der Verlauf bleiben im Betrieb.",
+        "title": "„{{farm}}“ verlassen?",
+        "summary": "Sie sehen die Felder und Geräte des Betriebs nicht mehr.",
+        "highlight": "Zurück kommen Sie nur mit einer neuen Einladung.",
+        "details": "Die Felder, die Geräte und der Verlauf bleiben im Betrieb. Ihr Konto und Ihre anderen Betriebe bleiben, wie sie sind.",
+        "action": "Betrieb verlassen"
+      }
     }
   },
   "setup": {
@@ -137,6 +181,10 @@
     "welcome": {
       "title": "Den ersten Traktor verbinden",
       "text": "Jede AgOpenGPS-Installation, zum Beispiel das Tablet in einem Traktor, wird hier als Gerät mit eigenem Schlüssel hinzugefügt. Seine Felder erscheinen hier, sobald es sie hochlädt."
+    },
+    "nothing": {
+      "title": "Noch keine Felder",
+      "text": "Die Felder erscheinen hier, sobald ein Gerät des Betriebs sie hochlädt. Die Besitzer des Betriebs fügen die Geräte hinzu."
     }
   },
   "fields": {
@@ -391,6 +439,11 @@
       "conflict": "Mit Konflikt hochgeladen, Version {{number}}",
       "deleted": "In den Papierkorb verschoben",
       "restored": "Durch einen Upload aus dem Papierkorb zurück, Version {{number}}"
+    },
+    "none": "Noch keine Geräte.",
+    "member": {
+      "title": "Geräte des Betriebs",
+      "text": "Die Besitzer des Betriebs fügen Geräte hinzu und verwalten ihre Schlüssel."
     }
   },
   "settings": {
@@ -484,7 +537,9 @@
     "InvalidServerAddress": "Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt, ohne ? oder #.",
     "InvalidLogRetention": "Wählen Sie 1 bis 30 Tage.",
     "DeletionScheduled": "Dieses Konto wird gelöscht.",
-    "TextTooLong": "Dieser Text ist zu lang. Eine rechtliche Seite kann 50 000 Zeichen haben, der Begrüßungstext 1000."
+    "TextTooLong": "Dieser Text ist zu lang. Eine rechtliche Seite kann 50 000 Zeichen haben, der Begrüßungstext 1000.",
+    "LastOwner": "Ein Betrieb braucht mindestens einen Besitzer. Machen Sie zuerst ein anderes Mitglied zum Besitzer.",
+    "NotAMember": "Diese Person ist nicht mehr Mitglied des Betriebs."
   },
   "map": {
     "roleDescription": "Karte"
@@ -498,7 +553,9 @@
   },
   "trash": {
     "title": "Papierkorb",
-    "intro": "Felder, die auf einem Gerät oder hier gelöscht wurden. Geräte sehen sie nicht mehr. Lädt ein Gerät eines wieder hoch, kommt es zurück. Nur hier können Sie sie endgültig löschen.",
+    "intro": "Felder, die auf einem Gerät oder hier gelöscht wurden. Geräte sehen sie nicht mehr. Lädt ein Gerät eines wieder hoch, kommt es zurück.",
+    "introOwner": "Nur hier können Sie sie endgültig löschen.",
+    "introMember": "Nur Besitzer des Betriebs können sie endgültig löschen.",
     "empty": "Der Papierkorb ist leer.",
     "link": "Papierkorb",
     "linkCount": "Papierkorb ({{count}})",
@@ -554,11 +611,11 @@
       "resetLink": "Link für neues Passwort erstellen",
       "disable": "Deaktivieren",
       "disableTitle": "{{email}} deaktivieren?",
-      "disableSummary": "Der Benutzer wird sofort abgemeldet und kann sich nicht mehr anmelden. Seine Geräte synchronisieren nicht mehr.",
+      "disableSummary": "Der Benutzer wird sofort abgemeldet und kann sich nicht mehr anmelden.",
       "disableHighlight": "Es wird nichts gelöscht.",
-      "disableDetails": "Sie können das Konto jederzeit wieder aktivieren; alle Felder und Geräte bleiben erhalten.",
+      "disableDetails": "Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat. Sie können das Konto jederzeit wieder aktivieren.",
       "enable": "Aktivieren",
-      "disabledNote": "Dieses Konto ist deaktiviert. Sein Benutzer kann sich nicht anmelden, und seine Geräte werden abgewiesen.",
+      "disabledNote": "Sein Benutzer kann sich nicht anmelden. Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat.",
       "search": "Nach Name oder E-Mail-Adresse suchen",
       "noMatch": "Kein Konto und keine Einladung passt.",
       "invited": "Eingeladen",
@@ -580,7 +637,7 @@
       "back": "Alle Benutzer",
       "password": "Passwort",
       "passwordHelp": "Für alle, die sich nicht mehr anmelden können.",
-      "disableHelp": "Der Benutzer wird abgemeldet und kann sich nicht mehr anmelden; seine Geräte synchronisieren nicht mehr. Es wird nichts gelöscht.",
+      "disableHelp": "Der Benutzer wird abgemeldet und kann sich nicht mehr anmelden. Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat. Es wird nichts gelöscht.",
       "deleteHelp": "Sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie oder die Person es abbrechen.",
       "notFound": "Konto nicht gefunden",
       "noName": "Noch kein Name"

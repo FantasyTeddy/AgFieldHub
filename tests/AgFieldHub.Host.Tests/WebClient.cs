@@ -133,4 +133,6 @@ public sealed record AccountDto(
 
 public sealed record FarmDto(Guid Id, string? Name, string Role);
 
+public sealed record FarmMemberDto(Guid UserId, string? Name, string Email, string Role, bool IsYou);
+
 public sealed record ApiErrorDto(string Code, int? RetryAfterSeconds = null);

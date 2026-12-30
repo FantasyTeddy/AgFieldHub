@@ -25,7 +25,7 @@ import { useDevicesContext, useKeyShown } from "./devicesContext.ts";
 import { DeviceSheet, SheetHeading } from "./DeviceSheet.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
-import { useFarmId, useFarmPath } from "../../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../../api/farms.ts";
 
 function RenameForm({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
@@ -256,7 +256,8 @@ function DeleteSection({ device }: { device: DeviceInfo }) {
 }
 
 /**
- * A device beside the list: its name, what it did last, its key and deleting it (DEV-01, DEV-05, DEV-06).
+ * A device beside the list: its name, what it did last, its key and deleting it (DEV-01, DEV-05, DEV-06). Members see only
+ * what it did (FRM-02).
  *
  * After the key was replaced, the new key is shown on its own with the steps in AgOpenGPS, until the user is done: it is
  * never next to other actions such as revoking. The list is told, so that it opens no other device meanwhile.
@@ -265,6 +266,7 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const format = useFormat();
   const replaceKey = useReplaceKey(device.id);
+  const isOwner = useIsOwner();
   useKeyShown(replaceKey.data !== undefined);
 
   if (replaceKey.data) {
@@ -297,12 +299,18 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
         t("devices.detail.created", { time: format.date(device.createdAt) }),
       ].join(", ")}
     >
-      <div className={classes.section}>
-        <RenameForm device={device} />
-      </div>
+      {isOwner && (
+        <div className={classes.section}>
+          <RenameForm device={device} />
+        </div>
+      )}
       <LastChanges device={device} />
-      <KeySection device={device} replaceKey={replaceKey} />
-      <DeleteSection device={device} />
+      {isOwner && (
+        <>
+          <KeySection device={device} replaceKey={replaceKey} />
+          <DeleteSection device={device} />
+        </>
+      )}
     </DeviceSheet>
   );
 }

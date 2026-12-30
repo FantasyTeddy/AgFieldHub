@@ -15,4 +15,15 @@ public interface IFarmStore
 
     /// <summary>Renames the farm; false if it does not exist any more.</summary>
     Task<bool> SetNameAsync(Guid farmId, string name, CancellationToken cancellationToken);
+
+    /// <summary>The members of the farm, in the order in which they joined.</summary>
+    Task<IReadOnlyList<FarmPerson>> ListMembersAsync(Guid farmId, CancellationToken cancellationToken);
+
+    Task SetRoleAsync(Guid farmId, Guid userId, FarmRole role, CancellationToken cancellationToken);
+
+    /// <summary>Ends the membership. The fields, devices and history of the farm do not change (FRM-04).</summary>
+    Task RemoveMemberAsync(Guid farmId, Guid userId, CancellationToken cancellationToken);
 }
+
+/// <summary>A member of a farm as the other members see them (FRM-07). An account from version 0.9 may have no name yet.</summary>
+public sealed record FarmPerson(Guid UserId, string? Name, string Email, FarmRole Role);

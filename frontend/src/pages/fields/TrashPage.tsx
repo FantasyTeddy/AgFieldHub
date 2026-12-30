@@ -25,7 +25,7 @@ import { useTrashLegend } from "./legend.ts";
 import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
 import classes from "./TrashPage.module.css";
-import { useFarmId, useFarmPath } from "../../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../../api/farms.ts";
 
 /** A field in the trash: restore it, or remove it permanently after a confirmation (DEL-01, DEL-03). */
 function TrashEntry({ item }: { item: TrashItem }) {
@@ -35,6 +35,7 @@ function TrashEntry({ item }: { item: TrashItem }) {
   const deletion = useDeletion();
   const restore = useRestoreFromTrash(item.id);
   const remove = useDeletePermanently(item.id);
+  const isOwner = useIsOwner();
   const titleId = `trash-${item.id}`;
   return (
     <li className={`${list.row} ${classes.item}`}>
@@ -56,6 +57,7 @@ function TrashEntry({ item }: { item: TrashItem }) {
           {
             deviceId: item.trashedByDeviceId,
             deviceName: item.trashedByDeviceName,
+            person: item.trashedBy,
           },
           { device: "trash.deleted", web: "trash.deletedWeb" },
           { time: format.dateTime(item.trashedAt) },
@@ -83,21 +85,24 @@ function TrashEntry({ item }: { item: TrashItem }) {
         >
           {t("trash.restore")}
         </Button>
-        <RemoveButton
-          name={item.name}
-          describedBy={titleId}
-          onConfirm={() => remove.mutateAsync(item.trashedAt)}
-        />
+        {isOwner && (
+          <RemoveButton
+            name={item.name}
+            describedBy={titleId}
+            onConfirm={() => remove.mutateAsync(item.trashedAt)}
+          />
+        )}
       </Group>
     </li>
   );
 }
 
-/** The fields in the trash (DEL-01). Fields are removed permanently only here (DEL-03). */
+/** The fields in the trash (DEL-01). Fields are removed permanently only here, by owners of the farm (DEL-03). */
 export function TrashPage() {
   const { t } = useTranslation();
   const farmId = useFarmId();
   const inFarm = useFarmPath();
+  const isOwner = useIsOwner();
   const query = useQuery(trashQuery(farmId));
   const empty = useEmptyTrash();
   const navigate = useNavigate();
@@ -134,7 +139,7 @@ export function TrashPage() {
     <Page
       title={t("trash.title")}
       back={{ to: inFarm("/fields"), label: t("fields.back") }}
-      description={t("trash.intro")}
+      description={`${t("trash.intro")} ${t(isOwner ? "trash.introOwner" : "trash.introMember")}`}
     >
       <StageMap
         label={t("fields.mapLabel")}
@@ -152,27 +157,29 @@ export function TrashPage() {
             ))}
           </ul>
           <ErrorAlert error={empty.error} />
-          <div>
-            <ConfirmButton
-              label={t("trash.emptyTrash")}
-              title={t("trash.emptyTitle", { count: items.length })}
-              summary={t("trash.emptySummary")}
-              highlight={{
-                title: t("trash.removeWarning"),
-                text: t("trash.removeWarningText"),
-                warning: true,
-              }}
-              color="red"
-              onConfirm={() =>
-                empty.mutateAsync(items).then((result) =>
-                  notifications.show({
-                    color: "green",
-                    message: t("trash.emptied", { count: result.removed }),
-                  }),
-                )
-              }
-            />
-          </div>
+          {isOwner && (
+            <div>
+              <ConfirmButton
+                label={t("trash.emptyTrash")}
+                title={t("trash.emptyTitle", { count: items.length })}
+                summary={t("trash.emptySummary")}
+                highlight={{
+                  title: t("trash.removeWarning"),
+                  text: t("trash.removeWarningText"),
+                  warning: true,
+                }}
+                color="red"
+                onConfirm={() =>
+                  empty.mutateAsync(items).then((result) =>
+                    notifications.show({
+                      color: "green",
+                      message: t("trash.emptied", { count: result.removed }),
+                    }),
+                  )
+                }
+              />
+            </div>
+          )}
         </>
       )}
     </Page>

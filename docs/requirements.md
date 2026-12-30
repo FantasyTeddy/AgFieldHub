@@ -444,7 +444,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **FRM-07: Names of people** (agreed; 2026-12-30)
   - Every account has a name. It is required when an account is created in the web interface: at set-up, at sign-up and with an invitation. Any text of a reasonable length is accepted.
   - An account without a name, from version 0.9 or created by configuration or command, is asked for it the next time the person opens the web interface, before anything else. Until then, others see its email address. Its devices are not affected.
-  - The members of a farm and its history are shown with these names.
+  - The members of a farm and its history are shown with these names. The list of members also shows the email addresses, to all members.
   - Acceptance:
     - a version restored by a member shows the member's name to the other members;
     - no account can be created in the web interface without a name;

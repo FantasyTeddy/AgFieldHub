@@ -15,7 +15,7 @@ import { DevicesMap } from "./DevicesMap.tsx";
 import type { DevicesContext } from "./devicesContext.ts";
 import { ServerAddress } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
-import { useFarmId, useFarmPath } from "../../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../../api/farms.ts";
 
 /** A device in the list: its name and when it was last seen (DEV-03). It leads to its details. */
 function DeviceRow({
@@ -74,6 +74,7 @@ export function DevicesPage() {
   });
   const farmId = useFarmId();
   const inFarm = useFarmPath();
+  const isOwner = useIsOwner();
   const opened = useMatch("/farms/:farmId/devices/:id")?.params.id;
   const onlyList = useMatch("/farms/:farmId/devices") !== null;
   const alone = phone && !onlyList;
@@ -94,7 +95,7 @@ export function DevicesPage() {
           tabTitle={onlyList ? t("devices.title") : null}
         >
           {devices.length === 0 ? (
-            <Text>{t("devices.empty")}</Text>
+            <Text>{t(isOwner ? "devices.empty" : "devices.none")}</Text>
           ) : (
             <ul className={list.list} aria-label={t("devices.title")}>
               {devices.map((device) => (
@@ -102,16 +103,18 @@ export function DevicesPage() {
               ))}
             </ul>
           )}
-          <div>
-            {keyShown ? (
-              // Like the rows: leaving would lose the key.
-              <Button disabled>{t("devices.add")}</Button>
-            ) : (
-              <Button component={Link} to={inFarm("/devices/new")}>
-                {t("devices.add")}
-              </Button>
-            )}
-          </div>
+          {isOwner && (
+            <div>
+              {keyShown ? (
+                // Like the rows: leaving would lose the key.
+                <Button disabled>{t("devices.add")}</Button>
+              ) : (
+                <Button component={Link} to={inFarm("/devices/new")}>
+                  {t("devices.add")}
+                </Button>
+              )}
+            </div>
+          )}
         </Page>
       )}
       {wide && (
@@ -129,9 +132,25 @@ export function DevicesPage() {
   );
 }
 
-/** Beside the list while no device is opened: the address for AgOpenGPS, and how to move from AgShare (UI-08). */
+/**
+ * Beside the list while no device is opened: the address for AgOpenGPS, and how to move from AgShare (UI-08). Both need the
+ * key of a device, so members learn that the owners manage them (FRM-02).
+ */
 export function ConnectingPage() {
   const { t } = useTranslation();
+  const isOwner = useIsOwner();
+  if (!isOwner) {
+    return (
+      <Sheet label={t("devices.member.title")}>
+        <Stack gap="xs" maw={640}>
+          <Title order={2} fz="1.5rem">
+            {t("devices.member.title")}
+          </Title>
+          <Text>{t("devices.member.text")}</Text>
+        </Stack>
+      </Sheet>
+    );
+  }
   return (
     <Sheet label={t("devices.connect.title")}>
       <Stack gap="xl" maw={640}>

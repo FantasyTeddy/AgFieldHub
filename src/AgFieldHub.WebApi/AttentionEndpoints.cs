@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Builder;
@@ -22,12 +23,13 @@ internal static class AttentionEndpoints
             var userId = WebApiUser.GetUserId(context);
             var cancellation = context.RequestAborted;
             var ofFarms = new List<FarmAttentionInfo>();
-            foreach (var (farm, _) in await farms.ListAsync(userId, cancellation))
+            foreach (var (farm, role) in await farms.ListAsync(userId, cancellation))
             {
                 var (_, pairs) = await views.SummarizeAsync(farm.Id, cancellation);
                 ofFarms.Add(new FarmAttentionInfo(
                     farm.Id,
                     farm.Name,
+                    role,
                     [.. (await views.ListOpenConflictsAsync(farm.Id, cancellation))
                         .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
                     [.. (await views.CountOpenEntriesAsync(farm.Id, cancellation))
@@ -40,7 +42,7 @@ internal static class AttentionEndpoints
             string? newVersion = null;
             if (await accounts.FindAsync(userId, cancellation) is { IsAdmin: true })
             {
-                if (BackupStatusInfo.From(backups.GetStatus(), time.GetUtcNow()) is { Problem: not Core.Domain.BackupProblem.None } status)
+                if (BackupStatusInfo.From(backups.GetStatus(), time.GetUtcNow()) is { Problem: not BackupProblem.None } status)
                 {
                     backupProblem = status;
                 }
@@ -62,10 +64,14 @@ internal static class AttentionEndpoints
 /// </summary>
 public sealed record AttentionInfo(FarmAttentionInfo[] Farms, BackupStatusInfo? Backups, string? NewVersion);
 
-/// <summary>What needs attention in a farm. Its name is null while no owner has given it one.</summary>
+/// <summary>
+/// What needs attention in a farm. Its name is null while no owner has given it one. The name and the role tell the web interface
+/// that someone else changed them.
+/// </summary>
 public sealed record FarmAttentionInfo(
     Guid FarmId,
     string? FarmName,
+    FarmRole Role,
     OpenConflictInfo[] Conflicts,
     OpenEntriesInfo[] OpenEntries,
     DuplicateInfo[] PossibleDuplicates);

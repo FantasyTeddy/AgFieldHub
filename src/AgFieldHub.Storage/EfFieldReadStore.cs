@@ -88,13 +88,23 @@ public sealed class EfFieldReadStore(AgFieldHubDbContext db) : IFieldReadStore
     public Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.AsNoTracking().Where(original => original.Hash == hash).Select(original => original.Format).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<(Field Field, FieldState State)>> ListTrashAsync(Guid farmId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<(Field Field, FieldState State, Guid? TrashedByUserId)>> ListTrashAsync(Guid farmId, CancellationToken cancellationToken)
     {
         var rows = await db.Fields.AsNoTracking()
             .Where(field => field.FarmId == farmId && field.TrashedAt != null)
-            .Join(db.Versions.AsNoTracking(), field => field.CurrentVersionId, version => version.Id, (field, version) => new { field, version.State })
+            .Join(db.Versions.AsNoTracking(), field => field.CurrentVersionId, version => version.Id, (field, version) => new
+            {
+                field,
+                version.State,
+                // Recorded together with the deletion.
+                UserId = db.Activities
+                    .Where(activity => activity.FieldId == field.Id && activity.Kind == ActivityKind.Deletion
+                        && activity.Time == field.TrashedAt && activity.DeviceId == field.TrashedByDeviceId)
+                    .Select(activity => activity.UserId)
+                    .FirstOrDefault(),
+            })
             .ToListAsync(cancellationToken);
-        return [.. rows.OrderByDescending(row => row.field.TrashedAt).Select(row => (row.field, row.State))];
+        return [.. rows.OrderByDescending(row => row.field.TrashedAt).Select(row => (row.field, row.State, row.UserId))];
     }
 
     public async Task<IReadOnlyList<Activity>> GetActivitiesAsync(

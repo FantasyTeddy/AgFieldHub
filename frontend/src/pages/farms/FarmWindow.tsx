@@ -11,6 +11,7 @@ import {
 } from "../../layout/AppWindow.tsx";
 import { useTabTitle } from "../../layout/windows.ts";
 import { FarmNameInput } from "./FarmNameInput.tsx";
+import { LeaveSection, MembersSection } from "./MembersSection.tsx";
 
 /** An owner can rename the farm at any time (FRM-01). */
 function NameForm({ farm }: { farm: Farm }) {
@@ -55,7 +56,7 @@ function NameForm({ farm }: { farm: Farm }) {
   );
 }
 
-/** The window of a farm, for its owners (FRM-06). */
+/** The window of a farm: its members and, for owners, what they can change (FRM-06). */
 export function FarmWindow({
   farm,
   onClose,
@@ -68,7 +69,9 @@ export function FarmWindow({
   return (
     <AppWindow title={title} size="54rem" onClose={onClose}>
       <WindowBody>
-        <NameForm farm={farm} />
+        <MembersSection farm={farm} />
+        {farm.role === "Owner" && <NameForm farm={farm} />}
+        <LeaveSection farm={farm} />
       </WindowBody>
     </AppWindow>
   );

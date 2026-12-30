@@ -1013,6 +1013,193 @@
         }
       }
     },
+    "/app/api/farms/{farmId}/members": {
+      "get": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FarmMemberInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/members/{userId}/role": {
+      "put": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/members/{userId}": {
+      "delete": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/farms/{farmId}/conflicts": {
       "get": {
         "tags": [
@@ -1197,6 +1384,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1272,6 +1469,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -1397,6 +1604,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found"
           }
@@ -1449,6 +1666,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found"
           }
@@ -1493,6 +1720,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -1619,6 +1856,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -2305,6 +2552,16 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
@@ -4285,6 +4542,7 @@
         "required": [
           "farmId",
           "farmName",
+          "role",
           "conflicts",
           "openEntries",
           "possibleDuplicates"
@@ -4300,6 +4558,9 @@
               "null",
               "string"
             ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/FarmRole"
           },
           "conflicts": {
             "type": "array",
@@ -4320,7 +4581,7 @@
             }
           }
         },
-        "description": "What needs attention in a farm. Its name is null while no owner has given it one."
+        "description": "What needs attention in a farm. Its name is null while no owner has given it one. The name and the role tell the web interface\nthat someone else changed them."
       },
       "FarmInfo": {
         "required": [
@@ -4346,6 +4607,38 @@
         },
         "description": "A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface\n            calls it \"My farm\"."
       },
+      "FarmMemberInfo": {
+        "required": [
+          "userId",
+          "name",
+          "email",
+          "role",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FarmRole"
+          },
+          "isYou": {
+            "type": "boolean"
+          }
+        },
+        "description": "A member of a farm (FRM-02), as the other members see it."
+      },
       "FarmNameRequest": {
         "required": [
           "name"
@@ -4363,6 +4656,24 @@
           "Owner"
         ],
         "description": "What a member may do in a farm (FRM-02)."
+      },
+      "FarmRoleRequest": {
+        "required": [
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FarmRole"
+              }
+            ]
+          }
+        }
       },
       "FieldConflictInfo": {
         "required": [
@@ -4412,6 +4723,7 @@
           "trashedAt",
           "trashedByDeviceId",
           "trashedByDeviceName",
+          "trashedBy",
           "openConflicts",
           "history"
         ],
@@ -4454,6 +4766,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "trashedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PersonInfo"
+              }
             ]
           },
           "openConflicts": {
@@ -5052,6 +5374,8 @@
           "InvalidName",
           "NameRequired",
           "OwnerRequired",
+          "LastOwner",
+          "NotAMember",
           "InvalidDeviceName",
           "DeviceInHistory",
           "AlreadyCurrent",
@@ -5482,7 +5806,8 @@
           "area",
           "trashedAt",
           "trashedByDeviceId",
-          "trashedByDeviceName"
+          "trashedByDeviceName",
+          "trashedBy"
         ],
         "type": "object",
         "properties": {
@@ -5523,9 +5848,19 @@
               "null",
               "string"
             ]
+          },
+          "trashedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PersonInfo"
+              }
+            ]
           }
         },
-        "description": "A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null."
+        "description": "A field in the trash, with who moved it there: a device, or a person in the web interface. Both are null\nif it was deleted there and nothing says by whom."
       },
       "UnitSystem": {
         "enum": [

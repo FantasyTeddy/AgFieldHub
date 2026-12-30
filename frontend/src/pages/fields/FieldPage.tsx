@@ -41,7 +41,7 @@ import { ProblemCard } from "./ProblemCard.tsx";
 import { problemKey, useProblemOnMap, useProblems } from "./problems.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import classes from "./FieldPage.module.css";
-import { useFarmId, useFarmPath } from "../../api/farms.ts";
+import { useFarmId, useFarmPath, useIsOwner } from "../../api/farms.ts";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -301,6 +301,7 @@ function InTrash({ field }: { field: FieldDetail }) {
   const inFarm = useFarmPath();
   const restore = useRestoreFromTrash(field.id);
   const remove = useDeletePermanently(field.id);
+  const isOwner = useIsOwner();
   return (
     <Callout
       icon={IconTrash}
@@ -308,6 +309,7 @@ function InTrash({ field }: { field: FieldDetail }) {
         {
           deviceId: field.trashedByDeviceId,
           deviceName: field.trashedByDeviceName,
+          person: field.trashedBy,
         },
         { device: "trash.inTrash", web: "trash.inTrashWeb" },
         { time: format.dateTime(field.trashedAt ?? "") },
@@ -330,14 +332,16 @@ function InTrash({ field }: { field: FieldDetail }) {
           >
             {t("trash.restore")}
           </Button>
-          <RemoveButton
-            name={field.state.name}
-            onConfirm={() =>
-              remove
-                .mutateAsync(field.trashedAt ?? "")
-                .then(() => navigate(inFarm("/fields/trash")))
-            }
-          />
+          {isOwner && (
+            <RemoveButton
+              name={field.state.name}
+              onConfirm={() =>
+                remove
+                  .mutateAsync(field.trashedAt ?? "")
+                  .then(() => navigate(inFarm("/fields/trash")))
+              }
+            />
+          )}
         </>
       }
     >

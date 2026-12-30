@@ -72,6 +72,12 @@ public enum ProblemCode
     /// <summary>Only owners of the farm can do this (FRM-02).</summary>
     OwnerRequired,
 
+    /// <summary>The farm would be left without an owner (FRM-02).</summary>
+    LastOwner,
+
+    /// <summary>The person is not a member of the farm, for example because another owner removed them before.</summary>
+    NotAMember,
+
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
 

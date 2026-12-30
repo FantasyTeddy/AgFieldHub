@@ -87,9 +87,10 @@ export function fakeServer(
             !attentionFails
           ? {
               body: {
-                farms: farms.map(({ id, name }, index) => ({
+                farms: farms.map(({ id, name, role }, index) => ({
                   farmId: id,
                   farmName: name,
+                  role,
                   conflicts: index === 0 ? conflicts : [],
                   openEntries: index === 0 ? openEntries : [],
                   possibleDuplicates: index === 0 ? possibleDuplicates : [],

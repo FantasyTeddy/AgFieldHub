@@ -54,7 +54,7 @@ function fieldNamed(name: string) {
 function server(
   farms: (typeof testFarm)[],
   options: Parameters<typeof fakeServer>[1] = {},
-  account: object = testAccount,
+  account: typeof testAccount = testAccount,
 ) {
   return fakeServer(
     ({ method, path, body }) => {
@@ -87,6 +87,18 @@ function server(
           return { body: { ...emptyDashboard, fieldCount: 1 } };
         case "fields":
           return { body: [fieldNamed(`Field of ${id}`)] };
+        case "members":
+          return {
+            body: [
+              {
+                userId: account.id,
+                name: account.name,
+                email: account.email,
+                role: farm.role,
+                isYou: true,
+              },
+            ],
+          };
         case "devices":
         case "trash":
           return { body: [] };
@@ -476,21 +488,6 @@ describe("creating and renaming a farm (FRM-01)", () => {
     await address("/farms/farm-1");
     expect(
       screen.getByRole("button", { name: "Farm: Miller Farm" }),
-    ).toBeInTheDocument();
-  });
-
-  it("offers a member no window of the farm", async () => {
-    server([{ ...testFarm, role: "Member" }]);
-    const first = open("/");
-    const menu = await openMenu(/^Account/);
-    expect(
-      within(menu).queryByRole("menuitem", { name: "Manage farm" }),
-    ).not.toBeInTheDocument();
-    first.unmount();
-
-    open("/farms/farm-1/manage");
-    expect(
-      await screen.findByRole("dialog", { name: "Page not found" }),
     ).toBeInTheDocument();
   });
 });

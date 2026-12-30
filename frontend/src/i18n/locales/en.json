@@ -59,6 +59,50 @@
     "none": {
       "title": "No farm yet",
       "text": "You are not a member of a farm. Create one, or open the link of an invitation."
+    },
+    "members": {
+      "title": "Members",
+      "owner": "Owner",
+      "member": "Member",
+      "you": "(you)",
+      "roleOf": "Role of {{name}}",
+      "rights": "Members see all fields, restore versions, resolve conflicts, and move fields to the trash. Owners also manage members and devices, and delete fields permanently.",
+      "onlyOwner": "You are the only owner. You can leave the farm or give up the role once another member is an owner.",
+      "gone": "You are no longer a member of {{farm}}.",
+      "makeOwner": {
+        "title": "Make {{name}} an owner?",
+        "summary": "{{name}} can then also manage members and devices, rename the farm, and delete fields permanently.",
+        "highlight": "Owners can also remove other owners, including you.",
+        "action": "Make owner"
+      },
+      "makeMember": {
+        "title": "Make {{name}} a member?",
+        "summary": "{{name}} can then no longer manage members and devices, rename the farm, or delete fields permanently.",
+        "details": "{{name}} still sees all fields and can change them.",
+        "action": "Make member"
+      },
+      "giveUp": {
+        "title": "Give up the owner role?",
+        "summary": "You can then no longer manage members and devices, rename the farm, or delete fields permanently.",
+        "highlight": "Only another owner can give you the role back.",
+        "action": "Give up owner role"
+      },
+      "remove": {
+        "button": "Remove",
+        "title": "Remove {{name}}?",
+        "summary": "{{name}} no longer sees this farm.",
+        "highlight": "The fields, the devices and the history stay.",
+        "details": "The devices keep their keys. A device that {{name}} uses still synchronizes until you revoke its key on the page “Devices”.",
+        "action": "Remove from farm"
+      },
+      "leave": {
+        "help": "The fields, the devices and the history stay with the farm.",
+        "title": "Leave {{farm}}?",
+        "summary": "You no longer see the fields and devices of the farm.",
+        "highlight": "You can only come back with a new invitation.",
+        "details": "The fields, the devices and the history stay with the farm. Your account and your other farms stay as they are.",
+        "action": "Leave farm"
+      }
     }
   },
   "setup": {
@@ -137,6 +181,10 @@
     "welcome": {
       "title": "Connect your first tractor",
       "text": "Each AgOpenGPS installation, for example the tablet in a tractor, is added here as a device with its own key. Its fields then appear here when it uploads them."
+    },
+    "nothing": {
+      "title": "No fields yet",
+      "text": "The fields appear here when a device of the farm uploads them. The owners of the farm add the devices."
     }
   },
   "fields": {
@@ -391,6 +439,11 @@
       "conflict": "Uploaded with a conflict, version {{number}}",
       "deleted": "Moved to the trash",
       "restored": "Back from the trash by an upload, version {{number}}"
+    },
+    "none": "No devices yet.",
+    "member": {
+      "title": "Devices of the farm",
+      "text": "The owners of the farm add devices and manage their keys."
     }
   },
   "settings": {
@@ -484,7 +537,9 @@
     "InvalidServerAddress": "Enter an address that starts with http:// or https://, without ? or #.",
     "InvalidLogRetention": "Choose from 1 to 30 days.",
     "DeletionScheduled": "This account is being deleted.",
-    "TextTooLong": "This text is too long. A legal page can have 50,000 characters, the welcome text 1,000."
+    "TextTooLong": "This text is too long. A legal page can have 50,000 characters, the welcome text 1,000.",
+    "LastOwner": "A farm needs at least one owner. Make another member an owner first.",
+    "NotAMember": "This person is no longer a member of the farm."
   },
   "map": {
     "roleDescription": "Map"
@@ -498,7 +553,9 @@
   },
   "trash": {
     "title": "Trash",
-    "intro": "Fields deleted on a device or here. Devices no longer see them. If a device uploads one again, it comes back. Only here can you delete them permanently.",
+    "intro": "Fields deleted on a device or here. Devices no longer see them. If a device uploads one again, it comes back.",
+    "introOwner": "Only here can you delete them permanently.",
+    "introMember": "Only owners of the farm can delete them permanently.",
     "empty": "The trash is empty.",
     "link": "Trash",
     "linkCount": "Trash ({{count}})",
@@ -554,11 +611,11 @@
       "resetLink": "Create password reset link",
       "disable": "Disable",
       "disableTitle": "Disable {{email}}?",
-      "disableSummary": "The user is logged out at once and can no longer log in. Their devices stop synchronizing.",
+      "disableSummary": "The user is logged out at once and can no longer log in.",
       "disableHighlight": "Nothing is deleted.",
-      "disableDetails": "You can enable the account again at any time; all fields and devices are kept.",
+      "disableDetails": "The devices of a farm are refused while none of its members has an active account. You can enable the account again at any time.",
       "enable": "Enable",
-      "disabledNote": "This account is disabled. Its user cannot log in, and its devices are refused.",
+      "disabledNote": "Its user cannot log in. The devices of a farm are refused while none of its members has an active account.",
       "search": "Search by name or email address",
       "noMatch": "No account or invitation matches.",
       "invited": "Invited",
@@ -580,7 +637,7 @@
       "back": "All users",
       "password": "Password",
       "passwordHelp": "For someone who cannot log in any more.",
-      "disableHelp": "The user is logged out and cannot log in, and their devices stop synchronizing. Nothing is deleted.",
+      "disableHelp": "The user is logged out and cannot log in. The devices of a farm are refused while none of its members has an active account. Nothing is deleted.",
       "deleteHelp": "Locked at once and deleted for good after 7 days, with all fields, versions and devices. Until then, you or the user can cancel it.",
       "notFound": "Account not found",
       "noName": "No name yet"

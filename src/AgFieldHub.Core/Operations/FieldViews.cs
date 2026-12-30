@@ -17,7 +17,7 @@ public sealed record FieldListItem(
 
 /// <summary>
 /// A field with its history (UI-05). <c>Changes</c> holds, for each version, how it differs from its predecessor; the first
-/// version adds every part.
+/// version adds every part. <c>TrashedByUserId</c> is who moved it to the trash in the web interface, if it is there.
 /// </summary>
 public sealed record FieldView(
     Field Field,
@@ -26,10 +26,11 @@ public sealed record FieldView(
     IReadOnlyList<UploadGroup> History,
     IReadOnlyDictionary<Guid, IReadOnlyList<PartDifference>> Changes,
     int OpenConflicts,
-    IReadOnlyDictionary<Guid, Activity?> RestoredFromTrash);
+    IReadOnlyDictionary<Guid, Activity?> RestoredFromTrash,
+    Guid? TrashedByUserId);
 
-/// <summary>A field in the trash (DEL-01), with its current state.</summary>
-public sealed record TrashItem(Field Field, FieldState State, double Area);
+/// <summary>A field in the trash (DEL-01), with its current state and who moved it there in the web interface.</summary>
+public sealed record TrashItem(Field Field, FieldState State, double Area, Guid? TrashedByUserId);
 
 /// <summary>A version compared with the current version (UI-05). <c>Differences</c> says how the current version differs from it.</summary>
 public sealed record VersionView(FieldVersion Version, FieldVersion Current, IReadOnlyList<PartDifference> Differences)
@@ -141,7 +142,9 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             VersionHistory.Group(versions),
             changes,
             await store.CountOpenConflictsAsync(field.Id, cancellationToken),
-            restoredFromTrash);
+            restoredFromTrash,
+            trashActivities.LastOrDefault(activity => activity.Kind == ActivityKind.Deletion
+                && activity.Time == field.TrashedAt && activity.DeviceId == field.TrashedByDeviceId)?.UserId);
     }
 
     /// <summary>
@@ -175,7 +178,7 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
     /// <summary>The farm's fields in the trash, most recently deleted first (DEL-01).</summary>
     public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid farmId, CancellationToken cancellationToken) =>
         [.. (await store.ListTrashAsync(farmId, cancellationToken))
-            .Select(row => new TrashItem(row.Field, row.State, AreaOf(row.State)))];
+            .Select(row => new TrashItem(row.Field, row.State, AreaOf(row.State), row.TrashedByUserId))];
 
     public async Task<VersionView?> GetVersionAsync(Guid farmId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {

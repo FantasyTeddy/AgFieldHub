@@ -32,6 +32,15 @@ internal static class WebApiFarm
         return await next(invocation);
     }
 
+    /// <summary>
+    /// Refuses the request with 403 if the user is not an owner of the farm (FRM-02). It runs after <see cref="RequireAsync"/>:
+    /// only members learn that the farm exists.
+    /// </summary>
+    public static async ValueTask<object?> RequireOwnerAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
+        GetAccess(invocation.HttpContext).Role == FarmRole.Owner
+            ? await next(invocation)
+            : Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired);
+
     /// <summary>The user as a member of the farm, for what they change.</summary>
     public static FarmAccess GetAccess(HttpContext context) =>
         context.Items[typeof(FarmAccess)] as FarmAccess

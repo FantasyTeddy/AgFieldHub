@@ -78,6 +78,28 @@ const unauthorized: Middleware = {
   },
 };
 
+let onFarmRefused: () => void = () => {};
+
+/**
+ * Called when something in a farm was not found or not allowed. Someone may have removed the user from the farm meanwhile,
+ * or changed the role (FRM-02, FRM-04).
+ */
+export function setFarmRefusedHandler(handler: () => void) {
+  onFarmRefused = handler;
+}
+
+const farmRefused: Middleware = {
+  onResponse({ response, request }) {
+    if (
+      [403, 404].includes(response.status) &&
+      new URL(request.url).pathname.startsWith("/app/api/farms/")
+    ) {
+      onFarmRefused();
+    }
+    return response;
+  },
+};
+
 /** The web API (ADR-0017). Types are generated from its OpenAPI description. */
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
@@ -92,7 +114,7 @@ export const api = createClient<paths>({
     }
   },
 });
-api.use(antiforgery, unauthorized);
+api.use(antiforgery, unauthorized, farmRefused);
 
 // Every problem code of the web API; a new code fails the build until it is added here.
 const problemCodes: Record<ProblemCode, true> = {
@@ -116,6 +138,8 @@ const problemCodes: Record<ProblemCode, true> = {
   InvalidName: true,
   NameRequired: true,
   OwnerRequired: true,
+  LastOwner: true,
+  NotAMember: true,
   InvalidDeviceName: true,
   DeviceInHistory: true,
   TooManyAttempts: true,

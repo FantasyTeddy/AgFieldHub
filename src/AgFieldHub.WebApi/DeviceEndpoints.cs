@@ -16,6 +16,7 @@ internal static class DeviceEndpoints
     public static void MapDeviceEndpoints(this RouteGroupBuilder api)
     {
         var devices = api.MapGroup("/devices").WithTags("Devices");
+        // Everyone in the farm sees the devices; owners manage them and their keys (FRM-02).
 
         devices.MapGet("", async Task<Ok<DeviceInfo[]>> (HttpContext context, DeviceOperations operations) =>
         {
@@ -69,7 +70,8 @@ internal static class DeviceEndpoints
                 $"{WebApiEndpoints.PathPrefix}/farms/{created.Device.FarmId}/devices/{created.Device.Id}",
                 new NewDeviceInfo(await InfoAsync(created.Device, operations, context), created.ApiKey));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
 
         devices.MapPut("{id:guid}/name", async Task<Results<Ok<DeviceInfo>, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, DeviceNameRequest request, HttpContext context, DeviceOperations operations) =>
@@ -83,7 +85,8 @@ internal static class DeviceEndpoints
             var device = await operations.RenameAsync(WebApiFarm.GetId(context), id, name, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
 
         devices.MapPost("{id:guid}/revoke", async Task<Results<Ok<DeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
@@ -91,7 +94,8 @@ internal static class DeviceEndpoints
             var device = await operations.RevokeAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
 
         // Only a device that never sent anything (DEV-01): the history names every other one.
         devices.MapDelete("{id:guid}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
@@ -102,7 +106,8 @@ internal static class DeviceEndpoints
                 DeviceDeletion.InHistory => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeviceInHistory),
                 _ => TypedResults.NotFound(),
             })
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
 
         // A new key replaces a lost one; the old key stops working (DEV-05).
         devices.MapPost("{id:guid}/key", async Task<Results<Ok<NewDeviceInfo>, NotFound>> (
@@ -113,7 +118,8 @@ internal static class DeviceEndpoints
                 ? TypedResults.NotFound()
                 : TypedResults.Ok(new NewDeviceInfo(await InfoAsync(replaced.Device, operations, context), replaced.ApiKey));
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden);
     }
 
     private static async Task<DeviceInfo> InfoAsync(Device device, DeviceOperations operations, HttpContext context) =>

@@ -208,6 +208,7 @@ The web interface talks to the server through its own API, separate from the AgS
 
 - The web API uses REST with JSON.
 - What belongs to a farm has the farm in its address: `/app/api/farms/<farm>/fields`. One check in front of all these addresses answers `404` both for a farm that does not exist and for one the user is not a member of. The pages of the web interface have the farm in their address too, `/farms/<farm>/fields`, so that browser tabs can show different farms. Page addresses from version 0.9, without a farm, lead to the right farm.
+- What only owners may do (FRM-02) has a second check at its address and answers `403`. A change of a role and the end of a membership are checked again while no other change can happen, so that two owners who act at the same time leave one. The web interface does not show members what only owners can do. After a `403` or `404` in a farm, it asks again for the farms of the user.
 - The attention bell asks once for all farms of the user (`/app/api/attention`).
 - The server describes the web API in OpenAPI format. The TypeScript types and request functions of the web interface are generated from this description during the build, so a change in the backend that the frontend does not follow fails the frontend build.
 - The web API does not need to stay compatible with older web interfaces, because both are always shipped together.

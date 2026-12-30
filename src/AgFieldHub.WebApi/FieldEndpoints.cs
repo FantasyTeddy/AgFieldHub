@@ -35,7 +35,8 @@ internal static class FieldEndpoints
             var people = await People.LoadAsync(
                 context,
                 view.History.SelectMany(group => group.Versions).Select(version => version.UserId)
-                    .Concat(view.RestoredFromTrash.Values.Select(deletion => deletion?.UserId)));
+                    .Concat(view.RestoredFromTrash.Values.Select(deletion => deletion?.UserId))
+                    .Append(view.TrashedByUserId));
             return TypedResults.Ok(FieldDetailInfo.From(view, deviceNames, people));
         });
 
@@ -194,6 +195,7 @@ public sealed record FieldDetailInfo(
     DateTimeOffset? TrashedAt,
     Guid? TrashedByDeviceId,
     string? TrashedByDeviceName,
+    PersonInfo? TrashedBy,
     int OpenConflicts,
     UploadGroupInfo[] History)
 {
@@ -213,6 +215,7 @@ public sealed record FieldDetailInfo(
         view.Field.TrashedAt,
         view.Field.TrashedByDeviceId,
         DeviceName(view.Field.TrashedByDeviceId, deviceNames),
+        people.Find(view.TrashedByUserId),
         view.OpenConflicts,
         [.. view.History.Select(group => new UploadGroupInfo(
             group.DeviceId,
