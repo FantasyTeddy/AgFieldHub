@@ -411,8 +411,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 ### 4.11 Farms (FRM)
 
 - **FRM-01: Farms** (agreed; ADR-0038)
-  - Fields and devices belong to a farm. Every account has a farm of its own from the start, and can be a member of several farms.
+  - Fields and devices belong to a farm. An account can be a member of several farms.
+  - A new account gets a farm of its own, unless it is created with an invitation to a farm. Every user can create further farms.
   - Acceptance:
+    - an account created with an invitation to a farm sees only that farm, until the user creates another one;
     - all members of a farm see the same fields and devices, and nobody else does;
     - after an upgrade from 0.9, every account has its fields, devices and history as before, and its devices work with their existing keys.
 - **FRM-02: Roles** (agreed; ADR-0038)
@@ -487,6 +489,7 @@ Several requirements in this document support data protection laws such as the G
 ## 6. Not in v1
 
 - Groups of farms that share all their fields
+- Moving fields and devices between farms
 - Notifications (for example email on conflicts)
 - Two-factor authentication and single sign-on
 - Merging duplicate fields

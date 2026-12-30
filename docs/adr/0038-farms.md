@@ -20,8 +20,9 @@ For permissions within a farm, no roles, two roles, an additional role that can 
 ### Farms
 
 - Fields and devices belong to a farm, not to an account. A device reads and writes the fields of its farm.
-- Every account has a farm of its own from the start. Existing accounts get one with their fields and devices.
-- An account can be a member of several farms.
+- A new account gets a farm of its own, unless it is created with an invitation to a farm. Existing accounts get one with their fields and devices.
+- An account can be a member of several farms, and can create further farms.
+- Fields and devices are not moved between farms in the first version.
 - Fields will be shared between farms, not between accounts. This follows in a later version, with its own record.
 
 ### Roles
@@ -54,6 +55,8 @@ For permissions within a farm, no roles, two roles, an additional role that can 
 - Members can move fields to the trash, because the `develop` branch of AgOpenGPS does so when a field is deleted on a tractor, and the server cannot tell who drives it. The trash keeps the field.
 - A key can be read in AgOpenGPS on the tractor. After removing a member who had access to a tractor, an owner can replace its key.
 - AgOpenGPS stores one key, so a tractor works with one farm at a time.
+- To bring existing fields into another farm, a tractor gets a key of that farm and uploads its fields again. They start there with a new history; the old one stays in the former farm.
+- An account can be without a farm, for example after it was removed from its only one. It can then create one.
 - The external id of a field is scoped to the farm instead of the user ([ADR-0008](0008-field-versioning-conflicts-and-deletion.md)).
 - Every place that looks up fields, devices, the activity log and duplicates by account must use the farm instead. Existing data is migrated.
 - More roles can be added later.
