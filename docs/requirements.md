@@ -240,7 +240,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 - **UI-01: Navigation** (agreed; discovery; amended 2026-12-30)
   - The main navigation is Overview, Fields and Devices. On phones, it is a bar at the bottom of the screen.
-  - The settings and, for admins, the administration are reached through the account menu, as are the guide on the website and the form for reporting problems on GitHub. Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
+  - The settings and, for admins, the administration are reached through the account menu, as are the guide on the website and the form for reporting problems on GitHub. The farm and its members are reached there too or, with several farms, in the menu of the farm's name (FRM-06). Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
   - Export and the trash are reached from Fields.
   - Acceptance: review against this structure.
 - **UI-02: Overview** (agreed; discovery; amended 2026-12-28)
@@ -251,8 +251,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - the number of fields.
   - For a new account, it shows the device set-up and a guide for moving from AgShare instead.
   - Acceptance: review against this list.
-- **UI-03: Attention indicator** (agreed; discovery; changed in the M3 design pass; amended 2026-11-22)
-  - A bell on every page counts and lists what needs attention: open conflicts, uploads to review and possible duplicates, and for admins problems of the server, such as failed or old backups. Each entry leads to where it is dealt with, and disappears once it is resolved; nothing is marked as read.
+- **UI-03: Attention indicator** (agreed; discovery; changed in the M3 design pass; amended 2026-12-30)
+  - A bell on every page counts and lists what needs attention: open conflicts, uploads to review and possible duplicates, and for admins problems of the server, such as failed or old backups. It covers all farms of the user; with several farms, an entry names its farm. Each entry leads to where it is dealt with, and disappears once it is resolved; nothing is marked as read.
   - The overview lists the fields in conflict first, the field list shows them first and marks them, and the page of a field in conflict shows the conflict with a way to resolve it.
   - Acceptance: while a conflict is open, the bell's count on every page includes it, and the count is gone when nothing needs attention.
 - **UI-04: Field list** (agreed; discovery)
@@ -278,8 +278,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - When the server cannot be reached, the page keeps what it shows and says so, with the time of the last answer. It loads again once the server is back. (Added 2026-12-28.)
   - There is no separate user manual in v1.
   - Acceptance: review of each workflow.
-- **UI-09: Account settings** (agreed; discovery; amended 2026-12-29)
-  - Users can change their email address, password, language and unit system (metric or imperial).
+- **UI-09: Account settings** (agreed; discovery; amended 2026-12-30)
+  - Users can change their name, email address, password, language and unit system (metric or imperial).
   - With email set up, a new email address must be confirmed with a link sent to it and the password of the account. Until then, the account keeps its present address. After the change, the old address is told by email.
   - Acceptance: review.
 
@@ -432,6 +432,14 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - If the only owner of a farm with other members deletes their account, they first make another member an owner, or choose to delete the farm too. A farm without other members is deleted with the account.
   - The history of a farm that remains shows "Deleted account" for what the person did.
   - Acceptance: an automated test for each case.
+- **FRM-06: Farms in the web interface** (agreed; 2026-12-30)
+  - The web interface shows one farm at a time. A user with several farms sees the name of the open farm in the header, and changes the farm in its menu. The menu shows which farms have conflicts.
+  - For a user with one farm, the header stays as it is, and the window of the farm is reached through the account menu.
+  - Members see the window without what only owners can do.
+  - Acceptance: with two farms, a conflict in the farm that is not open is counted by the bell, and its entry opens the field in the right farm.
+- **FRM-07: Names of people** (agreed; 2026-12-30)
+  - An account has a name. People enter it when they create their account. The members of a farm and its history are shown with these names.
+  - Acceptance: a version restored by a member shows the member's name to the other members.
 
 ## 5. Non-functional requirements
 
