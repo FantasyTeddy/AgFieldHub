@@ -202,15 +202,14 @@ public sealed class BackupTests : IAsyncLifetime
     [Requirement("OPS-04")]
     [Requirement("FRM-08")]
     [Requirement("ACC-09")]
-    public async Task Overdue_deletions_get_a_new_period_with_a_restore_and_others_keep_their_date()
+    public async Task Deletions_get_a_new_period_with_a_restore()
     {
-        var (overdueFarm, laterFarm, keptFarm) = (await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync());
+        var (overdueFarm, soonFarm, keptFarm) = (await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync());
         var before = DateTimeOffset.UtcNow;
-        var later = before.AddDays(2);
         await using (var scope = _source.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            foreach (var (device, dueAt) in new[] { (overdueFarm, before.AddMinutes(-1)), (laterFarm, later) })
+            foreach (var (device, dueAt) in new[] { (overdueFarm, before.AddMinutes(-1)), (soonFarm, before.AddHours(1)) })
             {
                 await db.Farms.Where(farm => farm.Id == device.FarmId)
                     .ExecuteUpdateAsync(set => set.SetProperty(farm => farm.DeletionDueAt, dueAt), Cancellation);
@@ -226,7 +225,7 @@ public sealed class BackupTests : IAsyncLifetime
         var (exitCode, output, error) = await RunAsync(target, "restore", backup);
 
         Assert.True(exitCode == 0, error);
-        Assert.Contains("deletion is overdue: 2.", output, StringComparison.Ordinal);
+        Assert.Contains("are to be deleted: 4.", output, StringComparison.Ordinal);
         await using var restored = new AgFieldHubFactory { DataFolderPath = target };
         await using var after = restored.Services.CreateAsyncScope();
         var data = after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
@@ -234,7 +233,8 @@ public sealed class BackupTests : IAsyncLifetime
         var users = await data.Users.ToDictionaryAsync(user => user.Id, user => user.DeletionDueAt, Cancellation);
         Assert.InRange(farms[overdueFarm.FarmId]!.Value, before.AddDays(7), DateTimeOffset.UtcNow.AddDays(7));
         Assert.Equal(farms[overdueFarm.FarmId], users[overdueFarm.UserId]);
-        Assert.Equal((later, later), (farms[laterFarm.FarmId]!.Value, users[laterFarm.UserId]!.Value));
+        // Also those not due yet, so that a farm does not go earlier with the account of its only member.
+        Assert.Equal((farms[overdueFarm.FarmId], farms[overdueFarm.FarmId]), (farms[soonFarm.FarmId], users[soonFarm.UserId]));
         Assert.Null(farms[keptFarm.FarmId]);
         Assert.Null(users[keptFarm.UserId]);
     }
@@ -268,7 +268,7 @@ public sealed class BackupTests : IAsyncLifetime
         var (exitCode, output, error) = await RunAsync(Path.Combine(_temporary, "restored"), "restore", backup);
 
         Assert.True(exitCode == 0, error);
-        Assert.Contains("deletion is overdue: 1.", output, StringComparison.Ordinal);
+        Assert.Contains("are to be deleted: 1.", output, StringComparison.Ordinal);
     }
 
     [Fact]

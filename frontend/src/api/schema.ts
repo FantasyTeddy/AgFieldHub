@@ -1153,6 +1153,15 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -4927,7 +4936,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "AccountNeeded" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "FarmLocked" | "FarmsNeedChoice" | "NotAMember" | "AlreadyMember" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "AccountNeeded" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "FarmLocked" | "FarmsNeedChoice" | "NotAMember" | "AlreadyMember" | "TooManyFarms" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             name: string;

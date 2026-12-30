@@ -10,10 +10,15 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, FarmWr
     public Task<IReadOnlyList<(Farm Farm, FarmRole Role)>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
         store.ListAsync(userId, cancellationToken);
 
-    /// <summary>Creates a farm, which the user owns.</summary>
-    public async Task<Farm> CreateAsync(Guid userId, string name, CancellationToken cancellationToken)
+    /// <summary>Creates a farm, which the user owns. Null if they own <see cref="Farm.MaximumOwned"/> already.</summary>
+    public async Task<Farm?> CreateAsync(Guid userId, string name, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
+        if ((await store.ListAsync(userId, cancellationToken)).Count(farm => farm.Role == FarmRole.Owner) >= Farm.MaximumOwned)
+        {
+            return null;
+        }
+
         var (farm, owner) = Farm.CreateFor(userId, time.GetUtcNow(), name);
         await store.AddAsync(farm, owner, cancellationToken);
         return farm;

@@ -600,6 +600,7 @@
     "FarmsNeedChoice": "Ihre Betriebe oder deren Mitglieder haben sich geändert. Die Liste zeigt den jetzigen Stand.",
     "NotAMember": "Diese Person ist nicht mehr Mitglied des Betriebs.",
     "AlreadyMember": "Diese Person ist schon Mitglied des Betriebs.",
+    "TooManyFarms": "Sie besitzen bereits 50 Betriebe. Mehr sind nicht möglich.",
     "TooManyInvitations": "Dieser Betrieb hat 20 offene Einladungen. Ziehen Sie eine zurück, oder warten Sie, bis eine verwendet wird oder abläuft.",
     "InvitationGone": "Diese Einladung wurde schon verwendet oder zurückgezogen."
   },
@@ -675,7 +676,7 @@
       "disableTitle": "{{email}} deaktivieren?",
       "disableSummary": "Der Benutzer wird sofort abgemeldet und kann sich nicht mehr anmelden.",
       "disableHighlight": "Es wird nichts gelöscht.",
-      "disableDetails": "Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat. Sie können das Konto jederzeit wieder aktivieren.",
+      "disableDetails": "Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat. Solange der einzige Besitzer eines Betriebs deaktiviert ist, kann niemand dessen Mitglieder und Geräte verwalten. Sie können das Konto jederzeit wieder aktivieren.",
       "enable": "Aktivieren",
       "disabledNote": "Sein Benutzer kann sich nicht anmelden. Die Geräte eines Betriebs werden abgewiesen, solange keines seiner Mitglieder ein aktives Konto hat.",
       "search": "Nach Name oder E-Mail-Adresse suchen",

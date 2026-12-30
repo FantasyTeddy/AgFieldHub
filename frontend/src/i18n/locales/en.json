@@ -600,6 +600,7 @@
     "FarmsNeedChoice": "Your farms or their members have changed. The list shows them as they are now.",
     "NotAMember": "This person is no longer a member of the farm.",
     "AlreadyMember": "This person is already a member of the farm.",
+    "TooManyFarms": "You own 50 farms already. That is the highest number.",
     "TooManyInvitations": "This farm has 20 open invitations. Cancel one, or wait until one is used or expires.",
     "InvitationGone": "This invitation was already used or cancelled."
   },
@@ -675,7 +676,7 @@
       "disableTitle": "Disable {{email}}?",
       "disableSummary": "The user is logged out at once and can no longer log in.",
       "disableHighlight": "Nothing is deleted.",
-      "disableDetails": "The devices of a farm are refused while none of its members has an active account. You can enable the account again at any time.",
+      "disableDetails": "The devices of a farm are refused while none of its members has an active account. While the only owner of a farm is disabled, nobody can manage its members and devices. You can enable the account again at any time.",
       "enable": "Enable",
       "disabledNote": "Its user cannot log in. The devices of a farm are refused while none of its members has an active account.",
       "search": "Search by name or email address",

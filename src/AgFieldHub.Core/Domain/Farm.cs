@@ -3,6 +3,9 @@ namespace AgFieldHub.Core.Domain;
 /// <summary>A farm: its members work together with its fields and devices (FRM-01, ADR-0038).</summary>
 public sealed class Farm
 {
+    /// <summary>How many farms a user can own and still create another one (FRM-01). The bell asks for all of them every few seconds.</summary>
+    public const int MaximumOwned = 50;
+
     public required Guid Id { get; init; }
 
     /// <summary>The name an owner gave the farm, or null while it has none. It is then shown as "My farm".</summary>

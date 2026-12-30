@@ -370,7 +370,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: see NFR-01.
 - **OPS-04: Restore** (agreed; ADR-0012; amended 2026-12-30)
   - A documented command restores a backup into an empty installation.
-  - Farms and accounts whose deletion is overdue at that time are deleted 7 days after the restore. Until then, the deletion can be cancelled.
+  - Farms and accounts that are to be deleted are deleted 7 days after the restore, whatever their date was. Until then, the deletion can be cancelled.
   - Acceptance: see NFR-01.
 - **OPS-05: Upgrades** (agreed; ADR-0011)
   - On start, AgFieldHub detects whether its data needs migrating. If so, it backs up, migrates, and starts, or stops with a clear message if migration fails.
@@ -413,7 +413,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 - **FRM-01: Farms** (agreed; ADR-0038)
   - Fields and devices belong to a farm. An account can be a member of several farms.
-  - A new account gets a farm of its own, unless it is created with an invitation to a farm. Every user can create further farms.
+  - A new account gets a farm of its own, unless it is created with an invitation to a farm. Every user can create further farms, up to 50 that they own.
   - These farms are called "My farm", in the language of the person. Owners can rename a farm. The first invitation to a farm that still has this name asks for another one.
   - The devices of a farm work as long as one of its members has an active account.
   - Acceptance:
@@ -423,7 +423,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - after an upgrade from 0.9, every account has its fields, devices and history as before, and its devices work with their existing keys.
 - **FRM-02: Roles** (agreed; ADR-0038; amended 2026-12-30)
   - Members see all fields and their history, restore versions, resolve conflicts, handle notices and attention entries, move fields to the trash and restore them.
-  - Owners can also delete fields permanently, manage devices and their keys, and invite members, remove them and change their role. A farm can have several owners. The last one who can log in, whose account is neither disabled nor to be deleted, cannot leave or give up the role.
+  - Owners can also delete fields permanently, manage devices and their keys, and invite members, remove them and change their role. A farm can have several owners. The last one who can log in, whose account is neither disabled nor to be deleted, cannot leave or give up the role. An admin can still disable the account of the last owner. The dialog says that nobody can then manage the members and devices.
+  - Changes to the farm itself are not recorded: who invited or removed a member, changed a role, managed a device or deleted a field permanently.
   - Acceptance: an automated test for each right, for both roles and for a person who is not a member.
 - **FRM-03: Inviting members** (agreed; ADR-0038)
   - An owner invites a person by email address. The invitation is sent or shown as in ACC-05.

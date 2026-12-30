@@ -893,7 +893,7 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         else
         {
             await using var scope = _factory.Services.CreateAsyncScope();
-            farmId = (await scope.ServiceProvider.GetRequiredService<FarmOperations>().CreateAsync(owner.Id, name, Cancellation)).Id;
+            farmId = (await scope.ServiceProvider.GetRequiredService<FarmOperations>().CreateAsync(owner.Id, name, Cancellation))!.Id;
         }
 
         string key;

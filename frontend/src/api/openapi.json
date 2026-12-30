@@ -967,6 +967,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -6137,6 +6147,7 @@
           "FarmsNeedChoice",
           "NotAMember",
           "AlreadyMember",
+          "TooManyFarms",
           "TooManyInvitations",
           "InvitationGone",
           "InvalidDeviceName",

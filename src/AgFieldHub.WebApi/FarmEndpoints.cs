@@ -48,11 +48,15 @@ internal static class FarmEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
             }
 
-            var farm = await farms.CreateAsync(WebApiUser.GetUserId(context), name, context.RequestAborted);
+            if (await farms.CreateAsync(WebApiUser.GetUserId(context), name, context.RequestAborted) is not { } farm)
+            {
+                return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.TooManyFarms);
+            }
+
             return TypedResults.Created($"{WebApiEndpoints.PathPrefix}/farms/{farm.Id}", new FarmInfo(farm.Id, farm.Name, FarmRole.Owner));
         })
             .WithTags("Farms")
-            .ProducesProblems(StatusCodes.Status400BadRequest);
+            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
     }
 
     /// <summary>

@@ -19,6 +19,27 @@ public sealed partial class FarmTests(AgFieldHubFactory factory) : IClassFixture
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    /// <summary>Farms someone is only a member of do not count: others decide about those.</summary>
+    [Fact]
+    [Requirement("FRM-01")]
+    public async Task Someone_who_owns_50_farms_cannot_create_another_one()
+    {
+        var user = await factory.AddUserAsync();
+        using var browser = await factory.CreateLoggedInClientAsync(user);
+        await factory.AddMemberAsync(await factory.FarmOfAsync((await factory.AddUserAsync()).Id), user.Id);
+        // The first one came with the account.
+        for (var i = 1; i < 50; i++)
+        {
+            using var created = await browser.PostAsync("/app/api/farms", new { name = $"Farm {i}" });
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        }
+
+        using var refused = await browser.PostAsync("/app/api/farms", new { name = "One more" });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("TooManyFarms", (await refused.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
+        Assert.Equal(51, (await browser.GetJsonAsync<FarmDto[]>("/app/api/farms")).Length);
+    }
+
     [Fact]
     [Requirement("FRM-01")]
     [Requirement("ACC-08")]

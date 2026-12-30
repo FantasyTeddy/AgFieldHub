@@ -104,7 +104,7 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var farms = scope.ServiceProvider.GetRequiredService<FarmOperations>();
-            second = (await farms.CreateAsync(user.Id, "Baker & Sons", TestContext.Current.CancellationToken)).Id;
+            second = (await farms.CreateAsync(user.Id, "Baker & Sons", TestContext.Current.CancellationToken))!.Id;
             await farms.CreateAsync(user.Id, "Twin", TestContext.Current.CancellationToken);
             await farms.CreateAsync(user.Id, "Twin", TestContext.Current.CancellationToken);
         }

@@ -150,6 +150,7 @@ const problemCodes: Record<ProblemCode, true> = {
   FarmsNeedChoice: true,
   NotAMember: true,
   AlreadyMember: true,
+  TooManyFarms: true,
   TooManyInvitations: true,
   InvitationGone: true,
   InvalidDeviceName: true,

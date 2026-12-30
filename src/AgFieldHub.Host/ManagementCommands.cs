@@ -396,7 +396,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
                 if (restored.Postponed > 0)
                 {
                     output.WriteLine(
-                        $"Farms and accounts whose deletion is overdue: {restored.Postponed}. They are deleted on {restored.DeletionDueAt:u}, unless the deletion is cancelled before.");
+                        $"Farms and accounts that are to be deleted: {restored.Postponed}. They are deleted on {restored.DeletionDueAt:u}, unless the deletion is cancelled before.");
                 }
 
                 return 0;

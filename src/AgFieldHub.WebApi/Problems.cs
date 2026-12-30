@@ -92,6 +92,9 @@ public enum ProblemCode
     /// <summary>A member of the farm has this email address, or the user is a member already (FRM-03).</summary>
     AlreadyMember,
 
+    /// <summary>The user owns the highest number of farms (FRM-01).</summary>
+    TooManyFarms,
+
     /// <summary>The farm has the highest number of open invitations (FRM-03).</summary>
     TooManyInvitations,
 

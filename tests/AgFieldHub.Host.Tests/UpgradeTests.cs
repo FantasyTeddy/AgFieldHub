@@ -235,7 +235,7 @@ public sealed class UpgradeTests
         Guid old;
         await using (var scope = server.Services.CreateAsyncScope())
         {
-            old = (await scope.ServiceProvider.GetRequiredService<FarmOperations>().CreateAsync(member.Id, "Old farm", Cancellation)).Id;
+            old = (await scope.ServiceProvider.GetRequiredService<FarmOperations>().CreateAsync(member.Id, "Old farm", Cancellation))!.Id;
         }
 
         using var browser = await server.CreateLoggedInClientAsync(member);

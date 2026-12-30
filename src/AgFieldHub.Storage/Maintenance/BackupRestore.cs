@@ -10,7 +10,7 @@ namespace AgFieldHub.Storage.Maintenance;
 public sealed class BackupRestoreException(string message) : Exception(message);
 
 /// <summary>
-/// A restored backup. <paramref name="Postponed"/> is how many farms and accounts would have been deleted at once, and are now deleted
+/// A restored backup. <paramref name="Postponed"/> is how many farms and accounts would have been deleted earlier, and are now deleted
 /// at <paramref name="DeletionDueAt"/>.
 /// </summary>
 public sealed record RestoredBackup(BackupDescription Description, int Postponed, DateTimeOffset DeletionDueAt);
@@ -29,8 +29,8 @@ public static partial class BackupRestore
     /// backup folder does not count and is left as it is: with Docker, it may be a folder of its own. A
     /// backup of a newer AgFieldHub is refused, recognised by a database migration that is not among
     /// <paramref name="knownMigrations"/>, the migrations of this AgFieldHub. A backup of an older one is restored as it is
-    /// and migrated on the next start (OPS-05). Farms and accounts whose deletion is overdue at <paramref name="now"/> get a new
-    /// period, in which it can be cancelled.
+    /// and migrated on the next start (OPS-05). Farms and accounts that are to be deleted get a new period from
+    /// <paramref name="now"/>, in which it can be cancelled.
     /// </summary>
     /// <remarks>
     /// The backup is unpacked into <see cref="UnfinishedFolder"/> and then moved into place, the database last. If the
@@ -104,7 +104,7 @@ public static partial class BackupRestore
                     await entry.ExtractToFileAsync(path, overwrite: false, cancellationToken);
                 }
 
-                postponed = await PostponeOverdueDeletionsAsync(Path.Combine(unpacked, BackupFile.DatabaseEntry), now, dueAt, cancellationToken);
+                postponed = await PostponeDeletionsAsync(Path.Combine(unpacked, BackupFile.DatabaseEntry), dueAt, cancellationToken);
 
                 foreach (var folder in new[] { "originals", "keys" })
                 {
@@ -137,11 +137,11 @@ public static partial class BackupRestore
     }
 
     /// <summary>
-    /// Without this, the first daily run would delete what the backup may have been restored for (FRM-08, ACC-09). The database can be
-    /// of any earlier version, so this is plain SQL and leaves out a table that has no such date yet.
+    /// Without this, one of the first daily runs would delete what the backup may have been restored for (FRM-08, ACC-09). All get the same
+    /// date, also those not due yet: a farm goes with the account of its only member. The database can be of any earlier version, so this
+    /// is plain SQL and leaves out a table that has no such date yet.
     /// </summary>
-    private static async Task<int> PostponeOverdueDeletionsAsync(
-        string database, DateTimeOffset now, DateTimeOffset dueAt, CancellationToken cancellationToken)
+    private static async Task<int> PostponeDeletionsAsync(string database, DateTimeOffset dueAt, CancellationToken cancellationToken)
     {
         await using var connection = new SqliteConnection(
             new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
@@ -149,7 +149,6 @@ public static partial class BackupRestore
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.Transaction = (SqliteTransaction)transaction;
-        command.Parameters.AddWithValue("$now", now.UtcTicks);
         command.Parameters.AddWithValue("$dueAt", dueAt.UtcTicks);
         var postponed = 0;
         foreach (var table in new[] { "AspNetUsers", "Farms" })
@@ -157,7 +156,7 @@ public static partial class BackupRestore
             command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = 'DeletionDueAt'";
             if ((long)(await command.ExecuteScalarAsync(cancellationToken))! == 1)
             {
-                command.CommandText = $"UPDATE {table} SET DeletionDueAt = $dueAt WHERE DeletionDueAt <= $now";
+                command.CommandText = $"UPDATE {table} SET DeletionDueAt = $dueAt WHERE DeletionDueAt < $dueAt";
                 postponed += await command.ExecuteNonQueryAsync(cancellationToken);
             }
         }

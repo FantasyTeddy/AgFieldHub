@@ -82,7 +82,7 @@ The log files in the folder `logs` of the data folder contain IP addresses. They
 
 An owner can delete a farm under "Manage farm". It is locked at once, its devices can no longer synchronise, and it is deleted after 7 days with all its fields, versions and devices. Until then, an owner can cancel this. With email set up, the other members get an email.
 
-If you restore a backup from these 7 days, the farm is still to be deleted on the same date. If that date has passed, it is deleted 7 days after the restore, and an owner can cancel this until then. The same applies to accounts.
+If you restore a backup from these 7 days, the farm is deleted 7 days after the restore. An owner can cancel this until then. The same applies to accounts.
 
 ## Deleting accounts
 
