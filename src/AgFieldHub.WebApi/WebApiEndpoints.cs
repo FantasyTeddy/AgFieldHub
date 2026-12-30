@@ -36,11 +36,13 @@ public static class WebApiEndpoints
         var authorised = loggedIn.MapGroup("").AddEndpointFilter(WebApiUser.RequireNameAsync);
         authorised.MapAccountEndpoints();
         authorised.MapFarmListEndpoints();
+        authorised.MapJoinEndpoint();
         authorised.MapAttentionEndpoints();
 
         // Fields and devices belong to a farm, which is part of the address, so that browser tabs can show different ones.
         var farm = authorised.MapGroup(WebApiFarm.Path).AddEndpointFilter(WebApiFarm.RequireAsync);
         farm.MapFarmEndpoints();
+        farm.MapFarmInvitationEndpoints();
         farm.MapDeviceEndpoints();
         farm.MapFieldEndpoints();
         farm.MapFieldActionEndpoints();

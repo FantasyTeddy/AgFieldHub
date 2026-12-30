@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { App } from "../App.tsx";
@@ -176,5 +176,56 @@ describe("sign-up (ACC-02)", () => {
         (request) => request.path === "/app/api/admin/settings/registration",
       )?.body,
     ).toEqual({ open: true });
+  });
+
+  it("lets the admin decide whether owners invite people without an account (FRM-03)", async () => {
+    const settings = {
+      registrationOpen: false,
+      ownersInviteNewAccounts: true,
+      emailConfigured: true,
+    };
+    const requests = fakeServer((request) => {
+      switch (request.path) {
+        case "/app/api/admin/settings/registration":
+          settings.registrationOpen = Object(request.body).open === true;
+          return { status: 204 };
+        case "/app/api/admin/settings/owners-invite":
+          settings.ownersInviteNewAccounts =
+            Object(request.body).newAccounts === true;
+          return { status: 204 };
+        case "/app/api/admin/settings":
+          return { body: settings };
+        case "/app/api/admin/users":
+          return { body: { users: [], page: 1, pageSize: 25, total: 0 } };
+        case "/app/api/admin/invitations":
+          return { body: [] };
+        default:
+          return { body: { account: { ...testAccount, isAdmin: true } } };
+      }
+    });
+    renderAt("/admin", <App />);
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Owners of farms can also invite people without an account",
+    });
+    expect(checkbox).toBeChecked();
+    await userEvent.click(checkbox);
+    await waitFor(() => expect(checkbox).not.toBeChecked());
+    expect(
+      requests.find(
+        (request) => request.path === "/app/api/admin/settings/owners-invite",
+      )?.body,
+    ).toEqual({ newAccounts: false });
+
+    // While anyone can sign up, it has no effect; afterwards the choice is back.
+    await userEvent.click(
+      screen.getByRole("radio", { name: /Anyone can sign up/ }),
+    );
+    await waitFor(() => expect(checkbox).toBeDisabled());
+    expect(checkbox).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("radio", { name: /Only by invitation/ }),
+    );
+    await waitFor(() => expect(checkbox).toBeEnabled());
+    expect(checkbox).not.toBeChecked();
   });
 });

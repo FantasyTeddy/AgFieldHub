@@ -33,6 +33,12 @@ public sealed class ServerSettings
     /// <summary>Whether anyone can sign up. By default, accounts are created by invitation only (ACC-02).</summary>
     public bool RegistrationOpen { get; set; }
 
+    /// <summary>
+    /// Whether someone without an account can create one with an invitation of an owner to a farm, while accounts are created by
+    /// invitation only (ACC-02, FRM-03). On by default.
+    /// </summary>
+    public bool OwnersInviteNewAccounts { get; set; } = true;
+
     /// <summary>The SMTP server that sends mail (ACC-05), or null while email is not set up.</summary>
     public string? SmtpHost { get; set; }
 

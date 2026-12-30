@@ -103,6 +103,20 @@
         "details": "The fields, the devices and the history stay with the farm. Your account and your other farms stay as they are.",
         "action": "Leave farm"
       }
+    },
+    "invitations": {
+      "invite": "Invite someone",
+      "email": "Email address",
+      "role": "Role",
+      "create": "Invite",
+      "help": "The person joins with an account or creates one. The link works once, for 7 days.",
+      "helpOff": "The person needs an account on this server. The link works once, for 7 days.",
+      "nameHelp": "The invitation names the farm.",
+      "validUntil": "{{role}}, link valid until {{date}}",
+      "expired": "{{role}}, link expired",
+      "sent": "Invitation sent to {{email}}.",
+      "failed": "The email could not be sent. Give this link to {{email}} instead, for example in a message, or let them scan the code.",
+      "tooManyMails": "Too many invitations were sent within a day, so this one was not. Give this link to {{email}} instead, for example in a message, or let them scan the code."
     }
   },
   "setup": {
@@ -539,7 +553,10 @@
     "DeletionScheduled": "This account is being deleted.",
     "TextTooLong": "This text is too long. A legal page can have 50,000 characters, the welcome text 1,000.",
     "LastOwner": "A farm needs at least one owner. Make another member an owner first.",
-    "NotAMember": "This person is no longer a member of the farm."
+    "NotAMember": "This person is no longer a member of the farm.",
+    "AlreadyMember": "This person is already a member of the farm.",
+    "TooManyInvitations": "This farm has 20 open invitations. Cancel one, or wait until one is used or expires.",
+    "InvitationGone": "This invitation was already used or cancelled."
   },
   "map": {
     "roleDescription": "Map"
@@ -804,7 +821,9 @@
       "invitationOnly": "Only by invitation",
       "open": "Anyone can sign up",
       "openHelp": "The login page offers to create an account. Choose this only if everyone who can reach the server may have an account.",
-      "unchecked": "Email is not set up, so the addresses of new accounts are not checked."
+      "unchecked": "Email is not set up, so the addresses of new accounts are not checked.",
+      "ownersInvite": "Owners of farms can also invite people without an account",
+      "ownersInviteHelp": "Otherwise, only admins can, and owners can invite only people with an account."
     }
   },
   "reset": {
@@ -821,7 +840,8 @@
     "password": "Password",
     "submit": "Create account",
     "toLogin": "Go to the login page",
-    "rules": "At least 12 characters."
+    "rules": "At least 12 characters.",
+    "any": "Invitation"
   },
   "signUp": {
     "title": "Create an account",
@@ -904,5 +924,27 @@
     "check": "Check the connection.",
     "lastAnswer": "Last answer: {{time}}. What you see may be out of date. Check the connection.",
     "tryAgain": "Try again"
+  },
+  "join": {
+    "title": "Join {{farm}}",
+    "byAsMember": "{{inviter}} invites you as a member. You will see all fields and devices of the farm.",
+    "byAsOwner": "{{inviter}} invites you as an owner. You will see all fields and devices of the farm, and manage its members and devices.",
+    "asMember": "You are invited as a member. You will see all fields and devices of the farm.",
+    "asOwner": "You are invited as an owner. You will see all fields and devices of the farm, and manage its members and devices.",
+    "newAccount": "Your new account gets this email address:",
+    "create": "Create account and join",
+    "haveAccount": "Already have an account? Log in",
+    "accountExists": "There is already an account with this address. Log in to join with it.",
+    "needsAccount": "You need an account on this server to join. New accounts are created by the person who runs the server.",
+    "with": "You join with this account:",
+    "loggedInAs": "You are logged in with this account:",
+    "sentTo": "The invitation was made for {{email}}.",
+    "farmStays": "Your farm “{{farm}}” stays as it is.",
+    "farmsStay": "Your other farms stay as they are.",
+    "submit": "Join farm",
+    "otherAccount": "Use another account",
+    "alreadyMember": "You are already a member of this farm.",
+    "open": "Open AgFieldHub",
+    "done": "You are now a member of {{farm}}."
   }
 }

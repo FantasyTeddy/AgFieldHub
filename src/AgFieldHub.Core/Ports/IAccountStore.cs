@@ -74,10 +74,12 @@ public interface IAccountStore
 
     /// <summary>
     /// Creates an account with a farm of its own (FRM-01). Without a name, the user is asked for it (FRM-07). The password must meet the password rules (ADR-0018). With
-    /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed.
+    /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed. With <paramref name="joins"/>, it is
+    /// a member of the farm of that invitation instead of getting one of its own, and the invitation ends with it (FRM-03).
     /// </summary>
     Task<AccountCreation> CreateAsync(
-        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
+        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false,
+        FarmInvitation? joins = null);
 
     /// <summary>
     /// Checks the password of the account, without changing anything. A wrong one counts towards the lockout of the account, and a locked account is

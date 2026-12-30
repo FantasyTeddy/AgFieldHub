@@ -116,6 +116,10 @@ function server(
       switch (page) {
         case "members":
           return { body: members };
+        case "invitations":
+          return {
+            body: { invitations: [], byEmail: false, newAccounts: true },
+          };
         case "dashboard":
           return { body: { ...emptyDashboard, fieldCount } };
         case "fields":

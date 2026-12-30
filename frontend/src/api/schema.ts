@@ -643,6 +643,15 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
                 /** @description Conflict */
                 409: {
                     headers: {
@@ -1124,6 +1133,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/invitation/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InvitationTokenRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FarmInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/attention": {
         parameters: {
             query?: never;
@@ -1523,6 +1589,225 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FarmInvitationList"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FarmInvitationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NewFarmInvitation"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/invitations/{id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: {
+                    send?: boolean;
+                };
+                header?: never;
+                path: {
+                    farmId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NewFarmInvitation"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3727,6 +4012,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/admin/settings/owners-invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["OwnersInviteSetting"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/admin/users/{id}/password-reset-link": {
         parameters: {
             query?: never;
@@ -4163,6 +4485,26 @@ export interface components {
             name: null | string;
             role: components["schemas"]["FarmRole"];
         };
+        FarmInvitationInfo: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            role: components["schemas"]["FarmRole"];
+            /** Format: date-time */
+            expiresAt: string;
+            expired: boolean;
+        };
+        /** @description The invitations of a farm; whether they are sent by email, and whether people without an account can join with them. */
+        FarmInvitationList: {
+            invitations: components["schemas"]["FarmInvitationInfo"][];
+            byEmail: boolean;
+            newAccounts: boolean;
+        };
+        FarmInvitationRequest: {
+            email: string;
+            role: null | components["schemas"]["FarmRole"];
+            farmName?: null | string;
+        };
         /** @description A member of a farm (FRM-02), as the other members see it. */
         FarmMemberInfo: {
             /** Format: uuid */
@@ -4268,6 +4610,11 @@ export interface components {
             name: string;
             password: string;
         };
+        /**
+         * @description What happened to the link of an invitation to a farm.
+         * @enum {unknown}
+         */
+        InvitationDelivery: "Sent" | "Link" | "Failed" | "TooManyMails";
         /** @description An invitation in the admin area. An expired one can be given a new link or be cancelled. */
         InvitationInfo: {
             /** Format: uuid */
@@ -4277,16 +4624,29 @@ export interface components {
             expiresAt: string;
             expired: boolean;
         };
+        /** @description What a link is for: an account with the address, or with `Farm` joining a farm. */
         InvitationLookup: {
             email: string;
             /** Format: date-time */
             expiresAt: string;
+            farm: null | components["schemas"]["InvitedToFarm"];
         };
         InvitationRequest: {
             email: string;
         };
         InvitationTokenRequest: {
             token: string;
+        };
+        /**
+         * @description The farm of an invitation. `InviterName` is null once that account is deleted. Without `NewAccounts`, only someone who
+         *     has an account can join. `AlreadyMember` is about the user who is logged in.
+         */
+        InvitedToFarm: {
+            name: null | string;
+            role: components["schemas"]["FarmRole"];
+            inviterName: null | string;
+            newAccounts: boolean;
+            alreadyMember: boolean;
         };
         /**
          * @description A link and until when it works. With email set up it is sent and not returned (`Sent`); otherwise the link is
@@ -4319,6 +4679,12 @@ export interface components {
             device: components["schemas"]["DeviceInfo"];
             apiKey: string;
         };
+        /** @description A new invitation or a new link for one. The link is shown once, unless it was sent. */
+        NewFarmInvitation: {
+            invitation: components["schemas"]["FarmInvitationInfo"];
+            link: null | string;
+            delivery: components["schemas"]["InvitationDelivery"];
+        };
         /** @description A new invitation or a new link for one: sent, or with the link that is shown once (see LinkInfo). */
         NewInvitation: {
             invitation: components["schemas"]["InvitationInfo"];
@@ -4345,6 +4711,10 @@ export interface components {
             notices: number;
             /** Format: int32 */
             attentionEntries: number;
+        };
+        /** @description Whether someone without an account can create one with an invitation to a farm (ACC-02, FRM-03). */
+        OwnersInviteSetting: {
+            newAccounts: boolean;
         };
         /** @description A part that differs between two versions. `LineName` is set for guidance lines. */
         PartDifferenceInfo: {
@@ -4399,7 +4769,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "NotAMember" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "NotAMember" | "AlreadyMember" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             name: string;
@@ -4461,6 +4831,7 @@ export interface components {
         /** @description The server settings. The SMTP password is never sent back; `PasswordSet` says whether there is one. */
         ServerSettingsInfo: {
             registrationOpen: boolean;
+            ownersInviteNewAccounts: boolean;
             emailConfigured: boolean;
             email: null | components["schemas"]["EmailSettingsInfo"];
             serverAddress: null | string;

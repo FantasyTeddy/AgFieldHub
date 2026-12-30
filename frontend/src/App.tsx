@@ -138,6 +138,16 @@ function Frame({
   );
 }
 
+/** The page behind the link of an invitation. Someone who is logged in sees it in their language and colours too. */
+function Invitation() {
+  const account = useAccount();
+  useLanguage(account?.language);
+  useColorScheme(account?.colorScheme);
+  // Another link opened in the same tab changes only what follows "#".
+  const { hash } = useLocation();
+  return <InvitationPage key={hash} />;
+}
+
 /** What someone sees at the address of a window that is not for them: the administration, or a farm. */
 function NotFoundWindow({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -424,7 +434,7 @@ export function App() {
       <Routes location={page}>
         {/* Reached from a link, without login. */}
         <Route path="reset-password" element={<ResetPasswordPage />} />
-        <Route path="invitation" element={<InvitationPage />} />
+        <Route path="invitation" element={<Invitation />} />
         <Route path="sign-up" element={<SignUpPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="confirm-email" element={<ConfirmEmailPage />} />

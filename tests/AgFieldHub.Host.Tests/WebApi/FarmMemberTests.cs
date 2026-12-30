@@ -17,6 +17,10 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
     [
         "PUT name",
         "PUT members/{userId:guid}/role",
+        "GET invitations",
+        "POST invitations",
+        "POST invitations/{id:guid}/renew",
+        "DELETE invitations/{id:guid}",
         "POST devices",
         "PUT devices/{id:guid}/name",
         "POST devices/{id:guid}/revoke",

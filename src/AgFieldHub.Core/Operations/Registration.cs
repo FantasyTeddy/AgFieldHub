@@ -43,6 +43,15 @@ public sealed class Registration(IAccountStore accounts, ISettingsStore settings
         current.RegistrationOpen = open;
         await settings.SaveAsync(current, cancellationToken);
     }
+
+    /// <summary>Lets owners of farms bring in people without an account, or not (admin area).</summary>
+    public async Task SetOwnersInviteAsync(bool allowed, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        var current = await settings.GetAsync(cancellationToken);
+        current.OwnersInviteNewAccounts = allowed;
+        await settings.SaveAsync(current, cancellationToken);
+    }
 }
 
 /// <summary>A sign-up: the created account, or why not; and whether its address must be confirmed before it can log in.</summary>

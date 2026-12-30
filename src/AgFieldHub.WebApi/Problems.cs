@@ -78,6 +78,15 @@ public enum ProblemCode
     /// <summary>The person is not a member of the farm, for example because another owner removed them before.</summary>
     NotAMember,
 
+    /// <summary>A member of the farm has this email address, or the user is a member already (FRM-03).</summary>
+    AlreadyMember,
+
+    /// <summary>The farm has the highest number of open invitations (FRM-03).</summary>
+    TooManyInvitations,
+
+    /// <summary>The invitation to the farm was used or cancelled (FRM-03).</summary>
+    InvitationGone,
+
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
 

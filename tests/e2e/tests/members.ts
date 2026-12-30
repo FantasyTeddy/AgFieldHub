@@ -1,35 +1,34 @@
-import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
-import type { User } from "./fixtures.ts";
+import type { Page } from "@playwright/test";
+import { expect } from "./fixtures.ts";
 
-/** The present time as the server stores it: in units of 100 ns since the year 1. */
-function ticksNow() {
-  return BigInt(Date.now()) * 10_000n + 621_355_968_000_000_000n;
+/** The name the farm of the owner gets with the invitation. */
+export const farmName = "Miller Farm";
+
+/** Sends a request of the web interface from a page in which someone is logged in. */
+async function post(
+  page: Page,
+  path: string,
+  data: object,
+): Promise<{ link?: string }> {
+  const cookies = await page.context().cookies();
+  const token = cookies.find(({ name }) => name === "XSRF-TOKEN")?.value;
+  const response = await page.request.post(path, {
+    data,
+    headers: { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") },
+  });
+  expect(response.ok(), path).toBe(true);
+  return response.json();
 }
 
-/**
- * Makes someone a member of the farm of the owner, in the database of the server. People will join with an invitation
- * (FRM-03).
- */
-export function addMember(owner: User, member: User) {
-  const database = new DatabaseSync(
-    join(process.env.AGFIELDHUB_E2E_DATA_FOLDER!, "agfieldhub.db"),
-    { timeout: 10_000 },
-  );
-  try {
-    const { changes } = database
-      .prepare(
-        `INSERT INTO FarmMembers (FarmId, UserId, Role, JoinedAt)
-         SELECT own.FarmId, person.Id, 'Member', ?
-         FROM FarmMembers own
-         JOIN AspNetUsers owner ON owner.Id = own.UserId AND owner.Email = ?
-         JOIN AspNetUsers person ON person.Email = ?`,
-      )
-      .run(ticksNow(), owner.email, member.email);
-    if (changes !== 1) {
-      throw new Error("The member was not added.");
-    }
-  } finally {
-    database.close();
-  }
+/** Makes someone a member of the farm that is open in the page of its owner, with an invitation (FRM-03). */
+export async function addMember(owner: Page, member: Page) {
+  const farm = /^\/farms\/[^/]+/.exec(new URL(owner.url()).pathname)![0];
+  const { link } = await post(owner, `/app/api${farm}/invitations`, {
+    email: `invited-${crypto.randomUUID()}@example.com`,
+    role: "Member",
+    farmName,
+  });
+  await post(member, "/app/api/invitation/join", {
+    token: link?.split("#token=")[1],
+  });
 }

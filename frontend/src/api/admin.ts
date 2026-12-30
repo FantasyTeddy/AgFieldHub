@@ -7,13 +7,19 @@ import {
 import { attentionQuery } from "./attention.ts";
 import { api, unwrap, ensureOk } from "./client.ts";
 import type { components } from "./schema.ts";
-import { sessionQuery, withAccount } from "./session.ts";
+import {
+  forgetUser,
+  sessionQuery,
+  useAccount,
+  withAccount,
+} from "./session.ts";
 import { siteTextsQuery } from "./siteTexts.ts";
 
 export type AdminUser = components["schemas"]["AdminUser"];
 export type LinkInfo = components["schemas"]["LinkInfo"];
 export type InvitationInfo = components["schemas"]["InvitationInfo"];
 export type NewInvitation = components["schemas"]["NewInvitation"];
+export type InvitedToFarm = components["schemas"]["InvitedToFarm"];
 
 /** Open invitations whose address contains the search, for the admin area (ACC-05). */
 export function invitationsQuery(search: string) {
@@ -174,6 +180,20 @@ export function useSetRegistration() {
   });
 }
 
+/** Lets owners of farms bring in people without an account, or not (ACC-02, FRM-03). */
+export function useSetOwnersInvite() {
+  const refresh = useRefreshSettings();
+  return useMutation({
+    mutationFn: async (newAccounts: boolean) =>
+      ensureOk(
+        await api.PUT("/app/api/admin/settings/owners-invite", {
+          body: { newAccounts },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
 /** A page of the accounts whose address contains the search, newest first, for the admin area (ACC-07). */
 export function adminUsersQuery(search: string, page: number) {
   return queryOptions({
@@ -265,12 +285,16 @@ export function useCreateResetLink(id: string) {
   });
 }
 
-/** The address of an invitation, to show before the account is created. */
-export function useInvitationLookup(token: string | null) {
+/**
+ * What an invitation is for: an account with its address, or a farm. For a farm, it also depends on who is logged in, who may
+ * be a member already.
+ */
+export function useInvitationLookup(token: string | null, enabled: boolean) {
   const queryClient = useQueryClient();
+  const userId = useAccount()?.id ?? null;
   return useQuery({
-    queryKey: ["invitation", token],
-    enabled: token !== null,
+    queryKey: ["invitation", token, userId],
+    enabled: enabled && token !== null,
     retry: false,
     queryFn: async () => {
       // A page opened from a link has to fetch the session first, for the antiforgery token.
@@ -295,6 +319,8 @@ export function useAcceptInvitation() {
     }) =>
       unwrap(await api.POST("/app/api/invitation/accept", { body: accept })),
     onSuccess: (session) => {
+      // Someone else may have been logged in with this browser.
+      forgetUser(queryClient, session.account?.id);
       queryClient.setQueryData(
         sessionQuery.queryKey,
         withAccount(session.account),

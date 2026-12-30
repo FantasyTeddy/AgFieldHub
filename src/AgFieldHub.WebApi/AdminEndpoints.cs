@@ -239,6 +239,14 @@ internal static class AdminEndpoints
             return TypedResults.NoContent();
         });
 
+        // Whether owners of farms can bring in people without an account (FRM-03).
+        admin.MapPut("/settings/owners-invite", async Task<NoContent> (
+            OwnersInviteSetting request, HttpContext context, Registration registration) =>
+        {
+            await registration.SetOwnersInviteAsync(request.NewAccounts, context.RequestAborted);
+            return TypedResults.NoContent();
+        });
+
         // Without email, the admin passes the link on (ACC-05). It is shown once; a new one can be made at any time.
         // As invitations: sent with email set up, unless send=false; otherwise the link is returned.
         admin.MapPost("/users/{id:guid}/password-reset-link", async Task<Results<Ok<LinkInfo>, NotFound>> (
@@ -391,10 +399,11 @@ public sealed record AdminUserPage(AdminUser[] Users, int Page, int PageSize, in
 
 /// <summary>The server settings. The SMTP password is never sent back; <c>PasswordSet</c> says whether there is one.</summary>
 public sealed record ServerSettingsInfo(
-    bool RegistrationOpen, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress, string ServerLanguage, int LogRetentionDays)
+    bool RegistrationOpen, bool OwnersInviteNewAccounts, bool EmailConfigured, EmailSettingsInfo? Email, string? ServerAddress, string ServerLanguage, int LogRetentionDays)
 {
     internal static ServerSettingsInfo From(ServerSettings settings) => new(
         settings.RegistrationOpen,
+        settings.OwnersInviteNewAccounts,
         settings.EmailConfigured,
         settings.EmailConfigured
             ? new EmailSettingsInfo(
@@ -425,6 +434,9 @@ public sealed record EmailSettingsRequest(
 
 /// <summary>Whether anyone can sign up (ACC-02).</summary>
 public sealed record RegistrationSetting(bool Open);
+
+/// <summary>Whether someone without an account can create one with an invitation to a farm (ACC-02, FRM-03).</summary>
+public sealed record OwnersInviteSetting(bool NewAccounts);
 
 public sealed record DisabledRequest(bool Disabled);
 

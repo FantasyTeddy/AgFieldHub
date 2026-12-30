@@ -34,7 +34,13 @@ export function PublicPage({
           </div>
           <Stack align="stretch">
             {/* Smaller on phones: "Datenschutzerklärung" is one word and would run off the screen. */}
-            <Title order={1} fz="clamp(1.375rem, 7vw, 1.6875rem)" lh={1.2}>
+            <Title
+              order={1}
+              tabIndex={-1}
+              className={classes.title}
+              fz="clamp(1.375rem, 7vw, 1.6875rem)"
+              lh={1.2}
+            >
               {title}
             </Title>
             {children}

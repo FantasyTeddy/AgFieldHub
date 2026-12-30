@@ -7,21 +7,19 @@ import {
   newUnnamedUser,
   test,
   type Texts,
-  type User,
 } from "./fixtures.ts";
-import { addMember } from "./members.ts";
+import { addMember, farmName } from "./members.ts";
 
 /** Someone else with a browser of their own, who is a member of the user's farm and has another one. */
 async function openAsMember(
   browser: Browser,
   baseURL: string,
-  owner: User,
+  owner: Page,
   texts: Texts,
   options: Parameters<Browser["newContext"]>[0],
 ) {
   const member = await newUnnamedUser();
   await enterName(baseURL, member);
-  addMember(owner, member);
   const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
   const context = await browser.newContext({
     ...options,
@@ -37,6 +35,7 @@ async function openAsMember(
       name: texts.dashboard.welcome.title,
     }),
   ).toBeVisible();
+  await addMember(owner, page);
   return { member, page };
 }
 
@@ -45,7 +44,6 @@ const farmOf = (page: Page) =>
 
 test("an owner changes a role and removes the member, who notices it (FRM-02, FRM-04)", async ({
   loggedIn: page,
-  user,
   texts,
   browser,
   baseURL,
@@ -62,7 +60,7 @@ test("an owner changes a role and removes the member, who notices it (FRM-02, FR
   const north = crypto.randomUUID();
   await uploadField(agOpenGps, key, north, fieldUpload("North"));
   const farm = farmOf(page);
-  const other = await openAsMember(browser, baseURL!, user, texts, {
+  const other = await openAsMember(browser, baseURL!, page, texts, {
     locale,
     viewport,
   });
@@ -125,9 +123,7 @@ test("an owner changes a role and removes the member, who notices it (FRM-02, FR
     .getByRole("link", { name: texts.nav.devices })
     .click();
   await expect(
-    other.page.getByText(
-      texts.farm.members.gone.replace("{{farm}}", texts.farm.mine),
-    ),
+    other.page.getByText(texts.farm.members.gone.replace("{{farm}}", farmName)),
   ).toBeVisible();
   await expect(other.page).toHaveURL(
     ({ pathname }) =>
@@ -154,7 +150,7 @@ test("a member leaves the farm in its window (FRM-04, FRM-06)", async ({
   viewport,
 }) => {
   const farm = farmOf(page);
-  const other = await openAsMember(browser, baseURL!, user, texts, {
+  const other = await openAsMember(browser, baseURL!, page, texts, {
     locale,
     viewport,
   });
@@ -166,7 +162,7 @@ test("a member leaves the farm in its window (FRM-04, FRM-06)", async ({
   await leave.click();
   await other.page
     .getByRole("dialog", {
-      name: texts.farm.members.leave.title.replace("{{farm}}", texts.farm.mine),
+      name: texts.farm.members.leave.title.replace("{{farm}}", farmName),
     })
     .getByRole("button", { name: texts.farm.members.leave.action })
     .click();

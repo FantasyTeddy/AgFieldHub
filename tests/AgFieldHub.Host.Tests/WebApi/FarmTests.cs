@@ -87,8 +87,8 @@ public sealed partial class FarmTests(AgFieldHubFactory factory) : IClassFixture
 
             if (!path.StartsWith("/app/api/farms/{farmId:guid}/", StringComparison.Ordinal))
             {
-                // Nothing here is about one farm.
-                Assert.Matches("^/app/api/(account/.*|admin/.*|farms|attention)$", path);
+                // Nothing here is about one farm. Joining one is decided by the token of the invitation, not by its address.
+                Assert.Matches("^/app/api/(account/.*|admin/.*|farms|attention|invitation/join)$", path);
                 continue;
             }
 

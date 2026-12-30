@@ -380,7 +380,11 @@ describe("invitation page (ACC-02)", () => {
     const requests = fakeServer((request) => {
       if (request.path === "/app/api/invitation/lookup") {
         return {
-          body: { email: "lea@example.com", expiresAt: "2026-11-28T10:00:00Z" },
+          body: {
+            email: "lea@example.com",
+            expiresAt: "2026-11-28T10:00:00Z",
+            farm: null,
+          },
         };
       }
       if (request.path === "/app/api/invitation/accept") {

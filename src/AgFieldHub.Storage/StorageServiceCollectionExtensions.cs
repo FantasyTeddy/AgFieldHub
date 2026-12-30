@@ -35,6 +35,7 @@ public static partial class StorageServiceCollectionExtensions
         services.AddScoped<IFieldReadStore, EfFieldReadStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();
         services.AddScoped<IInvitationStore, EfInvitationStore>();
+        services.AddScoped<IFarmInvitationStore, EfFarmInvitationStore>();
         services.AddScoped<ISettingsStore, EfSettingsStore>();
         services.AddScoped<ISiteTextStore, EfSiteTextStore>();
         services.AddSingleton<ISetupCodeStore, SetupCodeFile>();

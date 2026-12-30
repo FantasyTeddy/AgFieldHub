@@ -103,6 +103,20 @@
         "details": "Die Felder, die Geräte und der Verlauf bleiben im Betrieb. Ihr Konto und Ihre anderen Betriebe bleiben, wie sie sind.",
         "action": "Betrieb verlassen"
       }
+    },
+    "invitations": {
+      "invite": "Jemanden einladen",
+      "email": "E-Mail-Adresse",
+      "role": "Rolle",
+      "create": "Einladen",
+      "help": "Die Person tritt mit einem Konto bei oder erstellt eines. Der Link funktioniert einmal, 7 Tage lang.",
+      "helpOff": "Die Person braucht ein Konto auf diesem Server. Der Link funktioniert einmal, 7 Tage lang.",
+      "nameHelp": "Die Einladung nennt den Betrieb.",
+      "validUntil": "{{role}}, Link gültig bis {{date}}",
+      "expired": "{{role}}, Link abgelaufen",
+      "sent": "Einladung an {{email}} gesendet.",
+      "failed": "Die E-Mail konnte nicht gesendet werden. Geben Sie den Link stattdessen an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen.",
+      "tooManyMails": "Innerhalb eines Tages wurden zu viele Einladungen gesendet, diese daher nicht. Geben Sie den Link stattdessen an {{email}} weiter, zum Beispiel in einer Nachricht, oder lassen Sie den Code scannen."
     }
   },
   "setup": {
@@ -539,7 +553,10 @@
     "DeletionScheduled": "Dieses Konto wird gelöscht.",
     "TextTooLong": "Dieser Text ist zu lang. Eine rechtliche Seite kann 50 000 Zeichen haben, der Begrüßungstext 1000.",
     "LastOwner": "Ein Betrieb braucht mindestens einen Besitzer. Machen Sie zuerst ein anderes Mitglied zum Besitzer.",
-    "NotAMember": "Diese Person ist nicht mehr Mitglied des Betriebs."
+    "NotAMember": "Diese Person ist nicht mehr Mitglied des Betriebs.",
+    "AlreadyMember": "Diese Person ist schon Mitglied des Betriebs.",
+    "TooManyInvitations": "Dieser Betrieb hat 20 offene Einladungen. Ziehen Sie eine zurück, oder warten Sie, bis eine verwendet wird oder abläuft.",
+    "InvitationGone": "Diese Einladung wurde schon verwendet oder zurückgezogen."
   },
   "map": {
     "roleDescription": "Karte"
@@ -804,7 +821,9 @@
       "invitationOnly": "Nur mit Einladung",
       "open": "Alle können sich registrieren",
       "openHelp": "Die Anmeldeseite bietet an, ein Konto zu erstellen. Wählen Sie das nur, wenn alle, die den Server erreichen, ein Konto haben dürfen.",
-      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft."
+      "unchecked": "Es ist keine E-Mail eingerichtet, daher werden die Adressen neuer Konten nicht geprüft.",
+      "ownersInvite": "Besitzer von Betrieben können auch Personen ohne Konto einladen",
+      "ownersInviteHelp": "Sonst können das nur Admins, und Besitzer können nur Personen mit Konto einladen."
     }
   },
   "reset": {
@@ -821,7 +840,8 @@
     "password": "Passwort",
     "submit": "Konto erstellen",
     "toLogin": "Zur Anmeldung",
-    "rules": "Mindestens 12 Zeichen."
+    "rules": "Mindestens 12 Zeichen.",
+    "any": "Einladung"
   },
   "signUp": {
     "title": "Konto erstellen",
@@ -904,5 +924,27 @@
     "check": "Prüfen Sie die Verbindung.",
     "lastAnswer": "Letzte Antwort: {{time}}. Was Sie sehen, kann veraltet sein. Prüfen Sie die Verbindung.",
     "tryAgain": "Erneut versuchen"
+  },
+  "join": {
+    "title": "{{farm}} beitreten",
+    "byAsMember": "{{inviter}} lädt Sie als Mitglied ein. Sie sehen dann alle Felder und Geräte des Betriebs.",
+    "byAsOwner": "{{inviter}} lädt Sie als Besitzer ein. Sie sehen dann alle Felder und Geräte des Betriebs und verwalten seine Mitglieder und Geräte.",
+    "asMember": "Sie sind als Mitglied eingeladen. Sie sehen dann alle Felder und Geräte des Betriebs.",
+    "asOwner": "Sie sind als Besitzer eingeladen. Sie sehen dann alle Felder und Geräte des Betriebs und verwalten seine Mitglieder und Geräte.",
+    "newAccount": "Ihr neues Konto erhält diese E-Mail-Adresse:",
+    "create": "Konto erstellen und beitreten",
+    "haveAccount": "Schon ein Konto? Anmelden",
+    "accountExists": "Mit dieser Adresse gibt es schon ein Konto. Melden Sie sich an, um damit beizutreten.",
+    "needsAccount": "Um beizutreten, brauchen Sie ein Konto auf diesem Server. Neue Konten erstellt die Person, die den Server verwaltet.",
+    "with": "Sie treten mit diesem Konto bei:",
+    "loggedInAs": "Sie sind mit diesem Konto angemeldet:",
+    "sentTo": "Die Einladung wurde für {{email}} erstellt.",
+    "farmStays": "Ihr Betrieb „{{farm}}“ bleibt, wie er ist.",
+    "farmsStay": "Ihre anderen Betriebe bleiben, wie sie sind.",
+    "submit": "Betrieb beitreten",
+    "otherAccount": "Anderes Konto verwenden",
+    "alreadyMember": "Sie sind schon Mitglied dieses Betriebs.",
+    "open": "AgFieldHub öffnen",
+    "done": "Sie sind jetzt Mitglied von „{{farm}}“."
   }
 }

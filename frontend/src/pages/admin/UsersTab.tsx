@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  Checkbox,
   Group,
   Pagination,
   Radio,
@@ -21,6 +22,7 @@ import {
   useCancelInvitation,
   useInvite,
   useRenewInvitation,
+  useSetOwnersInvite,
   useSetRegistration,
   type AdminUser,
   type InvitationInfo,
@@ -234,13 +236,14 @@ function RegistrationSection() {
   const { t } = useTranslation();
   const { data: settings, error } = useQuery(settingsQuery);
   const setRegistration = useSetRegistration();
+  const setOwnersInvite = useSetOwnersInvite();
   if (!settings) {
     return <LoadError error={error} />;
   }
   return (
     <WindowSection title={t("admin.registration.title")}>
       <Stack gap="sm">
-        <ErrorAlert error={setRegistration.error} />
+        <ErrorAlert error={setRegistration.error ?? setOwnersInvite.error} />
         <Radio.Group
           aria-label={t("admin.registration.title")}
           value={settings.registrationOpen ? "open" : "invitation"}
@@ -251,6 +254,19 @@ function RegistrationSection() {
               value="invitation"
               label={t("admin.registration.invitationOnly")}
               disabled={setRegistration.isPending}
+            />
+            {/* While anyone can sign up, invited people can too. */}
+            <Checkbox
+              ml={32}
+              checked={
+                settings.registrationOpen || settings.ownersInviteNewAccounts
+              }
+              onChange={(event) =>
+                setOwnersInvite.mutate(event.currentTarget.checked)
+              }
+              label={t("admin.registration.ownersInvite")}
+              description={t("admin.registration.ownersInviteHelp")}
+              disabled={settings.registrationOpen || setOwnersInvite.isPending}
             />
             <Radio
               value="open"

@@ -8,17 +8,20 @@ export function FarmNameInput({
   onChange,
   problem,
   placeholder,
+  help,
 }: {
   value: string;
   onChange: (value: string) => void;
   problem: InputError;
   placeholder?: string;
+  help?: string;
 }) {
   const { t } = useTranslation();
   return (
     <TextInput
       label={t("farm.name")}
       {...problem}
+      description={help}
       placeholder={placeholder}
       autoComplete="off"
       maxLength={100}

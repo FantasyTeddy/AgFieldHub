@@ -44,6 +44,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
 
+    public DbSet<FarmInvitation> FarmInvitations => Set<FarmInvitation>();
+
     public DbSet<ServerSettings> ServerSettings => Set<ServerSettings>();
 
     public DbSet<SiteText> SiteTexts => Set<SiteText>();
@@ -118,6 +120,18 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             member.HasOne<Farm>().WithMany().HasForeignKey(m => m.FarmId);
             member.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(m => m.UserId);
             member.Property(m => m.Role).HasConversion<string>().HasMaxLength(16);
+        });
+
+        builder.Entity<FarmInvitation>(invitation =>
+        {
+            invitation.HasKey(i => i.Id);
+            invitation.Property(i => i.Email).HasMaxLength(256);
+            invitation.Property(i => i.NormalizedEmail).HasMaxLength(256);
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+            invitation.HasIndex(i => new { i.FarmId, i.NormalizedEmail }).IsUnique();
+            invitation.HasOne<Farm>().WithMany().HasForeignKey(i => i.FarmId);
+            invitation.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(i => i.CreatedBy).OnDelete(DeleteBehavior.Cascade);
+            invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(16);
         });
 
         builder.Entity<Device>(device =>

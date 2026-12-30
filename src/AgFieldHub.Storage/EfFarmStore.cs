@@ -42,11 +42,29 @@ public sealed class EfFarmStore(AgFieldHubDbContext db) : IFarmStore
             .Join(db.Users.AsNoTracking(), member => member.UserId, user => user.Id, (member, user) => new FarmPerson(user.Id, user.Name, user.Email ?? string.Empty, member.Role))
             .ToListAsync(cancellationToken);
 
-    public Task SetRoleAsync(Guid farmId, Guid userId, FarmRole role, CancellationToken cancellationToken) =>
-        db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == userId)
-            .ExecuteUpdateAsync(set => set.SetProperty(member => member.Role, role), cancellationToken);
+    public async Task SetRoleAsync(Guid farmId, Guid userId, FarmRole role, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (role != FarmRole.Owner)
+        {
+            await EndInvitationsAsync(farmId, userId, cancellationToken);
+        }
 
-    public Task RemoveMemberAsync(Guid farmId, Guid userId, CancellationToken cancellationToken) =>
-        db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == userId)
+        await db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(member => member.Role, role), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task RemoveMemberAsync(Guid farmId, Guid userId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await EndInvitationsAsync(farmId, userId, cancellationToken);
+        await db.FarmMembers.Where(member => member.FarmId == farmId && member.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private Task<int> EndInvitationsAsync(Guid farmId, Guid userId, CancellationToken cancellationToken) =>
+        db.FarmInvitations.Where(invitation => invitation.FarmId == farmId && invitation.CreatedBy == userId)
             .ExecuteDeleteAsync(cancellationToken);
 }

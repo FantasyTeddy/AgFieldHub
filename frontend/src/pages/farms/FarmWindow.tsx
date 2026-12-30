@@ -20,6 +20,14 @@ function NameForm({ farm }: { farm: Farm }) {
   const rename = useRenameFarm(farm.id);
   const errors = useFormErrors(rename.error, { name: nameProblems });
   const [name, setName] = useState(farm.name ?? "");
+  // The first invitation, or another owner, can name the farm meanwhile. What the user has entered stays.
+  const [known, setKnown] = useState(farm.name);
+  if (known !== farm.name) {
+    setKnown(farm.name);
+    if (name === (known ?? "")) {
+      setName(farm.name ?? "");
+    }
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
     rename.mutate(name, { onSuccess: (saved) => setName(saved.name ?? "") });

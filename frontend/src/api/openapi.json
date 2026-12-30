@@ -555,6 +555,16 @@
               }
             }
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Conflict",
             "content": {
@@ -920,6 +930,55 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/invitation/join": {
+      "post": {
+        "tags": [
+          "Farms"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarmInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -1303,6 +1362,242 @@
           },
           "404": {
             "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/invitations": {
+      "get": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarmInvitationList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewFarmInvitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/invitations/{id}/renew": {
+      "post": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "send",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewFarmInvitation"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/invitations/{id}": {
+      "delete": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -3320,6 +3615,28 @@
         }
       }
     },
+    "/app/api/admin/settings/owners-invite": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnersInviteSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/app/api/admin/users/{id}/password-reset-link": {
       "post": {
         "tags": [
@@ -4607,6 +4924,86 @@
         },
         "description": "A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface\n            calls it \"My farm\"."
       },
+      "FarmInvitationInfo": {
+        "required": [
+          "id",
+          "email",
+          "role",
+          "expiresAt",
+          "expired"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/FarmRole"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FarmInvitationList": {
+        "required": [
+          "invitations",
+          "byEmail",
+          "newAccounts"
+        ],
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FarmInvitationInfo"
+            }
+          },
+          "byEmail": {
+            "type": "boolean"
+          },
+          "newAccounts": {
+            "type": "boolean"
+          }
+        },
+        "description": "The invitations of a farm; whether they are sent by email, and whether people without an account can join with them."
+      },
+      "FarmInvitationRequest": {
+        "required": [
+          "email",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FarmRole"
+              }
+            ]
+          },
+          "farmName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "FarmMemberInfo": {
         "required": [
           "userId",
@@ -4964,6 +5361,15 @@
           }
         }
       },
+      "InvitationDelivery": {
+        "enum": [
+          "Sent",
+          "Link",
+          "Failed",
+          "TooManyMails"
+        ],
+        "description": "What happened to the link of an invitation to a farm."
+      },
       "InvitationInfo": {
         "required": [
           "id",
@@ -4993,7 +5399,8 @@
       "InvitationLookup": {
         "required": [
           "email",
-          "expiresAt"
+          "expiresAt",
+          "farm"
         ],
         "type": "object",
         "properties": {
@@ -5003,8 +5410,19 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "farm": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InvitedToFarm"
+              }
+            ]
           }
-        }
+        },
+        "description": "What a link is for: an account with the address, or with `Farm` joining a farm."
       },
       "InvitationRequest": {
         "required": [
@@ -5027,6 +5445,40 @@
             "type": "string"
           }
         }
+      },
+      "InvitedToFarm": {
+        "required": [
+          "name",
+          "role",
+          "inviterName",
+          "newAccounts",
+          "alreadyMember"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/FarmRole"
+          },
+          "inviterName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "newAccounts": {
+            "type": "boolean"
+          },
+          "alreadyMember": {
+            "type": "boolean"
+          }
+        },
+        "description": "The farm of an invitation. `InviterName` is null if that account has no name. Without `NewAccounts`, only someone who\nhas an account can join. `AlreadyMember` is about the user who is logged in."
       },
       "LinkInfo": {
         "required": [
@@ -5119,6 +5571,29 @@
         },
         "description": "A device with its API key, which is shown only in this response (DEV-05)."
       },
+      "NewFarmInvitation": {
+        "required": [
+          "invitation",
+          "link",
+          "delivery"
+        ],
+        "type": "object",
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/FarmInvitationInfo"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/InvitationDelivery"
+          }
+        },
+        "description": "A new invitation or a new link for one. The link is shown once, unless it was sent."
+      },
       "NewInvitation": {
         "required": [
           "invitation",
@@ -5202,6 +5677,18 @@
           }
         },
         "description": "How many notices and attention entries of a field are open (CON-06)."
+      },
+      "OwnersInviteSetting": {
+        "required": [
+          "newAccounts"
+        ],
+        "type": "object",
+        "properties": {
+          "newAccounts": {
+            "type": "boolean"
+          }
+        },
+        "description": "Whether someone without an account can create one with an invitation to a farm (ACC-02, FRM-03)."
       },
       "PartDifferenceInfo": {
         "required": [
@@ -5376,6 +5863,9 @@
           "OwnerRequired",
           "LastOwner",
           "NotAMember",
+          "AlreadyMember",
+          "TooManyInvitations",
+          "InvitationGone",
           "InvalidDeviceName",
           "DeviceInHistory",
           "AlreadyCurrent",
@@ -5586,6 +6076,7 @@
       "ServerSettingsInfo": {
         "required": [
           "registrationOpen",
+          "ownersInviteNewAccounts",
           "emailConfigured",
           "email",
           "serverAddress",
@@ -5595,6 +6086,9 @@
         "type": "object",
         "properties": {
           "registrationOpen": {
+            "type": "boolean"
+          },
+          "ownersInviteNewAccounts": {
             "type": "boolean"
           },
           "emailConfigured": {

@@ -253,7 +253,8 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         users.Users.AnyAsync(user => user.IsAdmin, cancellationToken);
 
     public async Task<AccountCreation> CreateAsync(
-        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false)
+        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false,
+        FarmInvitation? joins = null)
     {
         var user = new AgFieldHubUser
         {
@@ -268,7 +269,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             user.SetName(name);
         }
 
-        var result = await newAccounts.CreateAsync(user, password);
+        var result = await newAccounts.CreateAsync(user, password, joins);
         if (result.Succeeded)
         {
             return new AccountCreation(AccountCreationResult.Created, user.ToAccount());
@@ -470,9 +471,11 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
         await db.Devices.Where(device => farms.Contains(device.FarmId)).ExecuteDeleteAsync(cancellationToken);
         await db.FarmMembers.Where(member => member.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.FarmInvitations.Where(invitation => farms.Contains(invitation.FarmId) || invitation.CreatedBy == id)
+            .ExecuteDeleteAsync(cancellationToken);
         await db.Farms.Where(farm => farms.Contains(farm.Id)).ExecuteDeleteAsync(cancellationToken);
 
-        // Open invitations of an admin stay valid without naming who made them.
+        // Open invitations of an admin are still valid without naming who made them.
         await db.Invitations.Where(invitation => invitation.CreatedBy == id)
             .ExecuteUpdateAsync(setters => setters.SetProperty(invitation => invitation.CreatedBy, (Guid?)null), cancellationToken);
         await db.Users.Where(user => user.Id == id).ExecuteDeleteAsync(cancellationToken);

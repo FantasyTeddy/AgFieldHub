@@ -1,7 +1,12 @@
-import { Badge, NativeSelect, Text, Title } from "@mantine/core";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { Badge, Button, NativeSelect, Text, Title } from "@mantine/core";
+import { IconUserPlus } from "@tabler/icons-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  farmInvitationsQuery,
+  type NewFarmInvitation,
+} from "../../api/farmInvitations.ts";
 import {
   membersQuery,
   useChangeMember,
@@ -15,8 +20,13 @@ import {
   ConfirmDialog,
   type Question,
 } from "../../components/ConfirmButton.tsx";
-import { ErrorAlert } from "../../components/ErrorText.tsx";
+import { ErrorAlert, LoadError } from "../../components/ErrorText.tsx";
 import { WindowSection } from "../../layout/AppWindow.tsx";
+import {
+  FarmInvitationLink,
+  FarmInvitationRow,
+  InviteToFarmForm,
+} from "./FarmInvitations.tsx";
 import classes from "./MembersSection.module.css";
 
 /** What the dialog says before a role changes (FRM-02). */
@@ -150,7 +160,10 @@ function MemberRow({
   );
 }
 
-/** Who belongs to the farm. Owners change roles and remove members (FRM-02, FRM-04). */
+/**
+ * Who belongs to the farm. Owners change roles, remove members (FRM-02, FRM-04) and invite others (FRM-03): the form opens above
+ * the list, and the open invitations are at its top.
+ */
 export function MembersSection({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   const { data: members } = useSuspenseQuery(membersQuery(farm.id));
@@ -158,13 +171,20 @@ export function MembersSection({ farm }: { farm: Farm }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const isOwner = farm.role === "Owner";
   const onlyOwner = isOnlyOwner(farm, members);
-  const changed = !change.isIdle;
+  const { data: invitations, error: invitationsError } = useQuery({
+    ...farmInvitationsQuery(farm.id),
+    enabled: isOwner,
+  });
+  const [inviting, setInviting] = useState(false);
+  const [link, setLink] = useState<NewFarmInvitation | null>(null);
+  const [cancelled, setCancelled] = useState(false);
+  const changed = !change.isIdle || cancelled;
   useEffect(() => {
     // A change can remove the list or button that had the focus, together with its dialog.
     if (changed && document.activeElement === document.body) {
       heading.current?.focus();
     }
-  }, [changed, isOwner, members]);
+  }, [changed, isOwner, members, invitations]);
   return (
     <section aria-labelledby="members-title">
       <div className={classes.top}>
@@ -178,9 +198,67 @@ export function MembersSection({ farm }: { farm: Farm }) {
         >
           {t("farm.members.title")}
         </Title>
+        {isOwner && invitations && (
+          <Button
+            variant={inviting ? "default" : "filled"}
+            leftSection={
+              inviting ? undefined : <IconUserPlus size={18} aria-hidden />
+            }
+            onClick={() => {
+              setInviting(!inviting);
+              setLink(null);
+            }}
+          >
+            {t(inviting ? "app.cancel" : "farm.invitations.invite")}
+          </Button>
+        )}
       </div>
+      {isOwner && invitations && (inviting || link) && (
+        <div className={classes.invite}>
+          {inviting ? (
+            <InviteToFarmForm
+              farm={farm}
+              newAccounts={invitations.newAccounts}
+              onInvited={(invited) => {
+                setInviting(false);
+                setLink(invited);
+              }}
+            />
+          ) : (
+            link && (
+              <FarmInvitationLink
+                farmId={farm.id}
+                invitation={link}
+                byEmail={invitations.byEmail}
+                onChange={setLink}
+                onClose={() => setLink(null)}
+              />
+            )
+          )}
+        </div>
+      )}
       <ErrorAlert error={change.error} />
+      {isOwner && <LoadError error={invitationsError} />}
       <ul className={classes.list} aria-labelledby="members-title">
+        {isOwner &&
+          invitations?.invitations.map((invitation) => (
+            <FarmInvitationRow
+              key={invitation.id}
+              farmId={farm.id}
+              invitation={invitation}
+              byEmail={invitations.byEmail}
+              onNewLink={(renewed) => {
+                setInviting(false);
+                setLink(renewed);
+              }}
+              onCancelled={() => {
+                setCancelled(true);
+                if (link?.invitation.id === invitation.id) {
+                  setLink(null);
+                }
+              }}
+            />
+          ))}
         {members.map((member) => (
           <MemberRow
             key={member.userId}

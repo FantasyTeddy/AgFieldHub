@@ -106,7 +106,7 @@ export function useRequiredAccount(): AccountInfo {
  * Data of a previous user must not be shown to the next one. Only texts that are not saved yet stay if the same user logs
  * in again, after a session that ended while typing.
  */
-function forgetUser(queryClient: QueryClient, nextAccountId?: string) {
+export function forgetUser(queryClient: QueryClient, nextAccountId?: string) {
   queryClient.removeQueries({
     predicate: ({ queryKey: [first, accountId] }) =>
       first !== "session" &&

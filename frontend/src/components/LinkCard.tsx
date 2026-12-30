@@ -17,6 +17,7 @@ export function LinkCard({
   what,
   recipient,
   notice,
+  warning = false,
   link,
   showingLink,
   onShowLink,
@@ -28,6 +29,8 @@ export function LinkCard({
   recipient: string;
   /** Why the link is shown without email, and what to do with it. */
   notice: string;
+  /** Whether the notice says that sending failed. */
+  warning?: boolean;
   link: LinkInfo;
   showingLink: boolean;
   onShowLink: () => void;
@@ -81,7 +84,7 @@ export function LinkCard({
         <>
           <Alert
             variant="light"
-            color={link.sendError ? "yellow" : "gray"}
+            color={link.sendError || warning ? "yellow" : "gray"}
             icon={<IconInfoCircle aria-hidden />}
           >
             {link.sendError

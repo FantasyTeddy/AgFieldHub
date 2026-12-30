@@ -107,6 +107,8 @@ internal static class AgFieldHubApplication
         services.AddScoped<AccountAdministration>();
         services.AddScoped<ServerSetup>();
         services.AddScoped<Invitations>();
+        services.AddScoped<FarmInvitations>();
+        services.AddSingleton<InvitationMailLimit>();
         services.AddScoped<Registration>();
         services.AddScoped<EmailSetup>();
         services.AddScoped<ServerAddress>();

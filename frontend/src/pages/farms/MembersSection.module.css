@@ -64,3 +64,40 @@
   padding-bottom: 24px;
   font-size: var(--mantine-font-size-sm);
 }
+
+/* The form to invite someone, or the new link, above the members. */
+.invite {
+  margin-bottom: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+
+/* At the top, so that a message below the address does not move the others. */
+.inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.address {
+  flex: 1 1 15rem;
+}
+
+/* Beside the inputs, below their labels. */
+.submit {
+  margin-top: calc(var(--mantine-font-size-md) * var(--mantine-line-height));
+}
+
+/* Buttons may break their text onto two lines, so that a long translation never runs off a phone screen. */
+.actions button {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--button-height);
+}
+
+.actions button :global(.mantine-Button-label) {
+  white-space: normal;
+}

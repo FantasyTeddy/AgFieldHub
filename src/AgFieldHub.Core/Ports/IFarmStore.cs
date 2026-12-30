@@ -19,9 +19,10 @@ public interface IFarmStore
     /// <summary>The members of the farm, in the order in which they joined.</summary>
     Task<IReadOnlyList<FarmPerson>> ListMembersAsync(Guid farmId, CancellationToken cancellationToken);
 
+    /// <summary>Changes the role. The invitations of someone who is no longer an owner end (FRM-03).</summary>
     Task SetRoleAsync(Guid farmId, Guid userId, FarmRole role, CancellationToken cancellationToken);
 
-    /// <summary>Ends the membership. The fields, devices and history of the farm do not change (FRM-04).</summary>
+    /// <summary>Ends the membership. The fields, devices and history of the farm do not change (FRM-04); the invitations the person made end.</summary>
     Task RemoveMemberAsync(Guid farmId, Guid userId, CancellationToken cancellationToken);
 }
 

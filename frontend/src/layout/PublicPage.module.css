@@ -49,3 +49,8 @@
     margin-bottom: 32px;
   }
 }
+
+/* Gets the focus only from the page itself, never by tabbing. */
+.title:focus {
+  outline: none;
+}

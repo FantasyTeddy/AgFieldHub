@@ -4,6 +4,7 @@ AgFieldHubUser.UnitSystem: UnitSystem
 Conflict.Parts: IReadOnlyList<String>
 DeviceBase.ReadVersions: IReadOnlyDictionary<Guid, Int32>
 DeviceBase.SentStates: IReadOnlyList<FieldState>
+FarmInvitation.Role: FarmRole
 FarmMember.Role: FarmRole
 FieldVersion.Change: RecordedChange
 FieldVersion.Kind: VersionKind

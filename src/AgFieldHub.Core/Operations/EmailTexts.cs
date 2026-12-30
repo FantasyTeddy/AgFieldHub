@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 
@@ -7,7 +8,7 @@ namespace AgFieldHub.Core.Operations;
 /// The texts of the mails, in English and German like the web interface (ADR-0010). Each mail is a record of both
 /// languages, so that a missing translation does not compile (LANG-02).
 /// </summary>
-public static class EmailTexts
+public static partial class EmailTexts
 {
     private sealed record Text(string Subject, string Body);
 
@@ -27,6 +28,14 @@ public static class EmailTexts
         new(
             "Ihre Einladung zu AgFieldHub",
             "{inviter} lädt Sie zu AgFieldHub unter {server} ein. Dort werden Ihre Feldgrenzen und Führungslinien aufbewahrt und zwischen Ihren AgOpenGPS-Geräten ausgetauscht.\n\nÖffnen Sie diesen Link, um Ihr Konto mit der Adresse {email} zu erstellen:\n\n{link}\n\nDer Link funktioniert einmal, bis {expires}."));
+
+    private static readonly Translated FarmInvitation = new(
+        new(
+            "{inviter} invites you to {farm}",
+            "{inviter} invites you to the farm “{farm}” in AgFieldHub at {server}. The members of a farm share its field boundaries and guidance lines.\n\nOpen this link to join, with your account or a new one:\n\n{link}\n\nThe link works once, until {expires}."),
+        new(
+            "{inviter} lädt Sie zu {farm} ein",
+            "{inviter} lädt Sie zum Betrieb „{farm}“ in AgFieldHub unter {server} ein. Die Mitglieder eines Betriebs teilen dessen Feldgrenzen und Führungslinien.\n\nÖffnen Sie diesen Link, um beizutreten, mit Ihrem Konto oder einem neuen:\n\n{link}\n\nDer Link funktioniert einmal, bis {expires}."));
 
     private static readonly Translated PasswordReset = new(
         new(
@@ -109,6 +118,23 @@ public static class EmailTexts
         Compose(Invitation, to, language, ("inviter", inviter), ("server", server), ("email", to), ("link", link),
             ("expires", FormatTime(expires, timeZone, language)));
 
+    /// <summary>
+    /// An invitation to a farm (FRM-03). Any owner can have it sent to any address, so the names in it must not become links.
+    /// </summary>
+    public static EmailMessage FarmInvitationMail(
+        string to, string inviter, string farm, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>
+        Compose(FarmInvitation, to, language, ("inviter", WithoutLinks(inviter)), ("farm", WithoutLinks(farm)), ("server", server),
+            ("link", link), ("expires", FormatTime(expires, timeZone, language)));
+
+    /// <summary>
+    /// A name that mail programs do not show as a link: "evil.example" and "https://evil.example" need the dot or colon directly
+    /// before what follows.
+    /// </summary>
+    private static string WithoutLinks(string name) => LinkCharacter().Replace(name, "$0 ");
+
+    [GeneratedRegex(@"[.:。．｡](?=\S)|/(?=/)")]
+    private static partial Regex LinkCharacter();
+
     /// <summary>A password reset link (ACC-05).</summary>
     public static EmailMessage PasswordResetMail(
         string to, string server, string link, DateTimeOffset expires, TimeZoneInfo timeZone, string? language) =>
@@ -129,15 +155,13 @@ public static class EmailTexts
 
     private static EmailMessage Compose(Translated texts, string to, string? language, params (string Name, string Value)[] values)
     {
+        // In one pass, so that a name with "{link}" in it stays as it is.
+        var byName = values.ToDictionary(value => value.Name, value => value.Value, StringComparer.Ordinal);
+        string Fill(string text) => Placeholder().Replace(text, match => byName[match.Groups[1].Value]);
         var text = texts.In(language);
-        var body = text.Body;
-        var subject = text.Subject;
-        foreach (var (name, value) in values)
-        {
-            body = body.Replace("{" + name + "}", value, StringComparison.Ordinal);
-            subject = subject.Replace("{" + name + "}", value, StringComparison.Ordinal);
-        }
-
-        return new EmailMessage(to, subject, body + "\n\n-- \nAgFieldHub");
+        return new EmailMessage(to, Fill(text.Subject), Fill(text.Body) + "\n\n-- \nAgFieldHub");
     }
+
+    [GeneratedRegex(@"\{(\w+)\}")]
+    private static partial Regex Placeholder();
 }

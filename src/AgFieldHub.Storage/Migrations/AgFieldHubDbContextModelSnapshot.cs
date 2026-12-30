@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230090353_AccountNames";
+    public override string LastMigrationId => "20261230123436_FarmInvitations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -224,6 +224,56 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Farms");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.FarmInvitation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("CreatedBy")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("ExpiresAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedBy");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("FarmId", "NormalizedEmail")
+                    .IsUnique();
+
+                b.ToTable("FarmInvitations");
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.FarmMember", b =>
@@ -506,6 +556,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.Property<int>("LogRetentionDays")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("OwnersInviteNewAccounts")
                     .HasColumnType("INTEGER");
 
                 b.Property<bool>("RegistrationOpen")
@@ -922,6 +975,21 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("OtherFieldId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.FarmInvitation", b =>
+            {
+                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedBy")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
+                    .WithMany()
+                    .HasForeignKey("FarmId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
