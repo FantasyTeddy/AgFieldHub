@@ -65,7 +65,7 @@ public sealed record ConflictView(
     IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
 
 /// <summary>Views of the farm's fields for the web interface. They never change data.</summary>
-public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats, DuplicateCache duplicateCache)
+public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats, DuplicateCache duplicateCache, AreaCache areaCache)
 {
     public async Task<IReadOnlyList<FieldListItem>> ListAsync(Guid farmId, CancellationToken cancellationToken)
     {
@@ -84,11 +84,12 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
         var entries = (await store.CountOpenEntriesAsync(farmId, cancellationToken))
             .ToDictionary(count => count.FieldId, count => count.Notices + count.AttentionEntries);
 
+        var areas = areaCache.Get(farmId, fields);
         return [.. fields.Select(overview => new FieldListItem(
             overview.Field.Id,
             overview.State.Name,
             overview.State.Boundary,
-            AreaOf(overview.State),
+            areas[overview.Field.Id],
             overview.LastChangedAt,
             overview.OpenConflicts,
             duplicates.GetValueOrDefault(overview.Field.Id) ?? [],

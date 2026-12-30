@@ -139,6 +139,7 @@ internal static class AgFieldHubApplication
         services.AddHostedService(provider => provider.GetRequiredService<BackgroundMailer>());
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
+        services.AddSingleton<AreaCache>();
         services.AddScoped<FarmOperations>();
         services.AddScoped<FarmDeletion>();
         services.AddScoped<FieldUserOperations>();
