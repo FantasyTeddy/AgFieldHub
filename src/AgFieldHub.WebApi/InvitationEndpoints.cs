@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Builder;
@@ -30,7 +31,12 @@ internal static class InvitationEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
-            var acceptance = await invitations.AcceptAsync(request.Token, request.Password, context.RequestAborted);
+            if (Account.NormaliseName(request.Name) is not { } name)
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
+            }
+
+            var acceptance = await invitations.AcceptAsync(request.Token, request.Password, name, context.RequestAborted);
             switch (acceptance.Creation)
             {
                 case null:
@@ -56,4 +62,4 @@ public sealed record InvitationTokenRequest(string Token);
 
 public sealed record InvitationLookup(string Email, DateTimeOffset ExpiresAt);
 
-public sealed record InvitationAcceptRequest(string Token, string Password);
+public sealed record InvitationAcceptRequest(string Token, string Name, string Password);

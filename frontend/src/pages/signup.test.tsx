@@ -44,6 +44,10 @@ describe("sign-up (ACC-02)", () => {
     renderAt("/sign-up", <App />);
 
     await userEvent.type(
+      await screen.findByLabelText(/Your name/),
+      "Ann Newcomer",
+    );
+    await userEvent.type(
       await screen.findByLabelText(/Email address/),
       "new@example.com",
     );
@@ -65,6 +69,7 @@ describe("sign-up (ACC-02)", () => {
       requests.find((request) => request.path === "/app/api/registration")
         ?.body,
     ).toEqual({
+      name: "Ann Newcomer",
       email: "new@example.com",
       password: "a long and uncommon password",
       language: "en",

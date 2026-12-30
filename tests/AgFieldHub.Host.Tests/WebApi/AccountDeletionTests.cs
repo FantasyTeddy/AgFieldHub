@@ -265,7 +265,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
         var token = link[(link.IndexOf("#token=", StringComparison.Ordinal) + "#token=".Length)..];
-        using var accepted = await visitor.PostAsync("/app/api/invitation/accept", new { token, password = "the password of the invited farmer" });
+        using var accepted = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token, password = "the password of the invited farmer" });
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
     }
 
@@ -281,7 +281,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var creation = await scope.ServiceProvider.GetRequiredService<AgFieldHub.Core.Ports.IAccountStore>()
-                .CreateAsync("squatter@example.com", AgFieldHubFactory.Password, isAdmin: false, Cancellation, confirmationPending: true);
+                .CreateAsync("squatter@example.com", AgFieldHubFactory.Password, "Ann Newcomer", isAdmin: false, Cancellation, confirmationPending: true);
             id = creation.Account!.Id;
         }
 

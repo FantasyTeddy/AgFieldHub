@@ -86,19 +86,19 @@ public sealed class SharedBrowserTests
                 return ("/app/api/session", new { email = user.Email, password }, user.Email);
             case "set-up":
                 var code = (await File.ReadAllTextAsync(Path.Combine(factory.DataFolderPath, "setup-code.txt"), Cancellation)).Trim();
-                return ("/app/api/setup", new { email = NewEmail, password, code }, NewEmail);
+                return ("/app/api/setup", new { name = "Ann Newcomer", email = NewEmail, password, code }, NewEmail);
             case "invitation":
                 var admin = await factory.AddUserAsync();
                 var invitation = await services.GetRequiredService<Invitations>().InviteAsync(NewEmail, admin.Id, Cancellation);
-                return ("/app/api/invitation/accept", new { token = invitation.Token, password }, NewEmail);
+                return ("/app/api/invitation/accept", new { name = "Ann Newcomer", token = invitation.Token, password }, NewEmail);
             case "sign-up":
                 var settings = services.GetRequiredService<ISettingsStore>();
                 var current = await settings.GetAsync(Cancellation);
                 current.RegistrationOpen = true;
                 await settings.SaveAsync(current, Cancellation);
-                return ("/app/api/registration", new { email = NewEmail, password }, NewEmail);
+                return ("/app/api/registration", new { name = "Ann Newcomer", email = NewEmail, password }, NewEmail);
             case "confirmed sign-up":
-                var signedUp = (await accounts.CreateAsync(NewEmail, password, isAdmin: false, Cancellation, confirmationPending: true)).Account!;
+                var signedUp = (await accounts.CreateAsync(NewEmail, password, "Ann Newcomer", isAdmin: false, Cancellation, confirmationPending: true)).Account!;
                 var confirmation = await accounts.CreateConfirmationTokenAsync(signedUp.Id, Cancellation);
                 return ("/app/api/registration/confirm", new { userId = signedUp.Id, token = Encode(confirmation!), password }, NewEmail);
             case "password reset":

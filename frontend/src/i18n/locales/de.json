@@ -34,6 +34,15 @@
     "deletionScheduled": "Dieses Konto wird am {{date}} gelöscht, mit allen Feldern, Versionen und Geräten. Um es zu behalten, brechen Sie die Löschung ab.",
     "cancelDeletion": "Löschung abbrechen und anmelden"
   },
+  "name": {
+    "label": "Ihr Name",
+    "help": "Sichtbar für Mitglieder Ihrer Betriebe und die Administratoren dieses Servers.",
+    "title": "Wie heißen Sie?",
+    "text": "Jedes Konto hat jetzt einen Namen. Ihre Geräte bleiben verbunden.",
+    "submit": "Weiter",
+    "loggedInAs": "Angemeldet als {{email}}.",
+    "deletedAccount": "einem gelöschten Konto"
+  },
   "setup": {
     "title": "AgFieldHub einrichten",
     "intro": "Erstellen Sie das Administratorkonto. Damit verwalten Sie die Konten und den Server und nutzen AgFieldHub wie alle anderen.",
@@ -80,18 +89,18 @@
       "conflictWeb": "In der Weboberfläche und von {{device}} geändert: {{parts}}."
     },
     "activity": {
-      "device": {
-        "Upload": "Hochgeladen von {{device}}, Version {{number}}",
-        "Deletion": "Von {{device}} in den Papierkorb verschoben",
-        "Restoration": "Durch einen Upload von {{device}} aus dem Papierkorb zurück, Version {{number}}",
-        "Conflict": "Konflikt mit einem Upload von {{device}}",
-        "VersionRestored": "Frühere Version von {{device}} wiederhergestellt",
-        "ConflictResolved": "Konflikt von {{device}} gelöst",
-        "NoticeConfirmed": "Upload von {{device}} behalten",
-        "VariantRestored": "Ersetzte Version von {{device}} wiederhergestellt",
-        "AttentionApplied": "Hochgeladene Werte von {{device}} übernommen",
-        "AttentionDismissed": "Aktuelle Werte von {{device}} behalten",
-        "TrashRestored": "Von {{device}} aus dem Papierkorb wiederhergestellt"
+      "by": {
+        "Upload": "Hochgeladen von {{source}}, Version {{number}}",
+        "Deletion": "Von {{source}} in den Papierkorb verschoben",
+        "Restoration": "Durch einen Upload von {{source}} aus dem Papierkorb zurück, Version {{number}}",
+        "Conflict": "Konflikt mit einem Upload von {{source}}",
+        "VersionRestored": "Frühere Version von {{source}} wiederhergestellt, als Version {{number}}",
+        "ConflictResolved": "Konflikt von {{source}} gelöst",
+        "NoticeConfirmed": "Upload von {{source}} behalten",
+        "VariantRestored": "Ersetzte Version von {{source}} wiederhergestellt",
+        "AttentionApplied": "Hochgeladene Werte von {{source}} übernommen",
+        "AttentionDismissed": "Aktuelle Werte von {{source}} behalten",
+        "TrashRestored": "Von {{source}} aus dem Papierkorb wiederhergestellt"
       },
       "web": {
         "Upload": "Hochgeladen, Version {{number}}",
@@ -154,7 +163,13 @@
       "restoredFromTrash": "Aus dem Papierkorb wiederhergestellt (gelöscht von {{source}} am {{time}})",
       "restoredFromTrashUnknown": "Aus dem Papierkorb wiederhergestellt",
       "restoredFromTrashWeb": "Aus dem Papierkorb wiederhergestellt (am {{time}} in der Weboberfläche gelöscht)",
-      "onlyCurrent": "Nur in der aktuellen Version"
+      "onlyCurrent": "Nur in der aktuellen Version",
+      "by": {
+        "restoredVersion": "Version {{number}} wiederhergestellt von {{person}}",
+        "resolution": "Konflikt gelöst von {{person}}",
+        "variantRestored": "Ersetzte Version wiederhergestellt von {{person}}",
+        "attentionApplied": "Hochgeladene Werte übernommen von {{person}}"
+      }
     },
     "parts": {
       "Name": "Name",
@@ -373,6 +388,11 @@
     "colorLight": "Hell",
     "colorDark": "Dunkel",
     "currentPassword": "Aktuelles Passwort",
+    "name": {
+      "title": "Name",
+      "save": "Namen ändern",
+      "saved": "Name geändert."
+    },
     "email": {
       "title": "E-Mail-Adresse",
       "current": "Aktuelle Adresse: {{email}}. Damit melden Sie sich an.",
@@ -417,6 +437,8 @@
     "InvalidRequest": "Einige Angaben fehlen oder sind ungültig.",
     "Unexpected": "Etwas ist schiefgelaufen. Bitte versuchen Sie es noch einmal.",
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
+    "InvalidName": "Geben Sie einen Namen ein.",
+    "NameRequired": "Ihr Konto hat noch keinen Namen. Laden Sie die Seite neu, um ihn einzugeben.",
     "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein.",
     "DeviceInHistory": "Dieses Gerät kann nicht gelöscht werden, weil es inzwischen Felder hochgeladen oder gelöscht hat.",
     "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
@@ -506,7 +528,7 @@
       "devices_other": "{{count}} Geräte",
       "fields_one": "{{count}} Feld",
       "fields_other": "{{count}} Felder",
-      "own": "Dies ist Ihr eigenes Konto. E-Mail-Adresse und Passwort ändern Sie in den Einstellungen.",
+      "own": "Dies ist Ihr eigenes Konto. Name, E-Mail-Adresse und Passwort ändern Sie in den Einstellungen.",
       "makeAdmin": "Zum Admin machen",
       "removeAdmin": "Admin-Rolle entziehen",
       "adminHelp": "Admins verwalten die Konten und den Server. Die Felder anderer Benutzer sehen sie nie.",
@@ -518,7 +540,7 @@
       "disableDetails": "Sie können das Konto jederzeit wieder aktivieren; alle Felder und Geräte bleiben erhalten.",
       "enable": "Aktivieren",
       "disabledNote": "Dieses Konto ist deaktiviert. Sein Benutzer kann sich nicht anmelden, und seine Geräte werden abgewiesen.",
-      "search": "Nach E-Mail-Adresse suchen",
+      "search": "Nach Name oder E-Mail-Adresse suchen",
       "noMatch": "Kein Konto und keine Einladung passt.",
       "invited": "Eingeladen",
       "pages": "Seiten der Benutzerliste",
@@ -541,7 +563,8 @@
       "passwordHelp": "Für alle, die sich nicht mehr anmelden können.",
       "disableHelp": "Der Benutzer wird abgemeldet und kann sich nicht mehr anmelden; seine Geräte synchronisieren nicht mehr. Es wird nichts gelöscht.",
       "deleteHelp": "Sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie oder die Person es abbrechen.",
-      "notFound": "Konto nicht gefunden"
+      "notFound": "Konto nicht gefunden",
+      "noName": "Noch kein Name"
     },
     "link": {
       "resetTitle": "Link für ein neues Passwort für {{email}}",

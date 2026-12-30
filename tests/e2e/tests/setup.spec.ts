@@ -7,6 +7,7 @@ import { startFreshServer, type FreshServer } from "./freshServer.ts";
 const adminPassword = "a long and uncommon admin password";
 
 async function fillAdmin(page: Page, texts: Texts) {
+  await page.getByRole("textbox", { name: texts.name.label }).fill("Ann Admin");
   await page
     .getByRole("textbox", { name: texts.setup.email, exact: true })
     .fill("admin@example.com");

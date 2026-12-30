@@ -110,9 +110,9 @@ public sealed class FarmTests(AgFieldHubFactory factory) : IClassFixture<AgField
         await using (var scope = server.Services.CreateAsyncScope())
         {
             var accounts = scope.ServiceProvider.GetRequiredService<IAccountStore>();
-            Assert.Equal(AccountCreationResult.Created, (await accounts.CreateAsync("a@example.com", AgFieldHubFactory.Password, false, Cancellation)).Result);
-            Assert.Equal(AccountCreationResult.EmailTaken, (await accounts.CreateAsync("a@example.com", AgFieldHubFactory.Password, false, Cancellation)).Result);
-            Assert.Equal(AccountCreationResult.PasswordTooShort, (await accounts.CreateAsync("b@example.com", "short", false, Cancellation)).Result);
+            Assert.Equal(AccountCreationResult.Created, (await accounts.CreateAsync("a@example.com", AgFieldHubFactory.Password, null, false, Cancellation)).Result);
+            Assert.Equal(AccountCreationResult.EmailTaken, (await accounts.CreateAsync("a@example.com", AgFieldHubFactory.Password, null, false, Cancellation)).Result);
+            Assert.Equal(AccountCreationResult.PasswordTooShort, (await accounts.CreateAsync("b@example.com", "short", null, false, Cancellation)).Result);
         }
 
         using var output = new StringWriter();

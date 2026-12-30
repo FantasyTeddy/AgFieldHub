@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { components } from "../../api/schema.ts";
+import { usePersonName } from "../../components/usePersonName.ts";
 
+type Person = components["schemas"]["PersonInfo"];
 type PartKind = components["schemas"]["PartKind"];
 
 /** The name of a part, for example "Guidance line “AB 1”"; a line without a name gets a readable label. */
@@ -57,25 +59,29 @@ export function useSource(): (by: {
 }
 
 /**
- * Says who deleted a field: with a device's name, or with its own sentence for the web interface, as "by Web interface"
+ * Says who deleted a field: with the name of a device or person, or with its own sentence for the web interface, as "by Web interface"
  * reads badly (and is wrong in German).
  */
 export function useDeletion(): (
   deletion: {
     deviceId?: string | null;
     deviceName?: string | null;
+    person?: Person | null;
   },
   keys: { device: DeletionKey; web: DeletionKey },
   values: { time: string },
 ) => string {
   const { t } = useTranslation();
+  const personName = usePersonName();
   return (deletion, keys, values) =>
-    deletion.deviceId === null || deletion.deviceId === undefined
-      ? t(keys.web, values)
-      : t(keys.device, {
-          ...values,
-          source: deletion.deviceName ?? t("fields.detail.unknownDevice"),
-        });
+    deletion.person
+      ? t(keys.device, { ...values, source: personName(deletion.person) })
+      : deletion.deviceId === null || deletion.deviceId === undefined
+        ? t(keys.web, values)
+        : t(keys.device, {
+            ...values,
+            source: deletion.deviceName ?? t("fields.detail.unknownDevice"),
+          });
 }
 
 type DeletionKey =

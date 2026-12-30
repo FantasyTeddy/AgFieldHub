@@ -15,6 +15,7 @@ const users = [
   {
     id: admin.id,
     email: admin.email,
+    name: admin.name,
     isAdmin: true,
     disabledAt: null,
     createdAt: "2026-03-01T10:00:00Z",
@@ -26,6 +27,7 @@ const users = [
   {
     id: "0195a1b2-0000-7000-8000-000000000002",
     email: "beat@example.com",
+    name: "Beat Keller",
     isAdmin: false,
     disabledAt: null,
     createdAt: "2026-04-02T10:00:00Z",
@@ -37,6 +39,7 @@ const users = [
   {
     id: "0195a1b2-0000-7000-8000-000000000003",
     email: "carla@example.com",
+    name: null,
     isAdmin: false,
     disabledAt: null,
     createdAt: "2026-11-20T10:00:00Z",
@@ -221,7 +224,9 @@ describe("user list with many accounts", () => {
       await screen.findByRole("button", { name: "Page 2" }),
     );
     await userEvent.type(
-      screen.getByRole("searchbox", { name: "Search by email address" }),
+      screen.getByRole("searchbox", {
+        name: "Search by name or email address",
+      }),
       "beat",
     );
 
@@ -395,6 +400,7 @@ describe("invitation page (ACC-02)", () => {
     renderAt("/invitation#token=abc", <App />);
 
     expect(await screen.findByText("lea@example.com")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Your name/), "Lea Frei");
     await userEvent.type(
       screen.getByLabelText(/^Password/),
       "a long and uncommon password",
@@ -412,7 +418,11 @@ describe("invitation page (ACC-02)", () => {
     expect(
       requests.find((request) => request.path === "/app/api/invitation/accept")
         ?.body,
-    ).toEqual({ token: "abc", password: "a long and uncommon password" });
+    ).toEqual({
+      token: "abc",
+      name: "Lea Frei",
+      password: "a long and uncommon password",
+    });
     // The session was fetched before the lookup, for the antiforgery token.
     const order = requests.map((request) => request.path);
     expect(order.indexOf("/app/api/session")).toBeLessThan(

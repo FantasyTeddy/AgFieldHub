@@ -37,6 +37,7 @@ import {
 } from "./layout/windows.ts";
 import { LegalPage } from "./pages/LegalPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { NamePage } from "./pages/NamePage.tsx";
 import { ConfirmEmailPage } from "./pages/ConfirmEmailPage.tsx";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
 import { InvitationPage } from "./pages/InvitationPage.tsx";
@@ -83,7 +84,8 @@ function useColorScheme(scheme: ColorScheme | undefined) {
 }
 
 /**
- * The frame of the app for a logged-in user, in the user's language and colours; without login, the page alone. It is the
+ * The frame of the app for a logged-in user, in the user's language and colours; without login, and until the account has a
+ * name (FRM-07), the page alone. It is the
  * same for all these pages: going from one to another must not replace it, which would lose the focus.
  */
 function Frame({
@@ -96,13 +98,14 @@ function Frame({
   const account = useAccount();
   useLanguage(account?.language);
   useColorScheme(account?.colorScheme);
+  const inApp = account !== null && account.name !== null;
   // Without login there is no window: the login page is shown at its address, whatever page lies behind.
-  const behindWindow = windowOpen && account !== null;
+  const behindWindow = windowOpen && inApp;
   const frame = useMemo(
     () => ({ behindWindow, navigationType }),
     [behindWindow, navigationType],
   );
-  if (account === null) {
+  if (!inApp) {
     return windowOpen ? <RequireLogin /> : <Outlet />;
   }
   return (
@@ -132,7 +135,8 @@ function NoAdminWindow({ onClose }: { onClose: () => void }) {
 function Windows({ onClose }: { onClose: () => void }) {
   const account = useAccount();
   return (
-    account !== null && (
+    account !== null &&
+    account.name !== null && (
       <AccountContext value={account}>
         <Routes>
           <Route
@@ -237,7 +241,7 @@ function usePageBehind(windowOpen: boolean) {
 
 /**
  * Pages below require a login. Without one, the login page is shown at the same address; before the first start is
- * complete, the set-up page (ACC-01).
+ * complete, the set-up page (ACC-01). An account without a name is asked for it first (FRM-07).
  */
 function RequireLogin() {
   const account = useAccount();
@@ -245,7 +249,14 @@ function RequireLogin() {
   if (setupRequired) {
     return <SetupPage />;
   }
-  return account === null ? <LoginPage /> : <Outlet />;
+  if (account === null) {
+    return <LoginPage />;
+  }
+  return account.name === null ? (
+    <NamePage email={account.email} />
+  ) : (
+    <Outlet />
+  );
 }
 
 /** Reloading or closing the page would lose texts that are not saved yet (ACC-10): the browser asks first. */

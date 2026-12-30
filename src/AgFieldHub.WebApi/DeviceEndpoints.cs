@@ -50,7 +50,8 @@ internal static class DeviceEndpoints
 
             var deviceNames = new Dictionary<Guid, string> { [device.Id] = device.Name };
             var activity = await views.ListLastChangesAsync(farmId, device.Id, LastChanges, context.RequestAborted);
-            return TypedResults.Ok(activity.Select(entry => ActivityInfo.From(entry, deviceNames)).ToArray());
+            var people = await People.LoadAsync(context, activity.Select(entry => entry.Activity.UserId));
+            return TypedResults.Ok(activity.Select(entry => ActivityInfo.From(entry, deviceNames, people)).ToArray());
         });
 
         // The key is in this response only; afterwards it cannot be shown again (DEV-05).

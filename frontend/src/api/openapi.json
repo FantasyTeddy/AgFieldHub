@@ -619,6 +619,48 @@
         }
       }
     },
+    "/app/api/account/name": {
+      "put": {
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/app/api/account/preferences": {
       "put": {
         "tags": [
@@ -2698,6 +2740,7 @@
         "required": [
           "id",
           "email",
+          "name",
           "language",
           "unitSystem",
           "colorScheme",
@@ -2711,6 +2754,12 @@
           },
           "email": {
             "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "language": {
             "type": [
@@ -2728,7 +2777,7 @@
             "type": "boolean"
           }
         },
-        "description": "The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07)."
+        "description": "The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07). While `Name`\n            is null, the web interface only asks for it (FRM-07)."
       },
       "ActivityInfo": {
         "required": [
@@ -2738,6 +2787,7 @@
           "fieldName",
           "deviceId",
           "deviceName",
+          "person",
           "versionNumber"
         ],
         "type": "object",
@@ -2769,6 +2819,16 @@
               "string"
             ]
           },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PersonInfo"
+              }
+            ]
+          },
           "versionNumber": {
             "type": [
               "null",
@@ -2777,7 +2837,7 @@
             "format": "int32"
           }
         },
-        "description": "An activity entry: what happened to which field, by which device (`DeviceId` null: the user in the web interface),\nand the version it created, if any."
+        "description": "An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web\ninterface), and the version it created, if any."
       },
       "ActivityKind": {
         "enum": [
@@ -2809,6 +2869,7 @@
         "required": [
           "id",
           "email",
+          "name",
           "isAdmin",
           "disabledAt",
           "createdAt",
@@ -2826,6 +2887,12 @@
           },
           "email": {
             "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "isAdmin": {
             "type": "boolean"
@@ -4120,11 +4187,15 @@
       "InvitationAcceptRequest": {
         "required": [
           "token",
+          "name",
           "password"
         ],
         "type": "object",
         "properties": {
           "token": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           },
           "password": {
@@ -4258,6 +4329,18 @@
             "format": "int32"
           }
         }
+      },
+      "NameRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "The name of the person."
       },
       "NewDeviceInfo": {
         "required": [
@@ -4448,6 +4531,25 @@
         },
         "description": "A new password, with the account and the token from the reset link."
       },
+      "PersonInfo": {
+        "required": [
+          "name",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isYou": {
+            "type": "boolean"
+          }
+        },
+        "description": "Who did something in the web interface (FRM-07): the name, or the email address of an account without a name. The name is\nnull if the account was deleted."
+      },
       "PointInfo": {
         "required": [
           "lat",
@@ -4508,6 +4610,8 @@
           "OwnAccount",
           "InvalidLink",
           "InvalidRequest",
+          "InvalidName",
+          "NameRequired",
           "InvalidDeviceName",
           "DeviceInHistory",
           "AlreadyCurrent",
@@ -4528,11 +4632,15 @@
       },
       "RegistrationRequest": {
         "required": [
+          "name",
           "email",
           "password"
         ],
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string"
+          },
           "email": {
             "type": "string"
           },
@@ -4787,12 +4895,16 @@
       },
       "SetupRequest": {
         "required": [
+          "name",
           "email",
           "password",
           "code"
         ],
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string"
+          },
           "email": {
             "type": "string"
           },
@@ -4884,7 +4996,8 @@
         "required": [
           "deletedAt",
           "deviceId",
-          "deviceName"
+          "deviceName",
+          "person"
         ],
         "type": "object",
         "properties": {
@@ -4907,9 +5020,19 @@
               "null",
               "string"
             ]
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PersonInfo"
+              }
+            ]
           }
         },
-        "description": "Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is\nnull also if the device was removed. All fields are null if the deletion is not known."
+        "description": "Who moved a field to the trash, and when: a device, or `Person` in the web interface. `DeviceName` is\nnull also if the device was removed. All fields are null if the deletion is not known."
       },
       "TrashItemInfo": {
         "required": [
@@ -5110,6 +5233,7 @@
           "createdAt",
           "deviceId",
           "deviceName",
+          "person",
           "kind",
           "restoredVersionNumber",
           "changes",
@@ -5142,6 +5266,16 @@
               "string"
             ]
           },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PersonInfo"
+              }
+            ]
+          },
           "kind": {
             "$ref": "#/components/schemas/VersionKind"
           },
@@ -5169,7 +5303,7 @@
             ]
           }
         },
-        "description": "A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02)."
+        "description": "A version in the history, by a device or by `Person` in the web interface, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02)."
       },
       "VersionKind": {
         "enum": [

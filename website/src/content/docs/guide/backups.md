@@ -19,7 +19,7 @@ Do not copy the database file `agfieldhub.db` of a running server instead of a b
 
 ## Keep backups safe
 
-Backups are not encrypted. They contain all field data and email addresses, password hashes, the keys that protect logins and, if email is set up, the password of the mailbox. Anyone who has a backup can read the field data in it. Store backups where only you have access, and encrypt copies that leave your premises.
+Backups are not encrypted. They contain all field data, the names and email addresses of all users, password hashes, the keys that protect logins and, if email is set up, the password of the mailbox. Anyone who has a backup can read the field data in it. Store backups where only you have access, and encrypt copies that leave your premises.
 
 ## Copies in another place
 

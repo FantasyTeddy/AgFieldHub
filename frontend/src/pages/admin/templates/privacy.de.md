@@ -14,7 +14,7 @@ Auf diesem Server läuft AgFieldHub, ein Programm, das Felddaten aus AgOpenGPS s
 
 ## Was gespeichert wird
 
-- **Konto:** Ihre E-Mail-Adresse, Ihr Passwort in einer Form, aus der es sich nicht zurücklesen lässt (Hash), die Zahl der letzten Fehlversuche beim Anmelden, wann das Konto erstellt wurde, ob es bestätigt, gesperrt oder zur Löschung vorgesehen ist, ob Sie Administrator sind, und Ihre Einstellungen wie Sprache und Einheiten.
+- **Konto:** Ihr Name, Ihre E-Mail-Adresse, Ihr Passwort in einer Form, aus der es sich nicht zurücklesen lässt (Hash), die Zahl der letzten Fehlversuche beim Anmelden, wann das Konto erstellt wurde, ob es bestätigt, gesperrt oder zur Löschung vorgesehen ist, ob Sie Administrator sind, und Ihre Einstellungen wie Sprache und Einheiten.
 - **Sitzungen:** wann Sie sich angemeldet haben und bis wann die Anmeldung gilt. Eine Anmeldung endet nach 30 Tagen ohne Nutzung.
 - **Geräte:** die Namen, die Sie Ihren Geräten geben, wann sich jedes zuletzt verbunden hat, und ihre Schlüssel in einer Form, aus der sie sich nicht zurücklesen lassen.
 - **Felddaten:** was Ihre Geräte hochladen, zum Beispiel Feldnamen, Feldgrenzen und Führungslinien mit ihren Positionen, mit allen früheren Versionen, und ein Verlauf, welches Gerät oder welche Person wann was geändert hat.
@@ -25,7 +25,7 @@ Ihre Daten werden nur verwendet, um diesen Dienst zu erbringen.
 
 ## Wer die Daten sieht
 
-Andere Benutzer sehen Ihre Felder nicht. Die Administratoren sehen Ihre E-Mail-Adresse, wann Ihr Konto erstellt wurde, seinen Zustand (zum Beispiel gesperrt oder zur Löschung vorgesehen) und wie viele Felder und Geräte Sie haben. Sie sehen auch die E-Mail-Adressen eingeladener Personen. Wer den Server betreibt, hat technisch Zugriff auf alles, was darauf gespeichert ist.
+Andere Benutzer sehen Ihre Felder nicht. Die Administratoren sehen Ihren Namen, Ihre E-Mail-Adresse, wann Ihr Konto erstellt wurde, seinen Zustand (zum Beispiel gesperrt oder zur Löschung vorgesehen) und wie viele Felder und Geräte Sie haben. Sie sehen auch die E-Mail-Adressen eingeladener Personen. Wer den Server betreibt, hat technisch Zugriff auf alles, was darauf gespeichert ist.
 
 ## Sicherungen
 

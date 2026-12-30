@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures.ts";
 
 test("a conflict is counted on every page and resolved per part, and devices download the choice (CON-04, CON-05, UI-03)", async ({
   loggedIn: page,
+  user,
   texts,
   playwright,
   baseURL,
@@ -91,7 +92,13 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   ).toBeVisible();
 
   await expect(
-    page.getByText(new RegExp(`^${texts.fields.detail.resolution}, `)).first(),
+    page
+      .getByText(
+        new RegExp(
+          `^${texts.fields.detail.by.resolution.replace("{{person}}", user.name)}, `,
+        ),
+      )
+      .first(),
   ).toBeVisible();
 
   // The count is gone from the bell.

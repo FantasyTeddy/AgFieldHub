@@ -29,7 +29,11 @@ public static class WebApiEndpoints
         api.MapSiteTextEndpoints();
 
         // Everything else requires a login.
-        var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);
+        var loggedIn = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);
+        loggedIn.MapAccountNameEndpoint();
+
+        // And everything but entering the name requires that the account has one.
+        var authorised = loggedIn.MapGroup("").AddEndpointFilter(WebApiUser.RequireNameAsync);
         authorised.MapAccountEndpoints();
 
         // Fields and devices belong to a farm.

@@ -12,12 +12,13 @@ import { Page } from "../components/Page.tsx";
 import { PublicPage } from "../layout/PublicPage.tsx";
 import { Sheet } from "../layout/Stage.tsx";
 
-/** The privacy policy or the legal notice (ACC-10): a page of the app when logged in, otherwise a page on its own. */
+/** The privacy policy or the legal notice (ACC-10): a page of the app when logged in, otherwise a page on its own,
+ * also until the account has a name (FRM-07). */
 export function LegalPage({ kind }: { kind: "PrivacyPolicy" | "LegalNotice" }) {
   const { t } = useTranslation();
   const account = useAccount();
   const title = t(kind === "PrivacyPolicy" ? "legal.privacy" : "legal.notice");
-  if (account === null) {
+  if (account === null || account.name === null) {
     return <PublicLegalPage kind={kind} title={title} />;
   }
   return (

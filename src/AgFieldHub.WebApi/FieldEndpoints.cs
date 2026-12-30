@@ -32,7 +32,11 @@ internal static class FieldEndpoints
             }
 
             var deviceNames = await DeviceNamesAsync(devices, farmId, context.RequestAborted);
-            return TypedResults.Ok(FieldDetailInfo.From(view, deviceNames));
+            var people = await People.LoadAsync(
+                context,
+                view.History.SelectMany(group => group.Versions).Select(version => version.UserId)
+                    .Concat(view.RestoredFromTrash.Values.Select(deletion => deletion?.UserId)));
+            return TypedResults.Ok(FieldDetailInfo.From(view, deviceNames, people));
         });
 
         fields.MapGet("{id:guid}/versions/{versionId:guid}", async Task<Results<Ok<VersionDetailInfo>, NotFound>> (
@@ -154,7 +158,7 @@ public sealed record FieldListItemInfo(
 }
 
 /// <summary>
-/// A version in the history, with what it changed compared with its predecessor. <c>RestoredVersionNumber</c> is set for a
+/// A version in the history, by a device or by <c>Person</c> in the web interface, with what it changed compared with its predecessor. <c>RestoredVersionNumber</c> is set for a
 /// restore; <c>RestoredFromTrash</c> for an upload that restored the field from the trash (DEL-02).
 /// </summary>
 public sealed record VersionInfo(
@@ -163,16 +167,17 @@ public sealed record VersionInfo(
     DateTimeOffset CreatedAt,
     Guid? DeviceId,
     string? DeviceName,
+    PersonInfo? Person,
     VersionKind Kind,
     int? RestoredVersionNumber,
     PartDifferenceInfo[] Changes,
     TrashDeletionInfo? RestoredFromTrash);
 
 /// <summary>
-/// Who moved a field to the trash, and when: a device, or the web interface if <c>DeviceId</c> is null. <c>DeviceName</c> is
+/// Who moved a field to the trash, and when: a device, or <c>Person</c> in the web interface. <c>DeviceName</c> is
 /// null also if the device was removed. All fields are null if the deletion is not known.
 /// </summary>
-public sealed record TrashDeletionInfo(DateTimeOffset? DeletedAt, Guid? DeviceId, string? DeviceName);
+public sealed record TrashDeletionInfo(DateTimeOffset? DeletedAt, Guid? DeviceId, string? DeviceName, PersonInfo? Person);
 
 /// <summary>The version that a restore created.</summary>
 public sealed record RestoredInfo(Guid VersionId, int Number);
@@ -192,14 +197,14 @@ public sealed record FieldDetailInfo(
     int OpenConflicts,
     UploadGroupInfo[] History)
 {
-    public static FieldDetailInfo From(FieldView view, IReadOnlyDictionary<Guid, string> deviceNames)
+    internal static FieldDetailInfo From(FieldView view, IReadOnlyDictionary<Guid, string> deviceNames, People people)
     {
         var numbers = view.History.SelectMany(group => group.Versions).ToDictionary(version => version.Id, version => version.Number);
-        return From(view, deviceNames, numbers);
+        return From(view, deviceNames, people, numbers);
     }
 
     private static FieldDetailInfo From(
-        FieldView view, IReadOnlyDictionary<Guid, string> deviceNames, IReadOnlyDictionary<Guid, int> numbers) => new(
+        FieldView view, IReadOnlyDictionary<Guid, string> deviceNames, People people, IReadOnlyDictionary<Guid, int> numbers) => new(
         view.Field.Id,
         FieldStateInfo.From(view.Current.State),
         view.Area,
@@ -218,11 +223,12 @@ public sealed record FieldDetailInfo(
                 version.CreatedAt,
                 version.DeviceId,
                 DeviceName(version.DeviceId, deviceNames),
+                people.Find(version.UserId),
                 version.Kind,
                 version.RestoredVersionId is { } restored ? numbers.GetValueOrDefault(restored) : null,
                 PartDifferenceInfo.From(view.Changes[version.Id]),
                 view.RestoredFromTrash.TryGetValue(version.Id, out var deletion)
-                    ? new TrashDeletionInfo(deletion?.Time, deletion?.DeviceId, DeviceName(deletion?.DeviceId, deviceNames))
+                    ? new TrashDeletionInfo(deletion?.Time, deletion?.DeviceId, DeviceName(deletion?.DeviceId, deviceNames), people.Find(deletion?.UserId))
                     : null))]))]);
 
     internal static string? DeviceName(Guid? deviceId, IReadOnlyDictionary<Guid, string> deviceNames) =>

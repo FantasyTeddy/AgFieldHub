@@ -96,7 +96,7 @@ describe("settings", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Account: farmer@example.com",
+        name: "Account: Alex Farmer",
       }),
     );
     await userEvent.click(
@@ -119,7 +119,7 @@ describe("settings", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Account: farmer@example.com",
+        name: "Account: Alex Farmer",
       }),
     );
     await userEvent.click(

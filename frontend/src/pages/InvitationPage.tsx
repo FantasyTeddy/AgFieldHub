@@ -12,7 +12,9 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useAcceptInvitation, useInvitationLookup } from "../api/admin.ts";
 import { isUnreachable } from "../api/reachability.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { NameInput } from "../components/NameInput.tsx";
 import {
+  nameProblems,
   newPasswordProblems,
   useFormErrors,
 } from "../components/useFormErrors.ts";
@@ -20,7 +22,7 @@ import { UnencryptedNote } from "../components/UnencryptedNote.tsx";
 import { PublicPage } from "../layout/PublicPage.tsx";
 
 /**
- * Creates the account of an invitation (ACC-02, ACC-05): the address is given, the invited person chooses a password. The
+ * Creates the account of an invitation (ACC-02, ACC-05): the address is given, the invited person enters a name and a password. The
  * token follows "#" in the link, which the browser never sends to a server.
  */
 export function InvitationPage() {
@@ -29,7 +31,11 @@ export function InvitationPage() {
   const token = new URLSearchParams(useLocation().hash.slice(1)).get("token");
   const lookup = useInvitationLookup(token);
   const accept = useAcceptInvitation();
-  const errors = useFormErrors(accept.error, { password: newPasswordProblems });
+  const errors = useFormErrors(accept.error, {
+    name: nameProblems,
+    password: newPasswordProblems,
+  });
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const title = t("invitation.title");
 
@@ -37,7 +43,7 @@ export function InvitationPage() {
     event.preventDefault();
     if (token) {
       accept.mutate(
-        { token, password },
+        { token, name, password },
         { onSuccess: () => void navigate("/", { replace: true }) },
       );
     }
@@ -70,6 +76,11 @@ export function InvitationPage() {
               >
                 {lookup.data.email}
               </Text>
+              <NameInput
+                value={name}
+                onChange={setName}
+                problem={errors.at("name")}
+              />
               <PasswordInput
                 label={t("invitation.password")}
                 {...errors.at("password")}

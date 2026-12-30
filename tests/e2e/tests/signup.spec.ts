@@ -1,9 +1,10 @@
-import { expect, test } from "./fixtures.ts";
+import { enterName, expect, test } from "./fixtures.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const admin = {
   email: "admin@example.com",
   password: "the admin password of the sign-up test",
+  name: "Admin",
 };
 
 // A server of its own: opening sign-up on the shared server would change the login page of every other test.
@@ -15,6 +16,7 @@ test.describe("sign-up (ACC-02)", () => {
       AgFieldHub__Admin__Email: admin.email,
       AgFieldHub__Admin__Password: admin.password,
     });
+    await enterName(server.url, admin);
   });
 
   test.afterEach(() => {
@@ -70,6 +72,9 @@ test.describe("sign-up (ACC-02)", () => {
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.signUp.title }),
     ).toBeVisible();
+    await visitor
+      .getByRole("textbox", { name: texts.name.label })
+      .fill("Ann Newcomer");
     await visitor
       .getByRole("textbox", { name: texts.signUp.email })
       .fill("new.farmer@example.com");

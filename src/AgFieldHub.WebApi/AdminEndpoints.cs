@@ -28,7 +28,7 @@ internal static class AdminEndpoints
             return await next(invocation);
         });
 
-        // A page of 25 accounts, newest first; the search finds addresses that contain it.
+        // A page of 25 accounts, newest first; the search finds names and addresses that contain it.
         admin.MapGet("/users", async Task<Ok<AdminUserPage>> (HttpContext context, IAccountStore accounts, string? search, int? page) =>
         {
             var you = WebApiUser.GetUserId(context);
@@ -342,6 +342,7 @@ internal static class AdminEndpoints
     private static AdminUser ToUser(AccountSummary account, Guid you) => new(
         account.Id,
         account.Email,
+        account.Name,
         account.IsAdmin,
         account.DisabledAt,
         CreatedAt(account.Id),
@@ -378,7 +379,7 @@ internal static class AdminEndpoints
 /// (ACC-03). <c>IsYou</c> marks the admin's own account, which cannot be disabled here.
 /// </summary>
 public sealed record AdminUser(
-    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou,
+    Guid Id, string Email, string? Name, bool IsAdmin, DateTimeOffset? DisabledAt, DateTimeOffset CreatedAt, int Devices, int Fields, bool IsYou,
     bool ConfirmationPending, DateTimeOffset? DeletionDueAt);
 
 /// <summary>A page of the account list and the number of all matching accounts.</summary>

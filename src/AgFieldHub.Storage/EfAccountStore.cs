@@ -220,6 +220,31 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         return result.Succeeded ? RoleChangeResult.Changed : throw Unexpected(result);
     }
 
+    public async Task<Account?> SetNameAsync(Guid id, string name, CancellationToken cancellationToken)
+    {
+        var named = new AgFieldHubUser();
+        named.SetName(name);
+
+        // In one statement, so that it does not fail when the account changes at the same moment, for example with a login. The
+        // new stamp keeps such a change from writing the old name back.
+        var stamp = Guid.NewGuid().ToString();
+        await db.Users.Where(user => user.Id == id).ExecuteUpdateAsync(
+            user => user.SetProperty(u => u.Name, named.Name)
+                .SetProperty(u => u.NormalizedName, named.NormalizedName)
+                .SetProperty(u => u.ConcurrencyStamp, stamp),
+            cancellationToken);
+        return (await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == id, cancellationToken))?.ToAccount();
+    }
+
+    public Task<bool> HasNameAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Users.AnyAsync(user => user.Id == id && user.Name != null, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ids.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await db.Users.AsNoTracking().Where(user => ids.Contains(user.Id))
+                .ToDictionaryAsync(user => user.Id, user => user.Name ?? user.Email ?? string.Empty, cancellationToken);
+
     // The ids are version 7 GUIDs, stored as text: their order is that of creation.
     public Task<string?> GetFirstAdminLanguageAsync(CancellationToken cancellationToken) =>
         db.Users.Where(user => user.IsAdmin).OrderBy(user => user.Id).Select(user => user.Language).FirstOrDefaultAsync(cancellationToken);
@@ -228,7 +253,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         users.Users.AnyAsync(user => user.IsAdmin, cancellationToken);
 
     public async Task<AccountCreation> CreateAsync(
-        string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false)
+        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false)
     {
         var user = new AgFieldHubUser
         {
@@ -238,6 +263,11 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             IsAdmin = isAdmin,
             ConfirmationPending = confirmationPending,
         };
+        if (name is not null)
+        {
+            user.SetName(name);
+        }
+
         var result = await newAccounts.CreateAsync(user, password);
         if (result.Succeeded)
         {
@@ -270,7 +300,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         if (!string.IsNullOrWhiteSpace(search))
         {
             var normalized = search.Trim().ToUpperInvariant();
-            matching = matching.Where(user => user.NormalizedEmail!.Contains(normalized));
+            matching = matching.Where(user => user.NormalizedEmail!.Contains(normalized) || user.NormalizedName!.Contains(normalized));
         }
 
         var total = await matching.CountAsync(cancellationToken);
@@ -285,6 +315,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         accounts.Select(user => new AccountSummary(
             user.Id,
             user.Email ?? string.Empty,
+            user.Name,
             user.IsAdmin,
             user.DisabledAt,
             // Of the farms the account owns.
@@ -344,9 +375,12 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
         await users.SetLockoutEndDateAsync(user, null);
         if (user.ConfirmationPending)
         {
+            // Anyone may have signed up with this address, under any name: the person is asked for theirs (FRM-07).
             user.ConfirmationPending = false;
+            user.ClearName();
             await users.UpdateAsync(user);
         }
+
         return new PasswordReset(PasswordResetResult.Reset, user.ToAccount());
     }
 

@@ -344,6 +344,56 @@ describe("fields", () => {
     ]);
   });
 
+  it("says who made a version in the web interface (FRM-07)", async () => {
+    const made = (number: number, kind: string, person: object, more = {}) => ({
+      deviceId: null,
+      deviceName: null,
+      versions: [
+        {
+          id: `v${number}`,
+          number,
+          createdAt: "2026-11-17T09:00:00+00:00",
+          deviceId: null,
+          deviceName: null,
+          person,
+          kind,
+          changes: [{ part: "Boundary", lineName: null, change: "Changed" }],
+          ...more,
+        },
+      ],
+    });
+    const anna = { name: "Anna Miller", isYou: false };
+    fakeServer((request) => {
+      if (request.path === `/app/api/fields/${north.id}/entries`) {
+        return { body: { currentVersionId: "v4", entries: [] } };
+      }
+      if (request.path === `/app/api/fields/${north.id}`) {
+        return {
+          body: {
+            ...detail,
+            currentVersionId: "v4",
+            history: [
+              made(4, "Restore", anna, { restoredVersionNumber: 2 }),
+              made(3, "Resolution", { name: null, isYou: false }),
+              ...detail.history,
+            ],
+          },
+        };
+      }
+      return { body: { account: testAccount } };
+    });
+    renderAt(`/fields/${north.id}`, <App />);
+
+    const history = await screen.findByRole("region", { name: "History" });
+    expect(history).toHaveTextContent(
+      "Version 2 restored by Anna Miller, boundary changed Version 4,",
+    );
+    expect(history).toHaveTextContent(
+      "Conflict resolved by a deleted account, boundary changed",
+    );
+    expect(history).not.toHaveTextContent("Web interface");
+  });
+
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
     const requests = fakeServer((request) => {
       if (request.path === `/app/api/fields/${north.id}/entries`) {

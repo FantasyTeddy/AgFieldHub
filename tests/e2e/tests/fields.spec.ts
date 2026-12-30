@@ -145,6 +145,7 @@ test("field and line names are shown as text, never as HTML", async ({
 
 test("an earlier version is restored, and a device downloads it (VER-06)", async ({
   loggedIn: page,
+  user,
   texts,
   playwright,
   baseURL,
@@ -201,18 +202,16 @@ test("an earlier version is restored, and a device downloads it (VER-06)", async
         .replace("{{newNumber}}", "3"),
     ),
   ).toBeVisible();
-  // The history shows the restore as a version made in the web interface.
+  // The history shows the restore as a version made by the user.
   // The entry of the new version starts with the restore, followed by what it changed.
-  const restoredEntry = texts.fields.detail.restoredVersion.replace(
-    "{{number}}",
-    "1",
-  );
+  const restoredEntry = texts.fields.detail.by.restoredVersion
+    .replace("{{number}}", "1")
+    .replace("{{person}}", user.name);
   const newest = page
     .getByRole("region", { name: texts.fields.detail.historyTitle })
     .getByRole("listitem")
     .first();
   await expect(newest).toContainText(`${restoredEntry}, `);
-  await expect(newest).toContainText(texts.fields.detail.webInterface);
 
   // The device's next download has the restored, smaller boundary.
   expect(await download()).toBeLessThan(before);

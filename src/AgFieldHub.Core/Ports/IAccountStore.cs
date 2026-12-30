@@ -14,6 +14,21 @@ public interface IAccountStore
     Task<Account?> SetPreferencesAsync(Guid id, Preferences preferences, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Changes the name of the person (FRM-07), which must be valid: see <see cref="Account.NormaliseName"/>. Returns null if
+    /// the account does not exist.
+    /// </summary>
+    Task<Account?> SetNameAsync(Guid id, string name, CancellationToken cancellationToken);
+
+    /// <summary>Whether the account has a name. Until it has one, the web interface only asks for it (FRM-07).</summary>
+    Task<bool> HasNameAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What to call these people in the history of a farm: their names, or the email address of an account without a name.
+    /// Accounts that were deleted are missing.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Changes the email address, which is also the login, after checking the current password (UI-09). A wrong password
     /// counts towards the account's lockout, as at login.
     /// </summary>
@@ -58,11 +73,11 @@ public interface IAccountStore
     Task<string?> GetFirstAdminLanguageAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Creates an account with a farm of its own (FRM-01). The password must meet the password rules (ADR-0018). With
+    /// Creates an account with a farm of its own (FRM-01). Without a name, the user is asked for it (FRM-07). The password must meet the password rules (ADR-0018). With
     /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed.
     /// </summary>
     Task<AccountCreation> CreateAsync(
-        string email, string password, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
+        string email, string password, string? name, bool isAdmin, CancellationToken cancellationToken, bool confirmationPending = false);
 
     /// <summary>
     /// Checks the password of the account, without changing anything. A wrong one counts towards the lockout of the account, and a locked account is
@@ -102,7 +117,7 @@ public interface IAccountStore
 
     /// <summary>
     /// A page of accounts for the admin area (ACC-07), newest first, with the number of all that match. The search finds
-    /// addresses that contain it, regardless of letter case.
+    /// names and addresses that contain it, regardless of letter case.
     /// </summary>
     Task<(IReadOnlyList<AccountSummary> Accounts, int Total)> ListAsync(
         string? search, int skip, int take, CancellationToken cancellationToken);
@@ -127,7 +142,7 @@ public interface IAccountStore
 /// An account as the admin area lists it: the number of fields and devices of the farms it owns, never the fields themselves (ACC-03).
 /// </summary>
 public sealed record AccountSummary(
-    Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false,
+    Guid Id, string Email, string? Name, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false,
     DateTimeOffset? DeletionDueAt = null);
 
 /// <summary>The result of a password reset; <c>Account</c> is set when the password was changed.</summary>

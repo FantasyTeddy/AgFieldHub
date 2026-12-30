@@ -1,15 +1,17 @@
 import type { Page } from "@playwright/test";
-import { expect, test, type Texts } from "./fixtures.ts";
+import { enterName, expect, test, type Texts } from "./fixtures.ts";
 import { FakeSmtp } from "./fakeSmtp.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const admin = {
   email: "admin@example.com",
   password: "the admin password of the email test",
+  name: "Admin",
 };
 
 /** Logs the admin in on the test's own server; the login helper of the fixtures opens the shared one. */
 async function logInAsAdmin(page: Page, server: FreshServer, texts: Texts) {
+  await enterName(server.url, admin);
   await page.goto(server.url);
   await page
     .getByRole("textbox", { name: texts.login.email, exact: true })
@@ -172,6 +174,9 @@ test.describe("email (ACC-05)", () => {
     const invited = await context.newPage();
     await invited.goto(link!);
     await invited
+      .getByRole("textbox", { name: texts.name.label })
+      .fill("Lea Frei");
+    await invited
       .getByRole("textbox", { name: texts.invitation.password, exact: true })
       .fill("the password of the invited farmer");
     await invited
@@ -250,6 +255,9 @@ test.describe("email (ACC-05)", () => {
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.signUp.title }),
     ).toBeVisible();
+    await visitor
+      .getByRole("textbox", { name: texts.name.label })
+      .fill("Ann Newcomer");
     await visitor
       .getByRole("textbox", { name: texts.signUp.email })
       .fill(email);

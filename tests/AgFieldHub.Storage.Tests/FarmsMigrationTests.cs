@@ -181,8 +181,10 @@ public sealed class FarmsMigrationTests : IAsyncLifetime
         var dump = new Dictionary<string, List<string>>();
         foreach (var table in await ReadAsync(connection, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT LIKE '\\_\\_EF%' ESCAPE '\\'"))
         {
-            // The person of a version stays; the owner of the other tables becomes their farm.
+            // The person of a version stays; the owner of the other tables becomes their farm. A later migration adds the names
+            // of people (FRM-07).
             var columns = (await ReadAsync(connection, $"SELECT name FROM pragma_table_info('{table}') ORDER BY name"))
+                .Where(column => table != "AspNetUsers" || column is not ("Name" or "NormalizedName"))
                 .Where(column => table == "Versions" || !ChangedColumns.Contains(column));
             dump[table] = await ReadAsync(connection, $"SELECT {string.Join(" || '|' || ", columns.Select(column => $"quote(\"{column}\")"))} AS line FROM \"{table}\" ORDER BY line");
         }

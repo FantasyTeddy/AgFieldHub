@@ -74,7 +74,7 @@ public sealed class ServerAddressTests : IAsyncLifetime
         attacker.Host = "evil.example";
         await attacker.OpenAsync();
 
-        (await attacker.PostAsync("/app/api/registration", new { email = "new@example.com", password = "the password of a new farmer", language = "en" })).Dispose();
+        (await attacker.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "new@example.com", password = "the password of a new farmer", language = "en" })).Dispose();
         (await attacker.PostAsync("/app/api/registration/confirmation", new { email = "new@example.com", language = "en" })).Dispose();
 
         for (var attempt = 0; attempt < 100 && _smtp.Mails.Count < 2; attempt++)

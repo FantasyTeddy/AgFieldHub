@@ -63,6 +63,12 @@ public enum ProblemCode
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
 
+    /// <summary>The name of a person is empty or longer than 100 characters (FRM-07).</summary>
+    InvalidName,
+
+    /// <summary>The account has no name yet; everything else has to wait for it (FRM-07).</summary>
+    NameRequired,
+
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,
 

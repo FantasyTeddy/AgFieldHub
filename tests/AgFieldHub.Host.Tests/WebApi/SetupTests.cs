@@ -30,12 +30,12 @@ public sealed class SetupTests
         var before = await browser.OpenAsync();
         Assert.True(before.SetupRequired);
         Assert.Null(before.Account);
-        using (var without = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password }))
+        using (var without = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password }))
         {
             await AssertProblemAsync(without, HttpStatusCode.BadRequest, "WrongSetupCode");
         }
 
-        using var response = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = await CodeAsync(server) });
+        using var response = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password, code = await CodeAsync(server) });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var after = await browser.OpenAsync();
@@ -56,7 +56,7 @@ public sealed class SetupTests
         var code = await CodeAsync(server);
         Assert.Matches("^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$", code);
 
-        using (var without = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password }))
+        using (var without = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password }))
         {
             await AssertProblemAsync(without, HttpStatusCode.BadRequest, "WrongSetupCode");
         }
@@ -64,7 +64,7 @@ public sealed class SetupTests
         var entered = spelling == "exact" ? code : code.Replace("-", "", StringComparison.Ordinal).ToLowerInvariant();
         browser.Host = "hub.example.com";
         browser.AcceptLanguage = "fr-CH, de-CH;q=0.9, en;q=0.8";
-        using var with = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = entered });
+        using var with = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password, code = entered });
         Assert.Equal(HttpStatusCode.OK, with.StatusCode);
         Assert.True((await browser.OpenAsync()).Account!.IsAdmin);
 
@@ -89,11 +89,11 @@ public sealed class SetupTests
         // The free failures, and one more after which the address has to wait.
         for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
         {
-            using var wrong = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = "AAAA-AAAA-AAAA-AAAA" });
+            using var wrong = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password, code = "AAAA-AAAA-AAAA-AAAA" });
             await AssertProblemAsync(wrong, HttpStatusCode.BadRequest, "WrongSetupCode");
         }
 
-        using var slowed = await browser.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = "AAAA-AAAA-AAAA-AAAA" });
+        using var slowed = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password, code = "AAAA-AAAA-AAAA-AAAA" });
         await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
     }
 
@@ -103,11 +103,11 @@ public sealed class SetupTests
         await using var server = new AgFieldHubFactory { ConnectionAddress = Loopback };
         using var first = server.CreateWebClient();
         await first.OpenAsync();
-        (await first.PostAsync("/app/api/setup", new { email = "admin@example.com", password = Password, code = await CodeAsync(server) })).Dispose();
+        (await first.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "admin@example.com", password = Password, code = await CodeAsync(server) })).Dispose();
 
         using var second = server.CreateWebClient();
         await second.OpenAsync();
-        using var response = await second.PostAsync("/app/api/setup", new { email = "other@example.com", password = Password });
+        using var response = await second.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email = "other@example.com", password = Password });
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "AlreadySetUp");
         using var login = await second.LoginAsync("other@example.com", Password);
@@ -123,7 +123,7 @@ public sealed class SetupTests
         using var browser = server.CreateWebClient();
         await browser.OpenAsync();
 
-        using var response = await browser.PostAsync("/app/api/setup", new { email, password, code = await CodeAsync(server) });
+        using var response = await browser.PostAsync("/app/api/setup", new { name = "Ann Newcomer", email, password, code = await CodeAsync(server) });
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, code);
         Assert.True((await browser.OpenAsync()).SetupRequired);

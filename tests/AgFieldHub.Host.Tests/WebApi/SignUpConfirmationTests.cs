@@ -304,8 +304,12 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        using var login = await _factory.CreateWebClient().LoginAsync(Email, "a new and uncommon password");
+        using var browser = _factory.CreateWebClient();
+        using var login = await browser.LoginAsync(Email, "a new and uncommon password");
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Someone else may have signed up with this address, so the name entered then does not stay (FRM-07).
+        Assert.Null((await browser.OpenAsync()).Account!.Name);
     }
 
     /// <summary>
@@ -324,7 +328,7 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
 
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
-        using var response = await visitor.PostAsync("/app/api/registration", new { email = owner.Email.ToUpperInvariant(), password = Password, language = "en" });
+        using var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = owner.Email.ToUpperInvariant(), password = Password, language = "en" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = (await response.Content.ReadFromJsonAsync<RegistrationResultDto>(WebClient.Json, Cancellation))!;
@@ -353,7 +357,7 @@ public sealed class SignUpConfirmationTests : IAsyncLifetime
 
     private static async Task<RegistrationResultDto> SignUpAsync(WebClient visitor, string language)
     {
-        using var response = await visitor.PostAsync("/app/api/registration", new { email = Email, password = Password, language });
+        using var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = Email, password = Password, language });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<RegistrationResultDto>(WebClient.Json, Cancellation))!;
     }

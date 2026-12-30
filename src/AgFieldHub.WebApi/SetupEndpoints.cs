@@ -1,3 +1,4 @@
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Builder;
@@ -15,6 +16,11 @@ internal static class SetupEndpoints
         api.MapPost("/setup", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
             SetupRequest request, HttpContext context, ServerSetup setup, FailureThrottle throttle) =>
         {
+            if (Account.NormaliseName(request.Name) is not { } name)
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
+            }
+
             if (string.IsNullOrWhiteSpace(request.Email) || request.Password is null)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
@@ -32,7 +38,7 @@ internal static class SetupEndpoints
             try
             {
                 outcome = await setup.SetUpAsync(
-                    request.Email, request.Password, request.Code, AdminEndpoints.Origin(context), BrowserLanguage.Of(context.Request),
+                    request.Email, request.Password, name, request.Code, AdminEndpoints.Origin(context), BrowserLanguage.Of(context.Request),
                     context.RequestAborted);
                 failed = outcome.Result == SetupResult.WrongCode;
             }
@@ -67,4 +73,4 @@ internal static class SetupEndpoints
 }
 
 /// <summary>The admin account to create. The code is needed only from another computer than the server.</summary>
-public sealed record SetupRequest(string Email, string Password, string? Code);
+public sealed record SetupRequest(string Name, string Email, string Password, string? Code);

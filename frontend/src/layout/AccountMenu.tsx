@@ -64,15 +64,18 @@ export function AccountMenu() {
           variant="subtle"
           size="lg"
           className={classes.target}
-          // The address is in the menu; the button only says it to screen readers.
-          aria-label={`${t("account.menu")}: ${account.email}`}
+          // The name is in the menu; the button only says it to screen readers.
+          aria-label={`${t("account.menu")}: ${account.name}`}
           loading={logout.isPending}
         >
           <IconUserCircle size={24} aria-hidden />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Label>{account.email}</Menu.Label>
+        <Menu.Label className={classes.who}>
+          <span className={classes.name}>{account.name}</span>
+          {account.email}
+        </Menu.Label>
         <Menu.Item
           component={Link}
           to="/settings"

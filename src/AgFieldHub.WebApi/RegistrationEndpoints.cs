@@ -20,6 +20,11 @@ internal static class RegistrationEndpoints
             RegistrationRequest request, HttpContext context, Registration registration, FailureThrottle throttle,
             IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time) =>
         {
+            if (Account.NormaliseName(request.Name) is not { } name)
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
+            }
+
             if (string.IsNullOrWhiteSpace(request.Email) || request.Password is null)
             {
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
@@ -37,7 +42,7 @@ internal static class RegistrationEndpoints
             SignUp? signUp;
             try
             {
-                signUp = await registration.SignUpAsync(request.Email, request.Password, context.RequestAborted);
+                signUp = await registration.SignUpAsync(request.Email, request.Password, name, context.RequestAborted);
             }
             finally
             {
@@ -261,7 +266,7 @@ internal static class RegistrationEndpoints
 }
 
 /// <summary>A sign-up, with the language of the page for the confirmation mail.</summary>
-public sealed record RegistrationRequest(string Email, string Password, string? Language = null);
+public sealed record RegistrationRequest(string Name, string Email, string Password, string? Language = null);
 
 /// <summary>Logged in at once, or a confirmation mail was sent first (with email set up).</summary>
 public sealed record RegistrationResult(SessionInfo? Session, bool ConfirmationSent);

@@ -187,7 +187,7 @@ public sealed class EmailChangeTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<IAccountStore>()
-                .CreateAsync(NewEmail, AgFieldHubFactory.Password, isAdmin: false, Cancellation);
+                .CreateAsync(NewEmail, AgFieldHubFactory.Password, "Ann Newcomer", isAdmin: false, Cancellation);
         }
 
         using var response = await _client.PostAsync(ConfirmPath, link);

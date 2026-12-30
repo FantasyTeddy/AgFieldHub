@@ -1,9 +1,10 @@
-import { expect, test } from "./fixtures.ts";
+import { enterName, expect, test } from "./fixtures.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const admin = {
   email: "admin@example.com",
   password: "the admin password of the legal page test",
+  name: "Admin",
 };
 
 // A server of its own: the texts would show on the pages of every other test.
@@ -15,6 +16,7 @@ test.describe("legal pages (ACC-10)", () => {
       AgFieldHub__Admin__Email: admin.email,
       AgFieldHub__Admin__Password: admin.password,
     });
+    await enterName(server.url, admin);
   });
 
   test.afterEach(() => {

@@ -41,7 +41,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         Assert.False((await visitor.OpenAsync()).RegistrationOpen);
         Assert.False((await _admin.GetJsonAsync<SettingsDto>("/app/api/admin/settings")).RegistrationOpen);
 
-        using var response = await visitor.PostAsync("/app/api/registration", new { email = "new@example.com", password = Password });
+        using var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "new@example.com", password = Password });
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "RegistrationClosed");
         using var login = await visitor.LoginAsync("new@example.com", Password);
@@ -55,7 +55,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         Assert.True((await visitor.OpenAsync()).RegistrationOpen);
 
-        using (var response = await visitor.PostAsync("/app/api/registration", new { email = "new@example.com", password = Password }))
+        using (var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "new@example.com", password = Password }))
         {
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -66,7 +66,7 @@ public sealed class RegistrationTests : IAsyncLifetime
 
         using var again = _factory.CreateWebClient();
         await again.OpenAsync();
-        using var taken = await again.PostAsync("/app/api/registration", new { email = "NEW@example.com", password = Password });
+        using var taken = await again.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "NEW@example.com", password = Password });
         await AssertProblemAsync(taken, HttpStatusCode.Conflict, "EmailTaken");
     }
 
@@ -78,7 +78,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
 
-        using var response = await visitor.PostAsync("/app/api/registration", new { email = "late@example.com", password = Password });
+        using var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "late@example.com", password = Password });
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "RegistrationClosed");
     }
@@ -91,7 +91,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
 
-        (await visitor.PostAsync("/app/api/registration", new { email = "invited@example.com", password = Password })).Dispose();
+        (await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "invited@example.com", password = Password })).Dispose();
 
         Assert.Empty(await _admin.GetJsonAsync<object[]>("/app/api/admin/invitations"));
     }
@@ -105,7 +105,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
 
-        using var response = await visitor.PostAsync("/app/api/registration", new { email, password });
+        using var response = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email, password });
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, code);
     }
@@ -121,12 +121,12 @@ public sealed class RegistrationTests : IAsyncLifetime
         // The free attempts, and one more after which the address has to wait; successful ones count too.
         for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
         {
-            using var created = await visitor.PostAsync("/app/api/registration", new { email = $"farmer{i}@example.com", password = Password });
+            using var created = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = $"farmer{i}@example.com", password = Password });
             Assert.Equal(HttpStatusCode.OK, created.StatusCode);
             await visitor.OpenAsync();
         }
 
-        using var slowed = await visitor.PostAsync("/app/api/registration", new { email = "one.more@example.com", password = Password });
+        using var slowed = await visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = "one.more@example.com", password = Password });
         await AssertProblemAsync(slowed, HttpStatusCode.TooManyRequests, "TooManyAttempts");
     }
 
@@ -140,7 +140,7 @@ public sealed class RegistrationTests : IAsyncLifetime
         await visitor.OpenAsync();
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 12).Select(i =>
-            visitor.PostAsync("/app/api/registration", new { email = $"parallel{i}@example.com", password = Password })));
+            visitor.PostAsync("/app/api/registration", new { name = "Ann Newcomer", email = $"parallel{i}@example.com", password = Password })));
 
         Assert.InRange(responses.Count(response => response.StatusCode == HttpStatusCode.OK), 1, FailureThrottle.FreeFailures + 1);
         foreach (var response in responses)

@@ -1,5 +1,12 @@
 import type { Browser, Page } from "@playwright/test";
-import { expect, logIn, test, type Texts, type User } from "./fixtures.ts";
+import {
+  enterName,
+  expect,
+  logIn,
+  test,
+  type Texts,
+  type User,
+} from "./fixtures.ts";
 
 /** A browser of the user, in the project's language, from an address of its own (failed logins count per address). */
 async function userBrowser(browser: Browser, locale: string | undefined) {
@@ -12,6 +19,7 @@ async function userBrowser(browser: Browser, locale: string | undefined) {
 
 /** Logs the admin in and waits for the dashboard, so that the login is complete before the test goes on. */
 async function logInAsAdmin(page: Page, texts: Texts) {
+  await enterName(test.info().project.use.baseURL!, admin);
   await logIn(page, admin, texts);
   await expect(
     page.getByRole("heading", {
@@ -38,6 +46,7 @@ async function findRow(page: Page, texts: Texts, email: string) {
 const admin: User = {
   email: "admin@example.com",
   password: "the admin password of the end-to-end tests",
+  name: "Admin",
 };
 
 test.describe("admin area (ACC-07)", () => {
@@ -107,7 +116,7 @@ test.describe("admin area (ACC-07)", () => {
       .getByRole("link", { name: new RegExp(user.email) })
       .click();
     await expect(
-      page.getByRole("heading", { level: 2, name: user.email }),
+      page.getByRole("heading", { level: 2, name: user.name }),
     ).toBeVisible();
     await page
       .getByRole("button", { name: texts.admin.users.disable, exact: true })
@@ -175,6 +184,9 @@ test.describe("admin area (ACC-07)", () => {
     const invited = await context.newPage();
     await invited.goto(link);
     await expect(invited.getByText(email, { exact: true })).toBeVisible();
+    await invited
+      .getByRole("textbox", { name: texts.name.label })
+      .fill("Lea Frei");
     await invited
       .getByRole("textbox", { name: texts.invitation.password, exact: true })
       .fill("the password of the invited farmer");

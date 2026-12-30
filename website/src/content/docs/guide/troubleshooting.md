@@ -84,7 +84,7 @@ What helps depends on the problem:
 
 Everything on GitHub is public and may be copied, even if it is deleted later. Never send:
 
-- **A backup or files from the data folder,** except lines of the log. They contain all fields, the email addresses of all users, password hashes, the keys that protect logins, and the password of the mailbox that AgFieldHub sends from.
+- **A backup or files from the data folder,** except lines of the log. They contain all fields, the names and email addresses of all users, password hashes, the keys that protect logins, and the password of the mailbox that AgFieldHub sends from.
 - **API keys, passwords or the set-up code.** Anyone who has the API key of a device can read, change and delete its user's fields. If you have posted a key, replace it under "Devices" at once.
 - **Field locations:** coordinates, field files of AgOpenGPS, or screenshots with a map. They show where someone farms.
 - **Email addresses and IP addresses.**

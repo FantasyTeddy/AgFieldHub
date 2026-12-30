@@ -3,8 +3,10 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSetUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { NameInput } from "../components/NameInput.tsx";
 import {
   emailProblems,
+  nameProblems,
   newPasswordProblems,
   useFormErrors,
 } from "../components/useFormErrors.ts";
@@ -19,10 +21,12 @@ export function SetupPage() {
   const { t } = useTranslation();
   const setUp = useSetUp();
   const errors = useFormErrors(setUp.error, {
+    name: nameProblems,
     email: emailProblems,
     password: newPasswordProblems,
     code: ["WrongSetupCode"],
   });
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -30,7 +34,7 @@ export function SetupPage() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setUp.mutate({ email, password, code });
+    setUp.mutate({ name, email, password, code });
   }
 
   return (
@@ -39,6 +43,11 @@ export function SetupPage() {
         <Stack>
           <Text>{t("setup.intro")}</Text>
           <ErrorAlert error={errors.form} />
+          <NameInput
+            value={name}
+            onChange={setName}
+            problem={errors.at("name")}
+          />
           <TextInput
             label={t("setup.email")}
             {...errors.at("email")}

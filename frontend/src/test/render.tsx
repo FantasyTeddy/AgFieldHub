@@ -154,6 +154,7 @@ export function serverTabAnswer({
 export const testAccount = {
   id: "0195a1b2-0000-7000-8000-000000000001",
   email: "farmer@example.com",
+  name: "Alex Farmer",
   language: "en",
   unitSystem: "Metric" as const,
   colorScheme: "Auto" as const,

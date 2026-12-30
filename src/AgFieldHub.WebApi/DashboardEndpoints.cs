@@ -26,6 +26,9 @@ internal static class DashboardEndpoints
             var deviceNames = allDevices.ToDictionary(device => device.Id, device => device.Name);
             var (fieldCount, pairs) = await views.SummarizeAsync(farmId, cancellation);
 
+            var activity = await views.ListRecentActivityAsync(farmId, RecentActivity, cancellation);
+            var people = await People.LoadAsync(context, activity.Select(entry => entry.Activity.UserId));
+
             return TypedResults.Ok(new DashboardInfo(
                 fieldCount,
                 [.. (await views.ListOpenConflictsAsync(farmId, cancellation))
@@ -37,8 +40,7 @@ internal static class DashboardEndpoints
                     .Where(device => device.RevokedAt is null)
                     .OrderBy(device => device.Name, StringComparer.CurrentCulture)
                     .Select(device => new DashboardDeviceInfo(device.Id, device.Name, device.LastSeenAt))],
-                [.. (await views.ListRecentActivityAsync(farmId, RecentActivity, cancellation))
-                    .Select(entry => ActivityInfo.From(entry, deviceNames))]));
+                [.. activity.Select(entry => ActivityInfo.From(entry, deviceNames, people))]));
         }).WithTags("Dashboard");
 
         // Two fields are not the same field (VER-07): no longer shown as possible duplicates until either changes.
@@ -115,8 +117,8 @@ public sealed record OpenEntriesInfo(Guid FieldId, string FieldName, int Notices
 public sealed record DashboardDeviceInfo(Guid Id, string Name, DateTimeOffset? LastSeenAt);
 
 /// <summary>
-/// An activity entry: what happened to which field, by which device (<c>DeviceId</c> null: the user in the web interface),
-/// and the version it created, if any.
+/// An activity entry: what happened to which field, by which device (<c>DeviceId</c> null: <c>Person</c> in the web
+/// interface), and the version it created, if any.
 /// </summary>
 public sealed record ActivityInfo(
     DateTimeOffset Time,
@@ -125,14 +127,16 @@ public sealed record ActivityInfo(
     string FieldName,
     Guid? DeviceId,
     string? DeviceName,
+    PersonInfo? Person,
     int? VersionNumber)
 {
-    public static ActivityInfo From(ActivityEntry entry, IReadOnlyDictionary<Guid, string> deviceNames) => new(
+    internal static ActivityInfo From(ActivityEntry entry, IReadOnlyDictionary<Guid, string> deviceNames, People people) => new(
         entry.Activity.Time,
         entry.Activity.Kind,
         entry.Activity.FieldId,
         entry.FieldName,
         entry.Activity.DeviceId,
         FieldDetailInfo.DeviceName(entry.Activity.DeviceId, deviceNames),
+        people.Find(entry.Activity.UserId),
         entry.VersionNumber);
 }

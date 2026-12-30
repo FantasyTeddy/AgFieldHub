@@ -12,7 +12,7 @@ public sealed class Registration(IAccountStore accounts, ISettingsStore settings
     /// Creates an account, if sign-up is open; null when it is closed. With email set up, the account waits for its address
     /// to be confirmed: <see cref="SignUp.ConfirmationPending"/>.
     /// </summary>
-    public async Task<SignUp?> SignUpAsync(string email, string password, CancellationToken cancellationToken)
+    public async Task<SignUp?> SignUpAsync(string email, string password, string name, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         var current = await settings.GetAsync(cancellationToken);
@@ -22,7 +22,7 @@ public sealed class Registration(IAccountStore accounts, ISettingsStore settings
         }
 
         var creation = await accounts.CreateAsync(
-            email.Trim(), password, isAdmin: false, cancellationToken, confirmationPending: current.EmailConfigured);
+            email.Trim(), password, name, isAdmin: false, cancellationToken, confirmationPending: current.EmailConfigured);
 
         // An open invitation of the address has served its purpose.
         if (creation.Result == AccountCreationResult.Created

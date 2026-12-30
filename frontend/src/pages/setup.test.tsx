@@ -41,6 +41,7 @@ describe("first start (ACC-01)", () => {
     expect(
       screen.queryByRole("button", { name: "Log in" }),
     ).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Your name/), "Ann Admin");
     await userEvent.type(
       screen.getByLabelText(/Email address/),
       "admin@example.com",
@@ -65,6 +66,7 @@ describe("first start (ACC-01)", () => {
     ).toBeInTheDocument();
     const setup = requests.find((request) => request.path === "/app/api/setup");
     expect(setup?.body).toEqual({
+      name: "Ann Admin",
       email: "admin@example.com",
       password: "a long and uncommon password",
       code: "K7QM-3XWD-9PHT-R2NC",

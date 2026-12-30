@@ -112,7 +112,6 @@
   flex-wrap: wrap;
 }
 
-.user .email,
 .labels {
   flex: 1;
   min-width: 0;
@@ -139,6 +138,11 @@
 .status {
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
+  overflow-wrap: anywhere;
+}
+
+.user .status {
+  display: block;
 }
 
 .below {
@@ -160,8 +164,8 @@
     gap: 0 var(--mantine-spacing-md);
   }
 
-  /* The address has the whole width, so that it seldom breaks. */
-  .user .email {
+  /* The name and address have the whole width, so that they seldom break. */
+  .user .labels {
     grid-column: 1 / -1;
   }
 

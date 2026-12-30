@@ -18,7 +18,7 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
     /// the language of that browser as the main language of the server.
     /// </summary>
     public async Task<SetupOutcome> SetUpAsync(
-        string email, string password, string? code, string serverAddress, string language, CancellationToken cancellationToken)
+        string email, string password, string name, string? code, string serverAddress, string language, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         if (!await IsRequiredCoreAsync(cancellationToken))
@@ -31,7 +31,7 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
             return new SetupOutcome(SetupResult.WrongCode);
         }
 
-        var outcome = await CreateAdminAsync(email, password, cancellationToken);
+        var outcome = await CreateAdminAsync(email, password, name, cancellationToken);
         if (outcome.Result == SetupResult.SetUp)
         {
             var current = await settings.GetAsync(cancellationToken);
@@ -43,21 +43,22 @@ public sealed class ServerSetup(IAccountStore accounts, ISetupCodeStore setupCod
         return outcome;
     }
 
-    /// <summary>Creates the admin account from the configuration, for an automated installation. No code is needed.</summary>
+    /// <summary>Creates the admin account from the configuration, for an automated installation. No code is needed. Its user
+    /// is asked for the name in the web interface (FRM-07).</summary>
     public async Task<SetupOutcome> SetUpFromConfigurationAsync(string email, string password, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         return await IsRequiredCoreAsync(cancellationToken)
-            ? await CreateAdminAsync(email, password, cancellationToken)
+            ? await CreateAdminAsync(email, password, name: null, cancellationToken)
             : new SetupOutcome(SetupResult.AlreadySetUp);
     }
 
     private async Task<bool> IsRequiredCoreAsync(CancellationToken cancellationToken) =>
         !await accounts.AdminExistsAsync(cancellationToken);
 
-    private async Task<SetupOutcome> CreateAdminAsync(string email, string password, CancellationToken cancellationToken)
+    private async Task<SetupOutcome> CreateAdminAsync(string email, string password, string? name, CancellationToken cancellationToken)
     {
-        var creation = await accounts.CreateAsync(email.Trim(), password, isAdmin: true, cancellationToken);
+        var creation = await accounts.CreateAsync(email.Trim(), password, name, isAdmin: true, cancellationToken);
         if (creation is not { Result: AccountCreationResult.Created, Account: { } account })
         {
             return new SetupOutcome(SetupResult.Invalid, Creation: creation.Result);

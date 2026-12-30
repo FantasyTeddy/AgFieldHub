@@ -85,7 +85,7 @@ describe("legal pages (ACC-10)", () => {
     renderAt("/devices", <App />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /farmer@example.com/ }),
+      await screen.findByRole("button", { name: /Alex Farmer/ }),
     );
 
     expect(
@@ -103,7 +103,7 @@ describe("legal pages (ACC-10)", () => {
     server({ account: testAccount, overview: { legalNotice: true } });
     renderAt("/devices", <App />);
     const menu = await screen.findByRole("button", {
-      name: /farmer@example.com/,
+      name: /Alex Farmer/,
     });
     await userEvent.click(menu);
     await userEvent.click(
@@ -119,7 +119,7 @@ describe("legal pages (ACC-10)", () => {
     server({ account: testAccount, overview: { legalNotice: true } });
     renderAt("/devices", <App />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /farmer@example.com/ }),
+      await screen.findByRole("button", { name: /Alex Farmer/ }),
     );
 
     await screen.findByRole("menuitem", { name: "Legal notice" });

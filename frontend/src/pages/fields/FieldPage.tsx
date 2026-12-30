@@ -28,6 +28,7 @@ import { Loading } from "../../components/Loading.tsx";
 import type { LegendItem } from "../../components/MapLegend.tsx";
 import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
+import { usePersonName } from "../../components/usePersonName.ts";
 import { StatusBadge } from "../../components/StatusBadge.tsx";
 import { useFormat } from "../../i18n/format.ts";
 import { useFocusAfterChange } from "../../layout/focus.ts";
@@ -56,21 +57,35 @@ function useVersionText(): (version: VersionInfo) => string {
   const deletion = useDeletion();
   const format = useFormat();
   const describe = useDescribeDifference();
-  return (version) =>
-    version.number === 1
+  const personName = usePersonName();
+  return (version) => {
+    /** What a person did in the web interface, with who it was (FRM-07). */
+    const by = (
+      action:
+        | "restoredVersion"
+        | "resolution"
+        | "variantRestored"
+        | "attentionApplied",
+      values: { number?: number } = {},
+    ) =>
+      version.person
+        ? t(`fields.detail.by.${action}`, {
+            ...values,
+            person: personName(version.person),
+          })
+        : t(`fields.detail.${action}`, values);
+    return version.number === 1
       ? t("fields.detail.firstVersion")
       : inOneSentence(
           [
             ...(version.kind === "Restore" && version.restoredVersionNumber
               ? [
-                  t("fields.detail.restoredVersion", {
+                  by("restoredVersion", {
                     number: version.restoredVersionNumber,
                   }),
                 ]
               : []),
-            ...(version.kind === "Resolution"
-              ? [t("fields.detail.resolution")]
-              : []),
+            ...(version.kind === "Resolution" ? [by("resolution")] : []),
             ...(version.restoredFromTrash
               ? [
                   version.restoredFromTrash.deletedAt
@@ -90,10 +105,10 @@ function useVersionText(): (version: VersionInfo) => string {
                 ]
               : []),
             ...(version.kind === "VariantRestored"
-              ? [t("fields.detail.variantRestored")]
+              ? [by("variantRestored")]
               : []),
             ...(version.kind === "AttentionApplied"
-              ? [t("fields.detail.attentionApplied")]
+              ? [by("attentionApplied")]
               : []),
             ...(version.changes.length === 0
               ? [t("fields.detail.noChanges")]
@@ -101,6 +116,7 @@ function useVersionText(): (version: VersionInfo) => string {
           ],
           i18n.language,
         ).join(", ");
+  };
 }
 
 /**
@@ -215,7 +231,8 @@ function VersionItem({
         {[
           t("fields.detail.version", { number: version.number }),
           format.moment(version.createdAt),
-          source(version),
+          // The text above says which person it was.
+          ...(version.person ? [] : [source(version)]),
           ...(isCurrent ? [t("fields.conflicts.inUse")] : []),
         ].join(", ")}
       </span>

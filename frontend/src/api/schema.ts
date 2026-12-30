@@ -739,6 +739,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/account/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/account/preferences": {
         parameters: {
             query?: never;
@@ -3308,19 +3363,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07). */
+        /**
+         * @description The logged-in account. `IsAdmin` shows the admin area in the account menu (ACC-07). While `Name`
+         *                 is null, the web interface only asks for it (FRM-07).
+         */
         AccountInfo: {
             /** Format: uuid */
             id: string;
             email: string;
+            name: null | string;
             language: null | string;
             unitSystem: components["schemas"]["UnitSystem"];
             colorScheme: components["schemas"]["ColorScheme"];
             isAdmin: boolean;
         };
         /**
-         * @description An activity entry: what happened to which field, by which device (`DeviceId` null: the user in the web interface),
-         *     and the version it created, if any.
+         * @description An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web
+         *     interface), and the version it created, if any.
          */
         ActivityInfo: {
             /** Format: date-time */
@@ -3332,6 +3391,7 @@ export interface components {
             /** Format: uuid */
             deviceId: null | string;
             deviceName: null | string;
+            person: null | components["schemas"]["PersonInfo"];
             /** Format: int32 */
             versionNumber: null | number;
         };
@@ -3348,6 +3408,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             email: string;
+            name: null | string;
             isAdmin: boolean;
             /** Format: date-time */
             disabledAt: null | string;
@@ -3745,6 +3806,7 @@ export interface components {
         };
         InvitationAcceptRequest: {
             token: string;
+            name: string;
             password: string;
         };
         /** @description An invitation in the admin area. An expired one can be given a new link or be cancelled. */
@@ -3788,6 +3850,10 @@ export interface components {
         LogRetentionRequest: {
             /** Format: int32 */
             days: number;
+        };
+        /** @description The name of the person. */
+        NameRequest: {
+            name: string;
         };
         /** @description A device with its API key, which is shown only in this response (DEV-05). */
         NewDeviceInfo: {
@@ -3849,6 +3915,14 @@ export interface components {
             token: string;
             password: string;
         };
+        /**
+         * @description Who did something in the web interface (FRM-07): the name, or the email address of an account without a name. The name is
+         *     null if the account was deleted.
+         */
+        PersonInfo: {
+            name: null | string;
+            isYou: boolean;
+        };
         /** @description A position in WGS84 degrees. */
         PointInfo: {
             /** Format: double */
@@ -3866,9 +3940,10 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
+            name: string;
             email: string;
             password: string;
             language?: null | string;
@@ -3947,6 +4022,7 @@ export interface components {
         };
         /** @description The admin account to create. The code is needed only from another computer than the server. */
         SetupRequest: {
+            name: string;
             email: string;
             password: string;
             code: null | string;
@@ -3981,7 +4057,7 @@ export interface components {
          */
         SmtpSecurity: "StartTls" | "Tls" | "None";
         /**
-         * @description Who moved a field to the trash, and when: a device, or the web interface if `DeviceId` is null. `DeviceName` is
+         * @description Who moved a field to the trash, and when: a device, or `Person` in the web interface. `DeviceName` is
          *     null also if the device was removed. All fields are null if the deletion is not known.
          */
         TrashDeletionInfo: {
@@ -3990,6 +4066,7 @@ export interface components {
             /** Format: uuid */
             deviceId: null | string;
             deviceName: null | string;
+            person: null | components["schemas"]["PersonInfo"];
         };
         /** @description A field in the trash, with who moved it there: a device, or the web interface if `TrashedByDeviceId` is null. */
         TrashItemInfo: {
@@ -4053,7 +4130,7 @@ export interface components {
             differencesToCurrent: components["schemas"]["PartDifferenceInfo"][];
         };
         /**
-         * @description A version in the history, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
+         * @description A version in the history, by a device or by `Person` in the web interface, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
          *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02).
          */
         VersionInfo: {
@@ -4066,6 +4143,7 @@ export interface components {
             /** Format: uuid */
             deviceId: null | string;
             deviceName: null | string;
+            person: null | components["schemas"]["PersonInfo"];
             kind: components["schemas"]["VersionKind"];
             /** Format: int32 */
             restoredVersionNumber: null | number;

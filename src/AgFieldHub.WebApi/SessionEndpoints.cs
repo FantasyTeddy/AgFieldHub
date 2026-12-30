@@ -132,9 +132,11 @@ public sealed record SessionInfo(
         new(AccountInfo.From(account), SetupRequired: false, RegistrationOpen: false, PasswordResetByEmail: false);
 }
 
-/// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07).</summary>
-public sealed record AccountInfo(Guid Id, string Email, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme, bool IsAdmin)
+/// <summary>The logged-in account. <c>IsAdmin</c> shows the admin area in the account menu (ACC-07). While <c>Name</c>
+/// is null, the web interface only asks for it (FRM-07).</summary>
+public sealed record AccountInfo(
+    Guid Id, string Email, string? Name, string? Language, UnitSystem UnitSystem, ColorScheme ColorScheme, bool IsAdmin)
 {
     public static AccountInfo From(Account account) =>
-        new(account.Id, account.Email, account.Language, account.UnitSystem, account.ColorScheme, account.IsAdmin);
+        new(account.Id, account.Email, account.Name, account.Language, account.UnitSystem, account.ColorScheme, account.IsAdmin);
 }

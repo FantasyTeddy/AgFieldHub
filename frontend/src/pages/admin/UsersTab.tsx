@@ -45,9 +45,14 @@ function UserRow({ user }: { user: AdminUser }) {
   const { t } = useTranslation();
   return (
     <li className={classes.user}>
-      <span className={classes.email}>
-        {user.email}
-        <UserBadges user={user} />
+      <span className={classes.labels}>
+        <span className={classes.email}>
+          {user.name ?? user.email}
+          <UserBadges user={user} />
+        </span>
+        <span className={classes.status}>
+          {user.name === null ? t("admin.users.noName") : user.email}
+        </span>
       </span>
       <span className={classes.count}>
         {t("admin.users.devices", { count: user.devices })}
@@ -266,7 +271,7 @@ function RegistrationSection() {
 }
 
 /**
- * The accounts and open invitations, searched by address and in pages. Open invitations come first,
+ * The accounts and open invitations, searched by name or address and in pages. Open invitations come first,
  * below the invitation form, so that a new one appears where it was made.
  */
 export function UsersTab({

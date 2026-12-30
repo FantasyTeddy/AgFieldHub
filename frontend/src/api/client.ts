@@ -113,6 +113,8 @@ const problemCodes: Record<ProblemCode, true> = {
   OwnAccount: true,
   InvalidLink: true,
   InvalidRequest: true,
+  InvalidName: true,
+  NameRequired: true,
   InvalidDeviceName: true,
   DeviceInHistory: true,
   TooManyAttempts: true,

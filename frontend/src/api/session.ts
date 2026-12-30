@@ -77,6 +77,7 @@ export function useSetUp() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (setup: {
+      name: string;
       email: string;
       password: string;
       code: string | null;
@@ -173,6 +174,7 @@ export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (signUp: {
+      name: string;
       email: string;
       password: string;
       language: string;
@@ -237,6 +239,22 @@ export function useResendConfirmation() {
       ensureOk(
         await api.POST("/app/api/registration/confirmation", { body: request }),
       ),
+  });
+}
+
+/** Enters or changes the name of the person (FRM-07). The history shows it too. */
+export function useSetName() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(await api.PUT("/app/api/account/name", { body: { name } })),
+    onSuccess: (account) => {
+      queryClient.setQueryData(sessionQuery.queryKey, withAccount(account));
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey: [first] }) =>
+          first !== "session" && first !== textDraftsKey,
+      });
+    },
   });
 }
 

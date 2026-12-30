@@ -12,3 +12,14 @@
 .target:hover {
   background: rgb(255 255 255 / 0.12);
 }
+
+.who {
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}

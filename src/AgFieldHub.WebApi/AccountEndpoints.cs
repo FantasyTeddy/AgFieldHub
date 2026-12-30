@@ -15,6 +15,22 @@ namespace AgFieldHub.WebApi;
 /// <summary>The settings of the logged-in user's account (UI-09).</summary>
 internal static class AccountEndpoints
 {
+    /// <summary>The name of the person (FRM-07), also for an account that has none yet.</summary>
+    public static void MapAccountNameEndpoint(this RouteGroupBuilder api) =>
+        api.MapPut("/account/name", async Task<Results<Ok<AccountInfo>, JsonHttpResult<ApiError>, NotFound>> (
+            NameRequest request, HttpContext context, IAccountStore accounts) =>
+        {
+            if (Account.NormaliseName(request.Name) is not { } name)
+            {
+                return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
+            }
+
+            var updated = await accounts.SetNameAsync(WebApiUser.GetUserId(context), name, context.RequestAborted);
+            return updated is null ? TypedResults.NotFound() : TypedResults.Ok(AccountInfo.From(updated));
+        })
+            .WithTags("Account")
+            .ProducesProblems(StatusCodes.Status400BadRequest);
+
     public static void MapAccountEndpoints(this RouteGroupBuilder api)
     {
         var account = api.MapGroup("/account").WithTags("Account");
@@ -253,6 +269,9 @@ internal static class DeletionMails
         }
     }
 }
+
+/// <summary>The name of the person.</summary>
+public sealed record NameRequest(string Name);
 
 /// <summary>A new email address, confirmed with the current password.</summary>
 public sealed record EmailChangeRequest(string Email, string CurrentPassword);

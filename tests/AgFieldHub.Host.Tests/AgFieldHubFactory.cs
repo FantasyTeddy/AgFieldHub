@@ -92,13 +92,18 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         return await AddDeviceAsync(user.Id, "Tractor");
     }
 
-    /// <summary>Creates a user with <see cref="Password"/>.</summary>
-    public async Task<TestUser> AddUserAsync()
+    /// <summary>Creates a user with <see cref="Password"/>; without a name, as version 0.9 did, if it is null.</summary>
+    public async Task<TestUser> AddUserAsync(string? name = "Test Farmer")
     {
         await using var scope = Services.CreateAsyncScope();
         var accounts = scope.ServiceProvider.GetRequiredService<NewAccounts>();
         var email = $"{Guid.NewGuid():N}@example.com";
         var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = email, Email = email };
+        if (name is not null)
+        {
+            user.SetName(name);
+        }
+
         var result = await accounts.CreateAsync(user, Password);
         Assert.True(result.Succeeded);
         return new TestUser(user.Id, email);

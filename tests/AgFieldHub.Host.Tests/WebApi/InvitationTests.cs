@@ -53,7 +53,7 @@ public sealed class InvitationTests : IAsyncLifetime
             Assert.Equal("Lea@Example.com", (await lookup.Content.ReadFromJsonAsync<LookupDto>(WebClient.Json, Cancellation))!.Email);
         }
 
-        using (var accept = await visitor.PostAsync("/app/api/invitation/accept", new { token = Token(invitation), password = Password }))
+        using (var accept = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(invitation), password = Password }))
         {
             Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         }
@@ -66,7 +66,7 @@ public sealed class InvitationTests : IAsyncLifetime
         // Used once.
         using var again = _factory.CreateWebClient();
         await again.OpenAsync();
-        using var second = await again.PostAsync("/app/api/invitation/accept", new { token = Token(invitation), password = Password });
+        using var second = await again.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(invitation), password = Password });
         await AssertProblemAsync(second, HttpStatusCode.BadRequest, "InvalidLink");
     }
 
@@ -94,7 +94,7 @@ public sealed class InvitationTests : IAsyncLifetime
             await AssertProblemAsync(old, HttpStatusCode.BadRequest, "InvalidLink");
         }
 
-        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { token = Token(fresh), password = Password });
+        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(fresh), password = Password });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
     }
 
@@ -117,7 +117,7 @@ public sealed class InvitationTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
         }
 
-        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { token = Token(second), password = Password });
+        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(second), password = Password });
         await AssertProblemAsync(accept, HttpStatusCode.BadRequest, "InvalidLink");
     }
 
@@ -154,12 +154,12 @@ public sealed class InvitationTests : IAsyncLifetime
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
 
-        using (var refused = await visitor.PostAsync("/app/api/invitation/accept", new { token = Token(invitation), password = "too short" }))
+        using (var refused = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(invitation), password = "too short" }))
         {
             await AssertProblemAsync(refused, HttpStatusCode.BadRequest, "PasswordTooShort");
         }
 
-        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { token = Token(invitation), password = Password });
+        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token = Token(invitation), password = Password });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
     }
 

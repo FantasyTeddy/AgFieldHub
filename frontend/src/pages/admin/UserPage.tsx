@@ -227,11 +227,12 @@ export function UserPage({ id }: { id: string }) {
   }
   return (
     <Page
-      title={user.email}
+      title={user.name ?? user.email}
       level={2}
       back={back}
       badges={<UserBadges user={user} />}
       description={[
+        user.name === null ? t("admin.users.noName") : user.email,
         t("admin.users.since", { date: format.date(user.createdAt) }),
         t("admin.users.devices", { count: user.devices }),
         t("admin.users.fields", { count: user.fields }),

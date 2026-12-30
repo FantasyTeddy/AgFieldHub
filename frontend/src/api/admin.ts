@@ -288,7 +288,11 @@ export function useInvitationLookup(token: string | null) {
 export function useAcceptInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (accept: { token: string; password: string }) =>
+    mutationFn: async (accept: {
+      token: string;
+      name: string;
+      password: string;
+    }) =>
       unwrap(await api.POST("/app/api/invitation/accept", { body: accept })),
     onSuccess: (session) => {
       queryClient.setQueryData(

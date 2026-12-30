@@ -86,7 +86,14 @@ class WebInterface {
 
   async logIn() {
     await this.request("GET", "/app/api/session");
-    await this.request("POST", "/app/api/session", { email, password });
+    const session = await this.request("POST", "/app/api/session", {
+      email,
+      password,
+    });
+    // An account from the command has no name yet; everything else waits for it (FRM-07).
+    if (property(property(session, "account"), "name") === null) {
+      await this.request("PUT", "/app/api/account/name", { name: "Alex Demo" });
+    }
   }
 
   async addDevice(name: string): Promise<Device> {

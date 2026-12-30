@@ -121,7 +121,7 @@ describe("App", () => {
 
     await userEvent.click(
       await screen.findByRole("button", {
-        name: `Account: ${testAccount.email}`,
+        name: `Account: ${testAccount.name}`,
       }),
     );
 

@@ -66,7 +66,7 @@ The command shows a new password, once only. The account is logged out everywher
 sudo agfieldhub user add anna@example.com
 ```
 
-The command shows the password of the new account, once only. The account is not an admin. Several addresses, separated by spaces, create several accounts.
+The command shows the password of the new account, once only. The web interface asks for the name of the person after the first login. The account is not an admin. Several addresses, separated by spaces, create several accounts.
 
 ## Add a device
 

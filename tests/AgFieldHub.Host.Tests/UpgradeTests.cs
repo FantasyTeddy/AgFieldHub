@@ -47,6 +47,13 @@ public sealed class UpgradeTests
             Assert.Equal(HttpStatusCode.OK, login.StatusCode);
         }
 
+        // Accounts have a name since 0.10 (FRM-07): before anything else, the user of an earlier version is asked for it.
+        if ((await browser.OpenAsync()).Account!.Name is null)
+        {
+            using var named = await browser.PutAsync("/app/api/account/name", new { name = "Anna Miller" });
+            Assert.Equal(HttpStatusCode.OK, named.StatusCode);
+        }
+
         var fields = await browser.GetJsonAsync<FieldDto[]>("/app/api/fields");
         Assert.Equal(details.Fields, fields.Length);
         Assert.Equal(details.Conflicts, (await browser.GetJsonAsync<JsonElement>("/app/api/conflicts")).GetArrayLength());

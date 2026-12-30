@@ -1,6 +1,9 @@
 import { ApiProblem, type ProblemCode } from "../api/client.ts";
 import { useErrorText } from "./useErrorText.ts";
 
+/** Problems with the name of a person. */
+export const nameProblems = ["InvalidName"] satisfies ProblemCode[];
+
 /** Problems with an email address. */
 export const emailProblems = [
   "InvalidEmail",
@@ -13,7 +16,7 @@ export const newPasswordProblems = [
   "PasswordTooCommon",
 ] satisfies ProblemCode[];
 
-interface InputError {
+export interface InputError {
   error?: string;
   "aria-invalid"?: true;
 }

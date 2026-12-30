@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, request, type Page } from "@playwright/test";
 import de from "../../../frontend/src/i18n/locales/de.json" with { type: "json" };
 import en from "../../../frontend/src/i18n/locales/en.json" with { type: "json" };
 
@@ -14,6 +14,37 @@ export const allTexts: Record<"en" | "de", Texts> = { en, de };
 export interface User {
   email: string;
   password: string;
+  /** The name of the person; the command creates accounts without one. */
+  name: string;
+}
+
+/**
+ * Enters the name of the user over the web API, so that the web interface does not ask for it (FRM-07). Does nothing else
+ * when the user has one already.
+ */
+export async function enterName(baseURL: string, user: User) {
+  const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
+  const api = await request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "X-Forwarded-For": `10.${a}.${b}.${c}` },
+  });
+  const send = async (method: "POST" | "PUT", path: string, data: object) => {
+    const { cookies } = await api.storageState();
+    const token = cookies.find(({ name }) => name === "XSRF-TOKEN")?.value;
+    const response = await api.fetch(path, {
+      method,
+      data,
+      headers: { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") },
+    });
+    expect(response.ok(), `${method} ${path}`).toBe(true);
+  };
+  await api.get("/app/api/session");
+  await send("POST", "/app/api/session", {
+    email: user.email,
+    password: user.password,
+  });
+  await send("PUT", "/app/api/account/name", { name: user.name });
+  await api.dispose();
 }
 
 /** Creates users with the management command, as an operator does until registration exists (M4). */
@@ -40,7 +71,7 @@ async function addUsers(count: number): Promise<User[]> {
     if (created === -1 || password === undefined) {
       throw new Error(`The user ${email} could not be created: ${stdout}`);
     }
-    return { email, password };
+    return { email, password, name: `Farmer ${email.slice(7, 15)}` };
   });
 }
 
@@ -49,7 +80,8 @@ async function addUsers(count: number): Promise<User[]> {
 const usersPerBatch = 20;
 const unusedUsers: User[] = [];
 
-async function newUser(): Promise<User> {
+/** A user who has not opened the web interface yet, so that it asks for the name. */
+export async function newUnnamedUser(): Promise<User> {
   if (unusedUsers.length === 0) {
     unusedUsers.push(...(await addUsers(usersPerBatch)));
   }
@@ -92,9 +124,12 @@ export const test = base.extend<
     await use(page);
     expect(violations).toEqual([]);
   },
+  user: async ({ baseURL }, use) => {
+    const user = await newUnnamedUser();
+    await enterName(baseURL!, user);
+    await use(user);
+  },
   // Playwright reads the fixtures a fixture needs from this pattern, so it must be present even when empty.
-  // oxlint-disable-next-line no-empty-pattern
-  user: async ({}, use) => use(await newUser()),
   // oxlint-disable-next-line no-empty-pattern
   clientAddress: async ({}, use) => {
     const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));

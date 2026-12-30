@@ -57,7 +57,7 @@ public sealed partial class EmailDeliveryTests : IAsyncLifetime
 
         using var visitor = _factory.CreateWebClient();
         await visitor.OpenAsync();
-        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { token, password = "the password of the invited farmer" });
+        using var accept = await visitor.PostAsync("/app/api/invitation/accept", new { name = "Ann Newcomer", token, password = "the password of the invited farmer" });
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
     }
 

@@ -34,6 +34,15 @@
     "deletionScheduled": "This account will be deleted on {{date}}, with all its fields, versions and devices. To keep it, cancel the deletion.",
     "cancelDeletion": "Cancel the deletion and log in"
   },
+  "name": {
+    "label": "Your name",
+    "help": "Members of your farms and the admins of this server see it.",
+    "title": "What is your name?",
+    "text": "Every account now has a name. Your devices stay connected.",
+    "submit": "Continue",
+    "loggedInAs": "Logged in as {{email}}.",
+    "deletedAccount": "a deleted account"
+  },
   "setup": {
     "title": "Set up AgFieldHub",
     "intro": "Create the admin account. The admin manages the accounts and the server, and uses AgFieldHub like everyone else.",
@@ -80,18 +89,18 @@
       "conflictWeb": "Changed in the web interface and by {{device}}: {{parts}}."
     },
     "activity": {
-      "device": {
-        "Upload": "Uploaded by {{device}}, version {{number}}",
-        "Deletion": "Moved to the trash by {{device}}",
-        "Restoration": "Back from the trash by an upload of {{device}}, version {{number}}",
-        "Conflict": "Conflict with an upload of {{device}}",
-        "VersionRestored": "Earlier version restored by {{device}}",
-        "ConflictResolved": "Conflict resolved by {{device}}",
-        "NoticeConfirmed": "Upload kept by {{device}}",
-        "VariantRestored": "Replaced version restored by {{device}}",
-        "AttentionApplied": "Uploaded values used by {{device}}",
-        "AttentionDismissed": "Current values kept by {{device}}",
-        "TrashRestored": "Restored from the trash by {{device}}"
+      "by": {
+        "Upload": "Uploaded by {{source}}, version {{number}}",
+        "Deletion": "Moved to the trash by {{source}}",
+        "Restoration": "Back from the trash by an upload of {{source}}, version {{number}}",
+        "Conflict": "Conflict with an upload of {{source}}",
+        "VersionRestored": "Earlier version restored by {{source}}, as version {{number}}",
+        "ConflictResolved": "Conflict resolved by {{source}}",
+        "NoticeConfirmed": "Upload kept by {{source}}",
+        "VariantRestored": "Replaced version restored by {{source}}",
+        "AttentionApplied": "Uploaded values used by {{source}}",
+        "AttentionDismissed": "Current values kept by {{source}}",
+        "TrashRestored": "Restored from the trash by {{source}}"
       },
       "web": {
         "Upload": "Uploaded, version {{number}}",
@@ -154,7 +163,13 @@
       "restoredFromTrash": "Restored from the trash (deleted by {{source}} on {{time}})",
       "restoredFromTrashUnknown": "Restored from the trash",
       "restoredFromTrashWeb": "Restored from the trash (deleted in the web interface on {{time}})",
-      "onlyCurrent": "Only in the current version"
+      "onlyCurrent": "Only in the current version",
+      "by": {
+        "restoredVersion": "Version {{number}} restored by {{person}}",
+        "resolution": "Conflict resolved by {{person}}",
+        "variantRestored": "Replaced version restored by {{person}}",
+        "attentionApplied": "Uploaded values used by {{person}}"
+      }
     },
     "parts": {
       "Name": "Name",
@@ -373,6 +388,11 @@
     "colorLight": "Light",
     "colorDark": "Dark",
     "currentPassword": "Current password",
+    "name": {
+      "title": "Name",
+      "save": "Change name",
+      "saved": "Name changed."
+    },
     "email": {
       "title": "Email address",
       "current": "Current address: {{email}}. You use it to log in.",
@@ -417,6 +437,8 @@
     "InvalidRequest": "Some of the entries are missing or invalid.",
     "Unexpected": "Something went wrong. Please try again.",
     "network": "The server cannot be reached. Check the connection and try again.",
+    "InvalidName": "Enter a name.",
+    "NameRequired": "Your account has no name yet. Reload the page to enter it.",
     "InvalidDeviceName": "The device name must not be empty or longer than 100 characters.",
     "DeviceInHistory": "This device cannot be deleted, because it has uploaded or deleted fields by now.",
     "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
@@ -506,7 +528,7 @@
       "devices_other": "{{count}} devices",
       "fields_one": "{{count}} field",
       "fields_other": "{{count}} fields",
-      "own": "This is your own account. Change your email address and password in the settings.",
+      "own": "This is your own account. Change your name, email address and password in the settings.",
       "makeAdmin": "Make admin",
       "removeAdmin": "Remove admin role",
       "adminHelp": "Admins manage the accounts and the server. They never see the fields of other users.",
@@ -518,7 +540,7 @@
       "disableDetails": "You can enable the account again at any time; all fields and devices are kept.",
       "enable": "Enable",
       "disabledNote": "This account is disabled. Its user cannot log in, and its devices are refused.",
-      "search": "Search by email address",
+      "search": "Search by name or email address",
       "noMatch": "No account or invitation matches.",
       "invited": "Invited",
       "pages": "Pages of the user list",
@@ -541,7 +563,8 @@
       "passwordHelp": "For someone who cannot log in any more.",
       "disableHelp": "The user is logged out and cannot log in, and their devices stop synchronizing. Nothing is deleted.",
       "deleteHelp": "Locked at once and deleted for good after 7 days, with all fields, versions and devices. Until then, you or the user can cancel it.",
-      "notFound": "Account not found"
+      "notFound": "Account not found",
+      "noName": "No name yet"
     },
     "link": {
       "resetTitle": "Password reset link for {{email}}",

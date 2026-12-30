@@ -13,8 +13,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { useRegistrationOpen, useSignUp } from "../api/session.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
+import { NameInput } from "../components/NameInput.tsx";
 import {
   emailProblems,
+  nameProblems,
   newPasswordProblems,
   useFormErrors,
 } from "../components/useFormErrors.ts";
@@ -28,9 +30,11 @@ export function SignUpPage() {
   const open = useRegistrationOpen();
   const signUp = useSignUp();
   const errors = useFormErrors(signUp.error, {
+    name: nameProblems,
     email: emailProblems,
     password: newPasswordProblems,
   });
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const title = t("signUp.title");
@@ -38,7 +42,7 @@ export function SignUpPage() {
   function submit(event: FormEvent) {
     event.preventDefault();
     signUp.mutate(
-      { email, password, language: i18n.language },
+      { name, email, password, language: i18n.language },
       {
         onSuccess: (result) => {
           if (result.session) {
@@ -64,6 +68,11 @@ export function SignUpPage() {
           ) : open ? (
             <>
               <ErrorAlert error={errors.form} />
+              <NameInput
+                value={name}
+                onChange={setName}
+                problem={errors.at("name")}
+              />
               <TextInput
                 label={t("signUp.email")}
                 {...errors.at("email")}

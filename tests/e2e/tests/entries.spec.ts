@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures.ts";
 
 test("a notice's replaced variant is restored and an attention entry applied, and devices download them (CON-06)", async ({
   loggedIn: page,
+  user,
   texts,
   playwright,
   baseURL,
@@ -92,7 +93,11 @@ test("a notice's replaced variant is restored and an attention entry applied, an
   ).toBeVisible();
   await expect(
     page
-      .getByText(new RegExp(`^${texts.fields.detail.variantRestored}, `))
+      .getByText(
+        new RegExp(
+          `^${texts.fields.detail.by.variantRestored.replace("{{person}}", user.name)}, `,
+        ),
+      )
       .first(),
   ).toBeVisible();
   const restored = await second.eastEdge(id);

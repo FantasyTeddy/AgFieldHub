@@ -16,11 +16,14 @@ import {
   useChangePassword,
   useDeleteAccount,
   useRequiredAccount,
+  useSetName,
   useSetPreferences,
 } from "../api/session.ts";
 import { ErrorAlert, LoadError } from "../components/ErrorText.tsx";
+import { NameInput } from "../components/NameInput.tsx";
 import {
   emailProblems,
+  nameProblems,
   newPasswordProblems,
   useFormErrors,
 } from "../components/useFormErrors.ts";
@@ -28,6 +31,48 @@ import { useFormat } from "../i18n/format.ts";
 import { languages } from "../i18n/i18n.ts";
 import { AppWindow, WindowBody, WindowSection } from "../layout/AppWindow.tsx";
 import { useTabTitle } from "../layout/windows.ts";
+
+/** The name of the person (FRM-07). */
+function NameForm() {
+  const { t } = useTranslation();
+  const account = useRequiredAccount();
+  const change = useSetName();
+  const errors = useFormErrors(change.error, { name: nameProblems });
+  const [name, setName] = useState(account.name ?? "");
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    change.mutate(name, { onSuccess: (saved) => setName(saved.name ?? "") });
+  }
+  return (
+    <WindowSection title={t("settings.name.title")} help={t("name.help")}>
+      <form onSubmit={submit} noValidate>
+        <Stack gap="sm">
+          <ErrorAlert error={errors.form} />
+          <NameInput
+            value={name}
+            onChange={(value) => {
+              setName(value);
+              // The message about the last change goes away once the user enters something new.
+              if (change.isSuccess) {
+                change.reset();
+              }
+            }}
+            problem={errors.at("name")}
+            help={false}
+          />
+          <div>
+            <Button type="submit" variant="default" loading={change.isPending}>
+              {t("settings.name.save")}
+            </Button>
+          </div>
+          <Text size="sm" c="dimmed" aria-live="polite">
+            {change.isSuccess ? t("settings.name.saved") : ""}
+          </Text>
+        </Stack>
+      </form>
+    </WindowSection>
+  );
+}
 
 /** The email address, which is also the login, confirmed with the current password (UI-09). */
 function EmailForm() {
@@ -323,6 +368,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
   return (
     <AppWindow title={t("settings.title")} size="46rem" onClose={onClose}>
       <WindowBody>
+        <NameForm />
         <WindowSection title={t("settings.display")}>
           <Stack gap="md">
             {/* Without the server, the note of the window says it. */}

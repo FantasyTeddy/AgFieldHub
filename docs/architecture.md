@@ -70,7 +70,7 @@ Activity log (for display)
 
 | Entity | Main contents |
 |---|---|
-| User | Email, password hash, role, language, unit system, time of requested deletion |
+| User | Name (empty until the person enters it), email, password hash, role, language, unit system, time of requested deletion |
 | Farm | Name (empty until an owner gives one), created |
 | Farm member | Farm, user, role in the farm (member or owner), joined |
 | Device | Farm, name, key hash, created, last seen, revoked |
@@ -90,7 +90,9 @@ The server language is a server setting. Emails to people whose language is not 
 
 All internal identifiers are time-ordered UUIDs (version 7), except those of the farms that existing accounts got with the update from 0.9, which are random.
 
-A farm is created with each account, in the same transaction. The user recorded with a version, a handled entry or an activity has no foreign key, because the history of a farm stays when the account of a former member is deleted.
+A farm is created with each account, in the same transaction. The user recorded with a version, a handled entry or an activity has no foreign key, because the history of a farm stays when the account of a former member is deleted. The web API gives the name of this user, or the email address of an account without a name, only within the farm.
+
+Every account created in the web interface has a name (FRM-07). An account from version 0.9, the configuration or a command has none at first: the web API then refuses everything that needs a login, except the session and entering the name, and the web interface asks for it. Devices are not affected.
 
 ### 2.2 Version kinds
 

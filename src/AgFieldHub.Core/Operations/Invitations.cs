@@ -5,7 +5,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// Invitations (ACC-02, ACC-05): an admin invites one email address; the invited person chooses a password and gets an
+/// Invitations (ACC-02, ACC-05): an admin invites one email address; the invited person enters a name and a password and gets an
 /// account with that address. Each link works once and for <see cref="Invitation.Lifetime"/>.
 /// </summary>
 public sealed class Invitations(IInvitationStore store, IAccountStore accounts, WriteLock writeLock, TimeProvider time)
@@ -88,8 +88,8 @@ public sealed class Invitations(IInvitationStore store, IAccountStore accounts, 
             ? invitation
             : null;
 
-    /// <summary>Creates the account of an invitation with the chosen password. The invitation ends with it.</summary>
-    public async Task<InvitationAcceptance> AcceptAsync(string token, string password, CancellationToken cancellationToken)
+    /// <summary>Creates the account of an invitation with the chosen password and name. The invitation ends with it.</summary>
+    public async Task<InvitationAcceptance> AcceptAsync(string token, string password, string name, CancellationToken cancellationToken)
     {
         // Under the write lock, so that a link sent twice at the same time creates one account.
         using var writing = await writeLock.AcquireAsync(cancellationToken);
@@ -98,7 +98,7 @@ public sealed class Invitations(IInvitationStore store, IAccountStore accounts, 
             return new InvitationAcceptance(null);
         }
 
-        var creation = await accounts.CreateAsync(invitation.Email, password, isAdmin: false, cancellationToken);
+        var creation = await accounts.CreateAsync(invitation.Email, password, name, isAdmin: false, cancellationToken);
         if (creation.Result == AccountCreationResult.Created)
         {
             store.Remove(invitation);

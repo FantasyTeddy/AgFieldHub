@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Activity } from "../api/dashboard.ts";
 import { useFormat } from "../i18n/format.ts";
+import { usePersonName } from "./usePersonName.ts";
 import classes from "./ActivityTimeline.module.css";
 
 const signs: Record<Activity["kind"], Icon> = {
@@ -31,11 +32,15 @@ const signs: Record<Activity["kind"], Icon> = {
 function ActivityText({ activity }: { activity: Activity }) {
   const { t } = useTranslation();
   const number = activity.versionNumber ?? "";
-  // Entries without a device are actions of the user in the web interface.
-  return activity.deviceId === null || activity.deviceId === undefined
+  const personName = usePersonName();
+  // Entries without a device are actions of a person in the web interface: the user, or another member (FRM-07).
+  const other = activity.person?.isYou === false ? activity.person : null;
+  return !activity.deviceId && !other
     ? t(`dashboard.activity.web.${activity.kind}`, { number })
-    : t(`dashboard.activity.device.${activity.kind}`, {
-        device: activity.deviceName ?? t("fields.detail.unknownDevice"),
+    : t(`dashboard.activity.by.${activity.kind}`, {
+        source: other
+          ? personName(other)
+          : (activity.deviceName ?? t("fields.detail.unknownDevice")),
         number,
       });
 }

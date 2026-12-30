@@ -295,7 +295,9 @@ describe("windows over the page (UI-01)", () => {
     server();
     show("/admin");
     await userEvent.type(
-      await screen.findByRole("searchbox", { name: "Search by email address" }),
+      await screen.findByRole("searchbox", {
+        name: "Search by name or email address",
+      }),
       "ben",
     );
     await userEvent.click(
@@ -308,7 +310,9 @@ describe("windows over the page (UI-01)", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "All users" }));
     expect(
-      await screen.findByRole("searchbox", { name: "Search by email address" }),
+      await screen.findByRole("searchbox", {
+        name: "Search by name or email address",
+      }),
     ).toHaveValue("ben");
   });
 
