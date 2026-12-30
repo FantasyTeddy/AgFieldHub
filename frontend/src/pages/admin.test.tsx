@@ -89,10 +89,10 @@ function server(account: typeof testAccount) {
     if (request.method === "PUT" || request.method === "DELETE") {
       return { status: 204 };
     }
-    if (request.path === "/app/api/fields") {
+    if (request.path === "/app/api/farms/farm-1/fields") {
       return { body: [] };
     }
-    if (request.path === "/app/api/dashboard") {
+    if (request.path === "/app/api/farms/farm-1/dashboard") {
       return { body: emptyDashboard };
     }
     return { body: { account } };
@@ -389,10 +389,10 @@ describe("invitation page (ACC-02)", () => {
           body: { account, setupRequired: false },
         };
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return { body: [] };
       }
-      if (request.path === "/app/api/dashboard") {
+      if (request.path === "/app/api/farms/farm-1/dashboard") {
         return { body: emptyDashboard };
       }
       return { body: { account } };
@@ -454,10 +454,10 @@ describe("password reset page (ACC-05)", () => {
           body: { account, setupRequired: false },
         };
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return { body: [] };
       }
-      if (request.path === "/app/api/dashboard") {
+      if (request.path === "/app/api/farms/farm-1/dashboard") {
         return { body: emptyDashboard };
       }
       return { body: { account } };

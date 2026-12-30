@@ -43,6 +43,24 @@
     "loggedInAs": "Logged in as {{email}}.",
     "deletedAccount": "a deleted account"
   },
+  "farm": {
+    "mine": "My farm",
+    "menu": "Farms",
+    "open": "Farm: {{name}}",
+    "manage": "Manage farm",
+    "conflicts_one": "{{count}} conflict",
+    "conflicts_other": "{{count}} conflicts",
+    "name": "Name of the farm",
+    "new": {
+      "title": "New farm",
+      "text": "The new farm has its own fields, devices and members. You are its owner.",
+      "create": "Create farm"
+    },
+    "none": {
+      "title": "No farm yet",
+      "text": "You are not a member of a farm. Create one, or open the link of an invitation."
+    }
+  },
   "setup": {
     "title": "Set up AgFieldHub",
     "intro": "Create the admin account. The admin manages the accounts and the server, and uses AgFieldHub like everyone else.",
@@ -439,6 +457,7 @@
     "network": "The server cannot be reached. Check the connection and try again.",
     "InvalidName": "Enter a name.",
     "NameRequired": "Your account has no name yet. Reload the page to enter it.",
+    "OwnerRequired": "Only owners of the farm can do this.",
     "InvalidDeviceName": "The device name must not be empty or longer than 100 characters.",
     "DeviceInHistory": "This device cannot be deleted, because it has uploaded or deleted fields by now.",
     "TooManyAttempts_one": "Too many failed attempts. Try again in {{count}} second.",
@@ -793,7 +812,8 @@
     "duplicateText": "May be the same field",
     "lastBackup": "Last successful backup: {{time}}",
     "noBackup": "No successful backup yet",
-    "updateText": "AgFieldHub does not update itself"
+    "updateText": "AgFieldHub does not update itself",
+    "inFarm": "{{farm}}: {{text}}"
   },
   "legal": {
     "label": "Legal",

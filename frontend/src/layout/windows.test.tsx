@@ -31,7 +31,7 @@ function server(
 ) {
   return fakeServer((request) => {
     switch (request.path) {
-      case "/app/api/devices":
+      case "/app/api/farms/farm-1/devices":
         return { body: [] };
       case "/app/api/admin/users":
         return { body: { users: [ben], page: 1, pageSize: 25, total: 1 } };
@@ -81,7 +81,7 @@ const page = () => screen.getByRole("heading", { level: 1, name: "Devices" });
 describe("windows over the page (UI-01)", () => {
   it("leaves the page in place, and gives it the title and the focus back", async () => {
     server();
-    show("/devices");
+    show("/farms/farm-1/devices");
     const heading = await screen.findByRole("heading", {
       level: 1,
       name: "Devices",
@@ -130,7 +130,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("goes back inside the window first, and then closes it", async () => {
     server();
-    show("/devices");
+    show("/farms/farm-1/devices");
     await openFromMenu("Administration");
     await userEvent.click(
       await screen.findByRole("link", { name: "Manage: ben@example.com" }),
@@ -161,7 +161,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("goes back once when Close is clicked twice", async () => {
     server();
-    show("/fields");
+    show("/farms/farm-1/fields");
     await screen.findByRole("heading", { level: 1, name: "Fields" });
     await userEvent.click(screen.getByRole("link", { name: "Devices" }));
     await screen.findByRole("heading", { level: 1, name: "Devices" });
@@ -183,7 +183,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("after reloading, closes to the page that was behind it", async () => {
     server();
-    const before = show("/devices");
+    const before = show("/farms/farm-1/devices");
     await openFromMenu("Settings");
     before.unmount();
     const entry = {
@@ -210,7 +210,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("does not lose the input of a form to Escape, but closes with its button", async () => {
     server();
-    show("/devices");
+    show("/farms/farm-1/devices");
     const settings = await openFromMenu("Settings");
     const email = within(settings).getByLabelText(/New email address/);
     await userEvent.type(email, "new@example.com");
@@ -251,7 +251,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("says itself that the server cannot be reached, as what is behind it cannot be used", async () => {
     server();
-    show("/devices");
+    show("/farms/farm-1/devices");
     const settings = await openFromMenu("Settings");
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("Failed to fetch");
@@ -318,7 +318,7 @@ describe("windows over the page (UI-01)", () => {
 
   it("can be used when the page behind it cannot be loaded", async () => {
     server(({ path }) =>
-      path === "/app/api/dashboard" ? { status: 500 } : undefined,
+      path === "/app/api/farms/farm-1/dashboard" ? { status: 500 } : undefined,
     );
     show("/settings");
 

@@ -127,12 +127,12 @@ const detail = {
 describe("fields", () => {
   it("lists fields with area, status and possible duplicates (UI-04, VER-07, LANG-03)", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/fields"
+      request.path === "/app/api/farms/farm-1/fields"
         ? { body: [north, { ...northCopy, openEntries: 2 }] }
         : { body: { account: testAccount } },
     );
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     const list = await screen.findByRole("list", { name: "Fields" });
     const rows = within(list).getAllByRole("listitem");
@@ -156,7 +156,7 @@ describe("fields", () => {
       ...extra,
     });
     fakeServer((request) =>
-      request.path === "/app/api/fields"
+      request.path === "/app/api/farms/farm-1/fields"
         ? {
             body: [
               // A conflict counts more than entries, entries more than a possible duplicate.
@@ -175,7 +175,7 @@ describe("fields", () => {
           }
         : { body: { account: testAccount } },
     );
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     const map = await screen.findByRole("region", {
       name: "Map of all fields",
@@ -201,7 +201,7 @@ describe("fields", () => {
       possibleDuplicates: [],
     });
     fakeServer((request) =>
-      request.path === "/app/api/fields"
+      request.path === "/app/api/farms/farm-1/fields"
         ? {
             body: [
               field(1, "Demo 10"),
@@ -215,7 +215,7 @@ describe("fields", () => {
         : { body: { account: testAccount } },
     );
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     const list = await screen.findByRole("list", { name: "Fields" });
     expect(
@@ -234,7 +234,7 @@ describe("fields", () => {
       ...extra,
     });
     fakeServer((request) =>
-      request.path === "/app/api/fields"
+      request.path === "/app/api/farms/farm-1/fields"
         ? {
             body: [
               field(1, "Hill", { openConflicts: 1 }),
@@ -245,7 +245,7 @@ describe("fields", () => {
         : { body: { account: testAccount } },
     );
 
-    renderAt("/fields?filter=conflicts", <App />);
+    renderAt("/farms/farm-1/fields?filter=conflicts", <App />);
 
     const names = async () =>
       within(await screen.findByRole("list", { name: "Fields" }))
@@ -292,12 +292,12 @@ describe("fields", () => {
 
   it("shows areas in the user's unit system (LANG-03)", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/fields"
+      request.path === "/app/api/farms/farm-1/fields"
         ? { body: [north] }
         : { body: { account: { ...testAccount, unitSystem: "Imperial" } } },
     );
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     // In the summary below the title and in the list.
     expect(await screen.findAllByText(/3\.09 ac/)).toHaveLength(2);
@@ -305,23 +305,23 @@ describe("fields", () => {
 
   it("shows the key figures and the history and leads back to the list (UI-05)", async () => {
     fakeServer((request) => {
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return { body: { ...detail, openConflicts: 0 } };
       }
       return { body: { account: testAccount } };
     });
 
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "North" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "All fields" })).toHaveAttribute(
       "href",
-      "/fields",
+      "/farms/farm-1/fields",
     );
     expect(screen.getByText("Area").nextSibling).toHaveTextContent("1.25 ha");
     expect(screen.getByText("Guidance lines").nextSibling).toHaveTextContent(
@@ -364,10 +364,10 @@ describe("fields", () => {
     });
     const anna = { name: "Anna Miller", isYou: false };
     fakeServer((request) => {
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v4", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return {
           body: {
             ...detail,
@@ -382,7 +382,7 @@ describe("fields", () => {
       }
       return { body: { account: testAccount } };
     });
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
 
     const history = await screen.findByRole("region", { name: "History" });
     expect(history).toHaveTextContent(
@@ -396,13 +396,15 @@ describe("fields", () => {
 
   it("shows the history by upload and compares a version with the current one (UI-05)", async () => {
     const requests = fakeServer((request) => {
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return { body: detail };
       }
-      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+      if (
+        request.path === `/app/api/farms/farm-1/fields/${north.id}/versions/v1`
+      ) {
         return {
           body: {
             id: "v1",
@@ -420,7 +422,7 @@ describe("fields", () => {
       return { body: { account: testAccount } };
     });
 
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "North" }),
@@ -470,7 +472,7 @@ describe("fields", () => {
         dismissed = true;
         return { status: 204 };
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return {
           body: [
             { ...north, possibleDuplicates: dismissed ? [] : [northCopy.id] },
@@ -478,19 +480,19 @@ describe("fields", () => {
           ],
         };
       }
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return { body: detail };
       }
       return { body: { account: testAccount } };
     });
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
 
     expect(
       await screen.findByRole("link", { name: "North copy" }),
-    ).toHaveAttribute("href", `/fields/${northCopy.id}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${northCopy.id}`);
     // The mark is explained where it is shown (UI-08).
     expect(
       screen.getByText(/Fields are never merged automatically/),
@@ -510,7 +512,7 @@ describe("fields", () => {
         (r) =>
           r.method === "POST" &&
           r.path ===
-            `/app/api/fields/${north.id}/duplicates/${northCopy.id}/dismiss`,
+            `/app/api/farms/farm-1/fields/${north.id}/duplicates/${northCopy.id}/dismiss`,
       ),
     ).toBe(true);
   });
@@ -520,13 +522,15 @@ describe("fields", () => {
       if (request.method === "POST" && request.path.endsWith("/restore")) {
         return { body: { versionId: "v3", number: 3 } };
       }
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return { body: detail };
       }
-      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+      if (
+        request.path === `/app/api/farms/farm-1/fields/${north.id}/versions/v1`
+      ) {
         return {
           body: {
             id: "v1",
@@ -543,7 +547,7 @@ describe("fields", () => {
       }
       return { body: { account: testAccount } };
     });
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -573,7 +577,8 @@ describe("fields", () => {
       requests.some(
         (r) =>
           r.method === "POST" &&
-          r.path === `/app/api/fields/${north.id}/versions/v1/restore`,
+          r.path ===
+            `/app/api/farms/farm-1/fields/${north.id}/versions/v1/restore`,
       ),
     ).toBe(true);
     // The comparison is closed; the field's map is shown again.
@@ -591,13 +596,15 @@ describe("fields", () => {
           answer = resolve;
         });
       }
-      if (request.path === `/app/api/fields/${north.id}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}/entries`) {
         return { body: { currentVersionId: "v2", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${north.id}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${north.id}`) {
         return { body: detail };
       }
-      if (request.path === `/app/api/fields/${north.id}/versions/v1`) {
+      if (
+        request.path === `/app/api/farms/farm-1/fields/${north.id}/versions/v1`
+      ) {
         return {
           body: {
             id: "v1",
@@ -614,7 +621,7 @@ describe("fields", () => {
       }
       return { body: { account: testAccount } };
     });
-    renderAt(`/fields/${north.id}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north.id}`, <App />);
     await userEvent.click(
       await screen.findByRole("button", {
         name: /Version 1/,

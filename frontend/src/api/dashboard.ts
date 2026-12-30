@@ -12,8 +12,15 @@ export type Activity = components["schemas"]["ActivityInfo"];
 /** How often the dashboard asks again, in milliseconds. */
 export const dashboardInterval = 15_000;
 
-export const dashboardQuery = queryOptions({
-  queryKey: ["fields", "dashboard"],
-  queryFn: async () => unwrap(await api.GET("/app/api/dashboard")),
-  refetchInterval: dashboardInterval,
-});
+export function dashboardQuery(farmId: string) {
+  return queryOptions({
+    queryKey: ["fields", farmId, "dashboard"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/farms/{farmId}/dashboard", {
+          params: { path: { farmId } },
+        }),
+      ),
+    refetchInterval: dashboardInterval,
+  });
+}

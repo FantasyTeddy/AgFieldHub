@@ -39,12 +39,12 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         var created = await CreateAsync(client, "Tractor");
 
         await ConnectionTestAsync(created.ApiKey);
-        var first = await client.GetJsonAsync<DeviceDto>($"/app/api/devices/{created.Device.Id}");
+        var first = await client.GetJsonAsync<DeviceDto>($"~/devices/{created.Device.Id}");
         Assert.Equal(factory.Clock.GetUtcNow(), first.LastSeenAt);
 
         factory.Clock.Advance(TimeSpan.FromMinutes(3));
         await ConnectionTestAsync(created.ApiKey);
-        var second = await client.GetJsonAsync<DeviceDto>($"/app/api/devices/{created.Device.Id}");
+        var second = await client.GetJsonAsync<DeviceDto>($"~/devices/{created.Device.Id}");
         Assert.Equal(first.LastSeenAt + TimeSpan.FromMinutes(3), second.LastSeenAt);
     }
 
@@ -61,8 +61,8 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         await using var scope = factory.Services.CreateAsyncScope();
         var device = (await scope.ServiceProvider.GetRequiredService<DeviceOperations>().AuthenticateAsync(created.ApiKey, Cancellation)).Device!;
         using (var removal = deleted
-            ? await client.DeleteAsync($"/app/api/devices/{device.Id}")
-            : await client.PostAsync($"/app/api/devices/{device.Id}/revoke", null))
+            ? await client.DeleteAsync($"~/devices/{device.Id}")
+            : await client.PostAsync($"~/devices/{device.Id}/revoke", null))
         {
             Assert.True(removal.IsSuccessStatusCode);
         }
@@ -71,7 +71,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
             device, Guid.NewGuid(), Encoding.UTF8.GetBytes(AgShareUploads.Field("North")), FormatNames.AgShareUpload, "agshare", Cancellation);
 
         Assert.Equal(WriteResult.DeviceRemoved, result);
-        Assert.Empty(await client.GetJsonAsync<DeviceDto[]>("/app/api/fields"));
+        Assert.Empty(await client.GetJsonAsync<DeviceDto[]>("~/fields"));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var client = await factory.CreateLoggedInClientAsync(user);
         var created = await CreateAsync(client, "Tractor");
 
-        foreach (var path in new[] { "/app/api/devices", $"/app/api/devices/{created.Device.Id}" })
+        foreach (var path in new[] { "~/devices", $"~/devices/{created.Device.Id}" })
         {
             using var response = await client.GetAsync(path);
             var json = await response.Content.ReadAsStringAsync(Cancellation);
@@ -99,10 +99,10 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var client = await factory.CreateLoggedInClientAsync(user);
         var created = await CreateAsync(client, "Tractor");
 
-        using var response = await client.PutAsync($"/app/api/devices/{created.Device.Id}/name", new { name = "Office PC" });
+        using var response = await client.PutAsync($"~/devices/{created.Device.Id}/name", new { name = "Office PC" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var devices = await client.GetJsonAsync<DeviceDto[]>("/app/api/devices");
+        var devices = await client.GetJsonAsync<DeviceDto[]>("~/devices");
         Assert.Equal("Office PC", Assert.Single(devices).Name);
     }
 
@@ -115,10 +115,10 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         var user = await factory.AddUserAsync();
         using var client = await factory.CreateLoggedInClientAsync(user);
 
-        using var response = await client.PostAsync("/app/api/devices", new { name });
+        using var response = await client.PostAsync("~/devices", new { name });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices"));
+        Assert.Empty(await client.GetJsonAsync<DeviceDto[]>("~/devices"));
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var client = await factory.CreateLoggedInClientAsync(user);
         var created = await CreateAsync(client, new string('a', 100));
 
-        using var response = await client.PutAsync($"/app/api/devices/{created.Device.Id}/name", new { name = new string('b', 101) });
+        using var response = await client.PutAsync($"~/devices/{created.Device.Id}/name", new { name = new string('b', 101) });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("InvalidDeviceName", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
@@ -143,10 +143,10 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var client = await factory.CreateLoggedInClientAsync(user);
         var created = await CreateAsync(client, "Tractor");
 
-        using var response = await client.PostAsync($"/app/api/devices/{created.Device.Id}/revoke", null);
+        using var response = await client.PostAsync($"~/devices/{created.Device.Id}/revoke", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull((await client.GetJsonAsync<DeviceDto>($"/app/api/devices/{created.Device.Id}")).RevokedAt);
+        Assert.NotNull((await client.GetJsonAsync<DeviceDto>($"~/devices/{created.Device.Id}")).RevokedAt);
         Assert.Equal(HttpStatusCode.Unauthorized, await ConnectionTestAsync(created.ApiKey));
     }
 
@@ -169,14 +169,14 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
             Assert.Equal(HttpStatusCode.OK, read.StatusCode);
         }
 
-        Assert.True((await client.GetJsonAsync<DeviceDto>($"/app/api/devices/{created.Device.Id}")).CanDelete);
-        using var response = await client.DeleteAsync($"/app/api/devices/{created.Device.Id}");
+        Assert.True((await client.GetJsonAsync<DeviceDto>($"~/devices/{created.Device.Id}")).CanDelete);
+        using var response = await client.DeleteAsync($"~/devices/{created.Device.Id}");
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal("Tractor", Assert.Single(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Name);
+        Assert.Equal("Tractor", Assert.Single(await client.GetJsonAsync<DeviceDto[]>("~/devices")).Name);
         Assert.Equal(HttpStatusCode.Unauthorized, await ConnectionTestAsync(created.ApiKey));
-        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"/app/api/devices/{created.Device.Id}")).StatusCode);
-        Assert.Equal("North", Assert.Single(await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Name);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"~/devices/{created.Device.Id}")).StatusCode);
+        Assert.Equal("North", Assert.Single(await client.GetJsonAsync<FieldDto[]>("~/fields")).Name);
     }
 
     /// <summary>Also a device whose only upload changed nothing, or whose field is in the trash, stays.</summary>
@@ -194,21 +194,21 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         (await second.GetAsync("/api/fields", Cancellation)).Dispose();
         (await second.GetAsync($"/api/fields/{id}", Cancellation)).Dispose();
         await AgShareUploads.FullUploadAsync(second, factory.Clock, id, AgShareUploads.Field("North"));
-        var fieldId = Assert.Single(await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Id;
-        (await client.PostAsync($"/app/api/fields/{fieldId}/trash", null)).Dispose();
+        var fieldId = Assert.Single(await client.GetJsonAsync<FieldDto[]>("~/fields")).Id;
+        (await client.PostAsync($"~/fields/{fieldId}/trash", null)).Dispose();
 
-        var devices = await client.GetJsonAsync<DeviceDto[]>("/app/api/devices");
+        var devices = await client.GetJsonAsync<DeviceDto[]>("~/devices");
 
         Assert.Equal(2, devices.Length);
         foreach (var device in devices)
         {
             Assert.False(device.CanDelete);
-            using var response = await client.DeleteAsync($"/app/api/devices/{device.Id}");
+            using var response = await client.DeleteAsync($"~/devices/{device.Id}");
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             Assert.Contains("DeviceInHistory", await response.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
         }
 
-        Assert.Equal(2, (await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Length);
+        Assert.Equal(2, (await client.GetJsonAsync<DeviceDto[]>("~/devices")).Length);
     }
 
     [Fact]
@@ -218,9 +218,9 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         var user = await factory.AddUserAsync();
         using var client = await factory.CreateLoggedInClientAsync(user);
         var created = await CreateAsync(client, "Tractor");
-        await client.PostAsync($"/app/api/devices/{created.Device.Id}/revoke", null);
+        await client.PostAsync($"~/devices/{created.Device.Id}/revoke", null);
 
-        using var response = await client.PostAsync($"/app/api/devices/{created.Device.Id}/key", null);
+        using var response = await client.PostAsync($"~/devices/{created.Device.Id}/key", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var replaced = (await response.Content.ReadFromJsonAsync<NewDeviceDto>(WebClient.Json, Cancellation))!;
@@ -248,17 +248,17 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         await AgShareUploads.FullUploadAsync(second, factory.Clock, id, AgShareUploads.Field("North", side: 120));
         factory.Clock.Advance(TimeSpan.FromMinutes(5));
         await AgShareUploads.FullUploadAsync(first, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("South", east: 5_000));
-        var fieldId = (await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Single(field => field.Name == "South").Id;
-        (await client.PostAsync($"/app/api/fields/{fieldId}/trash", null)).Dispose();
-        var devices = (await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).ToDictionary(device => device.Name, device => device.Id);
+        var fieldId = (await client.GetJsonAsync<FieldDto[]>("~/fields")).Single(field => field.Name == "South").Id;
+        (await client.PostAsync($"~/fields/{fieldId}/trash", null)).Dispose();
+        var devices = (await client.GetJsonAsync<DeviceDto[]>("~/devices")).ToDictionary(device => device.Name, device => device.Id);
 
-        var ofFirst = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["Tractor"]}/activity");
-        var ofSecond = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["Second tractor"]}/activity");
+        var ofFirst = await client.GetJsonAsync<ActivityDto[]>($"~/devices/{devices["Tractor"]}/activity");
+        var ofSecond = await client.GetJsonAsync<ActivityDto[]>($"~/devices/{devices["Second tractor"]}/activity");
 
         Assert.Equal([("Upload", "South", 1), ("Upload", "North", 1)], ofFirst.Select(entry => (entry.Kind, entry.FieldName, entry.VersionNumber)));
         Assert.All(ofFirst, entry => Assert.Equal("Tractor", entry.DeviceName));
         Assert.Equal(("Upload", "North", 2), Assert.Single(ofSecond.Select(entry => (entry.Kind, entry.FieldName, entry.VersionNumber))));
-        Assert.Empty(await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{devices["New tablet"]}/activity"));
+        Assert.Empty(await client.GetJsonAsync<ActivityDto[]>($"~/devices/{devices["New tablet"]}/activity"));
     }
 
     /// <summary>Each field is listed once, with the last thing the device did to it, and the ten changed last are listed.</summary>
@@ -285,8 +285,8 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         await UploadAsync(0, side: 140);
         (await device.DeleteAsync($"/api/fields/{ids[5]}", Cancellation)).Dispose();
 
-        var deviceId = Assert.Single(await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Id;
-        var changes = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{deviceId}/activity");
+        var deviceId = Assert.Single(await client.GetJsonAsync<DeviceDto[]>("~/devices")).Id;
+        var changes = await client.GetJsonAsync<ActivityDto[]>($"~/devices/{deviceId}/activity");
 
         Assert.Equal(
             ["Field 5", "Field 0", "Field 11", "Field 10", "Field 9", "Field 8", "Field 7", "Field 6", "Field 4", "Field 3"],
@@ -319,7 +319,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
             factory.Clock.Advance(TimeSpan.FromMinutes(5));
         }
 
-        var changes = await client.GetJsonAsync<ActivityDto[]>($"/app/api/devices/{secondDevice.DeviceId}/activity");
+        var changes = await client.GetJsonAsync<ActivityDto[]>($"~/devices/{secondDevice.DeviceId}/activity");
 
         Assert.Equal(6, changes.Length);
         Assert.All(changes, change => Assert.Equal(("Conflict", 3), (change.Kind, change.VersionNumber)));
@@ -333,9 +333,9 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var ownerClient = await factory.CreateLoggedInClientAsync(owner);
         using var otherClient = await factory.CreateLoggedInClientAsync(other);
         var created = await CreateAsync(ownerClient, "Tractor");
-        var path = $"/app/api/devices/{created.Device.Id}";
+        var path = $"~/devices/{created.Device.Id}";
 
-        Assert.Empty(await otherClient.GetJsonAsync<DeviceDto[]>("/app/api/devices"));
+        Assert.Empty(await otherClient.GetJsonAsync<DeviceDto[]>("~/devices"));
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync($"{path}/activity")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await otherClient.PutAsync($"{path}/name", new { name = "Mine" })).StatusCode);
@@ -352,13 +352,13 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         using var client = factory.CreateWebClient();
         await client.OpenAsync();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/app/api/devices")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/app/api/devices", new { name = "Tractor" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("~/devices")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("~/devices", new { name = "Tractor" })).StatusCode);
     }
 
     private static async Task<NewDeviceDto> CreateAsync(WebClient client, string name)
     {
-        using var response = await client.PostAsync("/app/api/devices", new { name });
+        using var response = await client.PostAsync("~/devices", new { name });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<NewDeviceDto>(WebClient.Json, Cancellation))!;
     }

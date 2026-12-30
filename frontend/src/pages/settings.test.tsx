@@ -87,12 +87,12 @@ describe("settings", () => {
         account = null;
         return { status: 204 };
       }
-      if (request.path === "/app/api/devices") {
+      if (request.path === "/app/api/farms/farm-1/devices") {
         return { body: [] };
       }
       return { body: { account } };
     });
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", {

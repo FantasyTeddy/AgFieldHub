@@ -8,12 +8,15 @@ import {
   useLocation,
   useMatch,
 } from "react-router";
+import { farmPath, useFarmPlace, type Farm } from "../api/farms.ts";
+import { useRequiredAccount } from "../api/session.ts";
 import { Brand } from "../components/Brand.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { AccountMenu } from "./AccountMenu.tsx";
 import classes from "./AppLayout.module.css";
 import { AttentionBell } from "./AttentionBell.tsx";
+import { FarmMenu } from "./FarmMenu.tsx";
 import { Stage, StageProvider } from "./Stage.tsx";
 import { mainId, useMainInPanel } from "./stageContext.ts";
 import { UnreachableNote } from "./UnreachableNote.tsx";
@@ -31,28 +34,20 @@ const navigation: NavigationItem[] = [
   { path: "/devices", label: "nav.devices" },
 ];
 
-/** Whether the current page belongs to the navigation item. */
-function useIsActive(path: string): boolean {
-  return useMatch({ path, end: path === "/" }) !== null;
-}
-
-function NavigationLink({ item }: { item: NavigationItem }) {
+function NavigationLink({ item, farm }: { item: NavigationItem; farm: Farm }) {
   const { t } = useTranslation();
-  const active = useIsActive(pattern(item));
+  // Pages below a navigation item are part of it, for example /farms/1/fields/123.
+  const path = farmPath(farm.id, item.path);
+  const active = useMatch({ path, end: item.path === "/" }) !== null;
   return (
     <Link
-      to={item.path}
+      to={path}
       className={classes.navItem}
       aria-current={active ? "page" : undefined}
     >
       {t(item.label)}
     </Link>
   );
-}
-
-/** Pages below a navigation item are part of it, for example /fields/123. */
-function pattern(item: NavigationItem): string {
-  return item.path === "/" ? "/" : `${item.path}/*`;
 }
 
 /**
@@ -103,6 +98,8 @@ function Content() {
 export function AppLayout() {
   const { t } = useTranslation();
   const { behindWindow } = use(PageFrameContext);
+  const { farms, farm } = useFarmPlace();
+  const { isAdmin } = useRequiredAccount();
   // Mantine's "sm" breakpoint. Read synchronously, so that the first render already has the right navigation.
   const phone = useMediaQuery("(max-width: 48em)", undefined, {
     getInitialValueInEffect: false,
@@ -120,16 +117,21 @@ export function AppLayout() {
           data-mantine-color-scheme="dark"
         >
           <header className={classes.header}>
-            <Brand />
+            {farm !== null && farms.length > 1 ? (
+              <FarmMenu farm={farm} />
+            ) : (
+              <Brand />
+            )}
             <div className={classes.account}>
-              <AttentionBell />
+              {/* Without a farm, it only has something for admins. */}
+              {(farm !== null || isAdmin) && <AttentionBell />}
               <AccountMenu />
             </div>
           </header>
-          {!phone && (
+          {!phone && farm && (
             <nav aria-label={t("nav.label")} className={classes.topNav}>
               {navigation.map((item) => (
-                <NavigationLink key={item.path} item={item} />
+                <NavigationLink key={item.path} item={item} farm={farm} />
               ))}
             </nav>
           )}
@@ -138,14 +140,14 @@ export function AppLayout() {
           <Content />
         </div>
         <Stage />
-        {phone && (
+        {phone && farm && (
           <nav
             aria-label={t("nav.label")}
             className={`${classes.bottomNav} deep`}
             data-mantine-color-scheme="dark"
           >
             {navigation.map((item) => (
-              <NavigationLink key={item.path} item={item} />
+              <NavigationLink key={item.path} item={item} farm={farm} />
             ))}
           </nav>
         )}

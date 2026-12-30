@@ -22,7 +22,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
     {
         var scenario = await BoundaryConflictAsync();
 
-        var open = Assert.Single(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts"));
+        var open = Assert.Single(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("~/conflicts"));
         Assert.Equal(scenario.FieldId, open.FieldId);
         Assert.Equal("North", open.FieldName);
 
@@ -59,7 +59,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         Assert.Equal("Resolution", resolution.Kind);
         Assert.Null(resolution.DeviceName);
         Assert.Empty(await scenario.ConflictsAsync());
-        Assert.Empty(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts"));
+        Assert.Empty(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("~/conflicts"));
 
         // Version 2's boundary is 120 m wide.
         using var download = await scenario.First.GetAsync($"/api/fields/{scenario.ExternalId}", Cancellation);
@@ -133,7 +133,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         var scenario = await BoundaryConflictAsync();
         var conflict = Assert.Single(await scenario.ConflictsAsync());
 
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{conflict.Other.VersionId}/restore", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/versions/{conflict.Other.VersionId}/restore", null)).Dispose();
 
         Assert.Equal("Other", Assert.Single(Assert.Single(await scenario.ConflictsAsync()).Parts).InUse);
     }
@@ -248,7 +248,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         (await scenario.ResolveAsync(conflict, ("Name", null, "Other"))).Dispose();
 
         Assert.Equal("North A", (await scenario.DetailAsync()).State.Name);
-        Assert.Equal("North A", Assert.Single(await scenario.Client.GetJsonAsync<FieldNameDto[]>("/app/api/fields")).Name);
+        Assert.Equal("North A", Assert.Single(await scenario.Client.GetJsonAsync<FieldNameDto[]>("~/fields")).Name);
     }
 
     /// <summary>
@@ -263,7 +263,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         factory.Clock.Advance(TimeSpan.FromHours(1));
         var conflicts = await scenario.ConflictsAsync();
         Assert.Equal(2, conflicts.Length);
-        Assert.Equal(2, (await scenario.Client.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts")).Length);
+        Assert.Equal(2, (await scenario.Client.GetJsonAsync<OpenConflictDto[]>("~/conflicts")).Length);
 
         (await scenario.ResolveAsync(conflicts[0], ("Boundary", null, "Other"))).Dispose();
         var second = Assert.Single(await scenario.ConflictsAsync());
@@ -330,16 +330,16 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         var other = await BoundaryConflictAsync();
         using var stranger = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        Assert.Empty(await stranger.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts"));
-        using var list = await stranger.GetAsync($"/app/api/fields/{scenario.FieldId}/conflicts");
+        Assert.Empty(await stranger.GetJsonAsync<OpenConflictDto[]>("~/conflicts"));
+        using var list = await stranger.GetAsync($"~/fields/{scenario.FieldId}/conflicts");
         Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
         using var byStranger = await stranger.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/conflicts/{conflict.Id}/resolve", Request(conflict.Upload.VersionId, ("Boundary", null, "Other")));
+            $"~/fields/{scenario.FieldId}/conflicts/{conflict.Id}/resolve", Request(conflict.Upload.VersionId, ("Boundary", null, "Other")));
         Assert.Equal(HttpStatusCode.NotFound, byStranger.StatusCode);
 
         // A conflict of another field of the same user is not found under this field.
         using var wrongField = await scenario.Client.PostAsync(
-            $"/app/api/fields/{other.FieldId}/conflicts/{conflict.Id}/resolve", Request(conflict.Upload.VersionId, ("Boundary", null, "Other")));
+            $"~/fields/{other.FieldId}/conflicts/{conflict.Id}/resolve", Request(conflict.Upload.VersionId, ("Boundary", null, "Other")));
         Assert.Equal(HttpStatusCode.NotFound, wrongField.StatusCode);
         Assert.Single(await scenario.ConflictsAsync());
     }
@@ -351,7 +351,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         var conflict = Assert.Single(await scenario.ConflictsAsync());
         (await scenario.First.DeleteAsync($"/api/fields/{scenario.ExternalId}", Cancellation)).Dispose();
 
-        Assert.Empty(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("/app/api/conflicts"));
+        Assert.Empty(await scenario.Client.GetJsonAsync<OpenConflictDto[]>("~/conflicts"));
         using var response = await scenario.ResolveAsync(conflict, ("Boundary", null, "Other"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -396,7 +396,7 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
         var client = await factory.CreateLoggedInClientAsync(user);
-        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
+        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("~/fields")).Single().Id;
         return new Scenario(client, first, second, externalId, fieldId);
     }
 
@@ -442,16 +442,16 @@ public sealed class ConflictTests(AgFieldHubFactory factory) : IClassFixture<AgF
 
     private sealed record Scenario(WebClient Client, HttpClient First, HttpClient Second, Guid ExternalId, Guid FieldId)
     {
-        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{FieldId}");
+        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"~/fields/{FieldId}");
 
-        public Task<FieldConflictDto[]> ConflictsAsync() => Client.GetJsonAsync<FieldConflictDto[]>($"/app/api/fields/{FieldId}/conflicts");
+        public Task<FieldConflictDto[]> ConflictsAsync() => Client.GetJsonAsync<FieldConflictDto[]>($"~/fields/{FieldId}/conflicts");
 
         public async Task<HttpResponseMessage> ResolveAsync(FieldConflictDto conflict, params (string, string?, string)[] choices) =>
             await ResolveAsync(conflict, (await DetailAsync()).CurrentVersionId, choices);
 
         public Task<HttpResponseMessage> ResolveAsync(
             FieldConflictDto conflict, Guid currentVersionId, params (string, string?, string)[] choices) =>
-            Client.PostAsync($"/app/api/fields/{FieldId}/conflicts/{conflict.Id}/resolve", Request(currentVersionId, choices));
+            Client.PostAsync($"~/fields/{FieldId}/conflicts/{conflict.Id}/resolve", Request(currentVersionId, choices));
     }
 
     private sealed record FieldIdDto(Guid Id);

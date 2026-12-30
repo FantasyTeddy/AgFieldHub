@@ -1,22 +1,29 @@
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.WebApi;
 
 /// <summary>
-/// The farm a request of the web interface works in, and the logged-in user as its member (FRM-01). Every endpoint for fields
-/// and devices is behind <see cref="RequireAsync"/>.
+/// The farm in the address of a request of the web interface, and the logged-in user as its member (FRM-01). Every endpoint
+/// for fields and devices is behind <see cref="RequireAsync"/>.
 /// </summary>
 internal static class WebApiFarm
 {
-    /// <summary>Refuses the request with 404 if the user is in no farm.</summary>
+    /// <summary>The start of the addresses in a farm.</summary>
+    public const string Path = "/farms/{farmId:guid}";
+
+    /// <summary>
+    /// Refuses the request with 404 if the user is not a member of the farm: the answer does not tell whether the farm exists.
+    /// </summary>
     public static async ValueTask<object?> RequireAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var context = invocation.HttpContext;
         var farms = context.RequestServices.GetRequiredService<IFarmStore>();
-        if (await farms.FindFirstAccessAsync(WebApiUser.GetUserId(context), context.RequestAborted) is not { } access)
+        var farmId = Guid.Parse((string)context.GetRouteValue("farmId")!);
+        if (await farms.FindAccessAsync(farmId, WebApiUser.GetUserId(context), context.RequestAborted) is not { } access)
         {
             return TypedResults.NotFound();
         }

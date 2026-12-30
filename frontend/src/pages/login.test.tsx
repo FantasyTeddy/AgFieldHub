@@ -111,10 +111,10 @@ describe("login", () => {
         }
         account = testAccount;
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return { body: [] };
       }
-      if (request.path === "/app/api/dashboard") {
+      if (request.path === "/app/api/farms/farm-1/dashboard") {
         return { body: emptyDashboard };
       }
       return { body: { account } };

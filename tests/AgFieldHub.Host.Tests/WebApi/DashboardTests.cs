@@ -13,7 +13,7 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
     {
         using var client = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        var dashboard = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        var dashboard = await client.GetJsonAsync<DashboardDto>("~/dashboard");
 
         Assert.Equal(0, dashboard.FieldCount);
         Assert.Empty(dashboard.Devices);
@@ -37,8 +37,8 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var second = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Second tractor"));
         await factory.AddDeviceAsync(user.Id, "Old tablet");
         using var client = await factory.CreateLoggedInClientAsync(user);
-        var revoke = (await client.GetJsonAsync<DeviceDto[]>("/app/api/devices")).Single(device => device.Name == "Old tablet");
-        (await client.PostAsync($"/app/api/devices/{revoke.Id}/revoke", null)).Dispose();
+        var revoke = (await client.GetJsonAsync<DeviceDto[]>("~/devices")).Single(device => device.Name == "Old tablet");
+        (await client.PostAsync($"~/devices/{revoke.Id}/revoke", null)).Dispose();
 
         // North: a conflict (the development version sends its boundary without a read).
         var north = Guid.NewGuid();
@@ -87,7 +87,7 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var stranger = await factory.AddUserAsync();
         await ConflictAndNoticeAsync(stranger.Id);
 
-        var dashboard = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        var dashboard = await client.GetJsonAsync<DashboardDto>("~/dashboard");
 
         Assert.Equal(4, dashboard.FieldCount);
         // The development version uploads the boundary again without knowing the first tractor's change.
@@ -106,9 +106,10 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
         // The bell in the header lists the same (UI-03); a user who is not an admin sees no server problems.
         var attention = await client.GetJsonAsync<AttentionDto>("/app/api/attention");
-        Assert.Equal(dashboard.Conflicts.Select(open => (open.FieldId, open.FieldName)), attention.Conflicts.Select(open => (open.FieldId, open.FieldName)));
-        Assert.Equal(dashboard.PossibleDuplicates, attention.PossibleDuplicates);
-        Assert.Equal(dashboard.OpenEntries, attention.OpenEntries);
+        var farm = Assert.Single(attention.Farms);
+        Assert.Equal(dashboard.Conflicts.Select(open => (open.FieldId, open.FieldName)), farm.Conflicts.Select(open => (open.FieldId, open.FieldName)));
+        Assert.Equal(dashboard.PossibleDuplicates, farm.PossibleDuplicates);
+        Assert.Equal(dashboard.OpenEntries, farm.OpenEntries);
         Assert.Null(attention.Backups);
     }
 
@@ -126,20 +127,20 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var east = Guid.NewGuid();
         await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East"));
         await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East copy", east: 50));
-        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
 
-        using var response = await client.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
+        using var response = await client.PostAsync($"~/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
 
         Assert.Equal(System.Net.HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Empty((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
-        Assert.All(await client.GetJsonAsync<FieldListDto[]>("/app/api/fields"), field => Assert.Empty(field.PossibleDuplicates));
+        Assert.Empty((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
+        Assert.All(await client.GetJsonAsync<FieldListDto[]>("~/fields"), field => Assert.Empty(field.PossibleDuplicates));
 
         // A new line changes nothing about the pair; a changed boundary brings it back.
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East", lines: ("AB 1", 10)));
-        Assert.Empty((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        Assert.Empty((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
         await AgShareUploads.FullUploadAsync(device, factory.Clock, east, AgShareUploads.Field("East", side: 120, lines: ("AB 1", 10)));
-        Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        Assert.Single((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
     }
 
     [Fact]
@@ -151,13 +152,13 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         using var client = await factory.CreateLoggedInClientAsync(user);
         await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East"));
         await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("East copy", east: 50));
-        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        var pair = Assert.Single((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
         using var stranger = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        using var response = await stranger.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
+        using var response = await stranger.PostAsync($"~/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null);
 
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Single((await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
+        Assert.Single((await client.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
     }
 
     /// <summary>The cached duplicates follow new fields, and handled entries leave the summary.</summary>
@@ -168,19 +169,19 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var user = await factory.AddUserAsync();
         await ConflictAndNoticeAsync(user.Id);
         using var client = await factory.CreateLoggedInClientAsync(user);
-        var before = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        var before = await client.GetJsonAsync<DashboardDto>("~/dashboard");
         Assert.Empty(before.PossibleDuplicates);
         Assert.Single(before.OpenEntries);
 
         var device = factory.CreateClient(await factory.AddDeviceAsync(user.Id, "Third tractor"));
         await AgShareUploads.FullUploadAsync(device, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("Overlapping", east: 5_050));
         var fieldId = before.OpenEntries[0].FieldId;
-        var entries = await client.GetJsonAsync<EntriesDto2>($"/app/api/fields/{fieldId}/entries");
+        var entries = await client.GetJsonAsync<EntriesDto2>($"~/fields/{fieldId}/entries");
         (await client.PostAsync(
-            $"/app/api/fields/{fieldId}/entries/{entries.Entries[0].ReceiptId}/Notice/handle",
+            $"~/fields/{fieldId}/entries/{entries.Entries[0].ReceiptId}/Notice/handle",
             new { action = "Confirmed", currentVersionId = entries.CurrentVersionId })).Dispose();
 
-        var after = await client.GetJsonAsync<DashboardDto>("/app/api/dashboard");
+        var after = await client.GetJsonAsync<DashboardDto>("~/dashboard");
         Assert.Single(after.PossibleDuplicates);
         Assert.Empty(after.OpenEntries);
         Assert.Equal(before.FieldCount + 1, after.FieldCount);
@@ -196,11 +197,11 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
         var user = await factory.AddUserAsync();
         await ConflictAndNoticeAsync(user.Id);
         using var client = await factory.CreateLoggedInClientAsync(user);
-        var devices = await client.GetJsonAsync<DeviceDto[]>("/app/api/devices");
-        (await client.PostAsync($"/app/api/devices/{devices.Single(device => device.Name == "Second tractor").Id}/revoke", null)).Dispose();
+        var devices = await client.GetJsonAsync<DeviceDto[]>("~/devices");
+        (await client.PostAsync($"~/devices/{devices.Single(device => device.Name == "Second tractor").Id}/revoke", null)).Dispose();
 
-        var first = (await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Activity;
-        var second = (await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Activity;
+        var first = (await client.GetJsonAsync<DashboardDto>("~/dashboard")).Activity;
+        var second = (await client.GetJsonAsync<DashboardDto>("~/dashboard")).Activity;
 
         Assert.Equal(first.Select(entry => (entry.Kind, entry.Time)), second.Select(entry => (entry.Kind, entry.Time)));
         Assert.Contains(first, entry => entry.DeviceName == "Second tractor");
@@ -246,10 +247,10 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
             factory.Clock.Advance(TimeSpan.FromMinutes(5));
         }
 
-        var fieldId = (await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Single().Id;
-        (await client.PostAsync($"/app/api/fields/{fieldId}/trash", null)).Dispose();
+        var fieldId = (await client.GetJsonAsync<FieldDto[]>("~/fields")).Single().Id;
+        (await client.PostAsync($"~/fields/{fieldId}/trash", null)).Dispose();
 
-        var activity = (await client.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Activity;
+        var activity = (await client.GetJsonAsync<DashboardDto>("~/dashboard")).Activity;
 
         Assert.Equal(15, activity.Length);
         Assert.Equal(("Deletion", (string?)null, (Guid?)null), (activity[0].Kind, activity[0].DeviceName, activity[0].DeviceId));
@@ -283,7 +284,9 @@ public sealed class DashboardTests(AgFieldHubFactory factory) : IClassFixture<Ag
 
     private sealed record ActivityDto(DateTimeOffset Time, string Kind, string FieldName, Guid? DeviceId, string? DeviceName, int? VersionNumber);
 
-    private sealed record AttentionDto(ConflictDto[] Conflicts, EntriesDto[] OpenEntries, DuplicateDto[] PossibleDuplicates, object? Backups);
+    private sealed record AttentionDto(FarmAttentionDto[] Farms, object? Backups);
+
+    private sealed record FarmAttentionDto(ConflictDto[] Conflicts, EntriesDto[] OpenEntries, DuplicateDto[] PossibleDuplicates);
 
     private sealed record DashboardDto(
         int FieldCount,

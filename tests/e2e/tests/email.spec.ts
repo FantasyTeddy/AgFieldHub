@@ -338,7 +338,7 @@ test.describe("email (ACC-05)", () => {
       .getByRole("textbox", { name: texts.confirm.password, exact: true })
       .fill(admin.password);
     await visitor.getByRole("button", { name: texts.confirm.submit }).click();
-    await visitor.waitForURL(`${server.url}/`);
+    await visitor.waitForURL(`${server.url}/farms/*`);
     await visitor.goto(`${server.url}/settings`);
     await expect(
       visitor.getByText(

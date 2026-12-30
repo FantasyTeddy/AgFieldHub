@@ -7,6 +7,7 @@ import { fieldsQuery } from "../../api/fields.ts";
 import { StageMapBeside } from "../../layout/Stage.tsx";
 import { useOverviewLegend } from "../fields/legend.ts";
 import { toMapFields } from "../fields/marker.ts";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /**
  * The map beside the devices, on windows with room for it (DEV-06): all fields, and while a device is opened, those among
@@ -22,13 +23,15 @@ export function DevicesMap({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
   // As current as the list of changes. A failure needs no message here: the map only adds to the page.
   const { data: fields } = useQuery({
-    ...fieldsQuery,
+    ...fieldsQuery(farmId),
     refetchInterval: 30_000,
   });
   const { data: changes } = useQuery({
-    ...deviceActivityQuery(device?.id ?? ""),
+    ...deviceActivityQuery(farmId, device?.id ?? ""),
     enabled: device !== undefined,
   });
   const mapFields = useMemo(() => {
@@ -49,7 +52,9 @@ export function DevicesMap({
     <StageMapBeside
       label={t("fields.mapLabel")}
       fields={mapFields}
-      onSelect={locked ? undefined : (id) => void navigate(`/fields/${id}`)}
+      onSelect={
+        locked ? undefined : (id) => void navigate(inFarm(`/fields/${id}`))
+      }
       legend={legend}
     />
   );

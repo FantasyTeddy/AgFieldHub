@@ -13,7 +13,7 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var (client, device) = await LoggedInWithDeviceAsync();
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("North", side: 100));
 
-        var fields = await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields");
+        var fields = await client.GetJsonAsync<FieldListItemDto[]>("~/fields");
 
         var field = Assert.Single(fields);
         Assert.Equal("North", field.Name);
@@ -33,7 +33,7 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("South copy", east: 10_050));
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("Neighbour", east: 10_100));
 
-        var fields = (await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields")).ToDictionary(field => field.Name);
+        var fields = (await client.GetJsonAsync<FieldListItemDto[]>("~/fields")).ToDictionary(field => field.Name);
 
         Assert.Equal(5, fields.Count);
         Assert.Equal([fields[" north "].Id], fields["North"].PossibleDuplicates);
@@ -59,7 +59,7 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), bowtie);
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("North"));
 
-        var fields = await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields");
+        var fields = await client.GetJsonAsync<FieldListItemDto[]>("~/fields");
 
         Assert.Equal(2, fields.Length);
     }
@@ -77,8 +77,8 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.UploadAsync(
             device, externalId, AgShareUploads.Field("North", side: 120, lines: [("AB 1", 10), ("AB 2", 30)]));
 
-        var id = Assert.Single(await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields")).Id;
-        var detail = await client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{id}");
+        var id = Assert.Single(await client.GetJsonAsync<FieldListItemDto[]>("~/fields")).Id;
+        var detail = await client.GetJsonAsync<FieldDetailDto>($"~/fields/{id}");
 
         Assert.Equal(2, detail.History.Length);
         Assert.Equal("Tractor", detail.History[0].DeviceName);
@@ -102,9 +102,9 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.UploadAsync(device, externalId, AgShareUploads.Field("North field", lines: ("AB 2", 20)));
 
-        var id = Assert.Single(await client.GetJsonAsync<FieldListItemDto[]>("/app/api/fields")).Id;
-        var first = (await client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{id}")).History[1].Versions[0];
-        var version = await client.GetJsonAsync<VersionDetailDto>($"/app/api/fields/{id}/versions/{first.Id}");
+        var id = Assert.Single(await client.GetJsonAsync<FieldListItemDto[]>("~/fields")).Id;
+        var first = (await client.GetJsonAsync<FieldDetailDto>($"~/fields/{id}")).History[1].Versions[0];
+        var version = await client.GetJsonAsync<VersionDetailDto>($"~/fields/{id}/versions/{first.Id}");
 
         Assert.False(version.IsCurrent);
         Assert.Equal("North", version.State.Name);
@@ -123,13 +123,13 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     {
         var (owner, device) = await LoggedInWithDeviceAsync();
         await AgShareUploads.UploadAsync(device, Guid.NewGuid(), AgShareUploads.Field("North"));
-        var id = Assert.Single(await owner.GetJsonAsync<FieldListItemDto[]>("/app/api/fields")).Id;
-        var versionId = (await owner.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{id}")).CurrentVersionId;
+        var id = Assert.Single(await owner.GetJsonAsync<FieldListItemDto[]>("~/fields")).Id;
+        var versionId = (await owner.GetJsonAsync<FieldDetailDto>($"~/fields/{id}")).CurrentVersionId;
         using var other = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        Assert.Empty(await other.GetJsonAsync<FieldListItemDto[]>("/app/api/fields"));
-        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/app/api/fields/{id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/app/api/fields/{id}/versions/{versionId}")).StatusCode);
+        Assert.Empty(await other.GetJsonAsync<FieldListItemDto[]>("~/fields"));
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"~/fields/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"~/fields/{id}/versions/{versionId}")).StatusCode);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class FieldTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         using var client = factory.CreateWebClient();
         await client.OpenAsync();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/app/api/fields")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("~/fields")).StatusCode);
     }
 
     private async Task<(WebClient Client, HttpClient Device)> LoggedInWithDeviceAsync()

@@ -872,10 +872,269 @@
         }
       }
     },
-    "/app/api/devices": {
+    "/app/api/farms": {
+      "get": {
+        "tags": [
+          "Farms"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FarmInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Farms"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarmInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/attention": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttentionInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/name": {
+      "put": {
+        "tags": [
+          "Farms"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FarmInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/conflicts": {
+      "get": {
+        "tags": [
+          "Conflicts"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenConflictInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/dashboard": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/fields/{id}/duplicates/{otherId}/dismiss": {
+      "post": {
+        "tags": [
+          "Fields"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "otherId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/devices": {
       "get": {
         "tags": [
           "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -896,6 +1155,17 @@
       "post": {
         "tags": [
           "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "requestBody": {
           "content": {
@@ -931,12 +1201,21 @@
         }
       }
     },
-    "/app/api/devices/{id}": {
+    "/app/api/farms/{farmId}/devices/{id}": {
       "get": {
         "tags": [
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -968,6 +1247,15 @@
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1008,12 +1296,21 @@
         }
       }
     },
-    "/app/api/devices/{id}/activity": {
+    "/app/api/farms/{farmId}/devices/{id}/activity": {
       "get": {
         "tags": [
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1044,12 +1341,21 @@
         }
       }
     },
-    "/app/api/devices/{id}/name": {
+    "/app/api/farms/{farmId}/devices/{id}/name": {
       "put": {
         "tags": [
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1097,12 +1403,21 @@
         }
       }
     },
-    "/app/api/devices/{id}/revoke": {
+    "/app/api/farms/{farmId}/devices/{id}/revoke": {
       "post": {
         "tags": [
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1140,12 +1455,21 @@
         }
       }
     },
-    "/app/api/devices/{id}/key": {
+    "/app/api/farms/{farmId}/devices/{id}/key": {
       "post": {
         "tags": [
           "Devices"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1183,10 +1507,21 @@
         }
       }
     },
-    "/app/api/fields": {
+    "/app/api/farms/{farmId}/fields": {
       "get": {
         "tags": [
           "Fields"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -1205,12 +1540,21 @@
         }
       }
     },
-    "/app/api/fields/{id}": {
+    "/app/api/farms/{farmId}/fields/{id}": {
       "get": {
         "tags": [
           "Fields"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1242,6 +1586,15 @@
           "Trash"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1290,12 +1643,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/versions/{versionId}": {
+    "/app/api/farms/{farmId}/fields/{id}/versions/{versionId}": {
       "get": {
         "tags": [
           "Fields"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1332,12 +1694,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/versions/{versionId}/restore": {
+    "/app/api/farms/{farmId}/fields/{id}/versions/{versionId}/restore": {
       "post": {
         "tags": [
           "Fields"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1394,55 +1765,14 @@
         }
       }
     },
-    "/app/api/conflicts": {
+    "/app/api/farms/{farmId}/fields/{id}/conflicts": {
       "get": {
         "tags": [
           "Conflicts"
         ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/OpenConflictInfo"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/app/api/dashboard": {
-      "get": {
-        "tags": [
-          "Dashboard"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardInfo"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/app/api/fields/{id}/duplicates/{otherId}/dismiss": {
-      "post": {
-        "tags": [
-          "Fields"
-        ],
         "parameters": [
           {
-            "name": "id",
+            "name": "farmId",
             "in": "path",
             "required": true,
             "schema": {
@@ -1450,51 +1780,6 @@
               "format": "uuid"
             }
           },
-          {
-            "name": "otherId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
-    "/app/api/attention": {
-      "get": {
-        "tags": [
-          "Dashboard"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttentionInfo"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/app/api/fields/{id}/conflicts": {
-      "get": {
-        "tags": [
-          "Conflicts"
-        ],
-        "parameters": [
           {
             "name": "id",
             "in": "path",
@@ -1525,12 +1810,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
+    "/app/api/farms/{farmId}/fields/{id}/conflicts/{conflictId}/resolve": {
       "post": {
         "tags": [
           "Conflicts"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1597,12 +1891,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/entries": {
+    "/app/api/farms/{farmId}/fields/{id}/entries": {
       "get": {
         "tags": [
           "Notices and attention entries"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1630,12 +1933,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/state": {
       "get": {
         "tags": [
           "Notices and attention entries"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1680,12 +1992,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/handle": {
       "post": {
         "tags": [
           "Notices and attention entries"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1760,12 +2081,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/entries/confirm-all": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/confirm-all": {
       "post": {
         "tags": [
           "Notices and attention entries"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1813,10 +2143,21 @@
         }
       }
     },
-    "/app/api/trash": {
+    "/app/api/farms/{farmId}/trash": {
       "get": {
         "tags": [
           "Trash"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -1835,12 +2176,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/trash": {
+    "/app/api/farms/{farmId}/fields/{id}/trash": {
       "post": {
         "tags": [
           "Trash"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1871,12 +2221,21 @@
         }
       }
     },
-    "/app/api/fields/{id}/restore-from-trash": {
+    "/app/api/farms/{farmId}/fields/{id}/restore-from-trash": {
       "post": {
         "tags": [
           "Trash"
         ],
         "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "id",
             "in": "path",
@@ -1907,10 +2266,21 @@
         }
       }
     },
-    "/app/api/trash/empty": {
+    "/app/api/farms/{farmId}/trash/empty": {
       "post": {
         "tags": [
           "Trash"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "requestBody": {
           "content": {
@@ -2989,30 +3359,16 @@
       },
       "AttentionInfo": {
         "required": [
-          "conflicts",
-          "openEntries",
-          "possibleDuplicates",
+          "farms",
           "backups",
           "newVersion"
         ],
         "type": "object",
         "properties": {
-          "conflicts": {
+          "farms": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OpenConflictInfo"
-            }
-          },
-          "openEntries": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OpenEntriesInfo"
-            }
-          },
-          "possibleDuplicates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DuplicateInfo"
+              "$ref": "#/components/schemas/FarmAttentionInfo"
             }
           },
           "backups": {
@@ -3032,7 +3388,7 @@
             ]
           }
         },
-        "description": "What needs attention: the same as on the dashboard, and for admins a problem of the backups and a new version."
+        "description": "What needs attention: in each farm of the user the same as on its dashboard, and for admins a problem of the backups and a\nnew version."
       },
       "BackupProblem": {
         "enum": [
@@ -3925,6 +4281,89 @@
         },
         "description": "An entry the user saw."
       },
+      "FarmAttentionInfo": {
+        "required": [
+          "farmId",
+          "farmName",
+          "conflicts",
+          "openEntries",
+          "possibleDuplicates"
+        ],
+        "type": "object",
+        "properties": {
+          "farmId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "farmName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenConflictInfo"
+            }
+          },
+          "openEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenEntriesInfo"
+            }
+          },
+          "possibleDuplicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DuplicateInfo"
+            }
+          }
+        },
+        "description": "What needs attention in a farm. Its name is null while no owner has given it one."
+      },
+      "FarmInfo": {
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/FarmRole"
+          }
+        },
+        "description": "A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface\n            calls it \"My farm\"."
+      },
+      "FarmNameRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "FarmRole": {
+        "enum": [
+          "Member",
+          "Owner"
+        ],
+        "description": "What a member may do in a farm (FRM-02)."
+      },
       "FieldConflictInfo": {
         "required": [
           "id",
@@ -4612,6 +5051,7 @@
           "InvalidRequest",
           "InvalidName",
           "NameRequired",
+          "OwnerRequired",
           "InvalidDeviceName",
           "DeviceInHistory",
           "AlreadyCurrent",
@@ -5332,6 +5772,9 @@
     },
     {
       "name": "Devices"
+    },
+    {
+      "name": "Farms"
     },
     {
       "name": "Fields"

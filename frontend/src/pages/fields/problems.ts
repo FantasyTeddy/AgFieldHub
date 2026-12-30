@@ -21,6 +21,7 @@ import {
 import type { LegendItem } from "../../components/MapLegend.tsx";
 import { conflictResult, onlyParts } from "./comparison.ts";
 import { useSource } from "./parts.ts";
+import { useFarmId } from "../../api/farms.ts";
 
 /** Something about a field that needs the user. */
 export type Problem =
@@ -41,13 +42,14 @@ export function problemKey(problem: Problem): string {
 
 /** What needs the user about a field, the most urgent first: conflicts, uploads to check, possible duplicates. */
 export function useProblems(field: FieldDetail) {
+  const farmId = useFarmId();
   const conflicts = useQuery({
-    ...fieldConflictsQuery(field.id),
+    ...fieldConflictsQuery(farmId, field.id),
     enabled: field.openConflicts > 0,
   });
-  const entries = useQuery(entriesQuery(field.id));
+  const entries = useQuery(entriesQuery(farmId, field.id));
   // The fields that may be the same are in the field list only.
-  const fields = useQuery(fieldsQuery).data;
+  const fields = useQuery(fieldsQuery(farmId)).data;
   const problems = useMemo((): Problem[] => {
     const ids =
       fields?.find((other) => other.id === field.id)?.possibleDuplicates ?? [];
@@ -143,7 +145,7 @@ export function useProblemOnMap(
     entry !== null && (entry.canRestoreVariant || entry.canApply);
   const { data: entryState, error } = useQuery({
     // The query of an entry needs one; without it, it does not run.
-    ...entryStateQuery(field.id, entry ?? noEntry),
+    ...entryStateQuery(useFarmId(), field.id, entry ?? noEntry),
     enabled: actionable,
   });
 

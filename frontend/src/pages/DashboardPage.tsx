@@ -26,6 +26,7 @@ import { useOverviewLegend } from "./fields/legend.ts";
 import { toMapFields } from "./fields/marker.ts";
 import { useListFormat, usePartName, useSource } from "./fields/parts.ts";
 import classes from "./DashboardPage.module.css";
+import { useFarmId, useFarmPath } from "../api/farms.ts";
 
 /** At most this many fields to check are shown before "Show more". */
 const shownFields = 4;
@@ -47,6 +48,7 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
   checks: Task[];
 } {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const source = useSource();
   const partName = usePartName();
   const listOf = useListFormat();
@@ -81,8 +83,8 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
         // A single conflict leads straight to its choices, several to the field.
         to:
           ofField.length === 1
-            ? `/fields/${first.fieldId}/conflicts/${first.conflictId}`
-            : `/fields/${first.fieldId}`,
+            ? inFarm(`/fields/${first.fieldId}/conflicts/${first.conflictId}`)
+            : inFarm(`/fields/${first.fieldId}`),
       };
     }),
     checks: [
@@ -106,7 +108,7 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
           fieldName: entry.fieldName,
           marker: "review",
           text: parts.join(" "),
-          to: `/fields/${entry.fieldId}`,
+          to: inFarm(`/fields/${entry.fieldId}`),
         };
       }),
       ...possibleDuplicates.map((pair): Task => ({
@@ -116,7 +118,7 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
         other: { id: pair.otherFieldId, name: pair.otherName },
         marker: "duplicate",
         text: t("dashboard.tasks.duplicate"),
-        to: `/fields/${pair.fieldId}`,
+        to: inFarm(`/fields/${pair.fieldId}`),
       })),
     ],
   };
@@ -124,8 +126,9 @@ function useTasks({ conflicts, openEntries, possibleDuplicates }: Dashboard): {
 
 /** The name of the field, or of both that may be the same: neither is the main one. Each leads to its page. */
 function TaskFields({ task: { fieldId, fieldName, other } }: { task: Task }) {
+  const inFarm = useFarmPath();
   const field = (id: string) => (
-    <Anchor component={Link} to={`/fields/${id}`} c="inherit" inherit />
+    <Anchor component={Link} to={inFarm(`/fields/${id}`)} c="inherit" inherit />
   );
   return other ? (
     <Trans
@@ -134,7 +137,12 @@ function TaskFields({ task: { fieldId, fieldName, other } }: { task: Task }) {
       components={{ first: field(fieldId), second: field(other.id) }}
     />
   ) : (
-    <Anchor component={Link} to={`/fields/${fieldId}`} c="inherit" inherit>
+    <Anchor
+      component={Link}
+      to={inFarm(`/fields/${fieldId}`)}
+      c="inherit"
+      inherit
+    >
       {fieldName}
     </Anchor>
   );
@@ -144,7 +152,7 @@ function TaskFields({ task: { fieldId, fieldName, other } }: { task: Task }) {
 function Tasks({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
-  const fields = useQuery(fieldsQuery).data;
+  const fields = useQuery(fieldsQuery(useFarmId())).data;
   const { conflicts, checks } = useTasks(dashboard);
   if (conflicts.length + checks.length === 0) {
     return null;
@@ -250,6 +258,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** The devices with when each was last seen (UI-02). */
 function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const format = useFormat();
   return (
     <ul className={classes.devices}>
@@ -258,7 +267,7 @@ function DeviceList({ devices }: { devices: Dashboard["devices"] }) {
           <DeviceDot connected={Boolean(device.lastSeenAt)} />
           <Anchor
             component={Link}
-            to={`/devices/${device.id}`}
+            to={inFarm(`/devices/${device.id}`)}
             c="inherit"
             className={list.name}
           >
@@ -320,6 +329,7 @@ function RecentActivity({ activity, conflicts }: Dashboard) {
  */
 function Welcome({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   return (
     <Page title={t("dashboard.welcome.title")} tabTitle={t("dashboard.title")}>
       <Text>{t("dashboard.welcome.text")}</Text>
@@ -329,7 +339,7 @@ function Welcome({ dashboard }: { dashboard: Dashboard }) {
         </Section>
       )}
       <div>
-        <Button component={Link} to="/devices/new">
+        <Button component={Link} to={inFarm("/devices/new")}>
           {t("devices.add")}
         </Button>
       </div>
@@ -345,8 +355,9 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
   const { t } = useTranslation();
   const format = useFormat();
   const navigate = useNavigate();
+  const inFarm = useFarmPath();
   const heading = useHeading(dashboard);
-  const fields = useQuery(fieldsQuery).data;
+  const fields = useQuery(fieldsQuery(useFarmId())).data;
   // Kept between the regular refreshes, so that the map keeps the user's zoom until something changes.
   const mapFields = useMemo(() => toMapFields(fields ?? []), [fields]);
   const legend = useOverviewLegend(mapFields);
@@ -355,7 +366,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
       title={heading}
       tabTitle={t("dashboard.title")}
       description={
-        <Anchor component={Link} to="/fields" c="inherit" inherit>
+        <Anchor component={Link} to={inFarm("/fields")} c="inherit" inherit>
           {fields
             ? t("fields.summary", {
                 count: dashboard.fieldCount,
@@ -370,7 +381,7 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
       <StageMap
         label={t("fields.mapLabel")}
         fields={mapFields}
-        onSelect={(id) => void navigate(`/fields/${id}`)}
+        onSelect={(id) => void navigate(inFarm(`/fields/${id}`))}
         legend={legend}
       />
       <div className={classes.sections}>
@@ -379,7 +390,11 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
           {dashboard.devices.length === 0 ? (
             <Stack gap="xs" align="flex-start">
               <Text>{t("dashboard.noDevices")}</Text>
-              <Button component={Link} to="/devices/new" variant="default">
+              <Button
+                component={Link}
+                to={inFarm("/devices/new")}
+                variant="default"
+              >
                 {t("devices.add")}
               </Button>
             </Stack>
@@ -395,10 +410,11 @@ function Overview({ dashboard }: { dashboard: Dashboard }) {
 
 /** The overview (UI-02). A new account sees how to connect a device and move from AgShare instead. */
 export function DashboardPage() {
-  const query = useQuery(dashboardQuery);
+  const farmId = useFarmId();
+  const query = useQuery(dashboardQuery(farmId));
   // The map, the area and the field shapes come from the field list: it is asked again as often as the dashboard, so
   // that a new field or boundary shows while the page stays open.
-  useQuery({ ...fieldsQuery, refetchInterval: dashboardInterval });
+  useQuery({ ...fieldsQuery(farmId), refetchInterval: dashboardInterval });
   useMinuteTick();
   if (query.isPending) {
     return <Loading />;

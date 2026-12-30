@@ -12,6 +12,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { attentionQuery, type Attention } from "../api/attention.ts";
+import { farmPath, useFarmName } from "../api/farms.ts";
 import { ErrorAlert } from "../components/ErrorText.tsx";
 import { Loading } from "../components/Loading.tsx";
 import { useFormat } from "../i18n/format.ts";
@@ -19,6 +20,8 @@ import classes from "./AttentionBell.module.css";
 
 /** A conflict and the server wait for the user; the rest is to be checked when there is time. */
 type Tone = "urgent" | "check";
+
+type FarmAttention = Attention["farms"][number];
 
 interface Item {
   key: string;
@@ -38,6 +41,7 @@ interface Group {
 function useGroups(attention: Attention | undefined): Group[] {
   const { t } = useTranslation();
   const format = useFormat();
+  const nameOf = useFarmName();
   if (!attention) {
     return [];
   }
@@ -74,76 +78,83 @@ function useGroups(attention: Attention | undefined): Group[] {
   if (server.length > 0) {
     groups.push({ label: t("bell.server"), items: server });
   }
-  // A field with several conflicts leads to the field, one with a single conflict to its resolution, as on the dashboard.
-  const byField = new Map<string, Attention["conflicts"]>();
-  for (const conflict of attention.conflicts) {
-    byField.set(conflict.fieldId, [
-      ...(byField.get(conflict.fieldId) ?? []),
-      conflict,
-    ]);
-  }
-  if (byField.size > 0) {
-    groups.push({
-      label: t("bell.conflicts"),
-      items: [...byField.values()].map((conflicts) => ({
-        key: `conflict-${conflicts[0].fieldId}`,
-        tone: "urgent",
-        title: conflicts[0].fieldName,
-        text: t("nav.openConflicts", { count: conflicts.length }),
-        action: t("bell.resolve"),
-        to:
-          conflicts.length === 1
-            ? `/fields/${conflicts[0].fieldId}/conflicts/${conflicts[0].conflictId}`
-            : `/fields/${conflicts[0].fieldId}`,
+  const several = attention.farms.length > 1;
+  /** The entries of one kind in all farms. With several farms, each entry names its farm (FRM-06). */
+  const ofFarms = (
+    label: string,
+    itemsOf: (farm: FarmAttention) => (Omit<Item, "to"> & { page: string })[],
+  ) => {
+    const items = attention.farms.flatMap((farm) =>
+      itemsOf(farm).map(({ page, text, ...item }) => ({
+        ...item,
+        text: several
+          ? t("bell.inFarm", { farm: nameOf(farm.farmName), text })
+          : text,
+        to: farmPath(farm.farmId, page),
       })),
-    });
-  }
-  if (attention.openEntries.length > 0) {
-    groups.push({
-      label: t("bell.toReview"),
-      items: attention.openEntries.map((entry) => ({
-        key: `entries-${entry.fieldId}`,
-        tone: "check",
-        title: entry.fieldName,
-        text: [
-          ...(entry.notices > 0
-            ? [t("dashboard.attention.notices", { count: entry.notices })]
-            : []),
-          ...(entry.attentionEntries > 0
-            ? [
-                t("dashboard.attention.attentionEntries", {
-                  count: entry.attentionEntries,
-                }),
-              ]
-            : []),
-        ].join(", "),
-        action: t("bell.review"),
-        to: `/fields/${entry.fieldId}`,
-      })),
-    });
-  }
-  if (attention.possibleDuplicates.length > 0) {
-    groups.push({
-      label: t("bell.duplicates"),
-      items: attention.possibleDuplicates.map((pair) => ({
-        key: `duplicate-${pair.fieldId}-${pair.otherFieldId}`,
-        tone: "check",
-        title: t("bell.duplicate", {
-          first: pair.name,
-          second: pair.otherName,
-        }),
-        text: t("bell.duplicateText"),
-        action: t("bell.review"),
-        // There, the two can be compared and marked as not the same field (VER-07).
-        to: `/fields/${pair.fieldId}`,
-      })),
-    });
-  }
+    );
+    if (items.length > 0) {
+      groups.push({ label, items });
+    }
+  };
+  ofFarms(t("bell.conflicts"), ({ conflicts: all }) => {
+    // A field with several conflicts leads to the field, one with a single conflict to its resolution, as on the dashboard.
+    const byField = new Map<string, FarmAttention["conflicts"]>();
+    for (const conflict of all) {
+      byField.set(conflict.fieldId, [
+        ...(byField.get(conflict.fieldId) ?? []),
+        conflict,
+      ]);
+    }
+    return [...byField.values()].map((conflicts) => ({
+      key: `conflict-${conflicts[0].fieldId}`,
+      tone: "urgent" as const,
+      title: conflicts[0].fieldName,
+      text: t("nav.openConflicts", { count: conflicts.length }),
+      action: t("bell.resolve"),
+      page:
+        conflicts.length === 1
+          ? `/fields/${conflicts[0].fieldId}/conflicts/${conflicts[0].conflictId}`
+          : `/fields/${conflicts[0].fieldId}`,
+    }));
+  });
+  ofFarms(t("bell.toReview"), ({ openEntries }) =>
+    openEntries.map((entry) => ({
+      key: `entries-${entry.fieldId}`,
+      tone: "check" as const,
+      title: entry.fieldName,
+      text: [
+        ...(entry.notices > 0
+          ? [t("dashboard.attention.notices", { count: entry.notices })]
+          : []),
+        ...(entry.attentionEntries > 0
+          ? [
+              t("dashboard.attention.attentionEntries", {
+                count: entry.attentionEntries,
+              }),
+            ]
+          : []),
+      ].join(", "),
+      action: t("bell.review"),
+      page: `/fields/${entry.fieldId}`,
+    })),
+  );
+  ofFarms(t("bell.duplicates"), ({ possibleDuplicates }) =>
+    possibleDuplicates.map((pair) => ({
+      key: `duplicate-${pair.fieldId}-${pair.otherFieldId}`,
+      tone: "check" as const,
+      title: t("bell.duplicate", { first: pair.name, second: pair.otherName }),
+      text: t("bell.duplicateText"),
+      action: t("bell.review"),
+      // There, the two can be compared and marked as not the same field (VER-07).
+      page: `/fields/${pair.fieldId}`,
+    })),
+  );
   return groups;
 }
 
 /**
- * The bell in the header of every page (UI-03): it counts what needs attention now and lists it.
+ * The bell in the header of every page (UI-03): it counts what needs attention now, in all farms, and lists it.
  * Nothing is stored and nothing is marked as read; an entry disappears when it is resolved.
  */
 export function AttentionBell() {

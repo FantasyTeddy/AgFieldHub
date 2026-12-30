@@ -54,12 +54,12 @@ public sealed class UpgradeTests
             Assert.Equal(HttpStatusCode.OK, named.StatusCode);
         }
 
-        var fields = await browser.GetJsonAsync<FieldDto[]>("/app/api/fields");
+        var fields = await browser.GetJsonAsync<FieldDto[]>("~/fields");
         Assert.Equal(details.Fields, fields.Length);
-        Assert.Equal(details.Conflicts, (await browser.GetJsonAsync<JsonElement>("/app/api/conflicts")).GetArrayLength());
+        Assert.Equal(details.Conflicts, (await browser.GetJsonAsync<JsonElement>("~/conflicts")).GetArrayLength());
         foreach (var field in fields)
         {
-            var detail = await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{field.Id}");
+            var detail = await browser.GetJsonAsync<JsonElement>($"~/fields/{field.Id}");
             Assert.NotEqual(0, detail.GetProperty("history").GetArrayLength());
         }
 
@@ -72,8 +72,8 @@ public sealed class UpgradeTests
         }
 
         // Everything else the installation holds can be read.
-        Assert.Equal(details.Trashed, (await browser.GetJsonAsync<JsonElement>("/app/api/trash")).GetArrayLength());
-        foreach (var path in new[] { "/app/api/attention", "/app/api/dashboard", "/app/api/devices" })
+        Assert.Equal(details.Trashed, (await browser.GetJsonAsync<JsonElement>("~/trash")).GetArrayLength());
+        foreach (var path in new[] { "/app/api/attention", "~/dashboard", "~/devices" })
         {
             using var response = await browser.GetAsync(path);
             Assert.True(response.IsSuccessStatusCode, $"{path}: {response.StatusCode}");
@@ -154,14 +154,14 @@ public sealed class UpgradeTests
         await AgShareUploads.FullUploadAsync(first, server.Clock, externalId, Field(100, 10));
         server.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.PatchBoundaryAsync(second, externalId, Field(120, 10));
-        var id = (await browser.GetJsonAsync<NamedDto[]>("/app/api/fields")).Single(field => field.Name == "East").Id;
+        var id = (await browser.GetJsonAsync<NamedDto[]>("~/fields")).Single(field => field.Name == "East").Id;
 
-        var current = (await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}")).GetProperty("currentVersionId").GetGuid();
-        var conflict = (await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}/conflicts"))[0];
+        var current = (await browser.GetJsonAsync<JsonElement>($"~/fields/{id}")).GetProperty("currentVersionId").GetGuid();
+        var conflict = (await browser.GetJsonAsync<JsonElement>($"~/fields/{id}/conflicts"))[0];
         var choices = conflict.GetProperty("parts").EnumerateArray()
             .Select(part => new { part = part.GetProperty("part").GetString(), choice = "Other" });
         await SendAsync(browser.PostAsync(
-            $"/app/api/fields/{id}/conflicts/{conflict.GetProperty("id").GetGuid()}/resolve",
+            $"~/fields/{id}/conflicts/{conflict.GetProperty("id").GetGuid()}/resolve",
             new { currentVersionId = current, choices }));
 
         // The second device replaces a change of the first one that it may have known: a notice. The first device then sends its
@@ -172,7 +172,7 @@ public sealed class UpgradeTests
         await AgShareUploads.FullUploadAsync(second, server.Clock, externalId, Field(150, 20));
         server.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(first, server.Clock, externalId, Field(140, 20));
-        var entries = (await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}/entries")).GetProperty("entries")
+        var entries = (await browser.GetJsonAsync<JsonElement>($"~/fields/{id}/entries")).GetProperty("entries")
             .EnumerateArray().Select(entry => entry.GetProperty("kind").GetString()).Distinct().Order(StringComparer.Ordinal);
         Assert.Equal(["Attention", "Notice"], entries);
 
@@ -180,14 +180,14 @@ public sealed class UpgradeTests
         var westId = Guid.NewGuid();
         await AgShareUploads.FullUploadAsync(first, server.Clock, westId, AgShareUploads.Field("West", 90, east: 20_000, lines: ("AB 1", 10)));
         await AgShareUploads.DeleteLineAsync(first, westId, "AB 1");
-        var south = (await browser.GetJsonAsync<NamedDto[]>("/app/api/fields")).Single(field => field.Name == "South").Id;
-        var west = (await browser.GetJsonAsync<NamedDto[]>("/app/api/fields")).Single(field => field.Name == "West").Id;
-        var firstVersion = (await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{west}")).GetProperty("history").EnumerateArray()
+        var south = (await browser.GetJsonAsync<NamedDto[]>("~/fields")).Single(field => field.Name == "South").Id;
+        var west = (await browser.GetJsonAsync<NamedDto[]>("~/fields")).Single(field => field.Name == "West").Id;
+        var firstVersion = (await browser.GetJsonAsync<JsonElement>($"~/fields/{west}")).GetProperty("history").EnumerateArray()
             .SelectMany(group => group.GetProperty("versions").EnumerateArray())
             .Single(version => version.GetProperty("number").GetInt32() == 1).GetProperty("id").GetGuid();
-        await SendAsync(browser.PostAsync($"/app/api/fields/{west}/versions/{firstVersion}/restore", null));
-        await SendAsync(browser.PostAsync($"/app/api/fields/{south}/duplicates/{west}/dismiss", null));
-        await SendAsync(browser.PostAsync($"/app/api/fields/{west}/trash", null));
+        await SendAsync(browser.PostAsync($"~/fields/{west}/versions/{firstVersion}/restore", null));
+        await SendAsync(browser.PostAsync($"~/fields/{south}/duplicates/{west}/dismiss", null));
+        await SendAsync(browser.PostAsync($"~/fields/{west}/trash", null));
 
         await SendAsync(browser.PutAsync("/app/api/admin/settings/server-language", new { language = "de" }));
         await SendAsync(browser.PutAsync(

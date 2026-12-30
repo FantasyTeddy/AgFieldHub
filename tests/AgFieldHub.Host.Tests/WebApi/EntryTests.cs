@@ -47,7 +47,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var scenario = await NoticeAsync();
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(scenario.First, factory.Clock, scenario.ExternalId, Field(side: 120, line: 20));
-        Assert.Equal(2, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("/app/api/fields")).OpenEntries);
+        Assert.Equal(2, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("~/fields")).OpenEntries);
 
         foreach (var entry in (await scenario.EntriesAsync()).Entries)
         {
@@ -55,7 +55,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        Assert.Equal(0, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("/app/api/fields")).OpenEntries);
+        Assert.Equal(0, Assert.Single(await scenario.Client.GetJsonAsync<FieldEntriesDto[]>("~/fields")).OpenEntries);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("AlreadyHandled", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
         using var all = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/confirm-all",
+            $"~/fields/{scenario.FieldId}/entries/confirm-all",
             new { entries = new[] { new { receiptId = entry.ReceiptId, kind = "Attention" } } });
         Assert.Equal(0, (await all.Content.ReadFromJsonAsync<ConfirmedAllDto>(WebClient.Json, Cancellation))!.Handled);
     }
@@ -214,7 +214,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         using var dismiss = await scenario.HandleAsync(entry, "Dismissed");
         using var unknown = await scenario.HandleAsync(entry, "Deleted");
         using var otherKind = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Attention/handle",
+            $"~/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Attention/handle",
             new { action = "Dismissed", currentVersionId = entry.ReceiptId });
 
         Assert.Equal(HttpStatusCode.BadRequest, apply.StatusCode);
@@ -252,7 +252,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         Assert.Equal(["Attention", "Notice"], seen.Select(entry => entry.Kind));
 
         using var response = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/confirm-all",
+            $"~/fields/{scenario.FieldId}/entries/confirm-all",
             new { entries = new[] { new { receiptId = seen[1].ReceiptId, kind = "Notice" } } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -261,7 +261,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
         // Entries handled meanwhile are left out.
         using var again = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/confirm-all",
+            $"~/fields/{scenario.FieldId}/entries/confirm-all",
             new { entries = new[] { new { receiptId = seen[1].ReceiptId, kind = "Notice" } } });
         Assert.Equal(0, (await again.Content.ReadFromJsonAsync<ConfirmedAllDto>(WebClient.Json, Cancellation))!.Handled);
     }
@@ -327,7 +327,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.PutLineAsync(second, externalId, AgShareUploads.Field("North", lines: ("AB", 70)));
 
         var client = await factory.CreateLoggedInClientAsync(user);
-        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
+        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("~/fields")).Single().Id;
         var scenario = new Scenario(client, first, second, externalId, fieldId);
         Assert.Equal(4, (await scenario.DetailAsync()).State.GuidanceLines.Length);
         var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
@@ -366,7 +366,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var scenario = await NoticeAsync();
         var version2 = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).Single(version => version.Number == 2);
 
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{version2.Id}/restore", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/versions/{version2.Id}/restore", null)).Dispose();
 
         Assert.Empty((await scenario.EntriesAsync()).Entries);
     }
@@ -382,7 +382,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
         var versions = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).ToList();
         var noticeVersion = versions.Single(version => version.Number == 3);
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{noticeVersion.Id}/restore", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/versions/{noticeVersion.Id}/restore", null)).Dispose();
 
         Assert.Equal(1.5, East((await scenario.DetailAsync()).State) / HundredMetres, 3);
         Assert.Empty((await scenario.EntriesAsync()).Entries);
@@ -395,12 +395,12 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var entry = Assert.Single((await scenario.EntriesAsync()).Entries);
         using var stranger = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        using var list = await stranger.GetAsync($"/app/api/fields/{scenario.FieldId}/entries");
+        using var list = await stranger.GetAsync($"~/fields/{scenario.FieldId}/entries");
         using var state = await stranger.GetAsync(scenario.EntryPath(entry, "state"));
         using var handle = await stranger.PostAsync(
             scenario.EntryPath(entry, "handle"), new { action = "Confirmed", currentVersionId = entry.ReceiptId });
         using var all = await stranger.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/confirm-all",
+            $"~/fields/{scenario.FieldId}/entries/confirm-all",
             new { entries = new[] { new { receiptId = entry.ReceiptId, kind = "Notice" } } });
 
         Assert.Equal(HttpStatusCode.NotFound, list.StatusCode);
@@ -464,7 +464,7 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
         var client = await factory.CreateLoggedInClientAsync(user);
-        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
+        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("~/fields")).Single().Id;
         return new Scenario(client, first, second, externalId, fieldId) { UserId = user.Id };
     }
 
@@ -509,12 +509,12 @@ public sealed class EntryTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     {
         public Guid UserId { get; init; }
 
-        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{FieldId}");
+        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"~/fields/{FieldId}");
 
-        public Task<EntriesDto> EntriesAsync() => Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{FieldId}/entries");
+        public Task<EntriesDto> EntriesAsync() => Client.GetJsonAsync<EntriesDto>($"~/fields/{FieldId}/entries");
 
         public string EntryPath(EntryDto entry, string action) =>
-            $"/app/api/fields/{FieldId}/entries/{entry.ReceiptId}/{entry.Kind}/{action}";
+            $"~/fields/{FieldId}/entries/{entry.ReceiptId}/{entry.Kind}/{action}";
 
         public async Task<HttpResponseMessage> HandleAsync(EntryDto entry, string action, Guid? currentVersionId = null) =>
             await Client.PostAsync(

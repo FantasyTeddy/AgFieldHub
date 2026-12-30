@@ -40,7 +40,10 @@ test("a conflict is counted on every page and resolved per part, and devices dow
   const bell = page.getByRole("dialog", { name: texts.bell.label });
   await expect(
     bell.getByRole("link", { name: new RegExp(`^North`) }),
-  ).toHaveAttribute("href", /^\/fields\/[^/]+\/conflicts\/[^/]+$/);
+  ).toHaveAttribute(
+    "href",
+    /^\/farms\/[^/]+\/fields\/[^/]+\/conflicts\/[^/]+$/,
+  );
   await page.keyboard.press("Escape");
 
   // The field list leads to the field, and the field page to the resolution.

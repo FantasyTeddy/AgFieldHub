@@ -142,10 +142,10 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
     private async Task DeletePermanentlyAsync(TestUser user)
     {
         using var browser = await factory.CreateLoggedInClientAsync(user);
-        var field = Assert.Single(await browser.GetJsonAsync<FieldDto[]>("/app/api/fields"));
-        (await browser.PostAsync($"/app/api/fields/{field.Id}/trash", null)).Dispose();
-        var trashed = Assert.Single(await browser.GetJsonAsync<TrashItemDto[]>("/app/api/trash"));
-        using var response = await browser.DeleteAsync($"/app/api/fields/{field.Id}?trashedAt={Uri.EscapeDataString(trashed.TrashedAt.ToString("O"))}");
+        var field = Assert.Single(await browser.GetJsonAsync<FieldDto[]>("~/fields"));
+        (await browser.PostAsync($"~/fields/{field.Id}/trash", null)).Dispose();
+        var trashed = Assert.Single(await browser.GetJsonAsync<TrashItemDto[]>("~/trash"));
+        using var response = await browser.DeleteAsync($"~/fields/{field.Id}?trashedAt={Uri.EscapeDataString(trashed.TrashedAt.ToString("O"))}");
         Assert.True(response.IsSuccessStatusCode);
     }
 

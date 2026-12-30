@@ -9,8 +9,8 @@ import {
 import { operatorTexts } from "../pages/admin/operatorTexts.ts";
 
 /**
- * The settings and the administration open as a window over the page the user came from (UI-01). They have addresses like
- * any page, so that links, the back button and reloading work.
+ * The settings, a farm and the administration open as a window over the page the user came from (UI-01). They have addresses
+ * like any page, so that links, the back button and reloading work.
  */
 export const adminPaths = [
   "/admin",
@@ -18,8 +18,11 @@ export const adminPaths = [
   ...operatorTexts.map(({ path }) => path),
 ];
 
+/** The window of a farm (FRM-06). */
+export const farmWindowPath = "/farms/:farmId/manage";
+
 export function isWindowPath(pathname: string): boolean {
-  return ["/settings", ...adminPaths].some(
+  return ["/settings", farmWindowPath, ...adminPaths].some(
     (path) => matchPath(path, pathname) !== null,
   );
 }

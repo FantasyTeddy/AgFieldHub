@@ -63,11 +63,14 @@ public enum ProblemCode
     /// <summary>The request is incomplete or has invalid values.</summary>
     InvalidRequest,
 
-    /// <summary>The name of a person is empty or longer than 100 characters (FRM-07).</summary>
+    /// <summary>The name of a person or a farm is empty or longer than 100 characters (FRM-07).</summary>
     InvalidName,
 
     /// <summary>The account has no name yet; everything else has to wait for it (FRM-07).</summary>
     NameRequired,
+
+    /// <summary>Only owners of the farm can do this (FRM-02).</summary>
+    OwnerRequired,
 
     /// <summary>A device name is empty or longer than 100 characters.</summary>
     InvalidDeviceName,

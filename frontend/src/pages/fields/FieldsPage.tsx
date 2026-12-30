@@ -15,15 +15,17 @@ import { useFormat } from "../../i18n/format.ts";
 import { Sheet, StageMap } from "../../layout/Stage.tsx";
 import { useOverviewLegend } from "./legend.ts";
 import { markerOf, toMapFields } from "./marker.ts";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /** Leads to the trash, with the number of fields in it (DEL-01). */
 function TrashLink() {
   const { t } = useTranslation();
-  const count = useQuery(trashQuery).data?.length ?? 0;
+  const inFarm = useFarmPath();
+  const count = useQuery(trashQuery(useFarmId())).data?.length ?? 0;
   return (
     <Button
       component={Link}
-      to="/fields/trash"
+      to={inFarm("/fields/trash")}
       variant="default"
       leftSection={<IconTrash size={18} aria-hidden />}
     >
@@ -121,13 +123,14 @@ function StatusBadges({ field }: { field: FieldListItem }) {
 
 function FieldRow({ field }: { field: FieldListItem }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const format = useFormat();
   return (
     <li className={list.row}>
       <FieldShape boundary={field.boundary} marker={markerOf(field)} />
       <div>
         <Link
-          to={`/fields/${field.id}`}
+          to={inFarm(`/fields/${field.id}`)}
           className={`${list.link} ${list.name}`}
         >
           {field.name}
@@ -147,9 +150,10 @@ function FieldRow({ field }: { field: FieldListItem }) {
  */
 export function FieldsPage() {
   const { t, i18n } = useTranslation();
+  const inFarm = useFarmPath();
   const navigate = useNavigate();
   const format = useFormat();
-  const { data: unsorted } = useSuspenseQuery(fieldsQuery);
+  const { data: unsorted } = useSuspenseQuery(fieldsQuery(useFarmId()));
   // Sorted in the user's language, with Ä next to A in German, and numbers by value: "Demo 2" before "Demo 10" (LANG-03).
   const fields = useMemo(() => {
     const collator = new Intl.Collator(i18n.language, {
@@ -203,7 +207,7 @@ export function FieldsPage() {
       <StageMap
         label={t("fields.mapLabel")}
         fields={mapFields}
-        onSelect={(id) => void navigate(`/fields/${id}`)}
+        onSelect={(id) => void navigate(inFarm(`/fields/${id}`))}
         legend={legend}
       />
       <div>

@@ -4,15 +4,24 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ensureOk, unwrap } from "./client.ts";
+import { useFarmId } from "./farms.ts";
+import { fieldQuery } from "./fields.ts";
 import type { components } from "./schema.ts";
 
 export type TrashItem = components["schemas"]["TrashItemInfo"];
 
 /** The fields in the trash (DEL-01). */
-export const trashQuery = queryOptions({
-  queryKey: ["trash"],
-  queryFn: async () => unwrap(await api.GET("/app/api/trash")),
-});
+export function trashQuery(farmId: string) {
+  return queryOptions({
+    queryKey: ["trash", farmId],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/app/api/farms/{farmId}/trash", {
+          params: { path: { farmId } },
+        }),
+      ),
+  });
+}
 
 /** Moving fields in and out of the trash changes the lists, the field, its conflicts and the trash. */
 function useRefresh() {
@@ -26,12 +35,13 @@ function useRefresh() {
 }
 
 export function useMoveToTrash(fieldId: string) {
+  const farmId = useFarmId();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async () =>
       ensureOk(
-        await api.POST("/app/api/fields/{id}/trash", {
-          params: { path: { id: fieldId } },
+        await api.POST("/app/api/farms/{farmId}/fields/{id}/trash", {
+          params: { path: { farmId, id: fieldId } },
         }),
       ),
     onSettled: refresh,
@@ -39,13 +49,17 @@ export function useMoveToTrash(fieldId: string) {
 }
 
 export function useRestoreFromTrash(fieldId: string) {
+  const farmId = useFarmId();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async () =>
       ensureOk(
-        await api.POST("/app/api/fields/{id}/restore-from-trash", {
-          params: { path: { id: fieldId } },
-        }),
+        await api.POST(
+          "/app/api/farms/{farmId}/fields/{id}/restore-from-trash",
+          {
+            params: { path: { farmId, id: fieldId } },
+          },
+        ),
       ),
     onSettled: refresh,
   });
@@ -56,18 +70,21 @@ export function useRestoreFromTrash(fieldId: string) {
  * deleted.
  */
 export function useDeletePermanently(fieldId: string) {
+  const farmId = useFarmId();
   const queryClient = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (trashedAt: string) =>
       ensureOk(
-        await api.DELETE("/app/api/fields/{id}", {
-          params: { path: { id: fieldId }, query: { trashedAt } },
+        await api.DELETE("/app/api/farms/{farmId}/fields/{id}", {
+          params: { path: { farmId, id: fieldId }, query: { trashedAt } },
         }),
       ),
     // The field is gone: its queries are removed instead of fetched again.
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: ["fields", fieldId] });
+      queryClient.removeQueries({
+        queryKey: fieldQuery(farmId, fieldId).queryKey,
+      });
       return queryClient.invalidateQueries({ queryKey: ["trash"] });
     },
     // Refused because the field was restored meanwhile, or is gone: the pages show the latest state.
@@ -77,11 +94,13 @@ export function useDeletePermanently(fieldId: string) {
 
 /** Removes the fields in the trash the user saw (DEL-03). */
 export function useEmptyTrash() {
+  const farmId = useFarmId();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (items: TrashItem[]) =>
       unwrap(
-        await api.POST("/app/api/trash/empty", {
+        await api.POST("/app/api/farms/{farmId}/trash/empty", {
+          params: { path: { farmId } },
           body: {
             fields: items.map((item) => ({
               id: item.id,

@@ -207,6 +207,8 @@ The web interface talks to the server through its own API, separate from the AgS
 | Web API | `/app/api/...` | The web interface | AgFieldHub |
 
 - The web API uses REST with JSON.
+- What belongs to a farm has the farm in its address: `/app/api/farms/<farm>/fields`. One check in front of all these addresses answers `404` both for a farm that does not exist and for one the user is not a member of. The pages of the web interface have the farm in their address too, `/farms/<farm>/fields`, so that browser tabs can show different farms. Page addresses from version 0.9, without a farm, lead to the right farm.
+- The attention bell asks once for all farms of the user (`/app/api/attention`).
 - The server describes the web API in OpenAPI format. The TypeScript types and request functions of the web interface are generated from this description during the build, so a change in the backend that the frontend does not follow fails the frontend build.
 - The web API does not need to stay compatible with older web interfaces, because both are always shipped together.
 - Pages that need fresh data (device connection confirmation, the attention bell, the overview) ask the server again every few seconds (polling). There is no push connection.

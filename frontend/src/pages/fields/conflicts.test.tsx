@@ -99,7 +99,9 @@ function serverWithConflict(
       if (request.method === "POST" && request.path.endsWith("/resolve")) {
         return resolve(request);
       }
-      if (request.path === `/app/api/fields/${fieldId}/conflicts`) {
+      if (
+        request.path === `/app/api/farms/farm-1/fields/${fieldId}/conflicts`
+      ) {
         return {
           body: [
             typeof fieldConflict === "function"
@@ -108,10 +110,10 @@ function serverWithConflict(
           ],
         };
       }
-      if (request.path === `/app/api/fields/${fieldId}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${fieldId}/entries`) {
         return { body: { currentVersionId: "v3", entries: [] } };
       }
-      if (request.path === `/app/api/fields/${fieldId}`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${fieldId}`) {
         return { body: field };
       }
       return { body: { account: testAccount } };
@@ -143,7 +145,7 @@ describe("conflicts", () => {
       ],
     });
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     expect(
       await screen.findByRole("button", {
@@ -157,7 +159,7 @@ describe("conflicts", () => {
   it("shows no count without conflicts (UI-03)", async () => {
     fakeServer(() => ({ body: { account: testAccount } }));
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Fields" }),
@@ -176,7 +178,7 @@ describe("conflicts", () => {
   it("shows a card on the field page that leads to the resolution", async () => {
     serverWithConflict(twoParts, () => ({ body: {} }));
 
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     expect(
       await screen.findByRole("region", {
@@ -187,7 +189,7 @@ describe("conflicts", () => {
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Resolve" })).toHaveAttribute(
       "href",
-      `/fields/${fieldId}/conflicts/c1`,
+      `/farms/farm-1/fields/${fieldId}/conflicts/c1`,
     );
   });
 
@@ -211,7 +213,7 @@ describe("conflicts", () => {
     };
     fakeServer((request) => {
       switch (request.path) {
-        case `/app/api/fields/${fieldId}`:
+        case `/app/api/farms/farm-1/fields/${fieldId}`:
           return {
             body: {
               ...detail,
@@ -219,7 +221,7 @@ describe("conflicts", () => {
               history: [{ versions: [version] }],
             },
           };
-        case `/app/api/fields/${fieldId}/conflicts`:
+        case `/app/api/farms/farm-1/fields/${fieldId}/conflicts`:
           return {
             body: [
               {
@@ -229,7 +231,7 @@ describe("conflicts", () => {
               },
             ],
           };
-        case `/app/api/fields/${fieldId}/entries`:
+        case `/app/api/farms/farm-1/fields/${fieldId}/entries`:
           return {
             body: {
               currentVersionId: "v3",
@@ -252,7 +254,7 @@ describe("conflicts", () => {
               ],
             },
           };
-        case `/app/api/fields/${fieldId}/versions/v1`:
+        case `/app/api/farms/farm-1/fields/${fieldId}/versions/v1`:
           return {
             body: {
               ...version,
@@ -265,7 +267,7 @@ describe("conflicts", () => {
           return { body: { account: testAccount } };
       }
     });
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     const name = "Guidance line “AB 1” is in conflict";
     const card = await screen.findByRole("region", { name });
@@ -304,7 +306,7 @@ describe("conflicts", () => {
       () => ({ body: { versionId: "v4", number: 4 } }),
       { ...detail, state: line1(48) },
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     // Both variants and what a conflict means are shown.
     expect(
@@ -383,7 +385,7 @@ describe("conflicts", () => {
       conflict([{ part: "Boundary", lineName: null, inUse: "Current" }]),
       () => ({ body: { versionId: null, number: null } }),
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     const current = await screen.findByRole("radio", {
       name: /^Changed again later/,
@@ -427,7 +429,7 @@ describe("conflicts", () => {
         return { status: 409, body: { code: "FieldChanged" } };
       },
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
       await screen.findByRole("radio", { name: /^Fendt 724/ }),
@@ -478,7 +480,7 @@ describe("conflicts", () => {
         ),
       () => ({ body: { versionId: "v6", number: 6 } }),
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
     await userEvent.click(
       await screen.findByRole("radio", { name: /^Fendt 724/ }),
     );
@@ -530,7 +532,7 @@ describe("conflicts", () => {
       },
       () => ({ body: {} }),
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     const name = await screen.findByRole("radiogroup", { name: "Name" });
     expect(
@@ -551,7 +553,7 @@ describe("conflicts", () => {
       ...detail,
       trashedAt: "2026-11-17T11:00:00+00:00",
     });
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     expect(
       await screen.findByText(
@@ -568,7 +570,7 @@ describe("conflicts", () => {
       conflict([{ part: "Boundary", lineName: null, inUse: "Upload" }]),
       () => ({ status: 409, body: { code: "AlreadyResolved" } }),
     );
-    renderAt(`/fields/${fieldId}/conflicts/c1`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}/conflicts/c1`, <App />);
 
     await userEvent.click(
       await screen.findByRole("radio", { name: /^Fendt 724/ }),

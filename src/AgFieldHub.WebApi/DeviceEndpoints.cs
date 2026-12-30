@@ -37,7 +37,7 @@ internal static class DeviceEndpoints
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         });
 
-        // The fields the device changed last, each with the last change (DEV-06). An unknown device and one of another user are the same to the caller.
+        // The fields the device changed last, each with the last change (DEV-06). An unknown device and one of another farm are the same to the caller.
         devices.MapGet("{id:guid}/activity", async Task<Results<Ok<ActivityInfo[]>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations, FieldViews views) =>
         {
@@ -66,7 +66,7 @@ internal static class DeviceEndpoints
 
             var created = await operations.AddAsync(WebApiFarm.GetId(context), name, context.RequestAborted);
             return TypedResults.Created(
-                $"{WebApiEndpoints.PathPrefix}/devices/{created.Device.Id}",
+                $"{WebApiEndpoints.PathPrefix}/farms/{created.Device.FarmId}/devices/{created.Device.Id}",
                 new NewDeviceInfo(await InfoAsync(created.Device, operations, context), created.ApiKey));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);

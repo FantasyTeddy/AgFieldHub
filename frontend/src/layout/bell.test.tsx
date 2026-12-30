@@ -47,7 +47,7 @@ async function openBell(name: RegExp | string) {
 
 describe("the attention bell (UI-03)", () => {
   it("lists what needs attention in groups, each leading to where it is done", async () => {
-    fakeServer(() => ({ body: { account: testAccount } }), { attention });
+    fakeServer(() => ({ body: { account: testAccount } }), attention);
     renderAt("/", <App />);
 
     // Two fields in conflict, one to review, one pair of possible duplicates.
@@ -56,16 +56,16 @@ describe("the attention bell (UI-03)", () => {
     const conflicts = within(list).getByRole("region", { name: "Conflicts" });
     expect(
       within(conflicts).getByRole("link", { name: /North.*Resolve/ }),
-    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${north}/conflicts/c1`);
     expect(
       within(conflicts).getByRole("link", { name: /South.*2 open conflicts/ }),
-    ).toHaveAttribute("href", `/fields/${south}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${south}`);
     expect(
       within(list).getByRole("link", { name: /Meadow.*2 uploads not applied/ }),
-    ).toHaveAttribute("href", `/fields/${meadow}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${meadow}`);
     expect(
       within(list).getByRole("link", { name: /North and Meadow.*Check/ }),
-    ).toHaveAttribute("href", `/fields/${north}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${north}`);
     expect(
       within(list).queryByRole("region", { name: "Server" }),
     ).not.toBeInTheDocument();

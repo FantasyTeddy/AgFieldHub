@@ -59,7 +59,7 @@ public sealed class OutgoingConnectionTests
         await browser.PostAsync("/app/api/admin/invitations", new { email = "new@example.com" });
         await browser.PostAsync($"/app/api/admin/users/{device.UserId}/password-reset-link", null);
         await browser.PostAsync("/app/api/password-reset/request", new { email = admin.Email, language = "en" });
-        await browser.GetAsync("/app/api/dashboard");
+        await browser.GetAsync("~/dashboard");
         using (var client = server.CreateClient(device))
         {
             await client.GetAsync("/api/fields", Cancellation);

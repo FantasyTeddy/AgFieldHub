@@ -150,7 +150,7 @@ public sealed partial class NameTests(AgFieldHubFactory factory) : IClassFixture
             Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         }
 
-        Assert.Equal(1, (await browser.GetJsonAsync<JsonElement>("/app/api/fields")).GetArrayLength());
+        Assert.Equal(1, (await browser.GetJsonAsync<JsonElement>("~/fields")).GetArrayLength());
 
         // Another login is not asked again.
         using var other = await factory.CreateLoggedInClientAsync(user);
@@ -206,32 +206,32 @@ public sealed partial class NameTests(AgFieldHubFactory factory) : IClassFixture
 
         using var ownerBrowser = await factory.CreateLoggedInClientAsync(owner);
         using var memberBrowser = await factory.CreateLoggedInClientAsync(member);
-        var id = (await memberBrowser.GetJsonAsync<JsonElement>("/app/api/fields"))[0].GetProperty("id").GetGuid();
-        var first = Versions(await memberBrowser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}")).Last().GetProperty("id").GetGuid();
-        (await memberBrowser.PostAsync($"/app/api/fields/{id}/versions/{first}/restore", null)).EnsureSuccessStatusCode().Dispose();
+        var id = (await memberBrowser.GetJsonAsync<JsonElement>("~/fields"))[0].GetProperty("id").GetGuid();
+        var first = Versions(await memberBrowser.GetJsonAsync<JsonElement>($"~/fields/{id}")).Last().GetProperty("id").GetGuid();
+        (await memberBrowser.PostAsync($"~/fields/{id}/versions/{first}/restore", null)).EnsureSuccessStatusCode().Dispose();
 
         async Task<(string? Name, bool IsYou)[]> SeenAsync(WebClient browser)
         {
-            var newest = Versions(await browser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}"))
+            var newest = Versions(await browser.GetJsonAsync<JsonElement>($"~/fields/{id}"))
                 .First(version => version.GetProperty("kind").GetString() == "Restore");
-            var activity = (await browser.GetJsonAsync<JsonElement>("/app/api/dashboard")).GetProperty("activity").EnumerateArray()
+            var activity = (await browser.GetJsonAsync<JsonElement>("~/dashboard")).GetProperty("activity").EnumerateArray()
                 .First(entry => entry.GetProperty("kind").GetString() == "VersionRestored");
             return [Person(newest), Person(activity)];
         }
 
         Assert.All(await SeenAsync(ownerBrowser), person => Assert.Equal(("Anna Miller", false), person));
         Assert.All(await SeenAsync(memberBrowser), person => Assert.Equal(("Anna Miller", true), person));
-        var uploaded = Versions(await ownerBrowser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}")).Last();
+        var uploaded = Versions(await ownerBrowser.GetJsonAsync<JsonElement>($"~/fields/{id}")).Last();
         Assert.Equal(JsonValueKind.Null, uploaded.GetProperty("person").ValueKind);
 
         // The deletion is in the activity, and in the history once the tractor uploads the field again.
-        (await memberBrowser.PostAsync($"/app/api/fields/{id}/trash", null)).EnsureSuccessStatusCode().Dispose();
+        (await memberBrowser.PostAsync($"~/fields/{id}/trash", null)).EnsureSuccessStatusCode().Dispose();
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(tractor, factory.Clock, external, AgShareUploads.Field("North", side: 140));
-        var deleted = (await ownerBrowser.GetJsonAsync<JsonElement>("/app/api/dashboard")).GetProperty("activity").EnumerateArray()
+        var deleted = (await ownerBrowser.GetJsonAsync<JsonElement>("~/dashboard")).GetProperty("activity").EnumerateArray()
             .First(entry => entry.GetProperty("kind").GetString() == "Deletion");
         Assert.Equal(("Anna Miller", false), Person(deleted));
-        var broughtBack = Versions(await ownerBrowser.GetJsonAsync<JsonElement>($"/app/api/fields/{id}")).First();
+        var broughtBack = Versions(await ownerBrowser.GetJsonAsync<JsonElement>($"~/fields/{id}")).First();
         Assert.Equal(("Anna Miller", false), Person(broughtBack.GetProperty("restoredFromTrash")));
 
         await db.Users.Where(user => user.Id == member.Id).ExecuteUpdateAsync(user => user.SetProperty(u => u.Name, (string?)null), Cancellation);

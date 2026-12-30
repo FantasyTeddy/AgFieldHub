@@ -39,7 +39,7 @@ function server({
           body: texts[request.path.split("/").at(-1) ?? ""] ?? text({}),
         };
       }
-      if (request.path === "/app/api/dashboard") {
+      if (request.path === "/app/api/farms/farm-1/dashboard") {
         return { body: emptyDashboard };
       }
       const answer = serverTabAnswer(request);
@@ -82,7 +82,7 @@ describe("legal pages (ACC-10)", () => {
       account: testAccount,
       overview: { privacyPolicy: true, legalNotice: true },
     });
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: /Alex Farmer/ }),
@@ -101,7 +101,7 @@ describe("legal pages (ACC-10)", () => {
 
   it("keeps the frame of the app when a legal page opens, so that the focus stays", async () => {
     server({ account: testAccount, overview: { legalNotice: true } });
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
     const menu = await screen.findByRole("button", {
       name: /Alex Farmer/,
     });
@@ -117,7 +117,7 @@ describe("legal pages (ACC-10)", () => {
 
   it("has only the filled-in page in the account menu", async () => {
     server({ account: testAccount, overview: { legalNotice: true } });
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
     await userEvent.click(
       await screen.findByRole("button", { name: /Alex Farmer/ }),
     );

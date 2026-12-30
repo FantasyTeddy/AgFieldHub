@@ -35,9 +35,12 @@ public static class WebApiEndpoints
         // And everything but entering the name requires that the account has one.
         var authorised = loggedIn.MapGroup("").AddEndpointFilter(WebApiUser.RequireNameAsync);
         authorised.MapAccountEndpoints();
+        authorised.MapFarmListEndpoints();
+        authorised.MapAttentionEndpoints();
 
-        // Fields and devices belong to a farm.
-        var farm = authorised.MapGroup("").AddEndpointFilter(WebApiFarm.RequireAsync);
+        // Fields and devices belong to a farm, which is part of the address, so that browser tabs can show different ones.
+        var farm = authorised.MapGroup(WebApiFarm.Path).AddEndpointFilter(WebApiFarm.RequireAsync);
+        farm.MapFarmEndpoints();
         farm.MapDeviceEndpoints();
         farm.MapFieldEndpoints();
         farm.MapFieldActionEndpoints();
@@ -45,7 +48,6 @@ public static class WebApiEndpoints
         farm.MapEntryEndpoints();
         farm.MapTrashEndpoints();
         farm.MapDashboardEndpoints();
-        farm.MapAttentionEndpoints();
 
         authorised.MapAdminEndpoints();
 

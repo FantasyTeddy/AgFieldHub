@@ -25,6 +25,7 @@ import { useDevicesContext, useKeyShown } from "./devicesContext.ts";
 import { DeviceSheet, SheetHeading } from "./DeviceSheet.tsx";
 import { ConnectInstructions, FirstContact } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 function RenameForm({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
@@ -106,15 +107,17 @@ function LastChanges({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const format = useFormat();
   const text = useChangeText();
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
   // Refreshed as often as "last seen" (ADR-0017).
   const refetchInterval = 30_000;
   const query = useQuery({
-    ...deviceActivityQuery(device.id),
+    ...deviceActivityQuery(farmId, device.id),
     refetchInterval,
   });
   // Only for the shapes: the list needs no message if they are missing, but waits for them, so that none appears late.
-  const fields = useQuery({ ...fieldsQuery, refetchInterval });
-  const trash = useQuery({ ...trashQuery, refetchInterval });
+  const fields = useQuery({ ...fieldsQuery(farmId), refetchInterval });
+  const trash = useQuery({ ...trashQuery(farmId), refetchInterval });
   const ready = !fields.isPending && !trash.isPending;
   return (
     <section className={classes.section} aria-labelledby="changes-title">
@@ -135,7 +138,7 @@ function LastChanges({ device }: { device: DeviceInfo }) {
                 trash={trash.data}
               />
               <Link
-                to={`/fields/${entry.fieldId}`}
+                to={inFarm(`/fields/${entry.fieldId}`)}
                 className={`${list.link} ${list.name}`}
               >
                 {entry.fieldName}
@@ -216,6 +219,7 @@ function DeleteSection({ device }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const remove = useDeleteDevice(device.id);
+  const inFarm = useFarmPath();
   return (
     <Stack
       gap="xs"
@@ -241,7 +245,7 @@ function DeleteSection({ device }: { device: DeviceInfo }) {
             highlight={{ title: t("devices.delete.warning"), warning: true }}
             onConfirm={async () => {
               await remove.mutateAsync();
-              await navigate("/devices", { replace: true });
+              await navigate(inFarm("/devices"), { replace: true });
             }}
             color="red"
           />

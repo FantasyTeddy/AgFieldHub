@@ -22,7 +22,7 @@ test("an account without a name is asked for it once, and then sees the page of 
     .fill("Anna Müller");
   await page.getByRole("button", { name: texts.name.submit }).click();
   await expect(question).toBeHidden();
-  await expect(page).toHaveURL(/\/devices\/new$/);
+  await expect(page).toHaveURL(/\/farms\/[^/]+\/devices\/new$/);
 
   await page
     .getByRole("button", { name: `${texts.account.menu}: Anna Müller` })

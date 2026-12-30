@@ -10,10 +10,13 @@ public sealed class Farm
 
     public required DateTimeOffset CreatedAt { get; init; }
 
+    /// <summary>The name of a farm as it is stored, or null if it is not accepted: the same rules as for the name of a person.</summary>
+    public static string? NormaliseName(string? name) => Account.NormaliseName(name);
+
     /// <summary>A new farm of the user, who is its owner.</summary>
-    public static (Farm Farm, FarmMember Owner) CreateFor(Guid userId, DateTimeOffset now)
+    public static (Farm Farm, FarmMember Owner) CreateFor(Guid userId, DateTimeOffset now, string? name = null)
     {
-        var farm = new Farm { Id = Guid.CreateVersion7(now), CreatedAt = now };
+        var farm = new Farm { Id = Guid.CreateVersion7(now), Name = name, CreatedAt = now };
         return (farm, new FarmMember { FarmId = farm.Id, UserId = userId, Role = FarmRole.Owner, JoinedAt = now });
     }
 }

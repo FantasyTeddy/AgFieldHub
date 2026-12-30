@@ -118,13 +118,13 @@ function serverWithEntries(
     if (request.method === "POST") {
       return answer(request);
     }
-    if (request.path === `/app/api/fields/${fieldId}/entries`) {
+    if (request.path === `/app/api/farms/farm-1/fields/${fieldId}/entries`) {
       return { body: { currentVersionId: "v3", entries } };
     }
     if (request.path.endsWith("/state")) {
       return { body: entryState };
     }
-    if (request.path === `/app/api/fields/${fieldId}`) {
+    if (request.path === `/app/api/farms/farm-1/fields/${fieldId}`) {
       return { body: field };
     }
     return { body: { account: testAccount } };
@@ -135,7 +135,7 @@ describe("notices and attention entries", () => {
   it("explains each entry and its parts, one at a time, including parts changed again since (CON-06, UI-08)", async () => {
     serverWithEntries([attention, notice]);
 
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     const first = await screen.findByRole("region", {
       name: "Not applied: upload from Fendt 724",
@@ -177,7 +177,7 @@ describe("notices and attention entries", () => {
       guidanceLines: [{ name: "AB 1", type: "AB", points: [] }],
     });
 
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     // The boundary of the upload is outdated.
     expect(await screen.findByText(/1 dashed: AB 1$/)).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("notices and attention entries", () => {
 
   it("keeps the focus on the arrow while stepping, and says what is shown (NFR-09)", async () => {
     serverWithEntries([attention, notice]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Next" }));
 
@@ -205,7 +205,7 @@ describe("notices and attention entries", () => {
       );
       return { body: { versionId: null, number: null } };
     });
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Keep the current values" }),
@@ -226,7 +226,10 @@ describe("notices and attention entries", () => {
   it("keeps the card and its open dialog when another upload arrives", async () => {
     const open: object[] = [notice];
     serverWithEntries(open);
-    const { queryClient } = renderAt(`/fields/${fieldId}`, <App />);
+    const { queryClient } = renderAt(
+      `/farms/farm-1/fields/${fieldId}`,
+      <App />,
+    );
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Restore the replaced version",
@@ -266,7 +269,7 @@ describe("notices and attention entries", () => {
     });
     const show = async (history: unknown[], title: string) => {
       serverWithEntries([notice], undefined, { ...detail, history });
-      const view = renderAt(`/fields/${fieldId}`, <App />);
+      const view = renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
       expect(
         await screen.findByRole("region", { name: title }),
       ).toBeInTheDocument();
@@ -290,7 +293,7 @@ describe("notices and attention entries", () => {
   it("shows nothing when there are no entries", async () => {
     const requests = serverWithEntries([]);
 
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "North" }),
@@ -298,7 +301,9 @@ describe("notices and attention entries", () => {
     // Only once the entries have been loaded and rendered does their absence mean anything.
     await waitFor(() =>
       expect(
-        requests.some((r) => r.path === `/app/api/fields/${fieldId}/entries`),
+        requests.some(
+          (r) => r.path === `/app/api/farms/farm-1/fields/${fieldId}/entries`,
+        ),
       ).toBe(true),
     );
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
@@ -311,7 +316,7 @@ describe("notices and attention entries", () => {
     const requests = serverWithEntries([notice], () => ({
       body: { versionId: null, number: null },
     }));
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Keep the upload" }),
@@ -320,14 +325,14 @@ describe("notices and attention entries", () => {
     expect(await screen.findByText("Upload kept.")).toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
     expect(post?.path).toBe(
-      `/app/api/fields/${fieldId}/entries/r1/Notice/handle`,
+      `/app/api/farms/farm-1/fields/${fieldId}/entries/r1/Notice/handle`,
     );
     expect(post?.body).toEqual({ action: "Confirmed", currentVersionId: "v3" });
   });
 
   it("restores the replaced variant after a confirmation", async () => {
     const requests = serverWithEntries([notice]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", {
@@ -358,7 +363,7 @@ describe("notices and attention entries", () => {
 
   it("applies an attention entry after a confirmation", async () => {
     const requests = serverWithEntries([attention]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Use the uploaded values" }),
@@ -386,7 +391,7 @@ describe("notices and attention entries", () => {
     const requests = serverWithEntries([attention, notice], () => ({
       body: { handled: 2 },
     }));
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Mark all as checked" }),
@@ -403,7 +408,9 @@ describe("notices and attention entries", () => {
 
     expect(await screen.findByText("2 uploads checked.")).toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
-    expect(post?.path).toBe(`/app/api/fields/${fieldId}/entries/confirm-all`);
+    expect(post?.path).toBe(
+      `/app/api/farms/farm-1/fields/${fieldId}/entries/confirm-all`,
+    );
     expect(post?.body).toEqual({
       entries: [
         { receiptId: "r2", kind: "Attention" },
@@ -422,7 +429,7 @@ describe("notices and attention entries", () => {
         canRestoreVariant: false,
       },
     ]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     expect(
       await screen.findByText(
@@ -453,7 +460,7 @@ describe("notices and attention entries", () => {
         linesAdded: true,
       },
     ]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     const card = await screen.findByRole("region", {
       name: "Second tractor added guidance lines",
@@ -470,7 +477,7 @@ describe("notices and attention entries", () => {
 
   it("tells screen readers which entry each button belongs to (NFR-09)", async () => {
     serverWithEntries([attention, notice]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     expect(
       await screen.findByRole("button", { name: "Use the uploaded values" }),
@@ -497,7 +504,7 @@ describe("notices and attention entries", () => {
         canRestoreVariant: false,
       },
     ]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     expect(
       await screen.findByText(/uploaded this field while it was in the trash/),
@@ -507,7 +514,7 @@ describe("notices and attention entries", () => {
 
   it("shows the replaced variant dashed on the map, with a key in the card", async () => {
     const requests = serverWithEntries([notice]);
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
     const map = await screen.findByRole("region", { name: "Map of North" });
 
     await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
@@ -520,7 +527,9 @@ describe("notices and attention entries", () => {
     expect(within(card).getByText("Version 2 (replaced)")).toBeInTheDocument();
     expect(
       requests.some(
-        (r) => r.path === `/app/api/fields/${fieldId}/entries/r1/Notice/state`,
+        (r) =>
+          r.path ===
+          `/app/api/farms/farm-1/fields/${fieldId}/entries/r1/Notice/state`,
       ),
     ).toBe(true);
   });
@@ -532,17 +541,17 @@ describe("notices and attention entries", () => {
         entries = [];
         return { body: { versionId: null, number: null } };
       }
-      if (request.path === `/app/api/fields/${fieldId}/entries`) {
+      if (request.path === `/app/api/farms/farm-1/fields/${fieldId}/entries`) {
         return { body: { currentVersionId: "v3", entries } };
       }
       if (request.path.endsWith("/state")) {
         return { body: state };
       }
-      return request.path === `/app/api/fields/${fieldId}`
+      return request.path === `/app/api/farms/farm-1/fields/${fieldId}`
         ? { body: detail }
         : { body: { account: testAccount } };
     });
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
     const map = await screen.findByRole("region", { name: "Map of North" });
     await waitFor(() => expect(map).toHaveTextContent("1 dashed"));
 
@@ -558,7 +567,7 @@ describe("notices and attention entries", () => {
       status: 409,
       body: { code: "AlreadyHandled" },
     }));
-    renderAt(`/fields/${fieldId}`, <App />);
+    renderAt(`/farms/farm-1/fields/${fieldId}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Keep the upload" }),
@@ -572,7 +581,9 @@ describe("notices and attention entries", () => {
       expect(
         requests
           .slice(post)
-          .some((r) => r.path === `/app/api/fields/${fieldId}/entries`),
+          .some(
+            (r) => r.path === `/app/api/farms/farm-1/fields/${fieldId}/entries`,
+          ),
       ).toBe(true),
     );
   });

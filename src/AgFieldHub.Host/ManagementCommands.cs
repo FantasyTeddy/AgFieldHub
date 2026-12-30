@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Invocation;
 using System.Globalization;
 using System.Security.Cryptography;
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Storage;
@@ -168,9 +169,13 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
 
     private Command CreateDeviceCommand()
     {
-        var email = new Argument<string>("email") { Description = "Email address of the user who owns the device." };
+        var email = new Argument<string>("email") { Description = "Email address of a member of the farm the device belongs to." };
         var name = new Argument<string>("name") { Description = "Name of the device, for example the tractor." };
-        var add = new Command("add", "Creates a device and prints its API key.") { email, name };
+        var farm = new Option<string>("--farm")
+        {
+            Description = "Name or id of the farm the device belongs to. Needed only if the user is a member of several farms.",
+        };
+        var add = new Command("add", "Creates a device and prints its API key.") { email, name, farm };
         add.SetAction(async (parseResult, cancellationToken) =>
         {
             await using var scope = services.CreateAsyncScope();
@@ -191,15 +196,14 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
                 return 1;
             }
 
-            var access = await scope.ServiceProvider.GetRequiredService<IFarmStore>().FindFirstAccessAsync(user.Id, cancellationToken);
-            if (access is null)
+            var farms = await scope.ServiceProvider.GetRequiredService<FarmOperations>().ListAsync(user.Id, cancellationToken);
+            if (FindFarm(farms, address, parseResult.GetValue(farm)) is not { } farmId)
             {
-                error.WriteLine($"The user {address} is not a member of a farm.");
                 return 1;
             }
 
             var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-                .AddAsync(access.FarmId, deviceName, cancellationToken);
+                .AddAsync(farmId, deviceName, cancellationToken);
 
             output.WriteLine($"Created device \"{device.Device.Name}\" for {address}.");
             output.WriteLine($"API key: {device.ApiKey}");
@@ -208,6 +212,36 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         });
 
         return new Command("device", "Manages devices.") { add };
+    }
+
+    /// <summary>The farm the user means, or null after saying why it is not clear.</summary>
+    private Guid? FindFarm(IReadOnlyList<(Farm Farm, FarmRole Role)> farms, string address, string? wanted)
+    {
+        if (farms.Count == 0)
+        {
+            error.WriteLine($"The user {address} is not a member of a farm.");
+            return null;
+        }
+
+        var found = farms.Select(row => row.Farm)
+            .Where(farm => wanted is null
+                || string.Equals(farm.Name, wanted.Trim(), StringComparison.OrdinalIgnoreCase)
+                || (Guid.TryParse(wanted, out var id) && farm.Id == id))
+            .ToList();
+        if (found.Count == 1)
+        {
+            return found[0].Id;
+        }
+
+        error.WriteLine(wanted is null
+            ? $"The user {address} is a member of several farms. Choose one with --farm:"
+            : $"The name \"{wanted}\" does not fit exactly one farm of the user {address}. Choose one with --farm and its id:");
+        foreach (var (farm, _) in farms)
+        {
+            error.WriteLine($"  {farm.Id}  {farm.Name ?? "(without a name)"}");
+        }
+
+        return null;
     }
 
     private Command CreateBackupCommand()

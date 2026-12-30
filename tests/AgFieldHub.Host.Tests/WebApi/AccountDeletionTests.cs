@@ -141,7 +141,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         // Cancelled within the period, nothing is deleted after it.
         _factory.Clock.Advance(TimeSpan.FromDays(8));
         await DailyRunAsync();
-        Assert.Single(await browser.GetJsonAsync<object[]>("/app/api/fields"));
+        Assert.Single(await browser.GetJsonAsync<object[]>("~/fields"));
     }
 
     /// <summary>
@@ -169,9 +169,9 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         var (_, otherDevice) = await UserWithFieldAsync();
         using (var browser = await _factory.CreateLoggedInClientAsync(user))
         {
-            var pair = Assert.Single((await browser.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
-            (await browser.PostAsync($"/app/api/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null)).Dispose();
-            Assert.NotEmpty((await browser.GetJsonAsync<DashboardDto>("/app/api/dashboard")).Conflicts);
+            var pair = Assert.Single((await browser.GetJsonAsync<DashboardDto>("~/dashboard")).PossibleDuplicates);
+            (await browser.PostAsync($"~/fields/{pair.FieldId}/duplicates/{pair.OtherFieldId}/dismiss", null)).Dispose();
+            Assert.NotEmpty((await browser.GetJsonAsync<DashboardDto>("~/dashboard")).Conflicts);
             (await browser.PostAsync("/app/api/account/deletion", new { currentPassword = AgFieldHubFactory.Password })).Dispose();
         }
 

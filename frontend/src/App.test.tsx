@@ -8,7 +8,7 @@ describe("App", () => {
   it("shows the login page while nobody is logged in", async () => {
     fakeServer(() => ({ body: { account: null } }));
 
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     expect(
       await screen.findByRole("heading", { name: "Log in" }),
@@ -22,13 +22,13 @@ describe("App", () => {
         account = testAccount;
         return { body: { account } };
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return { body: [] };
       }
       return { body: { account } };
     });
     document.cookie = "XSRF-TOKEN=token%2Fvalue; path=/";
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     await userEvent.type(
       await screen.findByLabelText(/Email address/),
@@ -90,12 +90,12 @@ describe("App", () => {
 
   it("has the main navigation with the current page marked (UI-01)", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/devices"
+      request.path === "/app/api/farms/farm-1/devices"
         ? { body: [] }
         : { body: { account: testAccount } },
     );
 
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     const navigation = await screen.findByRole("navigation", {
       name: "Main navigation",
@@ -113,11 +113,11 @@ describe("App", () => {
 
   it("leads to the settings through the account menu, not the navigation", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/devices"
+      request.path === "/app/api/farms/farm-1/devices"
         ? { body: [] }
         : { body: { account: testAccount } },
     );
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", {

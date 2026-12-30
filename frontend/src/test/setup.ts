@@ -46,6 +46,8 @@ afterEach(() => {
   notifications.clean();
   notifications.cleanQueue();
   vi.unstubAllGlobals();
+  sessionStorage.clear();
+  localStorage.clear();
   document.cookie
     .split("; ")
     .filter((cookie) => cookie.length > 0)

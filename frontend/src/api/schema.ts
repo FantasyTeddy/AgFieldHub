@@ -1057,7 +1057,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices": {
+    "/app/api/farms": {
         parameters: {
             query?: never;
             header?: never;
@@ -1079,7 +1079,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["DeviceInfo"][];
+                        "application/json": components["schemas"]["FarmInfo"][];
                     };
                 };
             };
@@ -1090,6 +1090,296 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FarmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FarmInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AttentionInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FarmNameRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FarmInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OpenConflictInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardInfo"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/fields/{id}/duplicates/{otherId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                    id: string;
+                    otherId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeviceInfo"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
                 cookie?: never;
             };
             requestBody: {
@@ -1124,7 +1414,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices/{id}": {
+    "/app/api/farms/{farmId}/devices/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1136,6 +1426,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1167,6 +1458,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1212,7 +1504,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices/{id}/activity": {
+    "/app/api/farms/{farmId}/devices/{id}/activity": {
         parameters: {
             query?: never;
             header?: never;
@@ -1224,6 +1516,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1256,7 +1549,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices/{id}/name": {
+    "/app/api/farms/{farmId}/devices/{id}/name": {
         parameters: {
             query?: never;
             header?: never;
@@ -1269,6 +1562,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1313,7 +1607,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices/{id}/revoke": {
+    "/app/api/farms/{farmId}/devices/{id}/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -1327,6 +1621,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1366,7 +1661,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/devices/{id}/key": {
+    "/app/api/farms/{farmId}/devices/{id}/key": {
         parameters: {
             query?: never;
             header?: never;
@@ -1380,6 +1675,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1419,7 +1715,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields": {
+    "/app/api/farms/{farmId}/fields": {
         parameters: {
             query?: never;
             header?: never;
@@ -1430,7 +1726,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    farmId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -1454,7 +1752,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}": {
+    "/app/api/farms/{farmId}/fields/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1466,6 +1764,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1499,6 +1798,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1544,7 +1844,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/versions/{versionId}": {
+    "/app/api/farms/{farmId}/fields/{id}/versions/{versionId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1556,6 +1856,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                     versionId: string;
                 };
@@ -1589,7 +1890,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/versions/{versionId}/restore": {
+    "/app/api/farms/{farmId}/fields/{id}/versions/{versionId}/restore": {
         parameters: {
             query?: never;
             header?: never;
@@ -1603,6 +1904,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                     versionId: string;
                 };
@@ -1652,155 +1954,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/conflicts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["OpenConflictInfo"][];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/app/api/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["DashboardInfo"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/app/api/fields/{id}/duplicates/{otherId}/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    otherId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/app/api/attention": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AttentionInfo"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/app/api/fields/{id}/conflicts": {
+    "/app/api/farms/{farmId}/fields/{id}/conflicts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1812,6 +1966,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1844,7 +1999,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/conflicts/{conflictId}/resolve": {
+    "/app/api/farms/{farmId}/fields/{id}/conflicts/{conflictId}/resolve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1858,6 +2013,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                     conflictId: string;
                 };
@@ -1911,7 +2067,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/entries": {
+    "/app/api/farms/{farmId}/fields/{id}/entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -1923,6 +2079,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -1955,7 +2112,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/state": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/state": {
         parameters: {
             query?: never;
             header?: never;
@@ -1967,6 +2124,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                     receiptId: string;
                     kind: components["schemas"]["EntryKind"];
@@ -2001,7 +2159,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/handle": {
         parameters: {
             query?: never;
             header?: never;
@@ -2015,6 +2173,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                     receiptId: string;
                     kind: components["schemas"]["EntryKind"];
@@ -2069,7 +2228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/entries/confirm-all": {
+    "/app/api/farms/{farmId}/fields/{id}/entries/confirm-all": {
         parameters: {
             query?: never;
             header?: never;
@@ -2083,6 +2242,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -2126,7 +2286,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/trash": {
+    "/app/api/farms/{farmId}/trash": {
         parameters: {
             query?: never;
             header?: never;
@@ -2137,7 +2297,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    farmId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -2161,7 +2323,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/trash": {
+    "/app/api/farms/{farmId}/fields/{id}/trash": {
         parameters: {
             query?: never;
             header?: never;
@@ -2175,6 +2337,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -2212,7 +2375,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/fields/{id}/restore-from-trash": {
+    "/app/api/farms/{farmId}/fields/{id}/restore-from-trash": {
         parameters: {
             query?: never;
             header?: never;
@@ -2226,6 +2389,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
+                    farmId: string;
                     id: string;
                 };
                 cookie?: never;
@@ -2263,7 +2427,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/app/api/trash/empty": {
+    "/app/api/farms/{farmId}/trash/empty": {
         parameters: {
             query?: never;
             header?: never;
@@ -2276,7 +2440,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    farmId: string;
+                };
                 cookie?: never;
             };
             requestBody: {
@@ -3443,11 +3609,12 @@ export interface components {
             retryAfterSeconds?: null | number;
             detail?: null | string;
         };
-        /** @description What needs attention: the same as on the dashboard, and for admins a problem of the backups and a new version. */
+        /**
+         * @description What needs attention: in each farm of the user the same as on its dashboard, and for admins a problem of the backups and a
+         *     new version.
+         */
         AttentionInfo: {
-            conflicts: components["schemas"]["OpenConflictInfo"][];
-            openEntries: components["schemas"]["OpenEntriesInfo"][];
-            possibleDuplicates: components["schemas"]["DuplicateInfo"][];
+            farms: components["schemas"]["FarmAttentionInfo"][];
             backups: null | components["schemas"]["BackupStatusInfo"];
             newVersion: null | string;
         };
@@ -3725,6 +3892,33 @@ export interface components {
             receiptId: string;
             kind: components["schemas"]["EntryKind"];
         };
+        /** @description What needs attention in a farm. Its name is null while no owner has given it one. */
+        FarmAttentionInfo: {
+            /** Format: uuid */
+            farmId: string;
+            farmName: null | string;
+            conflicts: components["schemas"]["OpenConflictInfo"][];
+            openEntries: components["schemas"]["OpenEntriesInfo"][];
+            possibleDuplicates: components["schemas"]["DuplicateInfo"][];
+        };
+        /**
+         * @description A farm the user is a member of. While no owner has given it a name, `Name` is null, and the web interface
+         *                 calls it "My farm".
+         */
+        FarmInfo: {
+            /** Format: uuid */
+            id: string;
+            name: null | string;
+            role: components["schemas"]["FarmRole"];
+        };
+        FarmNameRequest: {
+            name: string;
+        };
+        /**
+         * @description What a member may do in a farm (FRM-02).
+         * @enum {unknown}
+         */
+        FarmRole: "Member" | "Owner";
         /**
          * @description An open conflict of a field (CON-04): the conflicting upload, which became current then, and the other variant, which was
          *     current before. `CurrentVersionId` is the current version that `InUse` refers to; a resolution sends it back.
@@ -3940,7 +4134,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             name: string;

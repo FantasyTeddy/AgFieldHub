@@ -121,16 +121,16 @@ function server(
     if (request.method !== "GET") {
       return answer(request);
     }
-    if (request.path === "/app/api/trash") {
+    if (request.path === "/app/api/farms/farm-1/trash") {
       return { body: trash };
     }
-    if (request.path === "/app/api/fields") {
+    if (request.path === "/app/api/farms/farm-1/fields") {
       return { body: [] };
     }
-    if (request.path === `/app/api/fields/${north}/entries`) {
+    if (request.path === `/app/api/farms/farm-1/fields/${north}/entries`) {
       return { body: { currentVersionId: "v3", entries } };
     }
-    if (request.path === `/app/api/fields/${north}`) {
+    if (request.path === `/app/api/farms/farm-1/fields/${north}`) {
       return { body: detail(trashed) };
     }
     return { body: { account: testAccount } };
@@ -148,9 +148,9 @@ describe("trash", () => {
       holes: [],
     };
     fakeServer((request) =>
-      request.path === "/app/api/trash"
+      request.path === "/app/api/farms/farm-1/trash"
         ? { body: [{ ...trash[0], boundary, area: 12_000 }, trash[1]] }
-        : request.path === "/app/api/fields"
+        : request.path === "/app/api/farms/farm-1/fields"
           ? {
               body: [
                 {
@@ -166,7 +166,7 @@ describe("trash", () => {
             }
           : { body: { account: testAccount } },
     );
-    renderAt("/fields/trash", <App />);
+    renderAt("/farms/farm-1/fields/trash", <App />);
 
     const list = await screen.findByRole("list", { name: "Trash" });
     const items = within(list).getAllByRole("listitem");
@@ -184,7 +184,7 @@ describe("trash", () => {
 
   it("lists deleted fields with who deleted them, and restores one (DEL-01)", async () => {
     const requests = server();
-    renderAt("/fields/trash", <App />);
+    renderAt("/farms/farm-1/fields/trash", <App />);
 
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).toHaveTextContent("North");
@@ -201,13 +201,13 @@ describe("trash", () => {
       ),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.path).toBe(
-      `/app/api/fields/${north}/restore-from-trash`,
+      `/app/api/farms/farm-1/fields/${north}/restore-from-trash`,
     );
   });
 
   it("deletes a field permanently only after a warning (DEL-03)", async () => {
     const requests = server();
-    renderAt("/fields/trash", <App />);
+    renderAt("/farms/farm-1/fields/trash", <App />);
 
     const items = await screen.findAllByRole("listitem");
     await userEvent.click(
@@ -226,13 +226,13 @@ describe("trash", () => {
       await screen.findByText("“South” deleted permanently."),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "DELETE")?.path).toBe(
-      `/app/api/fields/${south}`,
+      `/app/api/farms/farm-1/fields/${south}`,
     );
   });
 
   it("empties the trash of the fields the user saw (DEL-03)", async () => {
     const requests = server({}, () => ({ body: { removed: 2 } }));
-    renderAt("/fields/trash", <App />);
+    renderAt("/farms/farm-1/fields/trash", <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Empty trash" }),
@@ -258,16 +258,16 @@ describe("trash", () => {
 
   it("links to the trash from the field list, with the number of fields in it", async () => {
     server();
-    renderAt("/fields", <App />);
+    renderAt("/farms/farm-1/fields", <App />);
 
     expect(
       await screen.findByRole("link", { name: "Trash (2)" }),
-    ).toHaveAttribute("href", "/fields/trash");
+    ).toHaveAttribute("href", "/farms/farm-1/fields/trash");
   });
 
   it("shows on the page of a field in the trash who deleted it, and no move to the trash (DEL-02)", async () => {
     server();
-    renderAt(`/fields/${north}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north}`, <App />);
 
     expect(
       await screen.findByText(/In the trash since .*, deleted by Fendt 724/),
@@ -284,7 +284,7 @@ describe("trash", () => {
 
   it("moves a field to the trash after explaining what devices see (DEL-01)", async () => {
     const requests = server({ trashed: false });
-    renderAt(`/fields/${north}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Move to trash" }),
@@ -303,7 +303,7 @@ describe("trash", () => {
       await screen.findByText("“North” moved to the trash."),
     ).toBeInTheDocument();
     expect(requests.find((r) => r.method === "POST")?.path).toBe(
-      `/app/api/fields/${north}/trash`,
+      `/app/api/farms/farm-1/fields/${north}/trash`,
     );
   });
 
@@ -333,7 +333,7 @@ describe("trash", () => {
       },
       () => ({ body: { versionId: null, number: null } }),
     );
-    renderAt(`/fields/${north}`, <App />);
+    renderAt(`/farms/farm-1/fields/${north}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Move to the trash again" }),
@@ -351,7 +351,7 @@ describe("trash", () => {
     expect(screen.queryByText(/Nothing to change/)).not.toBeInTheDocument();
     const post = requests.find((r) => r.method === "POST");
     expect(post?.path).toBe(
-      `/app/api/fields/${north}/entries/r1/Notice/handle`,
+      `/app/api/farms/farm-1/fields/${north}/entries/r1/Notice/handle`,
     );
     expect(post?.body).toEqual({
       action: "MovedToTrash",
@@ -365,7 +365,7 @@ describe("trash", () => {
         ? { status: 409, body: { code: "TrashChanged" } }
         : { status: 204 },
     );
-    renderAt("/fields/trash", <App />);
+    renderAt("/farms/farm-1/fields/trash", <App />);
 
     const items = await screen.findAllByRole("listitem");
     await userEvent.click(
@@ -383,7 +383,9 @@ describe("trash", () => {
     const refused = requests.findIndex((r) => r.method === "DELETE");
     await waitFor(() =>
       expect(
-        requests.slice(refused).some((r) => r.path === "/app/api/trash"),
+        requests
+          .slice(refused)
+          .some((r) => r.path === "/app/api/farms/farm-1/trash"),
       ).toBe(true),
     );
   });

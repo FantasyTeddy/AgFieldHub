@@ -60,11 +60,11 @@ const field = (id: string, name: string) => ({
 function setUp() {
   fakeServer(({ path }) => {
     switch (path) {
-      case "/app/api/devices":
+      case "/app/api/farms/farm-1/devices":
         return { body: [fendt, office] };
-      case "/app/api/fields":
+      case "/app/api/farms/farm-1/fields":
         return { body: [field("f1", "North"), field("f2", "South")] };
-      case `/app/api/devices/${fendt.id}/activity`:
+      case `/app/api/farms/farm-1/devices/${fendt.id}/activity`:
         return {
           body: [
             {
@@ -78,11 +78,11 @@ function setUp() {
             },
           ],
         };
-      case `/app/api/devices/${office.id}/activity`:
+      case `/app/api/farms/farm-1/devices/${office.id}/activity`:
         return { body: [] };
-      case `/app/api/devices/${fendt.id}/key`:
+      case `/app/api/farms/farm-1/devices/${fendt.id}/key`:
         return { body: { device: fendt, apiKey: "AgFieldHub-key" } };
-      case `/app/api/devices/${fendt.id}`:
+      case `/app/api/farms/farm-1/devices/${fendt.id}`:
         return { body: fendt };
       case "/app/api/site-texts":
         return { body: { privacyPolicy: true, legalNotice: false } };
@@ -115,7 +115,7 @@ describe("the map beside the devices (DEV-06)", () => {
 
   it("shows all fields, and the others pale beside a device that changed some", async () => {
     windowOf(100);
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     const map = await screen.findByRole("region", {
       name: "Map of all fields",
@@ -141,7 +141,7 @@ describe("the map beside the devices (DEV-06)", () => {
 
   it("does not lead away from a new key", async () => {
     windowOf(100);
-    renderAt(`/devices/${fendt.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${fendt.id}`, <App />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Replace key" }),
     );
@@ -159,7 +159,7 @@ describe("the map beside the devices (DEV-06)", () => {
 
   it("is not there on a narrower window", async () => {
     windowOf(99);
-    renderAt(`/devices/${fendt.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${fendt.id}`, <App />);
 
     expect(
       await screen.findByRole("region", { name: "Last changes" }),

@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ApiProblem, unwrap } from "./client.ts";
+import { useFarmId } from "./farms.ts";
 import type { components } from "./schema.ts";
 
 export type OpenConflict = components["schemas"]["OpenConflictInfo"];
@@ -13,13 +14,13 @@ export type ConflictPart = components["schemas"]["ConflictPartInfo"];
 export type ConflictChoice = components["schemas"]["ConflictChoice"];
 
 /** The open conflicts of a field with both variants (CON-04). Below the field's key, so that field changes refresh it. */
-export function fieldConflictsQuery(fieldId: string) {
+export function fieldConflictsQuery(farmId: string, fieldId: string) {
   return queryOptions({
-    queryKey: ["fields", fieldId, "conflicts"],
+    queryKey: ["fields", farmId, fieldId, "conflicts"],
     queryFn: async () =>
       unwrap(
-        await api.GET("/app/api/fields/{id}/conflicts", {
-          params: { path: { id: fieldId } },
+        await api.GET("/app/api/farms/{farmId}/fields/{id}/conflicts", {
+          params: { path: { farmId, id: fieldId } },
         }),
       ),
   });
@@ -32,6 +33,7 @@ export function partKey(part: { part: string; lineName?: string | null }) {
 
 /** Resolves a conflict with a choice for each part (CON-05). */
 export function useResolveConflict(fieldId: string) {
+  const farmId = useFarmId();
   const queryClient = useQueryClient();
   const refresh = () =>
     Promise.all([
@@ -49,19 +51,22 @@ export function useResolveConflict(fieldId: string) {
       choices: Record<string, ConflictChoice>;
     }) =>
       unwrap(
-        await api.POST("/app/api/fields/{id}/conflicts/{conflictId}/resolve", {
-          params: { path: { id: fieldId, conflictId: conflict.id } },
-          body: {
-            currentVersionId,
-            choices: conflict.parts.map((part) => {
-              const choice = choices[partKey(part)];
-              if (choice === undefined) {
-                throw new Error(`No choice for ${partKey(part)}.`);
-              }
-              return { part: part.part, lineName: part.lineName, choice };
-            }),
+        await api.POST(
+          "/app/api/farms/{farmId}/fields/{id}/conflicts/{conflictId}/resolve",
+          {
+            params: { path: { farmId, id: fieldId, conflictId: conflict.id } },
+            body: {
+              currentVersionId,
+              choices: conflict.parts.map((part) => {
+                const choice = choices[partKey(part)];
+                if (choice === undefined) {
+                  throw new Error(`No choice for ${partKey(part)}.`);
+                }
+                return { part: part.part, lineName: part.lineName, choice };
+              }),
+            },
           },
-        }),
+        ),
       ),
     onSuccess: refresh,
     // When the field changed or the conflict was resolved meanwhile, the page shows the new state.

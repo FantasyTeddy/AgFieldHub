@@ -47,6 +47,8 @@ function text(value: unknown): string {
 /** The web interface: keeps the session cookie and sends the antiforgery token from its cookie (ADR-0018). */
 class WebInterface {
   private readonly cookies = new Map<string, string>();
+  /** The address of the first farm of the account, which gets the devices and with them the fields. */
+  private farm = "";
 
   async request(
     method: string,
@@ -94,16 +96,20 @@ class WebInterface {
     if (property(property(session, "account"), "name") === null) {
       await this.request("PUT", "/app/api/account/name", { name: "Alex Demo" });
     }
+    const [first] = list(await this.request("GET", "/app/api/farms"));
+    this.farm = `/app/api/farms/${text(property(first, "id"))}`;
   }
 
   async addDevice(name: string): Promise<Device> {
-    const created = await this.request("POST", "/app/api/devices", { name });
+    const created = await this.request("POST", `${this.farm}/devices`, {
+      name,
+    });
     return new Device(text(property(created, "apiKey")));
   }
 
   /** The internal id of the field with the given name. */
   async fieldId(name: string): Promise<string> {
-    const fields = list(await this.request("GET", "/app/api/fields"));
+    const fields = list(await this.request("GET", `${this.farm}/fields`));
     const found = fields.find(
       (candidate) => property(candidate, "name") === name,
     );
@@ -116,7 +122,7 @@ class WebInterface {
   /** Restores the version with the given number, as the field page does (VER-06). */
   async restore(fieldName: string, number: number) {
     const id = await this.fieldId(fieldName);
-    const detail = await this.request("GET", `/app/api/fields/${id}`);
+    const detail = await this.request("GET", `${this.farm}/fields/${id}`);
     const version = list(property(detail, "history"))
       .flatMap((group) => list(property(group, "versions")))
       .find((candidate) => property(candidate, "number") === number);
@@ -125,7 +131,7 @@ class WebInterface {
     }
     await this.request(
       "POST",
-      `/app/api/fields/${id}/versions/${text(property(version, "id"))}/restore`,
+      `${this.farm}/fields/${id}/versions/${text(property(version, "id"))}/restore`,
     );
   }
 }

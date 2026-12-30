@@ -26,6 +26,7 @@ import { useKeyShown } from "./devicesContext.ts";
 import { UnencryptedNote } from "../../components/UnencryptedNote.tsx";
 import { isThisComputer } from "../../components/connection.ts";
 import { CopyableValue, KeyDisplay } from "./KeyDisplay.tsx";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /** The address to enter in AgOpenGPS: the one this page was opened with. It is the same for every device. */
 export function ServerAddress() {
@@ -69,10 +70,11 @@ export function ConnectInstructions({ apiKey }: { apiKey: string }) {
 export function FirstContact({ device: withKey }: { device: DeviceInfo }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const farmId = useFarmId();
   const contacted = (device: DeviceInfo | undefined) =>
     !!device?.lastSeenAt && device.lastSeenAt !== withKey.lastSeenAt;
   const { data: device } = useQuery({
-    ...deviceQuery(withKey.id),
+    ...deviceQuery(farmId, withKey.id),
     initialData: withKey,
     refetchInterval: (query) => (contacted(query.state.data) ? false : 3000),
   });
@@ -81,11 +83,11 @@ export function FirstContact({ device: withKey }: { device: DeviceInfo }) {
   useEffect(() => {
     if (isContacted) {
       void queryClient.invalidateQueries({
-        queryKey: devicesQuery.queryKey,
+        queryKey: devicesQuery(farmId).queryKey,
         exact: true,
       });
     }
-  }, [isContacted, queryClient]);
+  }, [isContacted, queryClient, farmId]);
 
   // An output element announces the change to screen readers.
   return (
@@ -110,6 +112,7 @@ export function FirstContact({ device: withKey }: { device: DeviceInfo }) {
 export function NewDevicePage() {
   const { t } = useTranslation();
   const create = useCreateDevice();
+  const inFarm = useFarmPath();
   const errors = useFormErrors(create.error, { name: ["InvalidDeviceName"] });
   const [name, setName] = useState("");
 
@@ -162,7 +165,7 @@ export function NewDevicePage() {
           <ConnectInstructions apiKey={created.apiKey} />
           <FirstContact device={created.device} />
           <div>
-            <Button component={Link} to="/devices">
+            <Button component={Link} to={inFarm("/devices")}>
               {t("devices.new.done")}
             </Button>
           </div>

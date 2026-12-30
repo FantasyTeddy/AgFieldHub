@@ -37,14 +37,17 @@ function serverAsking(siteTexts = {}) {
       }
       return account === unnamed
         ? { status: 403, body: { code: "NameRequired" } }
-        : { body: path === "/app/api/devices" ? [] : emptyDashboard };
+        : {
+            body:
+              path === "/app/api/farms/farm-1/devices" ? [] : emptyDashboard,
+          };
     },
     { siteTexts },
   );
 }
 
 describe("names of people (FRM-07)", () => {
-  it.each(["/devices", "/settings", "/admin"])(
+  it.each(["/farms/farm-1/devices", "/settings", "/admin"])(
     "asks an account without a name for it at %s, and then opens that page",
     async (path) => {
       const requests = serverAsking();
@@ -74,7 +77,7 @@ describe("names of people (FRM-07)", () => {
       await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
       expect(
-        path === "/devices"
+        path === "/farms/farm-1/devices"
           ? await screen.findByRole("heading", { level: 1, name: "Devices" })
           : await screen.findByRole("dialog"),
       ).toBeInTheDocument();
@@ -83,7 +86,7 @@ describe("names of people (FRM-07)", () => {
 
   it("notices on return to the tab that the name was entered in another one", async () => {
     serverAsking();
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
     await screen.findByRole("heading", { name: "What is your name?" });
     await fetch(
       new Request("http://localhost/app/api/account/name", {
@@ -163,7 +166,7 @@ describe("names of people (FRM-07)", () => {
       versionNumber: 4,
     });
     fakeServer(({ path }) =>
-      path === "/app/api/dashboard"
+      path === "/app/api/farms/farm-1/dashboard"
         ? {
             body: {
               ...emptyDashboard,

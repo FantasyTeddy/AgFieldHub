@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { createQueryClient } from "../api/queryClient.ts";
+import type { components } from "../api/schema.ts";
 import { Providers } from "../Providers.tsx";
+
+type FarmInfo = components["schemas"]["FarmInfo"];
+
+/** The farm of the logged-in user. It has no name yet, as for every new account. */
+export const testFarm: FarmInfo = { id: "farm-1", name: null, role: "Owner" };
 
 export interface FakeResponse {
   status?: number;
@@ -23,6 +29,8 @@ export interface ReceivedRequest {
 /**
  * Replaces fetch with a fake server. The handler answers each request; requests are recorded for assertions.
  *
+ * The user is in one farm, or in those given.
+ *
  * Every page asks what needs attention, for the bell in its header (UI-03). The fake server answers that itself, with the given
  * conflicts and other entries, so that handlers need not know about it. The page of a field asks for the other fields too, for
  * possible duplicates: a handler that answers a request for the fields with an account, as it does for paths it does not
@@ -34,12 +42,19 @@ export function fakeServer(
   ) => FakeResponse | undefined | Promise<FakeResponse | undefined>,
   {
     conflicts = [],
+    openEntries = [],
+    possibleDuplicates = [],
     attention = {},
+    farms = [testFarm],
     attentionFails = false,
     siteTexts = {},
   }: {
+    /** What needs attention in the first farm. */
     conflicts?: unknown[];
+    openEntries?: unknown[];
+    possibleDuplicates?: unknown[];
     attention?: object;
+    farms?: FarmInfo[];
     attentionFails?: boolean;
     /** The operator's texts; none by default (ACC-10). */
     siteTexts?: object;
@@ -72,25 +87,31 @@ export function fakeServer(
             !attentionFails
           ? {
               body: {
-                conflicts,
-                openEntries: [],
-                possibleDuplicates: [],
+                farms: farms.map(({ id, name }, index) => ({
+                  farmId: id,
+                  farmName: name,
+                  conflicts: index === 0 ? conflicts : [],
+                  openEntries: index === 0 ? openEntries : [],
+                  possibleDuplicates: index === 0 ? possibleDuplicates : [],
+                })),
                 backups: null,
                 newVersion: null,
                 ...attention,
               },
             }
-          : ((await handler(request)) ?? { status: 404 });
+          : request.method === "GET" && request.path === "/app/api/farms"
+            ? { body: farms }
+            : ((await handler(request)) ?? { status: 404 });
     const status = response.status ?? 200;
     if (
-      request.path === "/app/api/fields" &&
+      request.path === `/app/api/farms/${testFarm.id}/fields` &&
       status === 200 &&
       !Array.isArray(response.body)
     ) {
       response.body = [];
     }
     if (
-      request.path === "/app/api/dashboard" &&
+      request.path === `/app/api/farms/${testFarm.id}/dashboard` &&
       status === 200 &&
       !("fieldCount" in Object(response.body))
     ) {

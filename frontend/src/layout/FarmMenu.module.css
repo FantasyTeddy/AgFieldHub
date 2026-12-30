@@ -1,0 +1,71 @@
+/* Shrinks with a long name; below a legible width, the buttons beside it go to the next line. */
+.brand {
+  flex: 1 1 9rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.logo {
+  flex: none;
+  color: var(--app-brand-mark);
+}
+
+/* On the green header, like the account button. */
+.target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.target:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.target svg {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.farms {
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+/* The names line up, with and without the tick. */
+.tick {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+/* The badge is at the right, or with large text below the name. */
+.farm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.farmName {
+  flex: 1 1 5rem;
+  min-width: 0;
+}

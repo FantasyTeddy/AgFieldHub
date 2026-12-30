@@ -25,10 +25,12 @@ import { useTrashLegend } from "./legend.ts";
 import { useDeletion } from "./parts.ts";
 import { RemoveButton } from "./TrashButtons.tsx";
 import classes from "./TrashPage.module.css";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /** A field in the trash: restore it, or remove it permanently after a confirmation (DEL-01, DEL-03). */
 function TrashEntry({ item }: { item: TrashItem }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const format = useFormat();
   const deletion = useDeletion();
   const restore = useRestoreFromTrash(item.id);
@@ -39,7 +41,7 @@ function TrashEntry({ item }: { item: TrashItem }) {
       <FieldShape boundary={item.boundary} trashed size={30} />
       <Anchor
         component={Link}
-        to={`/fields/${item.id}`}
+        to={inFarm(`/fields/${item.id}`)}
         c="inherit"
         className={list.name}
         id={titleId}
@@ -94,11 +96,13 @@ function TrashEntry({ item }: { item: TrashItem }) {
 /** The fields in the trash (DEL-01). Fields are removed permanently only here (DEL-03). */
 export function TrashPage() {
   const { t } = useTranslation();
-  const query = useQuery(trashQuery);
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
+  const query = useQuery(trashQuery(farmId));
   const empty = useEmptyTrash();
   const navigate = useNavigate();
   // The map shows where the deleted fields were, among the others.
-  const fields = useQuery(fieldsQuery).data;
+  const fields = useQuery(fieldsQuery(farmId)).data;
   const trashed = query.data;
   const mapFields = useMemo(
     () => [
@@ -129,13 +133,13 @@ export function TrashPage() {
   return (
     <Page
       title={t("trash.title")}
-      back={{ to: "/fields", label: t("fields.back") }}
+      back={{ to: inFarm("/fields"), label: t("fields.back") }}
       description={t("trash.intro")}
     >
       <StageMap
         label={t("fields.mapLabel")}
         fields={mapFields}
-        onSelect={(id) => void navigate(`/fields/${id}`)}
+        onSelect={(id) => void navigate(inFarm(`/fields/${id}`))}
         legend={legend}
       />
       {items.length === 0 ? (

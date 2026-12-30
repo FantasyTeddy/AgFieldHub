@@ -33,7 +33,7 @@ function server(initial: object, attention: object = {}) {
           return { body: { version: "1.0.0", dataFolder: "/data" } };
         case "/app/api/admin/backups":
           return { body: { problem: "None" } };
-        case "/app/api/dashboard":
+        case "/app/api/farms/farm-1/dashboard":
           return { body: emptyDashboard };
         default:
           return (

@@ -17,13 +17,13 @@ function openLogin(address: string) {
 async function openDevices(address: string) {
   jsdom.reconfigure({ url: address });
   fakeServer((request) =>
-    request.path === "/app/api/devices"
+    request.path === "/app/api/farms/farm-1/devices"
       ? { body: [] }
-      : request.path === "/app/api/fields"
+      : request.path === "/app/api/farms/farm-1/fields"
         ? { body: [] }
         : { body: { account: testAccount } },
   );
-  renderAt("/devices", <App />);
+  renderAt("/farms/farm-1/devices", <App />);
   expect(await screen.findByLabelText("Server address")).toHaveValue(
     new URL(address).origin,
   );

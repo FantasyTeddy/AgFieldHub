@@ -43,6 +43,24 @@
     "loggedInAs": "Angemeldet als {{email}}.",
     "deletedAccount": "einem gelöschten Konto"
   },
+  "farm": {
+    "mine": "Mein Betrieb",
+    "menu": "Betriebe",
+    "open": "Betrieb: {{name}}",
+    "manage": "Betrieb verwalten",
+    "conflicts_one": "{{count}} Konflikt",
+    "conflicts_other": "{{count}} Konflikte",
+    "name": "Name des Betriebs",
+    "new": {
+      "title": "Neuer Betrieb",
+      "text": "Der neue Betrieb hat eigene Felder, Geräte und Mitglieder. Sie sind sein Besitzer.",
+      "create": "Betrieb erstellen"
+    },
+    "none": {
+      "title": "Noch kein Betrieb",
+      "text": "Sie sind in keinem Betrieb Mitglied. Erstellen Sie einen, oder öffnen Sie den Link einer Einladung."
+    }
+  },
   "setup": {
     "title": "AgFieldHub einrichten",
     "intro": "Erstellen Sie das Administratorkonto. Damit verwalten Sie die Konten und den Server und nutzen AgFieldHub wie alle anderen.",
@@ -439,6 +457,7 @@
     "network": "Der Server ist nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
     "InvalidName": "Geben Sie einen Namen ein.",
     "NameRequired": "Ihr Konto hat noch keinen Namen. Laden Sie die Seite neu, um ihn einzugeben.",
+    "OwnerRequired": "Das können nur Besitzer des Betriebs.",
     "InvalidDeviceName": "Der Gerätename darf nicht leer und nicht länger als 100 Zeichen sein.",
     "DeviceInHistory": "Dieses Gerät kann nicht gelöscht werden, weil es inzwischen Felder hochgeladen oder gelöscht hat.",
     "TooManyAttempts_one": "Zu viele Fehlversuche. Versuchen Sie es in {{count}} Sekunde erneut.",
@@ -793,7 +812,8 @@
     "duplicateText": "Vielleicht dasselbe Feld",
     "lastBackup": "Letzte erfolgreiche Sicherung: {{time}}",
     "noBackup": "Noch keine erfolgreiche Sicherung",
-    "updateText": "AgFieldHub aktualisiert sich nicht selbst"
+    "updateText": "AgFieldHub aktualisiert sich nicht selbst",
+    "inFarm": "{{farm}}: {{text}}"
   },
   "legal": {
     "label": "Rechtliches",

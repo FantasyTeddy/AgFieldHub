@@ -31,7 +31,9 @@
   padding: 20px 32px 16px;
 }
 
+/* A long name, such as that of a farm, breaks beside the button. With large text, and on phones, the button goes below. */
 .title {
+  flex: 1 1 9rem;
   min-width: 0;
   font-size: 1.5rem;
   font-weight: 700;
@@ -86,6 +88,10 @@
 @media (max-width: 48em) {
   .header {
     padding: 14px 20px 12px;
+  }
+
+  .title {
+    flex: 0 1 auto;
   }
 
   .body {

@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Routing;
 namespace AgFieldHub.WebApi;
 
 /// <summary>
-/// The bell in the header of every page (UI-03): what needs attention now. Nothing is stored; an entry
-/// disappears when it is resolved.
+/// The bell in the header of every page (UI-03): what needs attention now, in all farms of the user (FRM-06). Nothing is
+/// stored; an entry disappears when it is resolved.
 /// </summary>
 internal static class AttentionEndpoints
 {
@@ -17,12 +17,23 @@ internal static class AttentionEndpoints
     {
         // Polled by the web interface (ADR-0017).
         api.MapGet("/attention", async Task<Ok<AttentionInfo>> (
-            HttpContext context, FieldViews views, IAccountStore accounts, IBackups backups, IUpdateCheck updates, TimeProvider time) =>
+            HttpContext context, FarmOperations farms, FieldViews views, IAccountStore accounts, IBackups backups, IUpdateCheck updates, TimeProvider time) =>
         {
             var userId = WebApiUser.GetUserId(context);
-            var farmId = WebApiFarm.GetId(context);
             var cancellation = context.RequestAborted;
-            var (_, pairs) = await views.SummarizeAsync(farmId, cancellation);
+            var ofFarms = new List<FarmAttentionInfo>();
+            foreach (var (farm, _) in await farms.ListAsync(userId, cancellation))
+            {
+                var (_, pairs) = await views.SummarizeAsync(farm.Id, cancellation);
+                ofFarms.Add(new FarmAttentionInfo(
+                    farm.Id,
+                    farm.Name,
+                    [.. (await views.ListOpenConflictsAsync(farm.Id, cancellation))
+                        .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
+                    [.. (await views.CountOpenEntriesAsync(farm.Id, cancellation))
+                        .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
+                    DuplicateInfo.ListOf(pairs)));
+            }
 
             // Problems of the server are for admins only.
             BackupStatusInfo? backupProblem = null;
@@ -40,22 +51,21 @@ internal static class AttentionEndpoints
                 }
             }
 
-            return TypedResults.Ok(new AttentionInfo(
-                [.. (await views.ListOpenConflictsAsync(farmId, cancellation))
-                    .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
-                [.. (await views.CountOpenEntriesAsync(farmId, cancellation))
-                    .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
-                DuplicateInfo.ListOf(pairs),
-                backupProblem,
-                newVersion));
+            return TypedResults.Ok(new AttentionInfo([.. ofFarms], backupProblem, newVersion));
         }).WithTags("Dashboard");
     }
 }
 
-/// <summary>What needs attention: the same as on the dashboard, and for admins a problem of the backups and a new version.</summary>
-public sealed record AttentionInfo(
+/// <summary>
+/// What needs attention: in each farm of the user the same as on its dashboard, and for admins a problem of the backups and a
+/// new version.
+/// </summary>
+public sealed record AttentionInfo(FarmAttentionInfo[] Farms, BackupStatusInfo? Backups, string? NewVersion);
+
+/// <summary>What needs attention in a farm. Its name is null while no owner has given it one.</summary>
+public sealed record FarmAttentionInfo(
+    Guid FarmId,
+    string? FarmName,
     OpenConflictInfo[] Conflicts,
     OpenEntriesInfo[] OpenEntries,
-    DuplicateInfo[] PossibleDuplicates,
-    BackupStatusInfo? Backups,
-    string? NewVersion);
+    DuplicateInfo[] PossibleDuplicates);

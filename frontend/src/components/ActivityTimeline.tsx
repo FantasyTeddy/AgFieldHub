@@ -13,6 +13,7 @@ import type { Activity } from "../api/dashboard.ts";
 import { useFormat } from "../i18n/format.ts";
 import { usePersonName } from "./usePersonName.ts";
 import classes from "./ActivityTimeline.module.css";
+import { useFarmPath } from "../api/farms.ts";
 
 const signs: Record<Activity["kind"], Icon> = {
   Upload: IconUpload,
@@ -56,6 +57,7 @@ export function ActivityTimeline({
   entries: Activity[];
   isOpen: (conflict: Activity) => boolean;
 }) {
+  const inFarm = useFarmPath();
   const format = useFormat();
   return (
     <ul className={classes.timeline}>
@@ -72,7 +74,10 @@ export function ActivityTimeline({
             >
               <Sign size={18} />
             </span>
-            <Link to={`/fields/${entry.fieldId}`} className={classes.field}>
+            <Link
+              to={inFarm(`/fields/${entry.fieldId}`)}
+              className={classes.field}
+            >
               {entry.fieldName}
             </Link>
             <time dateTime={entry.time} title={format.relativeTime(entry.time)}>

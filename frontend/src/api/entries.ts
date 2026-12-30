@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ApiProblem, unwrap } from "./client.ts";
+import { useFarmId } from "./farms.ts";
 import type { components } from "./schema.ts";
 
 export type FieldEntries = components["schemas"]["FieldEntriesInfo"];
@@ -12,29 +13,44 @@ export type EntryPart = components["schemas"]["EntryPartInfo"];
 export type EntryAction = components["schemas"]["EntryAction"];
 
 /** The open notices and attention entries of a field (CON-06). Below the field's key, so that field changes refresh it. */
-export function entriesQuery(fieldId: string) {
+export function entriesQuery(farmId: string, fieldId: string) {
   return queryOptions({
-    queryKey: ["fields", fieldId, "entries"],
+    queryKey: ["fields", farmId, fieldId, "entries"],
     queryFn: async () =>
       unwrap(
-        await api.GET("/app/api/fields/{id}/entries", {
-          params: { path: { id: fieldId } },
+        await api.GET("/app/api/farms/{farmId}/fields/{id}/entries", {
+          params: { path: { farmId, id: fieldId } },
         }),
       ),
   });
 }
 
 /** The state an entry offers: the replaced variant of a notice, or the upload of an attention entry. */
-export function entryStateQuery(fieldId: string, entry: Entry) {
+export function entryStateQuery(farmId: string, fieldId: string, entry: Entry) {
   return queryOptions({
-    queryKey: ["fields", fieldId, "entries", entry.receiptId, entry.kind],
+    queryKey: [
+      "fields",
+      farmId,
+      fieldId,
+      "entries",
+      entry.receiptId,
+      entry.kind,
+    ],
     queryFn: async () =>
       unwrap(
-        await api.GET("/app/api/fields/{id}/entries/{receiptId}/{kind}/state", {
-          params: {
-            path: { id: fieldId, receiptId: entry.receiptId, kind: entry.kind },
+        await api.GET(
+          "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/state",
+          {
+            params: {
+              path: {
+                farmId,
+                id: fieldId,
+                receiptId: entry.receiptId,
+                kind: entry.kind,
+              },
+            },
           },
-        }),
+        ),
       ),
   });
 }
@@ -61,6 +77,7 @@ function useRefresh() {
 
 /** Confirms, restores, applies or dismisses an entry. */
 export function useHandleEntry(fieldId: string) {
+  const farmId = useFarmId();
   return useMutation({
     mutationFn: async ({
       entry,
@@ -73,10 +90,11 @@ export function useHandleEntry(fieldId: string) {
     }) =>
       unwrap(
         await api.POST(
-          "/app/api/fields/{id}/entries/{receiptId}/{kind}/handle",
+          "/app/api/farms/{farmId}/fields/{id}/entries/{receiptId}/{kind}/handle",
           {
             params: {
               path: {
+                farmId,
                 id: fieldId,
                 receiptId: entry.receiptId,
                 kind: entry.kind,
@@ -92,18 +110,22 @@ export function useHandleEntry(fieldId: string) {
 
 /** Confirms the notices and dismisses the attention entries the user saw. */
 export function useConfirmAll(fieldId: string) {
+  const farmId = useFarmId();
   return useMutation({
     mutationFn: async (entries: Entry[]) =>
       unwrap(
-        await api.POST("/app/api/fields/{id}/entries/confirm-all", {
-          params: { path: { id: fieldId } },
-          body: {
-            entries: entries.map((entry) => ({
-              receiptId: entry.receiptId,
-              kind: entry.kind,
-            })),
+        await api.POST(
+          "/app/api/farms/{farmId}/fields/{id}/entries/confirm-all",
+          {
+            params: { path: { farmId, id: fieldId } },
+            body: {
+              entries: entries.map((entry) => ({
+                receiptId: entry.receiptId,
+                kind: entry.kind,
+              })),
+            },
           },
-        }),
+        ),
       ),
     ...useRefresh(),
   });

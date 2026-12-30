@@ -16,9 +16,9 @@ function server(off: "nothing" | 502 = "nothing") {
   const state = { on: true, name: "Tractor" };
   fakeServer(({ path }) => {
     switch (path) {
-      case "/app/api/dashboard":
+      case "/app/api/farms/farm-1/dashboard":
         return { body: emptyDashboard };
-      case "/app/api/devices":
+      case "/app/api/farms/farm-1/devices":
         return {
           body: [
             {
@@ -32,7 +32,7 @@ function server(off: "nothing" | 502 = "nothing") {
             },
           ],
         };
-      case "/app/api/trash":
+      case "/app/api/farms/farm-1/trash":
         return { body: [] };
       default:
         return { body: { account: testAccount } };
@@ -56,7 +56,7 @@ describe("a server that cannot be reached", () => {
     "is said once above the page, which stays, until it is back (%s)",
     async (off) => {
       const { state } = server(off);
-      renderAt("/devices", <App />);
+      renderAt("/farms/farm-1/devices", <App />);
       await screen.findByText("Tractor");
       expect(screen.queryByText(title)).not.toBeInTheDocument();
 
@@ -91,7 +91,7 @@ describe("a server that cannot be reached", () => {
 
   it("is not said for an error the server itself answers", async () => {
     fakeServer(({ path }) =>
-      path === "/app/api/dashboard"
+      path === "/app/api/farms/farm-1/dashboard"
         ? { status: 500 }
         : { body: { account: testAccount } },
     );
@@ -101,7 +101,7 @@ describe("a server that cannot be reached", () => {
     expect(screen.queryByText(title)).not.toBeInTheDocument();
   });
 
-  it.each(["/", "/fields/trash"])(
+  it.each(["/", "/farms/farm-1/fields/trash"])(
     "keeps what %s shows",
     async (path) => {
       const { state } = server();

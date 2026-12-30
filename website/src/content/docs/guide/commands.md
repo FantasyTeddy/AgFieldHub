@@ -70,13 +70,19 @@ The command shows the password of the new account, once only. The web interface 
 
 ## Add a device
 
-This adds the device "Tractor" to the account with this email address:
+This adds the device "Tractor" to the farm of the account with this email address:
 
 ```sh
 sudo agfieldhub device add you@example.com "Tractor"
 ```
 
 The command shows the API key for AgOpenGPS, once only.
+
+If the account is a member of several farms, `--farm` says which one gets the device. Without it, the command lists the farms with their names and ids:
+
+```sh
+sudo agfieldhub device add you@example.com "Tractor" --farm "Miller Farm"
+```
 
 ## Make a backup
 

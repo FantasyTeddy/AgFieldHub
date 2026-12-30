@@ -44,6 +44,10 @@ public sealed class WebClient : IDisposable
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
+    /// <summary>
+    /// Sends a request. A path that starts with "~/" is in the farm the user joined first, for example "~/fields". Without a
+    /// login or a farm, it is in one that does not exist.
+    /// </summary>
     public Task<HttpResponseMessage> GetAsync(string path) => SendAsync(HttpMethod.Get, path, null);
 
     public Task<HttpResponseMessage> PostAsync(string path, object? body) => SendAsync(HttpMethod.Post, path, body);
@@ -56,6 +60,11 @@ public sealed class WebClient : IDisposable
 
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body)
     {
+        if (path.StartsWith("~/", StringComparison.Ordinal))
+        {
+            path = $"/app/api/farms/{await FirstFarmAsync()}{path[1..]}";
+        }
+
         using var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
@@ -93,6 +102,16 @@ public sealed class WebClient : IDisposable
         return (await response.Content.ReadFromJsonAsync<T>(Json, Cancellation))!;
     }
 
+    /// <summary>The id of the farm the logged-in user joined first; a random one without a login or a farm.</summary>
+    public async Task<Guid> FirstFarmAsync()
+    {
+        using var response = await GetAsync("/app/api/farms");
+        return response.StatusCode == HttpStatusCode.OK
+            && (await response.Content.ReadFromJsonAsync<FarmDto[]>(Json, Cancellation))!.FirstOrDefault() is { } farm
+                ? farm.Id
+                : Guid.NewGuid();
+    }
+
     /// <summary>Opens the web interface, which fetches the session and its antiforgery token first.</summary>
     public async Task<SessionInfoDto> OpenAsync() => await GetJsonAsync<SessionInfoDto>("/app/api/session");
 
@@ -111,5 +130,7 @@ public sealed record SessionInfoDto(
 
 public sealed record AccountDto(
     Guid Id, string Email, string? Name, string? Language, string UnitSystem, string ColorScheme, bool IsAdmin = false);
+
+public sealed record FarmDto(Guid Id, string? Name, string Role);
 
 public sealed record ApiErrorDto(string Code, int? RetryAfterSeconds = null);

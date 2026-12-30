@@ -32,6 +32,7 @@ import { conflictResult } from "./comparison.ts";
 import { EmptyMap } from "./FieldPage.tsx";
 import { usePartName, useSource } from "./parts.ts";
 import classes from "./ConflictPage.module.css";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /** The version that changed the part last. The history has the newest version first. */
 function lastChange(
@@ -164,6 +165,7 @@ function ConflictResolution({
 }) {
   const { t } = useTranslation();
   const source = useSource();
+  const inFarm = useFarmPath();
   const resolve = useResolveConflict(field.id);
   const navigate = useNavigate();
   const [made, setMade] = useState<{
@@ -291,7 +293,7 @@ function ConflictResolution({
                               number: resolved.number,
                             }),
                     });
-                    await navigate(`/fields/${field.id}`);
+                    await navigate(inFarm(`/fields/${field.id}`));
                   })
               }
             />
@@ -306,8 +308,10 @@ function ConflictResolution({
 export function ConflictPage() {
   const { t } = useTranslation();
   const { id = "", conflictId = "" } = useParams();
-  const field = useQuery(fieldQuery(id));
-  const conflicts = useQuery(fieldConflictsQuery(id));
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
+  const field = useQuery(fieldQuery(farmId, id));
+  const conflicts = useQuery(fieldConflictsQuery(farmId, id));
 
   if (field.isPending || conflicts.isPending) {
     return <Loading />;
@@ -328,7 +332,7 @@ export function ConflictPage() {
   }
   const conflict = conflicts.data.find((c) => c.id === conflictId);
   const name = field.data.state.name;
-  const back = { to: `/fields/${id}`, label: name };
+  const back = { to: inFarm(`/fields/${id}`), label: name };
   if (conflict === undefined) {
     return (
       <Page title={t("fields.conflicts.pageTitle", { name })} back={back}>

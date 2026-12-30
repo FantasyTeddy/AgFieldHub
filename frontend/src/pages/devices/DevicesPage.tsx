@@ -15,6 +15,7 @@ import { DevicesMap } from "./DevicesMap.tsx";
 import type { DevicesContext } from "./devicesContext.ts";
 import { ServerAddress } from "./NewDevicePage.tsx";
 import classes from "./DevicesPage.module.css";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 /** A device in the list: its name and when it was last seen (DEV-03). It leads to its details. */
 function DeviceRow({
@@ -26,7 +27,8 @@ function DeviceRow({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const path = `/devices/${device.id}`;
+  const inFarm = useFarmPath();
+  const path = inFarm(`/devices/${device.id}`);
   const open = useMatch(path) !== null;
   return (
     <li>
@@ -70,12 +72,14 @@ export function DevicesPage() {
   const wide = useMediaQuery("(min-width: 100em)", undefined, {
     getInitialValueInEffect: false,
   });
-  const opened = useMatch("/devices/:id")?.params.id;
-  const onlyList = useMatch("/devices") !== null;
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
+  const opened = useMatch("/farms/:farmId/devices/:id")?.params.id;
+  const onlyList = useMatch("/farms/:farmId/devices") !== null;
   const alone = phone && !onlyList;
   // Refreshed regularly, so that "last seen" stays current (ADR-0017).
   const { data: devices } = useSuspenseQuery({
-    ...devicesQuery,
+    ...devicesQuery(farmId),
     refetchInterval: 30_000,
   });
   // A poll with unchanged data does not re-render; this keeps "2 minutes ago" true.
@@ -103,7 +107,7 @@ export function DevicesPage() {
               // Like the rows: leaving would lose the key.
               <Button disabled>{t("devices.add")}</Button>
             ) : (
-              <Button component={Link} to="/devices/new">
+              <Button component={Link} to={inFarm("/devices/new")}>
                 {t("devices.add")}
               </Button>
             )}

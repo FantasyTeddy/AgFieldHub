@@ -16,17 +16,17 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     {
         var scenario = await FieldAsync();
 
-        using var response = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null);
+        using var response = await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/trash", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Empty(await scenario.Client.GetJsonAsync<FieldDto[]>("/app/api/fields"));
+        Assert.Empty(await scenario.Client.GetJsonAsync<FieldDto[]>("~/fields"));
         var item = Assert.Single(await scenario.TrashAsync());
         Assert.Equal("North", item.Name);
         Assert.Null(item.TrashedByDeviceId);
         using var download = await scenario.Device.GetAsync($"/api/fields/{scenario.ExternalId}", Cancellation);
         Assert.Equal(HttpStatusCode.NotFound, download.StatusCode);
 
-        using var again = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null);
+        using var again = await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/trash", null);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("FieldInTrash", (await again.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
     }
@@ -51,18 +51,18 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var scenario = await FieldAsync();
         (await scenario.Device.DeleteAsync($"/api/fields/{scenario.ExternalId}", Cancellation)).Dispose();
 
-        using var response = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/restore-from-trash", null);
+        using var response = await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/restore-from-trash", null);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Empty(await scenario.TrashAsync());
-        Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("/app/api/fields"));
+        Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("~/fields"));
         var detail = await scenario.DetailAsync();
         Assert.Null(detail.TrashedAt);
         Assert.Equal([2, 1], detail.History.SelectMany(group => group.Versions).Select(version => version.Number));
         using var download = await scenario.Device.GetAsync($"/api/fields/{scenario.ExternalId}", Cancellation);
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);
 
-        using var again = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/restore-from-trash", null);
+        using var again = await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/restore-from-trash", null);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("NotInTrash", (await again.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
     }
@@ -88,18 +88,18 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var restoring = (await scenario.DetailAsync()).History[0].Versions[0];
         Assert.Equal(3, restoring.Number);
         Assert.Equal("Tractor", restoring.RestoredFromTrash!.DeviceName);
-        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{scenario.FieldId}/entries");
+        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"~/fields/{scenario.FieldId}/entries");
         var entry = Assert.Single(entries.Entries);
         Assert.True(entry.CanMoveToTrash);
 
         using var response = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Notice/handle",
+            $"~/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Notice/handle",
             new { action = "MovedToTrash", currentVersionId = entries.CurrentVersionId });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         // The receipt of the restoring upload has the notice; nothing else was flagged.
         Assert.Null(Assert.Single(await scenario.TrashAsync()).TrashedByDeviceId);
-        Assert.Empty((await scenario.Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{scenario.FieldId}/entries")).Entries);
+        Assert.Empty((await scenario.Client.GetJsonAsync<EntriesDto>($"~/fields/{scenario.FieldId}/entries")).Entries);
     }
 
     [Fact]
@@ -113,12 +113,12 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 130));
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(second, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 140));
-        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{scenario.FieldId}/entries");
+        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"~/fields/{scenario.FieldId}/entries");
         var entry = Assert.Single(entries.Entries);
         Assert.False(entry.CanMoveToTrash);
 
         using var response = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Notice/handle",
+            $"~/fields/{scenario.FieldId}/entries/{entry.ReceiptId}/Notice/handle",
             new { action = "MovedToTrash", currentVersionId = entries.CurrentVersionId });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -140,7 +140,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 140));
         await AgShareUploads.PatchBoundaryAsync(second, scenario.ExternalId, AgShareUploads.Field("North", side: 160));
         Assert.Equal(1, (await scenario.DetailAsync()).OpenConflicts);
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/trash", null)).Dispose();
         // Another field of the user and a field of another user must stay untouched.
         var otherFieldId = Guid.NewGuid();
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, otherFieldId, AgShareUploads.Field("South", east: 5_000));
@@ -153,7 +153,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         Assert.Equal(before.Others, (await CountRowsAsync(scenario.FieldId)).Others);
         Assert.Equal(2, (await stranger.DetailAsync()).History.SelectMany(group => group.Versions).Count());
         Assert.Empty(await scenario.TrashAsync());
-        using var detail = await scenario.Client.GetAsync($"/app/api/fields/{scenario.FieldId}");
+        using var detail = await scenario.Client.GetAsync($"~/fields/{scenario.FieldId}");
         Assert.Equal(HttpStatusCode.NotFound, detail.StatusCode);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -166,11 +166,11 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         }
 
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North"));
-        var recreated = (await scenario.Client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Single(field => field.Name == "North");
+        var recreated = (await scenario.Client.GetJsonAsync<FieldDto[]>("~/fields")).Single(field => field.Name == "North");
         Assert.NotEqual(scenario.FieldId, recreated.Id);
         Assert.Equal(
             [1],
-            (await scenario.Client.GetJsonAsync<DetailDto>($"/app/api/fields/{recreated.Id}")).History
+            (await scenario.Client.GetJsonAsync<DetailDto>($"~/fields/{recreated.Id}")).History
                 .SelectMany(group => group.Versions).Select(version => version.Number));
     }
 
@@ -181,11 +181,11 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var scenario = await FieldAsync();
 
         using var response = await scenario.Client.DeleteAsync(
-            $"/app/api/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"))}");
+            $"~/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(DateTimeOffset.UtcNow.ToString("O"))}");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("NotInTrash", (await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation))!.Code);
-        Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("/app/api/fields"));
+        Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("~/fields"));
     }
 
     [Fact]
@@ -242,12 +242,12 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         (await scenario.Device.DeleteAsync($"/api/fields/{scenario.ExternalId}", Cancellation)).Dispose();
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(second, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 130));
-        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{scenario.FieldId}/entries");
+        var entries = await scenario.Client.GetJsonAsync<EntriesDto>($"~/fields/{scenario.FieldId}/entries");
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(second, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 130, lines: ("AB 9", 50)));
 
         using var response = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/entries/{Assert.Single(entries.Entries).ReceiptId}/Notice/handle",
+            $"~/fields/{scenario.FieldId}/entries/{Assert.Single(entries.Entries).ReceiptId}/Notice/handle",
             new { action = "MovedToTrash", currentVersionId = entries.CurrentVersionId });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -261,7 +261,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     public async Task A_field_deleted_in_the_web_interface_and_restored_by_an_upload_shows_the_web_interface()
     {
         var scenario = await FieldAsync();
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/trash", null)).Dispose();
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 130));
@@ -280,7 +280,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
     public async Task The_development_version_recreates_a_field_deleted_permanently()
     {
         var scenario = await FieldAsync();
-        (await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null)).Dispose();
+        (await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/trash", null)).Dispose();
         (await scenario.DeletePermanentlyAsync()).Dispose();
 
         using (var request = new HttpRequestMessage(HttpMethod.Patch, $"/api/fields/{scenario.ExternalId}/boundary"))
@@ -295,9 +295,9 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
         await AgShareUploads.FullUploadAsync(scenario.Device, factory.Clock, scenario.ExternalId, AgShareUploads.Field("North", side: 150));
 
-        var recreated = Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("/app/api/fields"));
-        Assert.Empty((await scenario.Client.GetJsonAsync<EntriesDto>($"/app/api/fields/{recreated.Id}/entries")).Entries);
-        Assert.Equal(0, (await scenario.Client.GetJsonAsync<DetailDto>($"/app/api/fields/{recreated.Id}")).OpenConflicts);
+        var recreated = Assert.Single(await scenario.Client.GetJsonAsync<FieldDto[]>("~/fields"));
+        Assert.Empty((await scenario.Client.GetJsonAsync<EntriesDto>($"~/fields/{recreated.Id}/entries")).Entries);
+        Assert.Equal(0, (await scenario.Client.GetJsonAsync<DetailDto>($"~/fields/{recreated.Id}")).OpenConflicts);
     }
 
     /// <summary>No request with a device key removes data permanently (DEL-03): the web API does not accept device keys.</summary>
@@ -310,9 +310,9 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         var seen = await scenario.TrashAsync();
 
         using var remove = await scenario.Device.DeleteAsync(
-            $"/app/api/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(seen[0].TrashedAt.ToString("O"))}", Cancellation);
+            $"~/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(seen[0].TrashedAt.ToString("O"))}", Cancellation);
         using var empty = await scenario.Device.PostAsJsonAsync(
-            "/app/api/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) }, Cancellation);
+            "~/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) }, Cancellation);
 
         Assert.False(remove.IsSuccessStatusCode);
         Assert.False(empty.IsSuccessStatusCode);
@@ -326,14 +326,14 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         (await scenario.Device.DeleteAsync($"/api/fields/{scenario.ExternalId}", Cancellation)).Dispose();
         using var stranger = await factory.CreateLoggedInClientAsync(await factory.AddUserAsync());
 
-        Assert.Empty(await stranger.GetJsonAsync<TrashItemDto[]>("/app/api/trash"));
-        using var restore = await stranger.PostAsync($"/app/api/fields/{scenario.FieldId}/restore-from-trash", null);
+        Assert.Empty(await stranger.GetJsonAsync<TrashItemDto[]>("~/trash"));
+        using var restore = await stranger.PostAsync($"~/fields/{scenario.FieldId}/restore-from-trash", null);
         var seen = await scenario.TrashAsync();
         using var remove = await stranger.DeleteAsync(
-            $"/app/api/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(seen[0].TrashedAt.ToString("O"))}");
+            $"~/fields/{scenario.FieldId}?trashedAt={Uri.EscapeDataString(seen[0].TrashedAt.ToString("O"))}");
         using var empty = await stranger.PostAsync(
-            "/app/api/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) });
-        using var trash = await stranger.PostAsync($"/app/api/fields/{scenario.FieldId}/trash", null);
+            "~/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) });
+        using var trash = await stranger.PostAsync($"~/fields/{scenario.FieldId}/trash", null);
 
         Assert.Equal(HttpStatusCode.NotFound, restore.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, remove.StatusCode);
@@ -353,7 +353,7 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
         await AgShareUploads.FullUploadAsync(device, factory.Clock, externalId, AgShareUploads.Field("North", side: 120));
         factory.Clock.Advance(TimeSpan.FromHours(1));
         var client = await factory.CreateLoggedInClientAsync(user);
-        var fieldId = (await client.GetJsonAsync<FieldDto[]>("/app/api/fields")).Single().Id;
+        var fieldId = (await client.GetJsonAsync<FieldDto[]>("~/fields")).Single().Id;
         return new Scenario(client, device, user.Id, externalId, fieldId);
     }
 
@@ -378,19 +378,19 @@ public sealed class TrashTests(AgFieldHubFactory factory) : IClassFixture<AgFiel
 
     private sealed record Scenario(WebClient Client, HttpClient Device, Guid UserId, Guid ExternalId, Guid FieldId)
     {
-        public Task<TrashItemDto[]> TrashAsync() => Client.GetJsonAsync<TrashItemDto[]>("/app/api/trash");
+        public Task<TrashItemDto[]> TrashAsync() => Client.GetJsonAsync<TrashItemDto[]>("~/trash");
 
         /// <summary>Deletes the field permanently, naming the trash entry the user saw (by default the current one).</summary>
         public async Task<HttpResponseMessage> DeletePermanentlyAsync(DateTimeOffset? seen = null)
         {
             var trashedAt = seen ?? (await TrashAsync()).Single(item => item.Id == FieldId).TrashedAt;
-            return await Client.DeleteAsync($"/app/api/fields/{FieldId}?trashedAt={Uri.EscapeDataString(trashedAt.ToString("O"))}");
+            return await Client.DeleteAsync($"~/fields/{FieldId}?trashedAt={Uri.EscapeDataString(trashedAt.ToString("O"))}");
         }
 
         public Task<HttpResponseMessage> EmptyTrashAsync(IEnumerable<TrashItemDto> seen) =>
-            Client.PostAsync("/app/api/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) });
+            Client.PostAsync("~/trash/empty", new { fields = seen.Select(item => new { item.Id, item.TrashedAt }) });
 
-        public Task<DetailDto> DetailAsync() => Client.GetJsonAsync<DetailDto>($"/app/api/fields/{FieldId}");
+        public Task<DetailDto> DetailAsync() => Client.GetJsonAsync<DetailDto>($"~/fields/{FieldId}");
     }
 
     private sealed record FieldDto(Guid Id, string Name);

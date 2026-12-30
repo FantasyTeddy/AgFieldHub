@@ -17,7 +17,7 @@ const apiKey = "AgFieldHub-3f2b9c1e-8a4d-4f6b-9e2a-7c5d1b0e4a93";
 describe("devices", () => {
   it("lists the devices with when they were last seen (DEV-03)", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/devices"
+      request.path === "/app/api/farms/farm-1/devices"
         ? {
             body: [
               device,
@@ -32,7 +32,7 @@ describe("devices", () => {
         : { body: { account: testAccount } },
     );
 
-    renderAt("/devices", <App />);
+    renderAt("/farms/farm-1/devices", <App />);
 
     const list = await screen.findByRole("list", { name: "Devices" });
     // The guide for moving from AgShare stays reachable here (UI-08), below the address every device needs.
@@ -56,13 +56,13 @@ describe("devices", () => {
       revokedAt: "2026-11-18T10:00:00+00:00",
     };
     fakeServer((request) =>
-      request.path === "/app/api/devices"
+      request.path === "/app/api/farms/farm-1/devices"
         ? { body: [device, office] }
         : request.path.endsWith("/activity")
           ? { body: [] }
           : { body: { account: testAccount } },
     );
-    renderAt(`/devices/${device.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${device.id}`, <App />);
 
     const fendt = await screen.findByRole("link", { name: /^Fendt 724/ });
     expect(fendt).toHaveAttribute("aria-current", "page");
@@ -116,9 +116,9 @@ describe("devices", () => {
     };
     fakeServer((request) => {
       switch (request.path) {
-        case "/app/api/devices":
+        case "/app/api/farms/farm-1/devices":
           return { body: [device] };
-        case "/app/api/fields":
+        case "/app/api/farms/farm-1/fields":
           return {
             body: [
               field,
@@ -126,7 +126,7 @@ describe("devices", () => {
               { ...field, id: "f3", name: "Brook", boundary: null },
             ],
           };
-        case "/app/api/trash":
+        case "/app/api/farms/farm-1/trash":
           return {
             body: [
               {
@@ -140,7 +140,7 @@ describe("devices", () => {
               },
             ],
           };
-        case `/app/api/devices/${device.id}/activity`:
+        case `/app/api/farms/farm-1/devices/${device.id}/activity`:
           return {
             body: [
               change("Restoration", "f3", "Brook"),
@@ -153,7 +153,7 @@ describe("devices", () => {
           return { body: { account: testAccount } };
       }
     });
-    renderAt(`/devices/${device.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${device.id}`, <App />);
 
     const changes = await screen.findByRole("region", { name: "Last changes" });
     const rows = await within(changes).findAllByRole("listitem");
@@ -167,7 +167,7 @@ describe("devices", () => {
     ]);
     expect(
       within(rows[3]).getByRole("link", { name: "Mill Field" }),
-    ).toHaveAttribute("href", "/fields/f1");
+    ).toHaveAttribute("href", "/farms/farm-1/fields/f1");
     // As in the lists of fields: an empty frame without a boundary, dashed in the trash, yellow in conflict.
     const shapes = rows.map((row) => row.querySelector("[aria-hidden]"));
     expect(shapes[0]).toHaveAttribute("data-empty");
@@ -186,10 +186,10 @@ describe("devices", () => {
     };
     fakeServer((request) => {
       if (request.method === "DELETE") {
-        deleted = request.path === `/app/api/devices/${device.id}`;
+        deleted = request.path === `/app/api/farms/farm-1/devices/${device.id}`;
         return { status: 204 };
       }
-      return request.path === "/app/api/devices"
+      return request.path === "/app/api/farms/farm-1/devices"
         ? {
             body: deleted ? [office] : [{ ...device, canDelete: true }, office],
           }
@@ -197,7 +197,7 @@ describe("devices", () => {
           ? { body: [] }
           : { body: { account: testAccount } };
     });
-    renderAt(`/devices/${device.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${device.id}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete device" }),
@@ -222,13 +222,13 @@ describe("devices", () => {
         sent = true;
         return { status: 409, body: { code: "DeviceInHistory" } };
       }
-      return request.path === "/app/api/devices"
+      return request.path === "/app/api/farms/farm-1/devices"
         ? { body: [{ ...device, canDelete: !sent }] }
         : request.path.endsWith("/activity")
           ? { body: [] }
           : { body: { account: testAccount } };
     });
-    renderAt(`/devices/${device.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${device.id}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Delete device" }),
@@ -255,11 +255,14 @@ describe("devices", () => {
 
   it("says when the device of an address does not exist", async () => {
     fakeServer((request) =>
-      request.path === "/app/api/devices"
+      request.path === "/app/api/farms/farm-1/devices"
         ? { body: [device] }
         : { body: { account: testAccount } },
     );
-    renderAt("/devices/0195a1b2-0000-7000-8000-00000000dead", <App />);
+    renderAt(
+      "/farms/farm-1/devices/0195a1b2-0000-7000-8000-00000000dead",
+      <App />,
+    );
 
     expect(
       await screen.findByText("This device does not exist."),
@@ -272,10 +275,13 @@ describe("devices", () => {
   it("guides through the set-up and confirms the first contact (DEV-02, DEV-04)", async () => {
     let contacted = false;
     const requests = fakeServer((request) => {
-      if (request.method === "POST" && request.path === "/app/api/devices") {
+      if (
+        request.method === "POST" &&
+        request.path === "/app/api/farms/farm-1/devices"
+      ) {
         return { status: 201, body: { device, apiKey } };
       }
-      if (request.path === `/app/api/devices/${device.id}`) {
+      if (request.path === `/app/api/farms/farm-1/devices/${device.id}`) {
         return {
           body: {
             ...device,
@@ -283,7 +289,7 @@ describe("devices", () => {
           },
         };
       }
-      if (request.path === "/app/api/devices") {
+      if (request.path === "/app/api/farms/farm-1/devices") {
         return {
           body: requests.some((r) => r.method === "POST")
             ? [
@@ -297,7 +303,7 @@ describe("devices", () => {
       }
       return { body: { account: testAccount } };
     });
-    renderAt("/devices/new", <App />);
+    renderAt("/farms/farm-1/devices/new", <App />);
 
     // The recommendation of one key per device is part of the set-up (DEV-04).
     expect(
@@ -350,10 +356,10 @@ describe("devices", () => {
       if (request.path.endsWith("/activity")) {
         return { body: [] };
       }
-      if (request.path === `/app/api/devices/${device.id}/key`) {
+      if (request.path === `/app/api/farms/farm-1/devices/${device.id}/key`) {
         return { body: { device: { ...device, lastSeenAt: seen }, apiKey } };
       }
-      if (request.path === "/app/api/devices") {
+      if (request.path === "/app/api/farms/farm-1/devices") {
         return {
           body: [
             { ...device, lastSeenAt: seen },
@@ -365,7 +371,7 @@ describe("devices", () => {
           ],
         };
       }
-      if (request.path === `/app/api/devices/${device.id}`) {
+      if (request.path === `/app/api/farms/farm-1/devices/${device.id}`) {
         // A later contact can only come from the new key, because the old one stops working.
         return {
           body: {
@@ -376,7 +382,7 @@ describe("devices", () => {
       }
       return { body: { account: testAccount } };
     });
-    renderAt(`/devices/${device.id}`, <App />);
+    renderAt(`/farms/farm-1/devices/${device.id}`, <App />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Replace key" }),

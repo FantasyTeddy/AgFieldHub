@@ -143,10 +143,10 @@ const fields = [
 function server(body: unknown) {
   return fakeServer(
     (request) => {
-      if (request.path === "/app/api/dashboard") {
+      if (request.path === "/app/api/farms/farm-1/dashboard") {
         return { body };
       }
-      if (request.path === "/app/api/fields") {
+      if (request.path === "/app/api/farms/farm-1/fields") {
         return { body: fields };
       }
       return { body: { account: testAccount } };
@@ -168,7 +168,7 @@ describe("dashboard", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add device" })).toHaveAttribute(
       "href",
-      "/devices/new",
+      "/farms/farm-1/devices/new",
     );
     expect(
       screen.getByRole("heading", { name: "Moving from AgShare" }),
@@ -192,7 +192,7 @@ describe("dashboard", () => {
     // The total area comes from the field list.
     expect(
       await screen.findByRole("link", { name: "3 fields, 2.50 ha" }),
-    ).toHaveAttribute("href", "/fields");
+    ).toHaveAttribute("href", "/farms/farm-1/fields");
     // The tab keeps the name of the page.
     expect(document.title).toMatch(/^Overview/);
   });
@@ -219,10 +219,10 @@ describe("dashboard", () => {
       let current = fields;
       fakeServer(
         (request) => {
-          if (request.path === "/app/api/dashboard") {
+          if (request.path === "/app/api/farms/farm-1/dashboard") {
             return { body: dashboard };
           }
-          if (request.path === "/app/api/fields") {
+          if (request.path === "/app/api/farms/farm-1/fields") {
             return { body: current };
           }
           return { body: { account: testAccount } };
@@ -270,16 +270,16 @@ describe("dashboard", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Check East and North" }),
-    ).toHaveAttribute("href", `/fields/${east}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${east}`);
     // Neither is the main one: each name leads to its field.
     const tasks = screen.getByRole("region", { name: "Needs your attention" });
     expect(within(tasks).getByRole("link", { name: "East" })).toHaveAttribute(
       "href",
-      `/fields/${east}`,
+      `/farms/farm-1/fields/${east}`,
     );
     expect(within(tasks).getByRole("link", { name: "North" })).toHaveAttribute(
       "href",
-      `/fields/${north}`,
+      `/farms/farm-1/fields/${north}`,
     );
   });
 
@@ -351,18 +351,18 @@ describe("dashboard", () => {
       within(attention).getByRole("link", {
         name: "Resolve the conflict in North",
       }),
-    ).toHaveAttribute("href", `/fields/${north}/conflicts/c1`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${north}/conflicts/c1`);
     expect(
       within(attention).getByRole("link", {
         name: "Resolve the conflict in South",
       }),
-    ).toHaveAttribute("href", `/fields/${south}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${south}`);
     expect(
       within(attention).getByRole("link", { name: "Check South" }),
-    ).toHaveAttribute("href", `/fields/${south}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${south}`);
     expect(
       within(attention).getByRole("link", { name: "Check East and North" }),
-    ).toHaveAttribute("href", `/fields/${east}`);
+    ).toHaveAttribute("href", `/farms/farm-1/fields/${east}`);
   });
 
   it("shows the first entries and the others on request", async () => {
@@ -402,7 +402,7 @@ describe("dashboard", () => {
     expect(devices).toHaveTextContent("Fendt 7241 hour ago");
     expect(
       within(devices).getByRole("link", { name: "Fendt 724" }),
-    ).toHaveAttribute("href", "/devices/d1");
+    ).toHaveAttribute("href", "/farms/farm-1/devices/d1");
     // One section, with the days as headings in it.
     const activity = screen.getByRole("region", { name: "Activity" });
     const day = (time: string) =>
@@ -414,14 +414,14 @@ describe("dashboard", () => {
     expect(north3).toHaveTextContent("Uploaded by Fendt 724, version 3");
     expect(within(north3).getByRole("link", { name: "North" })).toHaveAttribute(
       "href",
-      `/fields/${north}`,
+      `/farms/farm-1/fields/${north}`,
     );
     const older = day(threeDaysAgo);
     expect(older).toHaveTextContent("You moved it to the trash");
     expect(older).not.toHaveTextContent("North");
     expect(within(older).getByRole("link", { name: "East" })).toHaveAttribute(
       "href",
-      `/fields/${east}`,
+      `/farms/farm-1/fields/${east}`,
     );
   });
 

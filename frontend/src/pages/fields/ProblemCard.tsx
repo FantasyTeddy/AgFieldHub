@@ -37,6 +37,7 @@ import { useListFormat, usePartName, useSource } from "./parts.ts";
 import { problemKey, useReplacedSource, type Problem } from "./problems.ts";
 import classes from "./ProblemCard.module.css";
 import { MoveToTrashButton } from "./TrashButtons.tsx";
+import { useFarmPath } from "../../api/farms.ts";
 
 interface CardProps {
   legend: LegendItem[];
@@ -75,6 +76,7 @@ function ConflictCard({
   conflict: FieldConflict;
 }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const title = useConflictTitle();
   return (
     <StageCard
@@ -86,7 +88,7 @@ function ConflictCard({
       actions={
         <Button
           component={Link}
-          to={`/fields/${field.id}/conflicts/${conflict.id}`}
+          to={inFarm(`/fields/${field.id}/conflicts/${conflict.id}`)}
         >
           {t("fields.conflicts.open")}
         </Button>
@@ -286,6 +288,7 @@ function DuplicateCard({
   other: FieldListItem;
 }) {
   const { t } = useTranslation();
+  const inFarm = useFarmPath();
   const dismiss = useDismissDuplicate();
   return (
     <StageCard
@@ -298,7 +301,11 @@ function DuplicateCard({
           values={{ other: other.name }}
           components={{
             field: (
-              <Anchor component={Link} to={`/fields/${other.id}`} inherit />
+              <Anchor
+                component={Link}
+                to={inFarm(`/fields/${other.id}`)}
+                inherit
+              />
             ),
           }}
         />

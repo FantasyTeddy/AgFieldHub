@@ -95,6 +95,38 @@ public sealed class ManagementCommandsTests(AgFieldHubFactory factory) : IClassF
     }
 
     [Fact]
+    [Requirement("FRM-01")]
+    public async Task Device_add_asks_for_the_farm_only_when_the_user_has_several()
+    {
+        var user = await factory.AddUserAsync();
+        var first = await factory.FarmOfAsync(user.Id);
+        Guid second;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var farms = scope.ServiceProvider.GetRequiredService<FarmOperations>();
+            second = (await farms.CreateAsync(user.Id, "Baker & Sons", TestContext.Current.CancellationToken)).Id;
+            await farms.CreateAsync(user.Id, "Twin", TestContext.Current.CancellationToken);
+            await farms.CreateAsync(user.Id, "Twin", TestContext.Current.CancellationToken);
+        }
+
+        foreach (string[] unclear in new[] { Array.Empty<string>(), ["--farm", "Twin"], ["--farm", "Unknown"], ["--farm", $"{Guid.NewGuid()}"] })
+        {
+            var (refused, _, error) = await RunAsync(["device", "add", user.Email, "Tractor", .. unclear]);
+            Assert.Equal(1, refused);
+            Assert.Contains($"{first}  (without a name)", error, StringComparison.Ordinal);
+            Assert.Contains($"{second}  Baker & Sons", error, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(0, (await RunAsync("device", "add", user.Email, "By name", "--farm", "baker & sons")).ExitCode);
+        Assert.Equal(0, (await RunAsync("device", "add", user.Email, "By id", "--farm", $"{first}")).ExitCode);
+
+        await using var check = factory.Services.CreateAsyncScope();
+        var devices = check.ServiceProvider.GetRequiredService<DeviceOperations>();
+        Assert.Equal("By name", Assert.Single(await devices.ListAsync(second, TestContext.Current.CancellationToken)).Name);
+        Assert.Equal("By id", Assert.Single(await devices.ListAsync(first, TestContext.Current.CancellationToken)).Name);
+    }
+
+    [Fact]
     public async Task Device_add_fails_for_an_unknown_user()
     {
         var (exitCode, _, error) = await RunAsync("device", "add", "nobody@example.com", "Tractor");

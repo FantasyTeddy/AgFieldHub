@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Microsoft.OpenApi;
 
 namespace AgFieldHub.Host;
 
@@ -134,6 +135,7 @@ internal static class AgFieldHubApplication
         services.AddHostedService(provider => provider.GetRequiredService<BackgroundMailer>());
         services.AddScoped<FieldViews>();
         services.AddSingleton<DuplicateCache>();
+        services.AddScoped<FarmOperations>();
         services.AddScoped<FieldUserOperations>();
 
         services.AddSingleton<IFormatReader, AgShareUploadReader>();
@@ -165,6 +167,24 @@ internal static class AgFieldHubApplication
             {
                 document.Info.Title = "AgFieldHub web API";
                 document.Info.Version = "1";
+                return Task.CompletedTask;
+            });
+
+            // The check of the farm reads its id from the address, not the single endpoints, so it has to be described here.
+            options.AddOperationTransformer((operation, context, _) =>
+            {
+                if (context.Description.RelativePath?.Contains("{farmId", StringComparison.Ordinal) == true)
+                {
+                    operation.Parameters ??= [];
+                    operation.Parameters.Insert(0, new OpenApiParameter
+                    {
+                        Name = "farmId",
+                        In = ParameterLocation.Path,
+                        Required = true,
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" },
+                    });
+                }
+
                 return Task.CompletedTask;
             });
 

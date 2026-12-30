@@ -41,6 +41,7 @@ import { ProblemCard } from "./ProblemCard.tsx";
 import { problemKey, useProblemOnMap, useProblems } from "./problems.ts";
 import { MoveToTrashButton, RemoveButton } from "./TrashButtons.tsx";
 import classes from "./FieldPage.module.css";
+import { useFarmId, useFarmPath } from "../../api/farms.ts";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -280,7 +281,8 @@ function OpenVersion({
   versionId: string;
   onClose: () => void;
 }) {
-  const query = useQuery(versionQuery(field.id, versionId));
+  const farmId = useFarmId();
+  const query = useQuery(versionQuery(farmId, field.id, versionId));
   if (query.isPending) {
     return <Loader size="sm" />;
   }
@@ -296,6 +298,7 @@ function InTrash({ field }: { field: FieldDetail }) {
   const format = useFormat();
   const deletion = useDeletion();
   const navigate = useNavigate();
+  const inFarm = useFarmPath();
   const restore = useRestoreFromTrash(field.id);
   const remove = useDeletePermanently(field.id);
   return (
@@ -332,7 +335,7 @@ function InTrash({ field }: { field: FieldDetail }) {
             onConfirm={() =>
               remove
                 .mutateAsync(field.trashedAt ?? "")
-                .then(() => navigate("/fields/trash"))
+                .then(() => navigate(inFarm("/fields/trash")))
             }
           />
         </>
@@ -422,6 +425,8 @@ function FieldOnMap({
 
 function FieldDetails({ field }: { field: FieldDetail }) {
   const { t } = useTranslation();
+  const farmId = useFarmId();
+  const inFarm = useFarmPath();
   const format = useFormat();
   /** The version compared with the current one. */
   const [chosen, setChosen] = useState<string | null>(null);
@@ -450,7 +455,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
   // The figures are those of what the map shows.
   const version =
     useQuery({
-      ...versionQuery(field.id, chosen ?? ""),
+      ...versionQuery(farmId, field.id, chosen ?? ""),
       enabled: chosen !== null,
     }).data ?? null;
   const compared = chosen === null ? null : version;
@@ -459,7 +464,7 @@ function FieldDetails({ field }: { field: FieldDetail }) {
   return (
     <Page
       title={field.state.name}
-      back={{ to: "/fields", label: t("fields.back") }}
+      back={{ to: inFarm("/fields"), label: t("fields.back") }}
       badges={
         field.openConflicts > 0 && (
           <StatusBadge status="conflict">{t("fields.conflict")}</StatusBadge>
@@ -547,7 +552,7 @@ export function EmptyMap() {
 export function FieldPage() {
   const { t } = useTranslation();
   const { id = "" } = useParams();
-  const query = useQuery(fieldQuery(id));
+  const query = useQuery(fieldQuery(useFarmId(), id));
 
   if (query.isPending) {
     return <Loading />;

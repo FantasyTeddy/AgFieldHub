@@ -239,13 +239,13 @@ test("the account menu works on devices that ask for reduced motion (NFR-09)", a
     .getByRole("button", { name: new RegExp(`^${texts.account.menu}`) })
     .click();
   // Opened with the mouse, no item looks chosen; the arrow keys mark one.
-  const settings = page.getByRole("menuitem", { name: texts.nav.settings });
+  const first = page.getByRole("menuitem", { name: texts.farm.manage });
   const none = "rgba(0, 0, 0, 0)";
-  await expect(settings).toHaveCSS("background-color", none);
+  await expect(first).toHaveCSS("background-color", none);
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowUp");
-  await expect(settings).not.toHaveCSS("background-color", none);
-  await settings.click();
+  await expect(first).not.toHaveCSS("background-color", none);
+  await page.getByRole("menuitem", { name: texts.nav.settings }).click();
 
   await expect(
     page.getByRole("heading", { level: 1, name: texts.settings.title }),

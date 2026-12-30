@@ -124,6 +124,10 @@
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
+  }
+
+  /* Someone without a farm has no navigation. */
+  .shell:has(> .bottomNav) {
     padding-bottom: calc(60px + env(safe-area-inset-bottom));
   }
 

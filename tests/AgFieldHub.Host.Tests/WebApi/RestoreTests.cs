@@ -102,7 +102,7 @@ public sealed class RestoreTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         var versions = (await scenario.DetailAsync()).History.SelectMany(group => group.Versions).ToList();
         var restore = versions.Single(version => version.Number == 3).Id;
         await scenario.Client.PostAsync(scenario.RestorePath(2), null);
-        using (var again = await scenario.Client.PostAsync($"/app/api/fields/{scenario.FieldId}/versions/{restore}/restore", null))
+        using (var again = await scenario.Client.PostAsync($"~/fields/{scenario.FieldId}/versions/{restore}/restore", null))
         {
             Assert.Equal(HttpStatusCode.OK, again.StatusCode);
         }
@@ -158,7 +158,7 @@ public sealed class RestoreTests(AgFieldHubFactory factory) : IClassFixture<AgFi
 
         using var byStranger = await stranger.PostAsync(scenario.RestorePath(1), null);
         using var foreignVersion = await scenario.Client.PostAsync(
-            $"/app/api/fields/{scenario.FieldId}/versions/{otherFieldVersion}/restore", null);
+            $"~/fields/{scenario.FieldId}/versions/{otherFieldVersion}/restore", null);
 
         Assert.Equal(HttpStatusCode.NotFound, byStranger.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, foreignVersion.StatusCode);
@@ -192,7 +192,7 @@ public sealed class RestoreTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         await AgShareUploads.UploadAsync(deviceClient, externalId, AgShareUploads.Field("North", side: 120));
         factory.Clock.Advance(TimeSpan.FromHours(1));
 
-        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("/app/api/fields")).Single().Id;
+        var fieldId = (await client.GetJsonAsync<FieldIdDto[]>("~/fields")).Single().Id;
         var scenario = new Scenario(client, deviceClient, externalId, fieldId, []);
         var detail = await scenario.DetailAsync();
         var versions = detail.History.SelectMany(group => group.Versions).OrderBy(version => version.Number).Select(version => version.Id);
@@ -201,9 +201,9 @@ public sealed class RestoreTests(AgFieldHubFactory factory) : IClassFixture<AgFi
 
     private sealed record Scenario(WebClient Client, HttpClient Device, Guid ExternalId, Guid FieldId, Guid[] Versions)
     {
-        public string RestorePath(int number) => $"/app/api/fields/{FieldId}/versions/{Versions[number - 1]}/restore";
+        public string RestorePath(int number) => $"~/fields/{FieldId}/versions/{Versions[number - 1]}/restore";
 
-        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"/app/api/fields/{FieldId}");
+        public Task<FieldDetailDto> DetailAsync() => Client.GetJsonAsync<FieldDetailDto>($"~/fields/{FieldId}");
     }
 
     private sealed record FieldIdDto(Guid Id);

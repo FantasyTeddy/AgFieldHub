@@ -48,11 +48,16 @@ export function fieldUpload(
   };
 }
 
-/** Creates a device for the logged-in user through the web API and returns its key. */
-export async function createDevice(page: Page, name: string): Promise<string> {
+/** Creates a device through the web API, in the given farm or the first one of the logged-in user. Returns its key. */
+export async function createDevice(
+  page: Page,
+  name: string,
+  farmId?: string,
+): Promise<string> {
+  const farm = farmId ?? (await firstFarmId(page));
   const cookies = await page.context().cookies();
   const token = cookies.find((cookie) => cookie.name === "XSRF-TOKEN")?.value;
-  const response = await page.request.post("/app/api/devices", {
+  const response = await page.request.post(`/app/api/farms/${farm}/devices`, {
     data: { name },
     headers: { "X-XSRF-TOKEN": decodeURIComponent(token ?? "") },
   });
@@ -67,6 +72,22 @@ export async function createDevice(page: Page, name: string): Promise<string> {
     throw new Error("The response has no API key.");
   }
   return body.apiKey;
+}
+
+async function firstFarmId(page: Page): Promise<string> {
+  const farms: unknown = await (
+    await page.request.get("/app/api/farms")
+  ).json();
+  const first: unknown = Array.isArray(farms) ? farms[0] : undefined;
+  if (
+    typeof first !== "object" ||
+    first === null ||
+    !("id" in first) ||
+    typeof first.id !== "string"
+  ) {
+    throw new Error("The user has no farm.");
+  }
+  return first.id;
 }
 
 /** Uploads a complete field as AgOpenGPS does. */
