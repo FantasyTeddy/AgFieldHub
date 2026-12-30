@@ -9,7 +9,7 @@ This document lists the functional and non-functional requirements for the first
 
 AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
 
-Sharing fields with other accounts, and by link, is planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
+Sharing a field by link is also planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
 
 ## 2. Conventions
 
@@ -40,12 +40,12 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Every request is authenticated by the header `Authorization: ApiKey <key>`.
   - Requests with a missing, unknown or revoked key receive `401`.
   - Acceptance: the AgOpenGPS connection test reports success for a valid key and "invalid API key" for an invalid or revoked one.
-- **API-02: Field list** (agreed; ADR-0007, ADR-0008)
-  - `GET /api/fields` returns the user's fields that are not in the trash, in the format of `GetOwnFieldDto`.
+- **API-02: Field list** (agreed; ADR-0007, ADR-0008; amended 2026-12-30)
+  - `GET /api/fields` returns the user's fields that are not in the trash, and the fields shared with the user (SHR-03), in the format of `GetOwnFieldDto`.
   - Acceptance: the AgOpenGPS download dialog lists exactly these fields.
-- **API-03: Field download** (agreed; ADR-0007, ADR-0008)
+- **API-03: Field download** (agreed; ADR-0007, ADR-0008; amended 2026-12-30)
   - `GET /api/fields/{id}` returns the current version in the format of `GetFieldDto`.
-  - It returns `404` for unknown fields, for fields of other users, and for fields in the trash.
+  - It returns `404` for unknown fields, for fields of other users that are not shared with the user, and for fields in the trash.
   - Acceptance: a field downloaded into AgOpenGPS shows the boundary and guidance lines of the current version.
 - **API-04: Full upload** (agreed; ADR-0007, ADR-0008)
   - `PUT /api/fields/{id}` creates a field or uploads a complete new state.
@@ -60,8 +60,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Each one is applied to the current version according to [section 4.3](#43-conflicts-con).
   - For a field that does not exist or is in the trash, they return `404`, so the client falls back to a full upload.
   - Acceptance: the incremental uploads of the AgOpenGPS `develop` branch produce the same server state as full uploads of the same changes.
-- **API-06: Field deletion** (agreed; ADR-0008)
-  - `DELETE /api/fields/{id}` moves the field to the trash ([section 4.4](#44-deletion-and-trash-del)).
+- **API-06: Field deletion** (agreed; ADR-0008; amended 2026-12-30)
+  - `DELETE /api/fields/{id}` moves the field to the trash ([section 4.4](#44-deletion-and-trash-del)). For a field shared with the user, it only ends the share (SHR-05).
   - Acceptance: after deleting a field in AgOpenGPS `develop`, it no longer appears in the field list and can be restored in the web interface.
 - **API-07: Public field search** (agreed; ADR-0008)
   - `GET /api/fields/public` returns `200` with an empty list.
@@ -174,8 +174,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **DEL-01: Trash** (agreed; ADR-0008)
   - Deleted fields are moved to a trash and can be restored in the web interface.
   - Acceptance: a deleted field appears in the trash and, after restoring, in the field list with its full history.
-- **DEL-02: Restore by upload** (agreed; ADR-0008)
-  - An upload to a field in the trash restores it as a new version, with a notice (CON-06).
+- **DEL-02: Restore by upload** (agreed; ADR-0008; amended 2026-12-30)
+  - An upload from a device of the owner to a field in the trash restores it as a new version, with a notice (CON-06). For devices of others, see SHR-05.
   - The web interface shows which device deleted the field and which device restored it.
   - Acceptance: an automated test, and a manual test with two AgOpenGPS installations.
 - **DEL-03: Permanent deletion** (agreed; ADR-0008)
@@ -278,8 +278,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - When the server cannot be reached, the page keeps what it shows and says so, with the time of the last answer. It loads again once the server is back. (Added 2026-12-28.)
   - There is no separate user manual in v1.
   - Acceptance: review of each workflow.
-- **UI-09: Account settings** (agreed; discovery; amended 2026-12-29)
-  - Users can change their email address, password, language and unit system (metric or imperial).
+- **UI-09: Account settings** (agreed; discovery; amended 2026-12-30)
+  - Users can change their name (SHR-04), email address, password, language and unit system (metric or imperial).
   - With email set up, a new email address must be confirmed with a link sent to it and the password of the account. Until then, the account keeps its present address. After the change, the old address is told by email.
   - Acceptance: review.
 
@@ -326,8 +326,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - version information and the update notice.
   - The server language is the main language of an installation: for the operator's texts (ACC-10) when the visitor's language is not written, and for emails to people whose language is not known, such as invitations. It is pre-set to the language of the admin at set-up.
   - Acceptance: review.
-- **ACC-08: Visibility** (agreed; ADR-0008)
-  - Fields are private by default.
+- **ACC-08: Visibility** (agreed; ADR-0008; amended 2026-12-30)
+  - Fields are private by default. Other users see a field only if it is shared with them (SHR).
   - The public flag from clients is honoured (API-08). There is no public field page in v1.
   - Acceptance: a new field is not public.
 - **ACC-09: Account deletion** (agreed; discovery)
@@ -407,6 +407,36 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **LANG-03: Formatting** (agreed; ADR-0010)
   - Dates, numbers and units are formatted according to the user's language and unit system.
   - Acceptance: review in both languages and both unit systems.
+
+### 4.11 Sharing (SHR)
+
+Fields can be shared with other accounts on the same server ([ADR-0038](adr/0038-sharing-between-accounts.md)). The **recipient** is the person a field is shared with.
+
+- **SHR-01: Offering a field** (agreed; ADR-0038)
+  - The owner shares a field with one person, by entering their email address.
+  - The answer is the same whether or not an account with this address exists.
+  - Acceptance: the answers for a known and an unknown address do not differ.
+- **SHR-02: Accepting** (agreed; ADR-0038)
+  - The recipient accepts or declines the offer in the web interface.
+  - Acceptance: before the offer is accepted, the field is not in the field list of the recipient or their devices.
+- **SHR-03: Editing** (agreed; ADR-0038)
+  - The recipient's devices list, download and upload the field. Their uploads follow the same rules as those of the owner's devices ([section 4.3](#43-conflicts-con)).
+  - The recipient sees the whole history, and can restore versions, resolve conflicts, and handle notices and attention entries.
+  - Only the owner can move the field to the trash, delete it permanently or share it.
+  - Acceptance:
+    - the request sequences of two devices of one account give the same history and conflicts as with devices of the owner and a recipient;
+    - a recipient cannot delete or share the owner's field.
+- **SHR-04: Name for the recipient** (agreed; ADR-0038)
+  - An account has a name. It is asked for at the latest when the user shares a field for the first time.
+  - For the recipient, the field's name is followed by the owner's name, for example "Home (Miller)". The recipient can change the owner's name when accepting; after that, it stays the same for this share.
+  - Acceptance: a recipient's device downloads and uploads the field, and the owner's field keeps its name.
+- **SHR-05: Ending a share** (agreed; ADR-0038)
+  - The owner and the recipient can end a share. If the recipient deletes the field, on a device or in the web interface, only the share ends.
+  - If a device of the recipient uploads the field after that, it becomes a new field of the recipient. The same happens while the owner's field is in the trash; the upload does not restore it.
+  - Acceptance: after each way of ending a share, the owner's field is unchanged, and a later upload from the recipient's device creates a field of the recipient.
+- **SHR-06: Own copies** (agreed; ADR-0038)
+  - A shared field has its own external id for each recipient. A copy that the recipient already has stays a separate field, and both are marked as possible duplicates (VER-07).
+  - Acceptance: a recipient who already has a field with the owner's external id accepts the share, and has two separate fields.
 
 ## 5. Non-functional requirements
 
