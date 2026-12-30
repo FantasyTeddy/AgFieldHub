@@ -32,7 +32,7 @@ Each person should have an account of their own. People who work with the same f
 
 Fields and devices belong to a farm. All devices of a farm share its fields, and all its members see them. Each new account gets a farm called "My farm", except when it is created with an invitation to a farm. For someone who works alone, nothing needs to be set up.
 
-"Manage farm" is in the account menu or, for someone with several farms, in the menu under the name of the farm. There, owners rename the farm, invite people, remove them, and change their role:
+"Manage farm" is in the menu under the name of the farm. There, owners rename the farm, invite people, remove them, and change their role:
 
 | | Member | Owner |
 |---|---|---|

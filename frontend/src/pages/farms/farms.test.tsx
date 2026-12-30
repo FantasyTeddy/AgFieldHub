@@ -137,11 +137,14 @@ const openMenu = async (name: string | RegExp) => {
 };
 
 describe("farms (FRM-06)", () => {
-  it("leaves the header as it is for someone with one farm, which is managed in the account menu", async () => {
+  it("has the menu of the farm at the same place for someone with one farm", async () => {
     server([testFarm]);
     open("/");
 
-    const menu = await openMenu(/^Account/);
+    const menu = await openMenu("Farm: My farm");
+    expect(
+      within(menu).getByRole("menuitem", { name: "My farm" }),
+    ).toHaveAttribute("aria-current", "true");
     expect(
       within(menu).getByRole("menuitem", { name: "Manage farm" }),
     ).toHaveAttribute("href", "/farms/farm-1/manage");
@@ -150,8 +153,9 @@ describe("farms (FRM-06)", () => {
     ).toHaveAttribute("href", "/farms/new");
     const header = screen.getByRole("banner");
     expect(within(header).getByText("AgFieldHub")).toBeInTheDocument();
+    const account = await openMenu(/^Account/);
     expect(
-      screen.queryByRole("button", { name: /^Farm/ }),
+      within(account).queryByRole("menuitem", { name: /farm/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -183,10 +187,6 @@ describe("farms (FRM-06)", () => {
     expect(
       requests.filter(({ path }) => path.includes("/farm-1/")),
     ).toHaveLength(0);
-    const account = await openMenu(/^Account/);
-    expect(
-      within(account).queryByRole("menuitem", { name: "New farm" }),
-    ).not.toBeInTheDocument();
   });
 
   it("counts a conflict of a farm that is not open, and leads into that farm", async () => {

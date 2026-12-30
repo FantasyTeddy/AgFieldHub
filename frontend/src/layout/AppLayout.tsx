@@ -98,7 +98,7 @@ function Content() {
 export function AppLayout() {
   const { t } = useTranslation();
   const { behindWindow } = use(PageFrameContext);
-  const { farms, farm } = useFarmPlace();
+  const { farm } = useFarmPlace();
   // A farm that is to be deleted has only the page that says so (FRM-08).
   const openFarm = farm?.deletion ? null : farm;
   const { isAdmin } = useRequiredAccount();
@@ -119,11 +119,7 @@ export function AppLayout() {
           data-mantine-color-scheme="dark"
         >
           <header className={classes.header}>
-            {farm !== null && farms.length > 1 ? (
-              <FarmMenu farm={farm} />
-            ) : (
-              <Brand />
-            )}
+            {farm === null ? <Brand /> : <FarmMenu farm={farm} />}
             <div className={classes.account}>
               {/* Without a farm, it only has something for admins. */}
               {(farm !== null || isAdmin) && <AttentionBell />}

@@ -240,7 +240,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 - **UI-01: Navigation** (agreed; discovery; amended 2026-12-30)
   - The main navigation is Overview, Fields and Devices. On phones, it is a bar at the bottom of the screen.
-  - The settings and, for admins, the administration are reached through the account menu, as are the guide on the website and the form for reporting problems on GitHub. The farm and its members are reached there too or, with several farms, in the menu of the farm's name (FRM-06). Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
+  - The settings and, for admins, the administration are reached through the account menu, as are the guide on the website and the form for reporting problems on GitHub. The farm and its members are reached in the menu of the farm's name (FRM-06). Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
   - Export and the trash are reached from Fields.
   - Acceptance: review against this structure.
 - **UI-02: Overview** (agreed; discovery; amended 2026-12-28)
@@ -438,9 +438,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - If an admin deletes the account of the only owner, the person who joined first becomes an owner when the account is deleted for good, unless the farm has another owner by then.
   - The history of a farm that remains shows "Deleted account" for what the person did.
   - Acceptance: an automated test for each case.
-- **FRM-06: Farms in the web interface** (agreed; 2026-12-30)
-  - The web interface shows one farm at a time. A user with several farms sees the name of the open farm in the header, and changes the farm in its menu. The menu shows which farms have conflicts.
-  - For a user with one farm, the header stays as it is, and the window of the farm is reached through the account menu.
+- **FRM-06: Farms in the web interface** (agreed; amended 2026-12-30)
+  - The web interface shows one farm at a time. The name of the open farm is in the header, below that of AgFieldHub. In its menu, the user changes the farm, opens its window and creates another farm. The menu shows which farms have conflicts.
+  - The menu is at the same place for a user with one farm and with several.
   - Members see the window without what only owners can do.
   - Acceptance: with two farms, a conflict in the farm that is not open is counted by the bell, and its entry opens the field in the right farm.
 - **FRM-07: Names of people** (agreed; 2026-12-30)

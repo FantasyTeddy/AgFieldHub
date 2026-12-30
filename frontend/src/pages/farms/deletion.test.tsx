@@ -131,7 +131,7 @@ describe("deleting a farm (FRM-08)", () => {
       screen.getByText("Deleted by Thomas Miller on Dec 30, 2026."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Account/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Farm:/ }));
     expect(
       await screen.findByRole("menuitem", { name: "New farm" }),
     ).toBeInTheDocument();

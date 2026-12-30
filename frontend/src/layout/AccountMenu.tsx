@@ -12,11 +12,9 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { useFarmPlace } from "../api/farms.ts";
 import { useLogout, useRequiredAccount } from "../api/session.ts";
 import { useSiteTexts } from "../api/siteTexts.ts";
 import { useErrorText } from "../components/useErrorText.ts";
-import { FarmItems } from "./FarmMenu.tsx";
 import classes from "./AccountMenu.module.css";
 
 const project = "https://github.com/FantasyTeddy/AgFieldHub";
@@ -36,13 +34,11 @@ const helpLinks = [
 ] as const;
 
 /**
- * The logged-in user, with the way to the only farm, the settings, the legal pages (ACC-10), help and to log out, at the top
- * of every page.
+ * The logged-in user, with the way to the settings, the legal pages (ACC-10), help and to log out, at the top of every page.
  */
 export function AccountMenu() {
   const { t } = useTranslation();
   const account = useRequiredAccount();
-  const { farms } = useFarmPlace();
   const errorText = useErrorText();
   const logout = useLogout();
   const texts = useSiteTexts();
@@ -81,13 +77,6 @@ export function AccountMenu() {
           <span className={classes.name}>{account.name}</span>
           {account.email}
         </Menu.Label>
-        {/* With several farms, these are in the menu of the farms (FRM-06). */}
-        {farms.length === 1 && (
-          <>
-            <FarmItems farm={farms[0]} />
-            <Menu.Divider />
-          </>
-        )}
         <Menu.Item
           component={Link}
           to="/settings"

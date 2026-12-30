@@ -20,8 +20,8 @@ import { StatusBadge } from "../components/StatusBadge.tsx";
 import { useFormat } from "../i18n/format.ts";
 import classes from "./FarmMenu.module.css";
 
-/** The window of the open farm, and creating another: in the menu of the farms, or with one farm in that of the account. */
-export function FarmItems({ farm }: { farm: Farm }) {
+/** The window of the open farm, and creating another. */
+function FarmItems({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
   return (
     <>
@@ -47,8 +47,8 @@ export function FarmItems({ farm }: { farm: Farm }) {
 }
 
 /**
- * The name of the open farm in place of the program's, for someone with several farms (FRM-06). Its menu changes to another
- * farm, to the same part of it, and shows which farms have conflicts.
+ * The name of the open farm below the program's, at the same place with one farm and with several (FRM-06). Its menu changes to
+ * another farm, to the same part of it, shows which farms have conflicts, and leads to the window of the open one.
  */
 export function FarmMenu({ farm }: { farm: Farm }) {
   const { t } = useTranslation();
@@ -78,7 +78,12 @@ export function FarmMenu({ farm }: { farm: Farm }) {
             className={classes.target}
             aria-label={t("farm.open", { name: nameOf(farm.name) })}
           >
-            <span className={classes.name}>{nameOf(farm.name)}</span>
+            <span className={classes.names}>
+              <span className={classes.program} aria-hidden>
+                {t("app.name")}
+              </span>
+              <span className={classes.name}>{nameOf(farm.name)}</span>
+            </span>
             <IconChevronDown size={18} aria-hidden />
           </button>
         </Menu.Target>

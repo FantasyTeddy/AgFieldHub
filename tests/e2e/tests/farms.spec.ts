@@ -7,14 +7,15 @@ import {
 } from "./agshare.ts";
 import { expect, test, type Texts } from "./fixtures.ts";
 
-async function switchTo(page: Page, texts: Texts, from: string, to: string) {
+/** Opens the menu of the open farm, and chooses an item: another farm, for example. */
+async function choose(page: Page, texts: Texts, farm: string, item: string) {
   await page
     .getByRole("button", {
-      name: texts.farm.open.replace("{{name}}", from),
+      name: texts.farm.open.replace("{{name}}", farm),
       exact: true,
     })
     .click();
-  await page.getByRole("menuitem", { name: to }).click();
+  await page.getByRole("menuitem", { name: item }).click();
 }
 
 const farmIdOf = (page: Page) =>
@@ -22,7 +23,6 @@ const farmIdOf = (page: Page) =>
 
 test("a second farm has its own fields, and the bell covers both (FRM-01, FRM-06)", async ({
   loggedIn: page,
-  user,
   texts,
   playwright,
   baseURL,
@@ -40,12 +40,7 @@ test("a second farm has its own fields, and the bell covers both (FRM-01, FRM-06
     fieldUpload("North"),
   );
 
-  // With one farm, creating another is in the menu of the account.
-  const accountMenu = page.getByRole("button", {
-    name: `${texts.account.menu}: ${user.name}`,
-  });
-  await accountMenu.click();
-  await page.getByRole("menuitem", { name: texts.farm.new.title }).click();
+  await choose(page, texts, texts.farm.mine, texts.farm.new.title);
   await page
     .getByRole("textbox", { name: texts.farm.name })
     .fill("Baker & Sons");
@@ -82,7 +77,7 @@ test("a second farm has its own fields, and the bell covers both (FRM-01, FRM-06
   ).toBeHidden();
 
   // The other farm opens at the same place.
-  await switchTo(page, texts, "Baker & Sons", texts.farm.mine);
+  await choose(page, texts, "Baker & Sons", texts.farm.mine);
   await expect(page).toHaveURL(/\/farms\/[^/]+\/fields$/);
   expect(farmIdOf(page)).not.toBe(newFarm);
   await expect(
@@ -120,13 +115,9 @@ test("a second farm has its own fields, and the bell covers both (FRM-01, FRM-06
 
 test("an owner renames the farm (FRM-01)", async ({
   loggedIn: page,
-  user,
   texts,
 }) => {
-  await page
-    .getByRole("button", { name: `${texts.account.menu}: ${user.name}` })
-    .click();
-  await page.getByRole("menuitem", { name: texts.farm.manage }).click();
+  await choose(page, texts, texts.farm.mine, texts.farm.manage);
   const farm = page.getByRole("dialog", { name: texts.farm.mine });
   await farm.getByRole("textbox", { name: texts.farm.name }).fill("Müller");
   await farm.getByRole("button", { name: texts.settings.name.save }).click();

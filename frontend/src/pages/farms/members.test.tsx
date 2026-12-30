@@ -484,7 +484,7 @@ describe("what members see (FRM-06)", () => {
     server({ you: "Member", anna: "Owner" });
     open("/");
     await userEvent.click(
-      await screen.findByRole("button", { name: /^Account/ }),
+      await screen.findByRole("button", { name: /^Farm:/ }),
     );
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Members" }),
