@@ -25,7 +25,7 @@ public sealed class FieldUserOperations(
         CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -117,7 +117,7 @@ public sealed class FieldUserOperations(
         CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -206,7 +206,7 @@ public sealed class FieldUserOperations(
         FarmAccess access, Guid fieldId, IReadOnlyCollection<(Guid ReceiptId, EntryKind Kind)> entries, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -323,7 +323,7 @@ public sealed class FieldUserOperations(
     public async Task<TrashOutcome> MoveToTrashAsync(FarmAccess access, Guid fieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -347,7 +347,7 @@ public sealed class FieldUserOperations(
     public async Task<TrashOutcome> RestoreFromTrashAsync(FarmAccess access, Guid fieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -377,7 +377,7 @@ public sealed class FieldUserOperations(
     public async Task<TrashOutcome> DeletePermanentlyAsync(
         FarmAccess access, Guid fieldId, DateTimeOffset seenTrashedAt, CancellationToken cancellationToken)
     {
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
@@ -409,7 +409,7 @@ public sealed class FieldUserOperations(
     public async Task<int> EmptyTrashAsync(
         FarmAccess access, IReadOnlyDictionary<Guid, DateTimeOffset> seen, CancellationToken cancellationToken)
     {
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var removed = 0;
@@ -433,7 +433,7 @@ public sealed class FieldUserOperations(
     public async Task<bool> DismissDuplicateAsync(FarmAccess access, Guid fieldId, Guid otherFieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var (first, second) = fieldId.CompareTo(otherFieldId) < 0 ? (fieldId, otherFieldId) : (otherFieldId, fieldId);
@@ -503,7 +503,7 @@ public sealed class FieldUserOperations(
     public async Task<RestoreResult> RestoreAsync(FarmAccess access, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await writeLock.AcquireAsync(access, FarmRole.Member, cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);

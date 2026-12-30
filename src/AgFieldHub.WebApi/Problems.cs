@@ -51,6 +51,9 @@ public enum ProblemCode
     /// <summary>Accounts are created by invitation only on this server (ACC-02).</summary>
     RegistrationClosed,
 
+    /// <summary>The invitation to a farm is only for people who have an account already (ACC-02).</summary>
+    AccountNeeded,
+
     /// <summary>The change would leave the server without an active admin (ACC-03).</summary>
     LastAdmin,
 

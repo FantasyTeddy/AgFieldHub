@@ -22,8 +22,8 @@ public interface IFieldStore
     Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Whether the device still exists with a valid key. A request waits for other writes after its key was checked, and the
-    /// device can be deleted or its key revoked meanwhile.
+    /// Whether the device still exists with a valid key, and its farm still syncs (FRM-01, FRM-08). A request waits for other writes
+    /// after its key was checked, and the device can be deleted, its key revoked or the farm locked meanwhile.
     /// </summary>
     Task<bool> IsDeviceValidAsync(Guid deviceId, CancellationToken cancellationToken);
 

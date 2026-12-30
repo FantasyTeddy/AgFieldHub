@@ -19,12 +19,11 @@ internal static partial class FarmInvitationEndpoints
         var invitations = farm.MapGroup("/invitations").WithTags("Farms").AddEndpointFilter(WebApiFarm.RequireOwnerAsync);
 
         invitations.MapGet("", async Task<Ok<FarmInvitationList>> (
-            HttpContext context, FarmInvitations operations, EmailSetup email, TimeProvider time) =>
+            HttpContext context, FarmInvitations operations, EmailSetup email) =>
         {
-            var now = time.GetUtcNow();
             var list = await operations.ListAsync(WebApiFarm.GetId(context), context.RequestAborted);
             return TypedResults.Ok(new FarmInvitationList(
-                list.Select(invitation => FarmInvitationInfo.From(invitation, now)).ToArray(),
+                list.Select(each => FarmInvitationInfo.From(each.Invitation, each.LinkWorks)).ToArray(),
                 ByEmail: (await email.GetAsync(context.RequestAborted)).EmailConfigured,
                 NewAccounts: await operations.NewAccountsAllowedAsync(context.RequestAborted)));
         })
@@ -86,7 +85,6 @@ internal static partial class FarmInvitationEndpoints
         FarmInvitationResult.InvalidFarmName => Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName),
         FarmInvitationResult.AlreadyMember => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.AlreadyMember),
         FarmInvitationResult.TooMany => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.TooManyInvitations),
-        FarmInvitationResult.OwnerRequired => Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired),
         _ => Problems.Create(StatusCodes.Status404NotFound, ProblemCode.InvitationGone),
     };
 
@@ -99,7 +97,7 @@ internal static partial class FarmInvitationEndpoints
     {
         var services = context.RequestServices;
         var time = services.GetRequiredService<TimeProvider>();
-        var info = FarmInvitationInfo.From(invitation, time.GetUtcNow());
+        var info = FarmInvitationInfo.From(invitation, linkWorks: true);
         var server = await services.GetRequiredService<ServerAddress>().GetAsync(context.RequestAborted);
         // The address an owner's browser sees is good enough for a link shown there, but never sent to someone.
         var link = AdminEndpoints.InvitationLink(server ?? AdminEndpoints.Origin(context), token);
@@ -147,10 +145,14 @@ public sealed record FarmInvitationRequest(string Email, FarmRole? Role, string?
 /// </summary>
 public sealed record FarmInvitationList(FarmInvitationInfo[] Invitations, bool ByEmail, bool NewAccounts);
 
-public sealed record FarmInvitationInfo(Guid Id, string Email, FarmRole Role, DateTimeOffset ExpiresAt, bool Expired)
+/// <remarks>
+/// <c>LinkWorks</c>: not if the invitation expired, or while the owner who made it is locked out by an admin or about to delete the
+/// account.
+/// </remarks>
+public sealed record FarmInvitationInfo(Guid Id, string Email, FarmRole Role, DateTimeOffset ExpiresAt, bool LinkWorks)
 {
-    internal static FarmInvitationInfo From(FarmInvitation invitation, DateTimeOffset now) =>
-        new(invitation.Id, invitation.Email, invitation.Role, invitation.ExpiresAt, invitation.ExpiresAt <= now);
+    internal static FarmInvitationInfo From(FarmInvitation invitation, bool linkWorks) =>
+        new(invitation.Id, invitation.Email, invitation.Role, invitation.ExpiresAt, linkWorks);
 }
 
 /// <summary>A new invitation or a new link for one. The link is shown once, unless it was sent.</summary>

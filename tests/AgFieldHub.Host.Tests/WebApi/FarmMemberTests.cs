@@ -260,22 +260,30 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
         var farm = await CreateFarmAsync();
         await ExpectAsync(HttpStatusCode.NoContent, farm.OwnerBrowser.PutAsync($"{farm.Path}/members/{farm.Member.Id}/role", new { role = "Owner" }));
 
-        async Task<MembershipChange> ActAsync(Guid actor, Guid other)
+        // Null: the lock refused it, because the person has just lost the right.
+        async Task<MembershipChange?> ActAsync(Guid actor, Guid other)
         {
             // As the check in front of the address read it.
             var access = new FarmAccess(farm.Id, actor, FarmRole.Owner);
             await using var scope = factory.Services.CreateAsyncScope();
             var farms = scope.ServiceProvider.GetRequiredService<FarmOperations>();
-            return what switch
+            try
             {
-                "each takes the role of the other" => await farms.SetRoleAsync(access, other, FarmRole.Member, Cancellation),
-                "each gives up the own role" => await farms.SetRoleAsync(access, actor, FarmRole.Member, Cancellation),
-                "each removes the other" => await farms.RemoveMemberAsync(access, other, Cancellation),
-                _ => await farms.RemoveMemberAsync(access, actor, Cancellation),
-            };
+                return what switch
+                {
+                    "each takes the role of the other" => await farms.SetRoleAsync(access, other, FarmRole.Member, Cancellation),
+                    "each gives up the own role" => await farms.SetRoleAsync(access, actor, FarmRole.Member, Cancellation),
+                    "each removes the other" => await farms.RemoveMemberAsync(access, other, Cancellation),
+                    _ => await farms.RemoveMemberAsync(access, actor, Cancellation),
+                };
+            }
+            catch (FarmAccessLostException)
+            {
+                return null;
+            }
         }
 
-        Task<MembershipChange[]> both;
+        Task<MembershipChange?[]> both;
         using (await factory.Services.GetRequiredService<WriteLock>().AcquireAsync(Cancellation))
         {
             both = Task.WhenAll(ActAsync(farm.Owner.Id, farm.Member.Id), ActAsync(farm.Member.Id, farm.Owner.Id));

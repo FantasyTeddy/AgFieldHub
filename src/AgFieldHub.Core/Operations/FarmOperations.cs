@@ -23,7 +23,7 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, FarmWr
     public async Task<bool> RenameAsync(FarmAccess access, string name, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var _ = await farmWriteLock.AcquireAsync(cancellationToken);
+        using var _ = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         return await store.SetNameAsync(access.FarmId, name, cancellationToken);
     }
 
@@ -35,9 +35,8 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, FarmWr
     public async Task<MembershipChange> SetRoleAsync(FarmAccess access, Guid userId, FarmRole role, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var members = await store.ListMembersAsync(access.FarmId, cancellationToken);
-        var result = Check(members, access.UserId, userId, staysOwner: role == FarmRole.Owner);
+        using var _ = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        var result = Check(await store.ListMembersAsync(access.FarmId, cancellationToken), userId, staysOwner: role == FarmRole.Owner);
         if (result == MembershipChange.Done)
         {
             await store.SetRoleAsync(access.FarmId, userId, role, cancellationToken);
@@ -50,9 +49,9 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, FarmWr
     public async Task<MembershipChange> RemoveMemberAsync(FarmAccess access, Guid userId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var members = await store.ListMembersAsync(access.FarmId, cancellationToken);
-        var result = Check(members, access.UserId, userId, staysOwner: false, leaving: access.UserId == userId);
+        var leaving = access.UserId == userId;
+        using var _ = await farmWriteLock.AcquireAsync(access, leaving ? FarmRole.Member : FarmRole.Owner, cancellationToken);
+        var result = Check(await store.ListMembersAsync(access.FarmId, cancellationToken), userId, staysOwner: false);
         if (result == MembershipChange.Done)
         {
             await store.RemoveMemberAsync(access.FarmId, userId, cancellationToken);
@@ -63,16 +62,10 @@ public sealed class FarmOperations(IFarmStore store, WriteLock writeLock, FarmWr
 
     /// <summary>
     /// Checks with the members as they are under the write lock: two owners who change each other at the same time must not
-    /// leave the farm without an owner, and someone who has just lost the role can no longer use it.
+    /// leave the farm without an owner.
     /// </summary>
-    private static MembershipChange Check(
-        IReadOnlyList<FarmPerson> members, Guid actor, Guid userId, bool staysOwner, bool leaving = false)
+    private static MembershipChange Check(IReadOnlyList<FarmPerson> members, Guid userId, bool staysOwner)
     {
-        if (!leaving && members.FirstOrDefault(member => member.UserId == actor) is not { Role: FarmRole.Owner })
-        {
-            return MembershipChange.OwnerRequired;
-        }
-
         if (members.FirstOrDefault(member => member.UserId == userId) is not { } person)
         {
             return MembershipChange.NotAMember;
@@ -92,9 +85,6 @@ public enum MembershipChange
 
     /// <summary>The person is not a member of the farm, for example because another owner removed them before.</summary>
     NotAMember,
-
-    /// <summary>Only owners can do this, and the user is not one, or not any more.</summary>
-    OwnerRequired,
 
     /// <summary>The farm would be left without an owner who can log in (FRM-02).</summary>
     LastOwner,

@@ -4,7 +4,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>Devices and their API keys (DEV-01 to DEV-05).</summary>
-public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock, TimeProvider time)
+public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, FarmWriteLock farmWriteLock, TimeProvider time)
 {
     /// <summary>A device name without surrounding white space, or null if it is empty or too long.</summary>
     public static string? NormaliseName(string? name)
@@ -14,7 +14,21 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
     }
 
     /// <summary>Creates a device with a new API key. The key is returned once; only its hash is stored.</summary>
-    public async Task<NewDevice> AddAsync(Guid farmId, string name, CancellationToken cancellationToken)
+    public async Task<NewDevice> AddAsync(FarmAccess access, string name, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        return await CreateAsync(access.FarmId, name, cancellationToken);
+    }
+
+    /// <summary>As <see cref="AddAsync"/>, for the operator of the server, who needs no rights in the farm.</summary>
+    public async Task<NewDevice> AddAsOperatorAsync(Guid farmId, string name, CancellationToken cancellationToken)
+    {
+        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        return await CreateAsync(farmId, name, cancellationToken);
+    }
+
+    private async Task<NewDevice> CreateAsync(Guid farmId, string name, CancellationToken cancellationToken)
     {
         var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
         var key = ApiKey.Generate();
@@ -28,7 +42,6 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
             CreatedAt = now,
         };
 
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
         store.Add(device);
         await store.SaveChangesAsync(cancellationToken);
         return new NewDevice(device, key);
@@ -66,11 +79,12 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
         store.FindAsync(farmId, deviceId, cancellationToken);
 
     /// <summary>Renames a device of the farm. Returns null if the farm has no such device.</summary>
-    public async Task<Device?> RenameAsync(Guid farmId, Guid deviceId, string name, CancellationToken cancellationToken)
+    public async Task<Device?> RenameAsync(FarmAccess access, Guid deviceId, string name, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(access);
         var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        var device = await store.FindAsync(access.FarmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;
@@ -82,10 +96,11 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
     }
 
     /// <summary>Revokes the device's key, so that its requests are rejected (DEV-01). Returns null if there is no such device.</summary>
-    public async Task<Device?> RevokeAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<Device?> RevokeAsync(FarmAccess access, Guid deviceId, CancellationToken cancellationToken)
     {
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
+        ArgumentNullException.ThrowIfNull(access);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        var device = await store.FindAsync(access.FarmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;
@@ -104,17 +119,18 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
     /// Deletes a device that never sent anything, for example one created by mistake (DEV-01). Its key stops working at once.
     /// Any other device stays, because the history names it.
     /// </summary>
-    public async Task<DeviceDeletion> DeleteAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<DeviceDeletion> DeleteAsync(FarmAccess access, Guid deviceId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(access);
         // Uploads take the same lock, so none can arrive between the check and the deletion.
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        var device = await store.FindAsync(access.FarmId, deviceId, cancellationToken);
         if (device is null)
         {
             return DeviceDeletion.NotFound;
         }
 
-        if ((await store.ListInHistoryAsync(farmId, cancellationToken)).Contains(deviceId))
+        if ((await store.ListInHistoryAsync(access.FarmId, cancellationToken)).Contains(deviceId))
         {
             return DeviceDeletion.InHistory;
         }
@@ -128,10 +144,11 @@ public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock
     /// Gives the device a new key, for example when its key was lost (DEV-05). The old key stops working at once. The device
     /// keeps its history, so the server still knows what it holds of each field. A revoked device becomes valid again.
     /// </summary>
-    public async Task<NewDevice?> ReplaceKeyAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<NewDevice?> ReplaceKeyAsync(FarmAccess access, Guid deviceId, CancellationToken cancellationToken)
     {
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
+        ArgumentNullException.ThrowIfNull(access);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
+        var device = await store.FindAsync(access.FarmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;

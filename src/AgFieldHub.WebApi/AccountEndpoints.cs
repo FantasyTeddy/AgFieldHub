@@ -103,12 +103,14 @@ internal static class AccountEndpoints
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
             }
 
+            // First the one to the user: it is also the warning if someone else used the account, and those to the members of a large
+            // farm would use up the limit.
+            await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time, byAdmin: false);
             foreach (var choice in choices.Where(choice => choice.Delete))
             {
-                await DeletionMails.SendToMembersAsync(context, choice.FarmId, userId, dueAt!.Value);
+                await DeletionMails.SendToMembersAsync(context, choice.FarmId, userId, dueAt.Value);
             }
 
-            await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time, byAdmin: false);
             await context.SignOutAsync(WebApiServiceCollectionExtensions.SessionScheme);
             Antiforgery.IssueToken(context, new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity()));
             return TypedResults.Ok(new DeletionInfo(dueAt.Value));

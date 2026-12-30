@@ -188,12 +188,12 @@ export function FarmInvitationRow({
           {t("admin.users.invited")}
         </Badge>
         <span className={classes.email}>
-          {invitation.expired
-            ? t("farm.invitations.expired", { role })
-            : t("farm.invitations.validUntil", {
+          {invitation.linkWorks
+            ? t("farm.invitations.validUntil", {
                 role,
                 date: format.dateTime(invitation.expiresAt),
-              })}
+              })
+            : t("farm.invitations.notValid", { role })}
         </span>
         <ErrorAlert error={renew.error ?? cancel.error} />
       </span>

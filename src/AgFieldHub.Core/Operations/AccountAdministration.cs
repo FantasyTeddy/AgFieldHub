@@ -9,8 +9,8 @@ namespace AgFieldHub.Core.Operations;
 public sealed class AccountAdministration(IAccountStore accounts, ISessionStore sessions, WriteLock writeLock, TimeProvider time)
 {
     /// <summary>
-    /// Disables the account: its user can no longer log in, its sessions end at once, and its devices are refused. All data
-    /// is kept.
+    /// Disables the account: its user can no longer log in, and its sessions end at once. The devices of its farms are refused only if
+    /// no other member can log in (FRM-01). All data is kept.
     /// </summary>
     public async Task<RoleChangeResult> DisableAsync(Guid id, CancellationToken cancellationToken)
     {

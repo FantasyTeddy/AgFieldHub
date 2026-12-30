@@ -70,7 +70,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
         await using var scope = CreateScope();
         var farms = await scope.ServiceProvider.GetRequiredService<IFarmStore>().ListAsync(userId, TestContext.Current.CancellationToken);
         var result = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AddAsync(farms[0].Farm.Id, "Test device", TestContext.Current.CancellationToken);
+            .AddAsOperatorAsync(farms[0].Farm.Id, "Test device", TestContext.Current.CancellationToken);
         return result.Device;
     }
 

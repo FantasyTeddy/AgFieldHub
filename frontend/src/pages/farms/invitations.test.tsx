@@ -22,7 +22,7 @@ const jan: FarmInvitation = {
   email: "jan@example.com",
   role: "Member",
   expiresAt: "2027-01-06T14:20:00Z",
-  expired: false,
+  linkWorks: true,
 };
 const link = "http://localhost/invitation#token=abc";
 
@@ -314,10 +314,12 @@ describe("inviting to a farm (FRM-03)", () => {
     },
   );
 
-  it("says that a link has expired", async () => {
-    server({ invitations: [{ ...jan, expired: true }] });
+  it("says that a link does not work any more", async () => {
+    server({ invitations: [{ ...jan, linkWorks: false }] });
     renderAt("/farms/farm-1/manage", <App />);
-    expect(await screen.findByText("Member, link expired")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Member, link no longer valid"),
+    ).toBeInTheDocument();
   });
 
   it("is not there for members", async () => {

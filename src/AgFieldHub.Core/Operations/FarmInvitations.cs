@@ -10,14 +10,17 @@ namespace AgFieldHub.Core.Operations;
 /// </summary>
 public sealed class FarmInvitations(
     IFarmInvitationStore store, IInvitationStore adminInvitations, IFarmStore farms, IAccountStore accounts, ISettingsStore settings,
-    WriteLock writeLock, TimeProvider time)
+    WriteLock writeLock, FarmWriteLock farmWriteLock, TimeProvider time)
 {
     /// <summary>The longest address of an account.</summary>
     private const int MaxEmailLength = 256;
 
-    /// <summary>The invitations of the farm, newest first. Expired ones stay until an owner cancels them or makes a new link.</summary>
-    public Task<IReadOnlyList<FarmInvitation>> ListAsync(Guid farmId, CancellationToken cancellationToken) =>
-        store.ListAsync(farmId, cancellationToken);
+    /// <summary>
+    /// The invitations of the farm, newest first, each with whether its link works. The others stay until an owner cancels them or
+    /// makes a new link.
+    /// </summary>
+    public Task<IReadOnlyList<(FarmInvitation Invitation, bool LinkWorks)>> ListAsync(Guid farmId, CancellationToken cancellationToken) =>
+        store.ListAsync(farmId, time.GetUtcNow(), cancellationToken);
 
     /// <summary>Whether someone without an account can create one with an invitation to a farm (ACC-02).</summary>
     public async Task<bool> NewAccountsAllowedAsync(CancellationToken cancellationToken)
@@ -40,12 +43,9 @@ public sealed class FarmInvitations(
             return new FarmInvitationOutcome(FarmInvitationResult.InvalidEmail);
         }
 
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         var members = await farms.ListMembersAsync(access.FarmId, cancellationToken);
-        if (!IsOwner(members, access.UserId) || await store.FindFarmAsync(access.FarmId, cancellationToken) is not { } farm)
-        {
-            return new FarmInvitationOutcome(FarmInvitationResult.OwnerRequired);
-        }
+        var farm = await FindFarmAsync(access, cancellationToken);
 
         // The owner sees the addresses of the members anyway.
         if (HasMember(members, email))
@@ -96,14 +96,9 @@ public sealed class FarmInvitations(
     public async Task<FarmInvitationOutcome> RenewAsync(FarmAccess access, Guid id, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         var members = await farms.ListMembersAsync(access.FarmId, cancellationToken);
-        if (!IsOwner(members, access.UserId)
-            || await store.FindFarmAsync(access.FarmId, cancellationToken) is not { } farm)
-        {
-            return new FarmInvitationOutcome(FarmInvitationResult.OwnerRequired);
-        }
-
+        var farm = await FindFarmAsync(access, cancellationToken);
         if (await store.FindAsync(access.FarmId, id, cancellationToken) is not { } invitation)
         {
             return new FarmInvitationOutcome(FarmInvitationResult.NotFound);
@@ -132,12 +127,7 @@ public sealed class FarmInvitations(
     public async Task<FarmInvitationResult> CancelAsync(FarmAccess access, Guid id, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        if (!IsOwner(await farms.ListMembersAsync(access.FarmId, cancellationToken), access.UserId))
-        {
-            return FarmInvitationResult.OwnerRequired;
-        }
-
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken);
         if (await store.FindAsync(access.FarmId, id, cancellationToken) is not { } invitation)
         {
             return FarmInvitationResult.NotFound;
@@ -217,20 +207,15 @@ public sealed class FarmInvitations(
         return new FarmAcceptance(creation);
     }
 
-    private async Task<FarmInvitation?> FindAsync(string token, CancellationToken cancellationToken) =>
-        await store.FindByTokenHashAsync(Invitation.Hash(token), cancellationToken) is { } invitation
-        && invitation.ExpiresAt > time.GetUtcNow()
-            ? invitation
-            : null;
+    private Task<FarmInvitation?> FindAsync(string token, CancellationToken cancellationToken) =>
+        store.FindByTokenHashAsync(Invitation.Hash(token), time.GetUtcNow(), cancellationToken);
 
     private static bool HasMember(IReadOnlyList<FarmPerson> members, string email) =>
         members.Any(member => Invitation.Normalize(member.Email) == Invitation.Normalize(email));
 
-    /// <summary>
-    /// Checked again under the write lock: someone who has just lost the role can no longer use it.
-    /// </summary>
-    private static bool IsOwner(IReadOnlyList<FarmPerson> members, Guid userId) =>
-        members.Any(member => member.UserId == userId && member.Role == FarmRole.Owner);
+    /// <summary>The farm of the owner; the lock has checked that it exists and is not to be deleted.</summary>
+    private async Task<Farm> FindFarmAsync(FarmAccess access, CancellationToken cancellationToken) =>
+        await store.FindFarmAsync(access.FarmId, cancellationToken) ?? throw new InvalidOperationException("The farm does not exist.");
 }
 
 /// <summary>The result of inviting or renewing; the invitation, token and name of the farm are set when a new link was made.</summary>
@@ -251,9 +236,6 @@ public enum FarmInvitationResult
 
     /// <summary><see cref="FarmInvitation.MaximumOpen"/> invitations are open.</summary>
     TooMany,
-
-    /// <summary>Only owners can do this, and the user is not one, or not any more.</summary>
-    OwnerRequired,
 
     /// <summary>The invitation was used or cancelled.</summary>
     NotFound,

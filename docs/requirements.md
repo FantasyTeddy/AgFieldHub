@@ -435,7 +435,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **FRM-05: Deleting an account** (agreed; ADR-0038; amended 2026-12-30)
   - If the last owner who can log in (FRM-02) of a farm with other members deletes their account, they choose a new owner or delete the farm too. A dialog lists what happens to each of their farms. A farm without other members is deleted with the account.
   - Cancelling the deletion of the account also keeps the farms that were deleted with it. A new owner keeps the role.
-  - If an admin deletes the account of the only owner, the person who joined first becomes an owner when the account is deleted for good, unless the farm has another owner by then.
+  - If an admin deletes the account of the only owner, the person who joined first, of those who can log in, becomes an owner when the account is deleted for good, unless the farm has another owner by then.
   - The history of a farm that remains shows "Deleted account" for what the person did.
   - Acceptance: an automated test for each case.
 - **FRM-06: Farms in the web interface** (agreed; amended 2026-12-30)

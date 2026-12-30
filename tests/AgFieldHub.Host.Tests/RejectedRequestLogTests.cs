@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Storage;
@@ -92,7 +93,7 @@ public sealed class RejectedRequestLogTests : IAsyncLifetime
 
         await using (var scope = _server.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<DeviceOperations>().RevokeAsync(_device.FarmId, _device.DeviceId, Cancellation);
+            await scope.ServiceProvider.GetRequiredService<DeviceOperations>().RevokeAsync(new FarmAccess(_device.FarmId, _device.UserId, FarmRole.Owner), _device.DeviceId, Cancellation);
         }
 
         (await _client.GetAsync("/api/fields", Cancellation)).Dispose();

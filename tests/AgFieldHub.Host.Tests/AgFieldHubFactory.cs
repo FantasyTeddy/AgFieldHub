@@ -151,7 +151,7 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     {
         await using var scope = Services.CreateAsyncScope();
         var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AddAsync(farmId, name, TestContext.Current.CancellationToken);
+            .AddAsOperatorAsync(farmId, name, TestContext.Current.CancellationToken);
         return new TestDevice(Guid.Empty, farmId, device.Device.Id, device.ApiKey);
     }
 

@@ -12,7 +12,12 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         db.Fields.SingleOrDefaultAsync(field => field.FarmId == farmId && field.ExternalId == externalId, cancellationToken);
 
     public Task<bool> IsDeviceValidAsync(Guid deviceId, CancellationToken cancellationToken) =>
-        db.Devices.AnyAsync(device => device.Id == deviceId && device.RevokedAt == null, cancellationToken);
+        db.Devices.AnyAsync(
+            device => device.Id == deviceId && device.RevokedAt == null
+                && db.Farms.Any(farm => farm.Id == device.FarmId && farm.DeletionDueAt == null)
+                && db.FarmMembers.Any(member => member.FarmId == device.FarmId
+                    && db.Users.Any(user => user.Id == member.UserId && user.DisabledAt == null && user.DeletionDueAt == null)),
+            cancellationToken);
 
     public Task<string?> FindOriginalFormatAsync(string hash, CancellationToken cancellationToken) =>
         db.Originals.Where(original => original.Hash == hash).Select(original => original.Format).SingleOrDefaultAsync(cancellationToken);

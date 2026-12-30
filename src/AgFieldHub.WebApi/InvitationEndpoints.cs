@@ -73,7 +73,7 @@ internal static class InvitationEndpoints
                 {
                     if (toFarm.Creation is null)
                     {
-                        return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.RegistrationClosed);
+                        return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.AccountNeeded);
                     }
 
                     acceptance = new InvitationAcceptance(toFarm.Creation);

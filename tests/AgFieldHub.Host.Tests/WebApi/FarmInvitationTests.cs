@@ -186,7 +186,7 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         Assert.False((await _admin.GetJsonAsync<JsonElement>("/app/api/admin/settings")).GetProperty("ownersInviteNewAccounts").GetBoolean());
         Assert.False((await ListAsync()).NewAccounts);
         Assert.False((await LookupAsync(visitor, invitation)).Farm!.NewAccounts);
-        await ExpectAsync(HttpStatusCode.Forbidden, AcceptAsync(visitor, invitation), "RegistrationClosed");
+        await ExpectAsync(HttpStatusCode.Forbidden, AcceptAsync(visitor, invitation), "AccountNeeded");
 
         // Where anyone can sign up, the invited person can too.
         await ExpectAsync(HttpStatusCode.NoContent, _admin.PutAsync("/app/api/admin/settings/registration", new { open = true }));
@@ -231,11 +231,11 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         await AssertDeadAsync(first);
         await ExpectAsync(HttpStatusCode.BadRequest, AcceptAsync(visitor, first), "InvalidLink");
         await ExpectAsync(HttpStatusCode.BadRequest, JoinAsync(_owner, first), "InvalidLink");
-        Assert.True(Assert.Single((await ListAsync()).Invitations).Expired);
+        Assert.False(Assert.Single((await ListAsync()).Invitations).LinkWorks);
 
         var renewed = await ReadAsync(await _owner.PostAsync($"{Path}/{first.Invitation.Id}/renew", null));
         await AssertDeadAsync(first);
-        Assert.False(Assert.Single((await ListAsync()).Invitations).Expired);
+        Assert.True(Assert.Single((await ListAsync()).Invitations).LinkWorks);
 
         // Inviting the address again replaces the link and the role.
         var second = await InviteAsync("JAN@example.com", "Owner");
@@ -246,6 +246,34 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         await AssertDeadAsync(second);
         await ExpectAsync(HttpStatusCode.NotFound, _owner.DeleteAsync($"{Path}/{second.Invitation.Id}"), "InvitationGone");
         await ExpectAsync(HttpStatusCode.NotFound, _owner.PostAsync($"{Path}/{second.Invitation.Id}/renew", null), "InvitationGone");
+    }
+
+    /// <summary>The other owners would otherwise wait for someone whose link does not work.</summary>
+    [Fact]
+    [Requirement("FRM-03")]
+    public async Task The_list_shows_that_the_links_of_a_disabled_owner_do_not_work()
+    {
+        var other = await _factory.AddUserAsync();
+        await _factory.AddMemberAsync(_farm, other.Id);
+        await ExpectAsync(HttpStatusCode.NoContent, _owner.PutAsync($"/app/api/farms/{_farm}/members/{other.Id}/role", new { role = "Owner" }));
+        using var browser = await _factory.CreateLoggedInClientAsync(other);
+        var invitations = new List<NewInvitationDto>();
+        for (var i = 0; i < 20; i++)
+        {
+            using var response = await browser.PostAsync(Path, new { email = $"person{i}@example.com", role = "Member" });
+            invitations.Add(await ReadAsync(response));
+        }
+
+        await ExpectAsync(HttpStatusCode.Conflict, _owner.PostAsync(Path, new { email = "more@example.com", role = "Member" }), "TooManyInvitations");
+        await ExpectAsync(HttpStatusCode.NoContent, _admin.PutAsync($"/app/api/admin/users/{other.Id}/disabled", new { disabled = true }));
+
+        Assert.All((await ListAsync()).Invitations, invitation => Assert.False(invitation.LinkWorks));
+        // They do not count as open either.
+        await InviteAsync("more@example.com");
+        using var visitor = await VisitorAsync();
+        await ExpectAsync(
+            HttpStatusCode.BadRequest, visitor.PostAsync("/app/api/invitation/lookup", new { token = Token(invitations[0]) }), "InvalidLink");
+        Assert.True((await RenewAsync(invitations[0])).Invitation.LinkWorks);
     }
 
     [Fact]
@@ -364,9 +392,10 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var operations = scope.ServiceProvider.GetRequiredService<FarmInvitations>();
 
-        Assert.Equal(FarmInvitationResult.OwnerRequired, (await operations.InviteAsync(access, "eva@example.com", FarmRole.Owner, null, Cancellation)).Result);
-        Assert.Equal(FarmInvitationResult.OwnerRequired, (await operations.RenewAsync(access, invitation.Invitation.Id, Cancellation)).Result);
-        Assert.Equal(FarmInvitationResult.OwnerRequired, await operations.CancelAsync(access, invitation.Invitation.Id, Cancellation));
+        await Assert.ThrowsAsync<FarmAccessLostException>(
+            () => operations.InviteAsync(access, "eva@example.com", FarmRole.Owner, null, Cancellation));
+        await Assert.ThrowsAsync<FarmAccessLostException>(() => operations.RenewAsync(access, invitation.Invitation.Id, Cancellation));
+        await Assert.ThrowsAsync<FarmAccessLostException>(() => operations.CancelAsync(access, invitation.Invitation.Id, Cancellation));
         Assert.Equal("jan@example.com", Assert.Single((await ListAsync()).Invitations).Email);
     }
 
@@ -603,7 +632,7 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         }
     }
 
-    private sealed record InvitationDto(Guid Id, string Email, string Role, DateTimeOffset ExpiresAt, bool Expired);
+    private sealed record InvitationDto(Guid Id, string Email, string Role, DateTimeOffset ExpiresAt, bool LinkWorks);
 
     private sealed record ListDto(InvitationDto[] Invitations, bool ByEmail, bool NewAccounts);
 

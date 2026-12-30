@@ -132,6 +132,7 @@ const problemCodes: Record<ProblemCode, true> = {
   AlreadySetUp: true,
   LastAdmin: true,
   RegistrationClosed: true,
+  AccountNeeded: true,
   InvalidEmailSettings: true,
   InvalidServerAddress: true,
   InvalidLogRetention: true,

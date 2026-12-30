@@ -203,7 +203,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             }
 
             var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-                .AddAsync(farmId, deviceName, cancellationToken);
+                .AddAsOperatorAsync(farmId, deviceName, cancellationToken);
 
             output.WriteLine($"Created device \"{device.Device.Name}\" for {address}.");
             output.WriteLine($"API key: {device.ApiKey}");

@@ -65,7 +65,7 @@ internal static class DeviceEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidDeviceName);
             }
 
-            var created = await operations.AddAsync(WebApiFarm.GetId(context), name, context.RequestAborted);
+            var created = await operations.AddAsync(WebApiFarm.GetAccess(context), name, context.RequestAborted);
             return TypedResults.Created(
                 $"{WebApiEndpoints.PathPrefix}/farms/{created.Device.FarmId}/devices/{created.Device.Id}",
                 new NewDeviceInfo(await InfoAsync(created.Device, operations, context), created.ApiKey));
@@ -82,7 +82,7 @@ internal static class DeviceEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidDeviceName);
             }
 
-            var device = await operations.RenameAsync(WebApiFarm.GetId(context), id, name, context.RequestAborted);
+            var device = await operations.RenameAsync(WebApiFarm.GetAccess(context), id, name, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
             .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
@@ -91,7 +91,7 @@ internal static class DeviceEndpoints
         devices.MapPost("{id:guid}/revoke", async Task<Results<Ok<DeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
         {
-            var device = await operations.RevokeAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
+            var device = await operations.RevokeAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
             .AddEndpointFilter(WebApiFarm.RequireOwnerAsync)
@@ -100,7 +100,7 @@ internal static class DeviceEndpoints
         // Only a device that never sent anything (DEV-01): the history names every other one.
         devices.MapDelete("{id:guid}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
-            await operations.DeleteAsync(WebApiFarm.GetId(context), id, context.RequestAborted) switch
+            await operations.DeleteAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted) switch
             {
                 DeviceDeletion.Deleted => TypedResults.NoContent(),
                 DeviceDeletion.InHistory => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeviceInHistory),
@@ -113,7 +113,7 @@ internal static class DeviceEndpoints
         devices.MapPost("{id:guid}/key", async Task<Results<Ok<NewDeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
         {
-            var replaced = await operations.ReplaceKeyAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
+            var replaced = await operations.ReplaceKeyAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted);
             return replaced is null
                 ? TypedResults.NotFound()
                 : TypedResults.Ok(new NewDeviceInfo(await InfoAsync(replaced.Device, operations, context), replaced.ApiKey));

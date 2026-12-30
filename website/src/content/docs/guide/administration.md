@@ -88,7 +88,7 @@ If you restore a backup from these 7 days, the farm is still to be deleted on th
 
 Users can delete their account in the settings, and admins can delete any account under "Users", "Manage". The account is locked at once and deleted after 7 days. Until then, the user or an admin can cancel this.
 
-Each farm without other members is deleted with the account, with all its fields, versions and devices. A farm with other members stays. If nobody else owns it, users choose a new owner, or delete the farm too, when they delete their account. When an admin deletes the account, the person who joined first becomes an owner.
+Each farm without other members is deleted with the account, with all its fields, versions and devices. A farm with other members stays. If nobody else owns it, users choose a new owner, or delete the farm too, when they delete their account. When an admin deletes the account, the person who joined first, of those who can log in, becomes an owner.
 
 Backups made earlier still contain the account. The daily and weekly backups are deleted after about five weeks. Backups made before updates stay until two newer ones exist, which can take much longer. Copies in other places stay until you delete them.
 

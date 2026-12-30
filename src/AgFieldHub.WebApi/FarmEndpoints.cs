@@ -62,15 +62,10 @@ internal static class FarmEndpoints
     {
         var deletion = farm.MapGroup("/deletion").WithTags("Farms").AddEndpointFilter(WebApiFarm.RequireOwnerAsync);
 
-        deletion.MapPost("", async Task<Results<Ok<DeletionInfo>, JsonHttpResult<ApiError>>> (HttpContext context, FarmDeletion farms) =>
+        deletion.MapPost("", async Task<Ok<DeletionInfo>> (HttpContext context, FarmDeletion farms) =>
         {
             var access = WebApiFarm.GetAccess(context);
             var (result, _, dueAt) = await farms.ScheduleAsync(access, context.RequestAborted);
-            if (result == FarmDeletionResult.OwnerRequired)
-            {
-                return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired);
-            }
-
             // Asked for twice, for example by two owners: the first one counts, and the members are told once.
             if (result == FarmDeletionResult.Changed)
             {
@@ -81,10 +76,11 @@ internal static class FarmEndpoints
         })
             .ProducesProblems(StatusCodes.Status403Forbidden);
 
-        deletion.MapDelete("", async Task<Results<NoContent, JsonHttpResult<ApiError>>> (HttpContext context, FarmDeletion farms) =>
-            (await farms.CancelAsync(WebApiFarm.GetAccess(context), context.RequestAborted)).Result == FarmDeletionResult.OwnerRequired
-                ? Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired)
-                : TypedResults.NoContent())
+        deletion.MapDelete("", async Task<NoContent> (HttpContext context, FarmDeletion farms) =>
+        {
+            await farms.CancelAsync(WebApiFarm.GetAccess(context), context.RequestAborted);
+            return TypedResults.NoContent();
+        })
             .ProducesProblems(StatusCodes.Status403Forbidden);
     }
 
@@ -142,7 +138,6 @@ internal static class FarmEndpoints
     {
         MembershipChange.Done => TypedResults.NoContent(),
         MembershipChange.LastOwner => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.LastOwner),
-        MembershipChange.OwnerRequired => Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired),
         _ => Problems.Create(StatusCodes.Status404NotFound, ProblemCode.NotAMember),
     };
 }

@@ -33,7 +33,7 @@ describe("login", () => {
     await submitLogin();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Too many failed attempts. Try again in 8 seconds.",
+      "Too many attempts. Try again in 8 seconds.",
     );
   });
 

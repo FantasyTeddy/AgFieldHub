@@ -7,18 +7,14 @@ namespace AgFieldHub.Core.Operations;
 /// Deleting a farm (FRM-08): an owner locks it at once, and it is deleted for good after <see cref="AccountDeletion.Period"/>. Until
 /// then, any owner can cancel it.
 /// </summary>
-public sealed class FarmDeletion(IFarmStore store, WriteLock writeLock, TimeProvider time)
+public sealed class FarmDeletion(IFarmStore store, WriteLock writeLock, FarmWriteLock farmWriteLock, TimeProvider time)
 {
     /// <summary>Locks the farm and schedules its deletion. Does nothing if it is to be deleted already.</summary>
     public async Task<FarmDeletionOutcome> ScheduleAsync(FarmAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        if (await FindOwnedAsync(access, cancellationToken) is not { } farm)
-        {
-            return new FarmDeletionOutcome(FarmDeletionResult.OwnerRequired);
-        }
-
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken, evenLocked: true);
+        var farm = await FindAsync(access, cancellationToken);
         if (farm.DeletionDueAt is { } earlier)
         {
             return new FarmDeletionOutcome(FarmDeletionResult.Unchanged, farm, earlier);
@@ -33,12 +29,8 @@ public sealed class FarmDeletion(IFarmStore store, WriteLock writeLock, TimeProv
     public async Task<FarmDeletionOutcome> CancelAsync(FarmAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(access);
-        using var writing = await writeLock.AcquireAsync(cancellationToken);
-        if (await FindOwnedAsync(access, cancellationToken) is not { } farm)
-        {
-            return new FarmDeletionOutcome(FarmDeletionResult.OwnerRequired);
-        }
-
+        using var writing = await farmWriteLock.AcquireAsync(access, FarmRole.Owner, cancellationToken, evenLocked: true);
+        var farm = await FindAsync(access, cancellationToken);
         if (farm.DeletionDueAt is null)
         {
             return new FarmDeletionOutcome(FarmDeletionResult.Unchanged, farm);
@@ -52,15 +44,13 @@ public sealed class FarmDeletion(IFarmStore store, WriteLock writeLock, TimeProv
     public Task<DeletionRun> DeleteDueAsync(CancellationToken cancellationToken) =>
         DeletionRun.RunAsync(store.ListDueForDeletionAsync, store.DeleteAsync, writeLock, time, cancellationToken);
 
-    /// <summary>The farm, checked again under the write lock: someone who has just lost the role can no longer use it.</summary>
-    private async Task<Farm?> FindOwnedAsync(FarmAccess access, CancellationToken cancellationToken) =>
-        await store.FindAccessAsync(access.FarmId, access.UserId, cancellationToken) is { Role: FarmRole.Owner }
-            ? await store.FindAsync(access.FarmId, cancellationToken)
-            : null;
+    /// <summary>The farm of the owner; the lock has checked that it exists.</summary>
+    private async Task<Farm> FindAsync(FarmAccess access, CancellationToken cancellationToken) =>
+        await store.FindAsync(access.FarmId, cancellationToken) ?? throw new InvalidOperationException("The farm does not exist.");
 }
 
 /// <summary>The farm as it was before, and when it will be deleted, once scheduled.</summary>
-public sealed record FarmDeletionOutcome(FarmDeletionResult Result, Farm? Farm = null, DateTimeOffset? DueAt = null);
+public sealed record FarmDeletionOutcome(FarmDeletionResult Result, Farm Farm, DateTimeOffset? DueAt = null);
 
 public enum FarmDeletionResult
 {
@@ -68,7 +58,4 @@ public enum FarmDeletionResult
 
     /// <summary>The farm was to be deleted, or kept, already.</summary>
     Unchanged,
-
-    /// <summary>Only owners can do this, and the user is not one, or not any more.</summary>
-    OwnerRequired,
 }

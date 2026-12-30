@@ -5180,7 +5180,7 @@
           "email",
           "role",
           "expiresAt",
-          "expired"
+          "linkWorks"
         ],
         "type": "object",
         "properties": {
@@ -5198,7 +5198,7 @@
             "type": "string",
             "format": "date-time"
           },
-          "expired": {
+          "linkWorks": {
             "type": "boolean"
           }
         }
@@ -6124,6 +6124,7 @@
           "InvalidEmailSettings",
           "EmailFailed",
           "RegistrationClosed",
+          "AccountNeeded",
           "LastAdmin",
           "OwnAccount",
           "InvalidLink",

@@ -199,8 +199,8 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         await using var scope = _factory.Services.CreateAsyncScope();
         var deletion = scope.ServiceProvider.GetRequiredService<FarmDeletion>();
         var outdated = new FarmAccess(farm.Id, farm.Member.Id, FarmRole.Owner);
-        Assert.Equal(FarmDeletionResult.OwnerRequired, (await deletion.ScheduleAsync(outdated, Cancellation)).Result);
-        Assert.Equal(FarmDeletionResult.OwnerRequired, (await deletion.CancelAsync(outdated, Cancellation)).Result);
+        await Assert.ThrowsAsync<FarmAccessLostException>(() => deletion.ScheduleAsync(outdated, Cancellation));
+        await Assert.ThrowsAsync<FarmAccessLostException>(() => deletion.CancelAsync(outdated, Cancellation));
         Assert.Equal(HttpStatusCode.OK, await SyncAsync(farm));
     }
 
@@ -577,6 +577,10 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         var farm = await CreateFarmAsync("Miller Farm");
         await SetRoleAsync(farm, farm.Member, "Owner");
         var tractor = (await farm.OwnerBrowser.GetJsonAsync<JsonElement>($"{farm.Path}/devices"))[0].GetProperty("id").GetGuid();
+        var third = await _factory.AddUserAsync("Jan Novak");
+        await _factory.AddMemberAsync(farm.Id, third.Id);
+        using var invited = await farm.OwnerBrowser.PostAsync($"{farm.Path}/invitations", new { email = "lea@example.com", role = "Member" });
+        var invitation = (await invited.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("invitation").GetProperty("id").GetGuid();
 
         Task<HttpResponseMessage>[] requests;
         using (await _factory.Services.GetRequiredService<WriteLock>().AcquireAsync(Cancellation))
@@ -586,20 +590,16 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
                 farm.MemberBrowser.PostAsync($"{farm.Path}/devices", new { name = "Own key" }),
                 farm.MemberBrowser.PostAsync($"{farm.Path}/devices/{tractor}/key", null),
                 farm.MemberBrowser.PutAsync($"{farm.Path}/name", new { name = "Other name" }),
+                farm.MemberBrowser.PutAsync($"{farm.Path}/members/{third.Id}/role", new { role = "Owner" }),
+                farm.MemberBrowser.DeleteAsync($"{farm.Path}/members/{third.Id}"),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/invitations", new { email = "eva@example.com", role = "Member" }),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/invitations/{invitation}/renew", null),
+                farm.MemberBrowser.DeleteAsync($"{farm.Path}/invitations/{invitation}"),
             ];
-            await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+            await Task.Delay(TimeSpan.FromMilliseconds(1000), Cancellation);
             Assert.All(requests, request => Assert.False(request.IsCompleted));
 
-            await using var scope = _factory.Services.CreateAsyncScope();
-            var memberships = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            var membership = memberships.FarmMembers.Where(row => row.FarmId == farm.Id && row.UserId == farm.Member.Id);
-            await (how switch
-            {
-                "removed" => membership.ExecuteDeleteAsync(Cancellation),
-                "demoted" => membership.ExecuteUpdateAsync(row => row.SetProperty(member => member.Role, FarmRole.Member), Cancellation),
-                _ => memberships.Farms.Where(row => row.Id == farm.Id)
-                    .ExecuteUpdateAsync(row => row.SetProperty(each => each.DeletionDueAt, _factory.Clock.GetUtcNow().AddDays(7)), Cancellation),
-            });
+            await TakeRightAsync(farm, how);
         }
 
         foreach (var request in requests)
@@ -608,8 +608,120 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         }
 
         await using var after = _factory.Services.CreateAsyncScope();
-        Assert.Equal(1, await after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Devices.CountAsync(device => device.FarmId == farm.Id, Cancellation));
+        var stored = after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        Assert.Equal(1, await stored.Devices.CountAsync(device => device.FarmId == farm.Id, Cancellation));
+        Assert.Equal(FarmRole.Member, (await stored.FarmMembers.SingleAsync(row => row.FarmId == farm.Id && row.UserId == third.Id, Cancellation)).Role);
+        Assert.Equal(invitation, (await stored.FarmInvitations.SingleAsync(row => row.FarmId == farm.Id, Cancellation)).Id);
         Assert.Equal(how == "locked" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, await SyncAsync(farm));
+    }
+
+    /// <summary>What every member may do with fields, and what only owners may, is checked again in the same way.</summary>
+    [Theory]
+    [Requirement("FRM-02")]
+    [Requirement("FRM-04")]
+    [Requirement("FRM-08")]
+    [InlineData("removed", HttpStatusCode.NotFound, null)]
+    [InlineData("demoted", HttpStatusCode.Forbidden, "OwnerRequired")]
+    [InlineData("locked", HttpStatusCode.Conflict, "FarmLocked")]
+    public async Task A_request_for_a_field_that_waits_is_checked_again(string how, HttpStatusCode status, string? code)
+    {
+        var farm = await CreateFarmAsync("Miller Farm");
+        await SetRoleAsync(farm, farm.Member, "Owner");
+        await AgShareUploads.FullUploadAsync(farm.Tractor, _factory.Clock, Guid.NewGuid(), AgShareUploads.Field("South", east: 1000));
+        Guid kept, trashed, version;
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var fields = await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Fields.AsNoTracking()
+                .Where(field => field.FarmId == farm.Id).OrderBy(field => field.Name).ToListAsync(Cancellation);
+            (kept, version, trashed) = (fields[0].Id, fields[0].CurrentVersionId, fields[1].Id);
+        }
+
+        await ExpectAsync(HttpStatusCode.NoContent, farm.OwnerBrowser.PostAsync($"{farm.Path}/fields/{trashed}/trash", null));
+        var trashedAt = (await farm.OwnerBrowser.GetJsonAsync<JsonElement>($"{farm.Path}/trash"))[0].GetProperty("trashedAt").GetString()!;
+
+        Task<HttpResponseMessage>[] ofOwners, ofMembers;
+        using (await _factory.Services.GetRequiredService<WriteLock>().AcquireAsync(Cancellation))
+        {
+            ofOwners =
+            [
+                farm.MemberBrowser.DeleteAsync($"{farm.Path}/fields/{trashed}?trashedAt={Uri.EscapeDataString(trashedAt)}"),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/trash/empty", new { fields = new[] { new { id = trashed, trashedAt } } }),
+            ];
+            ofMembers = how == "demoted" ? [] :
+            [
+                farm.MemberBrowser.PostAsync($"{farm.Path}/fields/{kept}/trash", null),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/fields/{trashed}/restore-from-trash", null),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/fields/{kept}/versions/{version}/restore", null),
+            ];
+            await Task.Delay(TimeSpan.FromMilliseconds(1000), Cancellation);
+            Assert.All([.. ofOwners, .. ofMembers], request => Assert.False(request.IsCompleted));
+            await TakeRightAsync(farm, how);
+        }
+
+        foreach (var request in ofOwners.Concat(ofMembers))
+        {
+            await ExpectAsync(status, request, code);
+        }
+
+        await using var after = _factory.Services.CreateAsyncScope();
+        var stored = await after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Fields.AsNoTracking()
+            .Where(field => field.FarmId == farm.Id).ToDictionaryAsync(field => field.Id, field => field.TrashedAt is not null, Cancellation);
+        Assert.Equal(new Dictionary<Guid, bool> { [kept] = false, [trashed] = true }, stored);
+    }
+
+    /// <summary>The key was checked before the farm was deleted, or before its last active member was disabled.</summary>
+    [Theory]
+    [Requirement("FRM-01")]
+    [Requirement("FRM-08")]
+    [InlineData("locked")]
+    [InlineData("disabled")]
+    public async Task An_upload_that_waits_is_refused_if_the_farm_does_not_sync_any_more(string how)
+    {
+        var farm = await CreateFarmAsync("Miller Farm");
+        (await farm.Tractor.GetAsync("/api/fields", Cancellation)).Dispose();
+        Task<HttpResponseMessage> upload;
+        using var content = new StringContent(AgShareUploads.Field("South", east: 1000), System.Text.Encoding.UTF8, "application/json");
+        using (await _factory.Services.GetRequiredService<WriteLock>().AcquireAsync(Cancellation))
+        {
+            upload = farm.Tractor.PutAsync($"/api/fields/{Guid.NewGuid()}", content, Cancellation);
+            await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+            Assert.False(upload.IsCompleted);
+            if (how == "locked")
+            {
+                await TakeRightAsync(farm, how);
+            }
+            else
+            {
+                await using var scope = _factory.Services.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Users
+                    .Where(user => user.Id == farm.Owner.Id || user.Id == farm.Member.Id)
+                    .ExecuteUpdateAsync(row => row.SetProperty(user => user.DisabledAt, _factory.Clock.GetUtcNow()), Cancellation);
+            }
+        }
+
+        await ExpectAsync(HttpStatusCode.Unauthorized, upload);
+        await using var after = _factory.Services.CreateAsyncScope();
+        Assert.Equal(1, await after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Fields.CountAsync(field => field.FarmId == farm.Id, Cancellation));
+    }
+
+    /// <summary>It is also the warning if someone else used the account, so it goes before those to the members.</summary>
+    [Fact]
+    [Requirement("ACC-09")]
+    public async Task The_email_to_the_user_goes_first_and_the_members_get_none_above_the_limit()
+    {
+        await SetUpEmailAsync();
+        var farm = await CreateFarmAsync("Miller Farm");
+        var limit = _factory.Services.GetRequiredService<DeletionMailLimit>();
+        Assert.All(Enumerable.Range(0, DeletionMailLimit.MaximumOfUser - 1), _ => Assert.True(limit.TryAdd(farm.Owner.Id)));
+
+        await ExpectAsync(
+            HttpStatusCode.OK, DeleteAccountAsync(farm.OwnerBrowser, new { farms = new[] { new { farmId = farm.Id, delete = true } } }));
+
+        await MailToAsync(farm.Owner.Email);
+        // Mails go out in order: after this one, no other can be on its way.
+        await _admin.PostAsync($"/app/api/admin/users/{farm.Member.Id}/deletion", null);
+        await MailToAsync(farm.Member.Email);
+        Assert.Equal(2, _smtp.Mails.Count);
     }
 
     /// <summary>Until the account is gone, its user can still keep both. So the farm does not go before it.</summary>
@@ -754,6 +866,21 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         }
     }
 
+    /// <summary>Directly in the database, because the test holds the write lock.</summary>
+    private async Task TakeRightAsync(TestFarm farm, string how)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var membership = db.FarmMembers.Where(row => row.FarmId == farm.Id && row.UserId == farm.Member.Id);
+        await (how switch
+        {
+            "removed" => membership.ExecuteDeleteAsync(Cancellation),
+            "demoted" => membership.ExecuteUpdateAsync(row => row.SetProperty(member => member.Role, FarmRole.Member), Cancellation),
+            _ => db.Farms.Where(row => row.Id == farm.Id)
+                .ExecuteUpdateAsync(row => row.SetProperty(each => each.DeletionDueAt, _factory.Clock.GetUtcNow().AddDays(7)), Cancellation),
+        });
+    }
+
     /// <summary>A farm of <paramref name="owner"/> or of a new person, with a member, a tractor and a field.</summary>
     private async Task<TestFarm> CreateFarmAsync(string name, TestUser? owner = null)
     {
@@ -773,7 +900,7 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             await scope.ServiceProvider.GetRequiredService<IFarmStore>().SetNameAsync(farmId, name, Cancellation);
-            key = (await scope.ServiceProvider.GetRequiredService<DeviceOperations>().AddAsync(farmId, "Tractor", Cancellation)).ApiKey;
+            key = (await scope.ServiceProvider.GetRequiredService<DeviceOperations>().AddAsOperatorAsync(farmId, "Tractor", Cancellation)).ApiKey;
         }
 
         var member = await _factory.AddUserAsync("Member of " + name);
