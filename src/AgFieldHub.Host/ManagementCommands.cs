@@ -85,7 +85,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
         add.SetAction(async (parseResult, cancellationToken) =>
         {
             await using var scope = services.CreateAsyncScope();
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+            var accounts = scope.ServiceProvider.GetRequiredService<NewAccounts>();
             var addresses = parseResult.GetRequiredValue(emails);
 
             // Each address is created on its own: one that fails does not keep the others from being created.
@@ -94,7 +94,7 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
             {
                 var password = GeneratePassword();
                 var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = address, Email = address };
-                var result = await users.CreateAsync(user, password);
+                var result = await accounts.CreateAsync(user, password);
                 if (!result.Succeeded)
                 {
                     error.WriteLine(
@@ -191,8 +191,15 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
                 return 1;
             }
 
+            var access = await scope.ServiceProvider.GetRequiredService<IFarmStore>().FindFirstAccessAsync(user.Id, cancellationToken);
+            if (access is null)
+            {
+                error.WriteLine($"The user {address} is not a member of a farm.");
+                return 1;
+            }
+
             var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-                .AddAsync(user.Id, deviceName, cancellationToken);
+                .AddAsync(access.FarmId, deviceName, cancellationToken);
 
             output.WriteLine($"Created device \"{device.Device.Name}\" for {address}.");
             output.WriteLine($"API key: {device.ApiKey}");

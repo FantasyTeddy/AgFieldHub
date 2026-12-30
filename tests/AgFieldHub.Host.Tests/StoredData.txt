@@ -4,6 +4,7 @@ AgFieldHubUser.UnitSystem: UnitSystem
 Conflict.Parts: IReadOnlyList<String>
 DeviceBase.ReadVersions: IReadOnlyDictionary<Guid, Int32>
 DeviceBase.SentStates: IReadOnlyList<FieldState>
+FarmMember.Role: FarmRole
 FieldVersion.Change: RecordedChange
 FieldVersion.Kind: VersionKind
 FieldVersion.ResolutionChoices: IReadOnlyList<ResolutionChoice>
@@ -52,6 +53,10 @@ EntryAction
   Dismissed
   Outdated
   MovedToTrash
+
+FarmRole
+  Member
+  Owner
 
 FieldState
   Name: String

@@ -5,18 +5,18 @@ namespace AgFieldHub.Core.Ports;
 /// <summary>Stores fields, their versions and the records of originals.</summary>
 public interface IFieldStore
 {
-    Task<Field?> FindFieldAsync(Guid userId, Guid externalId, CancellationToken cancellationToken);
+    Task<Field?> FindFieldAsync(Guid farmId, Guid externalId, CancellationToken cancellationToken);
 
-    /// <summary>The user's fields that are not in the trash.</summary>
-    Task<IReadOnlyList<Field>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>The farm's fields that are not in the trash.</summary>
+    Task<IReadOnlyList<Field>> ListFieldsAsync(Guid farmId, CancellationToken cancellationToken);
 
     Task<FieldVersion> GetVersionAsync(Guid versionId, CancellationToken cancellationToken);
 
     /// <summary>A conflict of a field, tracked for changes, or null if the field has no such conflict.</summary>
     Task<Conflict?> FindConflictAsync(Guid fieldId, Guid conflictId, CancellationToken cancellationToken);
 
-    /// <summary>A field of the user by its internal id, tracked for changes, or null if the user has no such field.</summary>
-    Task<Field?> FindFieldByIdAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken);
+    /// <summary>A field of the farm by its internal id, tracked for changes, or null if the farm has no such field.</summary>
+    Task<Field?> FindFieldByIdAsync(Guid farmId, Guid fieldId, CancellationToken cancellationToken);
 
     /// <summary>The versions with the given ids, by id.</summary>
     Task<IReadOnlyDictionary<Guid, FieldVersion>> GetVersionsAsync(IReadOnlyCollection<Guid> versionIds, CancellationToken cancellationToken);
@@ -42,8 +42,8 @@ public interface IFieldStore
     /// </summary>
     Task DeleteFieldPermanentlyAsync(Guid fieldId, CancellationToken cancellationToken);
 
-    /// <summary>The user's fields in the trash, tracked for changes.</summary>
-    Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>The farm's fields in the trash, tracked for changes.</summary>
+    Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid farmId, CancellationToken cancellationToken);
 
     /// <summary>The receipts of a field with a notice or an attention entry that is still open, tracked for changes.</summary>
     Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken);

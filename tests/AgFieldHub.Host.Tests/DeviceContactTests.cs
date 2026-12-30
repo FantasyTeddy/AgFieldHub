@@ -21,7 +21,7 @@ public sealed class DeviceContactTests(AgFieldHubFactory factory) : IClassFixtur
         var created = await factory.AddUserWithDeviceAsync();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        Device device = await db.Devices.AsNoTracking().SingleAsync(candidate => candidate.UserId == created.UserId, Cancellation);
+        Device device = await db.Devices.AsNoTracking().SingleAsync(candidate => candidate.Id == created.DeviceId, Cancellation);
         var devices = scope.ServiceProvider.GetRequiredService<DeviceOperations>();
 
         Task contact;

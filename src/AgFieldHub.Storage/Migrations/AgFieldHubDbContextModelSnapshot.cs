@@ -16,7 +16,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228145154_DeviceReads";
+    public override string LastMigrationId => "20261230083507_ActivityPersons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,6 +32,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("DeviceId")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
                 b.Property<Guid>("FieldId")
                     .HasColumnType("TEXT");
 
@@ -42,7 +45,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("Time")
                     .HasColumnType("INTEGER");
 
-                b.Property<Guid>("UserId")
+                b.Property<Guid?>("UserId")
                     .HasColumnType("TEXT");
 
                 b.Property<Guid?>("VersionId")
@@ -56,7 +59,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("VersionId");
 
-                b.HasIndex("UserId", "Time");
+                b.HasIndex("FarmId", "Time");
 
                 b.ToTable("Activities");
             });
@@ -113,6 +116,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("CreatedAt")
                     .HasColumnType("INTEGER");
 
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("KeyHash")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -127,15 +133,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<long?>("RevokedAt")
                     .HasColumnType("INTEGER");
 
-                b.Property<Guid>("UserId")
-                    .HasColumnType("TEXT");
-
                 b.HasKey("Id");
+
+                b.HasIndex("FarmId");
 
                 b.HasIndex("KeyHash")
                     .IsUnique();
-
-                b.HasIndex("UserId");
 
                 b.ToTable("Devices");
             });
@@ -177,6 +180,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<long>("DismissedAt")
                     .HasColumnType("INTEGER");
 
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("FieldFingerprint")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -191,19 +197,56 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("UserId")
-                    .HasColumnType("TEXT");
-
                 b.HasKey("Id");
 
                 b.HasIndex("FieldId");
 
                 b.HasIndex("OtherFieldId");
 
-                b.HasIndex("UserId", "FieldId", "OtherFieldId")
+                b.HasIndex("FarmId", "FieldId", "OtherFieldId")
                     .IsUnique();
 
                 b.ToTable("DismissedDuplicates");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.Farm", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("Farms");
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.FarmMember", b =>
+            {
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("JoinedAt")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("FarmId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("FarmMembers");
             });
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Field", b =>
@@ -221,6 +264,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ExternalId")
                     .HasColumnType("TEXT");
 
+                b.Property<Guid>("FarmId")
+                    .HasColumnType("TEXT");
+
                 b.Property<bool>("IsPublic")
                     .HasColumnType("INTEGER");
 
@@ -232,9 +278,6 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("INTEGER");
 
                 b.Property<Guid?>("TrashedByDeviceId")
-                    .HasColumnType("TEXT");
-
-                b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Origin", "AgFieldHub.Core.Domain.Field.Origin#GeoPoint", b1 =>
@@ -250,7 +293,7 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("UserId", "ExternalId")
+                b.HasIndex("FarmId", "ExternalId")
                     .IsUnique();
 
                 b.ToTable("Fields");
@@ -775,16 +818,16 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DeviceId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
+                    .WithMany()
+                    .HasForeignKey("FarmId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("AgFieldHub.Core.Domain.Field", null)
                     .WithMany()
                     .HasForeignKey("FieldId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.HasOne("AgFieldHub.Core.Domain.FieldVersion", null)
@@ -827,9 +870,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Device", b =>
             {
-                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
                     .WithMany()
-                    .HasForeignKey("UserId")
+                    .HasForeignKey("FarmId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -857,6 +900,12 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.DismissedDuplicate", b =>
             {
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
+                    .WithMany()
+                    .HasForeignKey("FarmId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("AgFieldHub.Core.Domain.Field", null)
                     .WithMany()
                     .HasForeignKey("FieldId")
@@ -868,6 +917,15 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("OtherFieldId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("AgFieldHub.Core.Domain.FarmMember", b =>
+            {
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
+                    .WithMany()
+                    .HasForeignKey("FarmId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
 
                 b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
                     .WithMany()
@@ -878,9 +936,9 @@ partial class AgFieldHubDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("AgFieldHub.Core.Domain.Field", b =>
             {
-                b.HasOne("AgFieldHub.Storage.AgFieldHubUser", null)
+                b.HasOne("AgFieldHub.Core.Domain.Farm", null)
                     .WithMany()
-                    .HasForeignKey("UserId")
+                    .HasForeignKey("FarmId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

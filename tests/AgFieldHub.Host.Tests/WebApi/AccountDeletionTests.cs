@@ -166,7 +166,7 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         var gone = Guid.NewGuid();
         await AgShareUploads.FullUploadAsync(firstClient, _factory.Clock, gone, AgShareUploads.Field("Gone", east: 20_000));
         (await firstClient.DeleteAsync($"/api/fields/{gone}", Cancellation)).Dispose();
-        var (other, _) = await UserWithFieldAsync();
+        var (_, otherDevice) = await UserWithFieldAsync();
         using (var browser = await _factory.CreateLoggedInClientAsync(user))
         {
             var pair = Assert.Single((await browser.GetJsonAsync<DashboardDto>("/app/api/dashboard")).PossibleDuplicates);
@@ -180,12 +180,12 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            ownFields = await db.Fields.Where(field => field.UserId == user.Id).Select(field => field.Id).ToListAsync(Cancellation);
+            ownFields = await db.Fields.Where(field => field.FarmId == first.FarmId).Select(field => field.Id).ToListAsync(Cancellation);
             ownOriginals = await db.Versions.Where(version => ownFields.Contains(version.FieldId))
                 .Select(version => version.OriginalHash).ToListAsync(Cancellation);
             Assert.Equal(5, ownFields.Count);
             Assert.True(await db.Conflicts.AnyAsync(conflict => ownFields.Contains(conflict.FieldId), Cancellation));
-            Assert.True(await db.DismissedDuplicates.AnyAsync(row => row.UserId == user.Id, Cancellation));
+            Assert.True(await db.DismissedDuplicates.AnyAsync(row => row.FarmId == first.FarmId, Cancellation));
             Assert.True(await db.DeviceBases.AnyAsync(deviceBase => ownFields.Contains(deviceBase.FieldId), Cancellation));
         }
 
@@ -203,18 +203,20 @@ public sealed class AccountDeletionTests : IAsyncLifetime
         await using (var scope = _factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            Assert.False(await db.Fields.AnyAsync(field => field.UserId == user.Id, Cancellation));
+            Assert.False(await db.Fields.AnyAsync(field => field.FarmId == first.FarmId, Cancellation));
             Assert.False(await db.Versions.AnyAsync(version => ownFields.Contains(version.FieldId), Cancellation));
             Assert.False(await db.Receipts.AnyAsync(receipt => ownFields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId), Cancellation));
             Assert.False(await db.DeviceBases.AnyAsync(row => ownFields.Contains(row.FieldId) || devices.Contains(row.DeviceId), Cancellation));
             Assert.False(await db.Conflicts.AnyAsync(conflict => ownFields.Contains(conflict.FieldId), Cancellation));
-            Assert.False(await db.DismissedDuplicates.AnyAsync(row => row.UserId == user.Id, Cancellation));
-            Assert.False(await db.Activities.AnyAsync(activity => activity.UserId == user.Id, Cancellation));
-            Assert.False(await db.Devices.AnyAsync(device => device.UserId == user.Id, Cancellation));
+            Assert.False(await db.DismissedDuplicates.AnyAsync(row => row.FarmId == first.FarmId, Cancellation));
+            Assert.False(await db.Activities.AnyAsync(activity => activity.FarmId == first.FarmId || activity.UserId == user.Id, Cancellation));
+            Assert.False(await db.Devices.AnyAsync(device => device.FarmId == first.FarmId, Cancellation));
             Assert.False(await db.Sessions.AnyAsync(session => session.UserId == user.Id, Cancellation));
+            Assert.False(await db.FarmMembers.AnyAsync(member => member.UserId == user.Id, Cancellation));
+            Assert.False(await db.Farms.AnyAsync(farm => farm.Id == first.FarmId, Cancellation));
 
             // The other account keeps its field, and the original files still referred to stay; the rest are cleaned up.
-            Assert.True(await db.Fields.AnyAsync(field => field.UserId == other.Id, Cancellation));
+            Assert.True(await db.Fields.AnyAsync(field => field.FarmId == otherDevice.FarmId, Cancellation));
             var originals = await db.Originals.Select(original => original.Hash).ToListAsync(Cancellation);
             var files = Directory.GetFiles(Path.Combine(_factory.DataFolderPath, "originals"), "*", SearchOption.AllDirectories);
             Assert.Equal(originals.Order(StringComparer.Ordinal), files.Select(Path.GetFileName).Order(StringComparer.Ordinal));

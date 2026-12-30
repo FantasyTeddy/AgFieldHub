@@ -5,7 +5,12 @@ public sealed class Activity
 {
     public required Guid Id { get; init; }
 
-    public required Guid UserId { get; init; }
+    public required Guid FarmId { get; init; }
+
+    /// <summary>
+    /// Who did it in the web interface, or null if a device did. The account may have been deleted since.
+    /// </summary>
+    public Guid? UserId { get; init; }
 
     public required Guid FieldId { get; init; }
 

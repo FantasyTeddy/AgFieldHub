@@ -55,16 +55,21 @@ internal sealed class StorageTestContext : IAsyncDisposable
         await using var scope = CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
         var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = $"{Guid.NewGuid():N}@example.com" };
+        var (farm, owner) = Farm.CreateFor(user.Id, DateTimeOffset.UtcNow);
         db.Users.Add(user);
+        db.Farms.Add(farm);
+        db.FarmMembers.Add(owner);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return user.Id;
     }
 
+    /// <summary>Creates a device in the user's farm.</summary>
     public async Task<Device> AddDeviceAsync(Guid userId)
     {
         await using var scope = CreateScope();
+        var farm = await scope.ServiceProvider.GetRequiredService<IFarmStore>().FindFirstAccessAsync(userId, TestContext.Current.CancellationToken);
         var result = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AddAsync(userId, "Test device", TestContext.Current.CancellationToken);
+            .AddAsync(farm!.FarmId, "Test device", TestContext.Current.CancellationToken);
         return result.Device;
     }
 

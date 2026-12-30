@@ -8,8 +8,8 @@ namespace AgFieldHub.Storage;
 
 public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
 {
-    public Task<Field?> FindFieldAsync(Guid userId, Guid externalId, CancellationToken cancellationToken) =>
-        db.Fields.SingleOrDefaultAsync(field => field.UserId == userId && field.ExternalId == externalId, cancellationToken);
+    public Task<Field?> FindFieldAsync(Guid farmId, Guid externalId, CancellationToken cancellationToken) =>
+        db.Fields.SingleOrDefaultAsync(field => field.FarmId == farmId && field.ExternalId == externalId, cancellationToken);
 
     public Task<bool> IsDeviceValidAsync(Guid deviceId, CancellationToken cancellationToken) =>
         db.Devices.AnyAsync(device => device.Id == deviceId && device.RevokedAt == null, cancellationToken);
@@ -40,8 +40,8 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
         await db.Fields.Where(field => field.Id == fieldId).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid userId, CancellationToken cancellationToken) =>
-        await db.Fields.Where(field => field.UserId == userId && field.TrashedAt != null).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid farmId, CancellationToken cancellationToken) =>
+        await db.Fields.Where(field => field.FarmId == farmId && field.TrashedAt != null).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Receipt>> GetReceiptsWithOpenEntriesAsync(Guid fieldId, CancellationToken cancellationToken) =>
         await FieldStoreQueries.WithOpenEntries(db.Receipts, fieldId).ToListAsync(cancellationToken);
@@ -49,13 +49,13 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     public Task<Conflict?> FindConflictAsync(Guid fieldId, Guid conflictId, CancellationToken cancellationToken) =>
         db.Conflicts.SingleOrDefaultAsync(conflict => conflict.Id == conflictId && conflict.FieldId == fieldId, cancellationToken);
 
-    public Task<Field?> FindFieldByIdAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken) =>
-        db.Fields.SingleOrDefaultAsync(field => field.Id == fieldId && field.UserId == userId, cancellationToken);
+    public Task<Field?> FindFieldByIdAsync(Guid farmId, Guid fieldId, CancellationToken cancellationToken) =>
+        db.Fields.SingleOrDefaultAsync(field => field.Id == fieldId && field.FarmId == farmId, cancellationToken);
 
-    public async Task<IReadOnlyList<Field>> ListFieldsAsync(Guid userId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<Field>> ListFieldsAsync(Guid farmId, CancellationToken cancellationToken) =>
         await db.Fields
             .AsNoTracking()
-            .Where(field => field.UserId == userId && field.TrashedAt == null)
+            .Where(field => field.FarmId == farmId && field.TrashedAt == null)
             .OrderBy(field => field.Name)
             .ToListAsync(cancellationToken);
 

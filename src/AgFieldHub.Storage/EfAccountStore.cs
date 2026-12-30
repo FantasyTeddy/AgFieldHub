@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AgFieldHub.Storage;
 
 /// <summary>Accounts through ASP.NET Core Identity, which hashes passwords and locks out repeated failures (ADR-0018).</summary>
-public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHubDbContext db, TimeProvider time) : IAccountStore
+public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHubDbContext db, NewAccounts newAccounts, TimeProvider time) : IAccountStore
 {
     private static string? s_unusedHash;
 
@@ -238,7 +238,7 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             IsAdmin = isAdmin,
             ConfirmationPending = confirmationPending,
         };
-        var result = await users.CreateAsync(user, password);
+        var result = await newAccounts.CreateAsync(user, password);
         if (result.Succeeded)
         {
             return new AccountCreation(AccountCreationResult.Created, user.ToAccount());
@@ -287,8 +287,13 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
             user.Email ?? string.Empty,
             user.IsAdmin,
             user.DisabledAt,
-            db.Devices.Count(device => device.UserId == user.Id && device.RevokedAt == null),
-            db.Fields.Count(field => field.UserId == user.Id && field.TrashedAt == null),
+            // Of the farms the account owns.
+            db.FarmMembers.Where(member => member.UserId == user.Id && member.Role == FarmRole.Owner)
+                .Join(db.Devices, member => member.FarmId, device => device.FarmId, (member, device) => device)
+                .Count(device => device.RevokedAt == null),
+            db.FarmMembers.Where(member => member.UserId == user.Id && member.Role == FarmRole.Owner)
+                .Join(db.Fields, member => member.FarmId, field => field.FarmId, (member, field) => field)
+                .Count(field => field.TrashedAt == null),
             user.ConfirmationPending,
             user.DeletionDueAt));
 
@@ -413,19 +418,25 @@ public sealed class EfAccountStore(UserManager<AgFieldHubUser> users, AgFieldHub
     {
         // In the order of the references, in one transaction, as for a field deleted for good (architecture 3.6).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var fields = db.Fields.Where(field => field.UserId == id).Select(field => field.Id);
-        var devices = db.Devices.Where(device => device.UserId == id).Select(device => device.Id);
-        await db.Activities.Where(activity => activity.UserId == id || fields.Contains(activity.FieldId)).ExecuteDeleteAsync(cancellationToken);
-        await db.DismissedDuplicates.Where(row => row.UserId == id || fields.Contains(row.FieldId) || fields.Contains(row.OtherFieldId))
-            .ExecuteDeleteAsync(cancellationToken);
+        // The farms without another member are deleted with the account. In the others, what the user did stays (FRM-05).
+        var farms = await db.FarmMembers
+            .Where(member => member.UserId == id && !db.FarmMembers.Any(other => other.FarmId == member.FarmId && other.UserId != id))
+            .Select(member => member.FarmId)
+            .ToListAsync(cancellationToken);
+        var fields = db.Fields.Where(field => farms.Contains(field.FarmId)).Select(field => field.Id);
+        var devices = db.Devices.Where(device => farms.Contains(device.FarmId)).Select(device => device.Id);
+        await db.Activities.Where(activity => farms.Contains(activity.FarmId)).ExecuteDeleteAsync(cancellationToken);
+        await db.DismissedDuplicates.Where(row => farms.Contains(row.FarmId)).ExecuteDeleteAsync(cancellationToken);
         await db.Conflicts.Where(conflict => fields.Contains(conflict.FieldId)).ExecuteDeleteAsync(cancellationToken);
         await db.Receipts.Where(receipt => fields.Contains(receipt.FieldId) || devices.Contains(receipt.DeviceId)).ExecuteDeleteAsync(cancellationToken);
         await db.Versions.Where(version => fields.Contains(version.FieldId)).ExecuteDeleteAsync(cancellationToken);
 
         // The database deletes the device bases, which are in two tables, with their field or device.
-        await db.Fields.Where(field => field.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Fields.Where(field => farms.Contains(field.FarmId)).ExecuteDeleteAsync(cancellationToken);
         await db.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.Devices.Where(device => device.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Devices.Where(device => farms.Contains(device.FarmId)).ExecuteDeleteAsync(cancellationToken);
+        await db.FarmMembers.Where(member => member.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        await db.Farms.Where(farm => farms.Contains(farm.Id)).ExecuteDeleteAsync(cancellationToken);
 
         // Open invitations of an admin stay valid without naming who made them.
         await db.Invitations.Where(invitation => invitation.CreatedBy == id)

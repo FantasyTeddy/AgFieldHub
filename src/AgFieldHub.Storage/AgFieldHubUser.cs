@@ -22,8 +22,8 @@ public sealed class AgFieldHubUser : IdentityUser<Guid>
     public bool IsAdmin { get; set; }
 
     /// <summary>
-    /// When an admin disabled the account, or null while it is active (ACC-07). A disabled user cannot log in, has no
-    /// sessions, and the account's devices are refused. All data is kept.
+    /// When an admin disabled the account, or null while it is active (ACC-07). A disabled user cannot log in and has no
+    /// sessions. The devices of a farm are refused while none of its members has an active account. All data is kept.
     /// </summary>
     public DateTimeOffset? DisabledAt { get; set; }
 

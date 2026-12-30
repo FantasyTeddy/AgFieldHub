@@ -35,7 +35,7 @@ public sealed class UpgradeTests
         await using var server = new AgFieldHubFactory { DataFolderPath = dataFolder };
 
         // The device still connects with its key and sees its fields.
-        using var device = server.CreateClient(new TestDevice(Guid.Empty, Guid.Empty, details.ApiKey));
+        using var device = server.CreateClient(new TestDevice(Guid.Empty, Guid.Empty, Guid.Empty, details.ApiKey));
         using var list = await device.GetAsync("/api/fields", Cancellation);
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         Assert.Equal(details.Fields, JsonElement.Parse(await list.Content.ReadAsStringAsync(Cancellation)).GetArrayLength());

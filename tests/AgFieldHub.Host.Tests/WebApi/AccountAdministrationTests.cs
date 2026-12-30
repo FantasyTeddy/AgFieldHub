@@ -85,7 +85,7 @@ public sealed class AccountAdministrationTests : IAsyncLifetime
         }
 
         // A wrong key from the same address is not yet slowed down: the disabled key was not counted as guessing.
-        using var stranger = _factory.CreateClient(new TestDevice(Guid.Empty, Guid.Empty, "AgFieldHub-00000000-0000-4000-8000-000000000000"));
+        using var stranger = _factory.CreateClient(new TestDevice(Guid.Empty, Guid.Empty, Guid.Empty, "AgFieldHub-00000000-0000-4000-8000-000000000000"));
         using (var unknown = await stranger.GetAsync("/api/fields", Cancellation))
         {
             Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);

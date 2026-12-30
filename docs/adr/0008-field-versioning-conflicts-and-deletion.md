@@ -1,6 +1,6 @@
 # ADR-0008: Field versioning, conflict detection and deletion
 
-- Status: Accepted. The device base is superseded by [ADR-0031](0031-possible-bases-and-graded-flags.md).
+- Status: Accepted. The device base is superseded by [ADR-0031](0031-possible-bases-and-graded-flags.md). The external id is scoped to the farm instead of the user since [ADR-0038](0038-farms.md).
 - Date: 2026-11-14
 
 ## Context

@@ -255,7 +255,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     public async Task A_device_without_a_base_that_sends_a_change_does_not_delete_parts_it_never_knew()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        var c = await factory.AddDeviceToFarmAsync((await scenario.FieldAsync()).FarmId, "Third tractor");
         var third = new TestClient(c.DeviceId, factory.CreateClient(c));
 
         // C has never read or uploaded the field, for example because the server was restored from an older backup. It sends
@@ -277,7 +277,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     public async Task A_device_without_a_base_that_deletes_a_line_causes_a_conflict()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        var c = await factory.AddDeviceToFarmAsync((await scenario.FieldAsync()).FarmId, "Third tractor");
         using var http = factory.CreateClient(c);
         var third = new TestClient(c.DeviceId, http);
 
@@ -292,7 +292,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     public async Task A_device_without_a_base_knows_the_line_it_sent_even_if_it_changed_nothing()
     {
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Third tractor");
+        var c = await factory.AddDeviceToFarmAsync((await scenario.FieldAsync()).FarmId, "Third tractor");
         using var http = factory.CreateClient(c);
         var third = new TestClient(c.DeviceId, http);
 
@@ -482,7 +482,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         // A new device knows the field only from its download, so its deletion is certain.
         await using var scenario = await TwoDevicesWithOneFieldAsync();
         await scenario.FullUploadAsync(scenario.A, FieldJson(lines: [Line("AB 1", 0), Line("AB 2", 5)]));
-        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "New tablet");
+        var c = await factory.AddDeviceToFarmAsync((await scenario.FieldAsync()).FarmId, "New tablet");
         using var http = factory.CreateClient(c);
         var tablet = new TestClient(c.DeviceId, http);
 
@@ -817,7 +817,7 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
     {
         // A device that never read or uploaded the field, and whose read before the upload was lost, may have deleted the line.
         await using var scenario = await TwoDevicesWithOneFieldAsync();
-        var c = await factory.AddDeviceAsync((await scenario.FieldAsync()).UserId, "Copied tablet");
+        var c = await factory.AddDeviceToFarmAsync((await scenario.FieldAsync()).FarmId, "Copied tablet");
         using var http = factory.CreateClient(c);
         var tablet = new TestClient(c.DeviceId, http);
 
@@ -1110,8 +1110,8 @@ public sealed class SynchronisationTests(AgFieldHubFactory factory) : IClassFixt
         {
             await using var scope = Factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-            var deviceUser = await db.Devices.Where(device => device.Id == A.DeviceId).Select(device => device.UserId).SingleAsync(Cancellation);
-            return await db.Fields.AsNoTracking().SingleAsync(field => field.UserId == deviceUser && field.ExternalId == FieldId, Cancellation);
+            var farmId = await db.Devices.Where(device => device.Id == A.DeviceId).Select(device => device.FarmId).SingleAsync(Cancellation);
+            return await db.Fields.AsNoTracking().SingleAsync(field => field.FarmId == farmId && field.ExternalId == FieldId, Cancellation);
         }
 
         public async Task<List<FieldVersion>> VersionsAsync()

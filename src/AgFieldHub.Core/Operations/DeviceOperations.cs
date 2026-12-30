@@ -14,7 +14,7 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
     }
 
     /// <summary>Creates a device with a new API key. The key is returned once; only its hash is stored.</summary>
-    public async Task<NewDevice> AddAsync(Guid userId, string name, CancellationToken cancellationToken)
+    public async Task<NewDevice> AddAsync(Guid farmId, string name, CancellationToken cancellationToken)
     {
         var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
         var key = ApiKey.Generate();
@@ -22,7 +22,7 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
         var device = new Device
         {
             Id = Guid.CreateVersion7(now),
-            UserId = userId,
+            FarmId = farmId,
             Name = validName,
             KeyHash = ApiKey.Hash(key),
             CreatedAt = now,
@@ -35,18 +35,18 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
     }
 
     /// <summary>
-    /// Finds the device that uses the key. Unknown and revoked keys have no device. The key of a disabled account (ACC-07)
-    /// has none either, and is marked as such: it is a known key, not a guess.
+    /// Finds the device that uses the key. Unknown and revoked keys have no device. The key of a farm
+    /// without a member whose account is active (FRM-01) has none either, and is marked as such: it is a known key, not a guess.
     /// </summary>
     public async Task<KeyCheck> AuthenticateAsync(string key, CancellationToken cancellationToken)
     {
         var found = await store.FindByKeyHashAsync(ApiKey.Hash(key), cancellationToken);
         return found switch
         {
-            null => new KeyCheck(null, OwnerDisabled: false),
-            { Device: { RevokedAt: not null } device } => new KeyCheck(null, OwnerDisabled: false, Refused: device),
-            { OwnerDisabled: true, Device: var device } => new KeyCheck(null, OwnerDisabled: true, Refused: device),
-            { Device: var device } => new KeyCheck(device, OwnerDisabled: false),
+            null => new KeyCheck(null, FarmInactive: false),
+            { Device: { RevokedAt: not null } device } => new KeyCheck(null, FarmInactive: false, Refused: device),
+            { FarmInactive: true, Device: var device } => new KeyCheck(null, FarmInactive: true, Refused: device),
+            { Device: var device } => new KeyCheck(device, FarmInactive: false),
         };
     }
 
@@ -59,18 +59,18 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
         await store.SetLastSeenAsync(device.Id, now, cancellationToken);
     }
 
-    public Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
-        store.ListAsync(userId, cancellationToken);
+    public Task<IReadOnlyList<Device>> ListAsync(Guid farmId, CancellationToken cancellationToken) =>
+        store.ListAsync(farmId, cancellationToken);
 
-    public Task<Device?> FindAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken) =>
-        store.FindAsync(userId, deviceId, cancellationToken);
+    public Task<Device?> FindAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken) =>
+        store.FindAsync(farmId, deviceId, cancellationToken);
 
-    /// <summary>Renames a device of the user. Returns null if the user has no such device.</summary>
-    public async Task<Device?> RenameAsync(Guid userId, Guid deviceId, string name, CancellationToken cancellationToken)
+    /// <summary>Renames a device of the farm. Returns null if the farm has no such device.</summary>
+    public async Task<Device?> RenameAsync(Guid farmId, Guid deviceId, string name, CancellationToken cancellationToken)
     {
         var validName = NormaliseName(name) ?? throw new ArgumentException("The device name is empty or too long.", nameof(name));
         using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;
@@ -82,10 +82,10 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
     }
 
     /// <summary>Revokes the device's key, so that its requests are rejected (DEV-01). Returns null if there is no such device.</summary>
-    public async Task<Device?> RevokeAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<Device?> RevokeAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;
@@ -96,25 +96,25 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
         return device;
     }
 
-    /// <summary>The user's devices that cannot be deleted, because the history refers to them (DEV-01).</summary>
-    public Task<IReadOnlySet<Guid>> ListInHistoryAsync(Guid userId, CancellationToken cancellationToken) =>
-        store.ListInHistoryAsync(userId, cancellationToken);
+    /// <summary>The farm's devices that cannot be deleted, because the history refers to them (DEV-01).</summary>
+    public Task<IReadOnlySet<Guid>> ListInHistoryAsync(Guid farmId, CancellationToken cancellationToken) =>
+        store.ListInHistoryAsync(farmId, cancellationToken);
 
     /// <summary>
     /// Deletes a device that never sent anything, for example one created by mistake (DEV-01). Its key stops working at once.
     /// Any other device stays, because the history names it.
     /// </summary>
-    public async Task<DeviceDeletion> DeleteAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<DeviceDeletion> DeleteAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
     {
         // Uploads take the same lock, so none can arrive between the check and the deletion.
         using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
         if (device is null)
         {
             return DeviceDeletion.NotFound;
         }
 
-        if ((await store.ListInHistoryAsync(userId, cancellationToken)).Contains(deviceId))
+        if ((await store.ListInHistoryAsync(farmId, cancellationToken)).Contains(deviceId))
         {
             return DeviceDeletion.InHistory;
         }
@@ -128,10 +128,10 @@ public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, Ti
     /// Gives the device a new key, for example when its key was lost (DEV-05). The old key stops working at once. The device
     /// keeps its history, so the server still knows what it holds of each field. A revoked device becomes valid again.
     /// </summary>
-    public async Task<NewDevice?> ReplaceKeyAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken)
+    public async Task<NewDevice?> ReplaceKeyAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
-        var device = await store.FindAsync(userId, deviceId, cancellationToken);
+        var device = await store.FindAsync(farmId, deviceId, cancellationToken);
         if (device is null)
         {
             return null;
@@ -150,7 +150,7 @@ public enum DeviceDeletion
 {
     Deleted,
 
-    /// <summary>The user has no such device.</summary>
+    /// <summary>The farm has no such device.</summary>
     NotFound,
 
     /// <summary>The device sent something, so the history refers to it; nothing was deleted.</summary>
@@ -160,7 +160,7 @@ public enum DeviceDeletion
 public sealed record NewDevice(Device Device, string ApiKey);
 
 /// <summary>
-/// The result of checking an API key: the device, or none, and whether the key belongs to a disabled account.
+/// The result of checking an API key: the device, or none, and whether no member of its farm has an active account.
 /// <paramref name="Refused"/> is the device whose key is known but not valid, only for the log.
 /// </summary>
-public sealed record KeyCheck(Device? Device, bool OwnerDisabled, Device? Refused = null);
+public sealed record KeyCheck(Device? Device, bool FarmInactive, Device? Refused = null);

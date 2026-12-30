@@ -20,31 +20,31 @@ internal static class DashboardEndpoints
         // Polled by the web interface (ADR-0017).
         api.MapGet("/dashboard", async Task<Ok<DashboardInfo>> (HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
+            var farmId = WebApiFarm.GetId(context);
             var cancellation = context.RequestAborted;
-            var allDevices = await devices.ListAsync(userId, cancellation);
+            var allDevices = await devices.ListAsync(farmId, cancellation);
             var deviceNames = allDevices.ToDictionary(device => device.Id, device => device.Name);
-            var (fieldCount, pairs) = await views.SummarizeAsync(userId, cancellation);
+            var (fieldCount, pairs) = await views.SummarizeAsync(farmId, cancellation);
 
             return TypedResults.Ok(new DashboardInfo(
                 fieldCount,
-                [.. (await views.ListOpenConflictsAsync(userId, cancellation))
+                [.. (await views.ListOpenConflictsAsync(farmId, cancellation))
                     .Select(conflict => DashboardConflictInfo.From(conflict, deviceNames))],
                 DuplicateInfo.ListOf(pairs),
-                [.. (await views.CountOpenEntriesAsync(userId, cancellation))
+                [.. (await views.CountOpenEntriesAsync(farmId, cancellation))
                     .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
                 [.. allDevices
                     .Where(device => device.RevokedAt is null)
                     .OrderBy(device => device.Name, StringComparer.CurrentCulture)
                     .Select(device => new DashboardDeviceInfo(device.Id, device.Name, device.LastSeenAt))],
-                [.. (await views.ListRecentActivityAsync(userId, RecentActivity, cancellation))
+                [.. (await views.ListRecentActivityAsync(farmId, RecentActivity, cancellation))
                     .Select(entry => ActivityInfo.From(entry, deviceNames))]));
         }).WithTags("Dashboard");
 
         // Two fields are not the same field (VER-07): no longer shown as possible duplicates until either changes.
         api.MapPost("/fields/{id:guid}/duplicates/{otherId:guid}/dismiss", async Task<Results<NoContent, NotFound>> (
             Guid id, Guid otherId, HttpContext context, FieldUserOperations operations) =>
-            await operations.DismissDuplicateAsync(WebApiUser.GetUserId(context), id, otherId, context.RequestAborted)
+            await operations.DismissDuplicateAsync(WebApiFarm.GetAccess(context), id, otherId, context.RequestAborted)
                 ? TypedResults.NoContent()
                 : TypedResults.NotFound())
             .WithTags("Fields");

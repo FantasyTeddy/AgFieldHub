@@ -58,7 +58,7 @@ public interface IAccountStore
     Task<string?> GetFirstAdminLanguageAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Creates an account. The password must meet the password rules (ADR-0018). With
+    /// Creates an account with a farm of its own (FRM-01). The password must meet the password rules (ADR-0018). With
     /// <paramref name="confirmationPending"/>, it cannot log in until its address is confirmed.
     /// </summary>
     Task<AccountCreation> CreateAsync(
@@ -80,7 +80,7 @@ public interface IAccountStore
     Task<IReadOnlyList<Guid>> ListDueForDeletionAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Deletes the account for good, with its fields, versions, devices and sessions (ACC-09). Their original files are
+    /// Deletes the account for good, with its sessions and the farms that have no other member (ACC-09, FRM-05). Their original files are
     /// removed by the file cleanup, once nothing refers to them.
     /// </summary>
     Task DeleteAccountAsync(Guid id, CancellationToken cancellationToken);
@@ -124,7 +124,7 @@ public interface IAccountStore
 }
 
 /// <summary>
-/// An account as the admin area lists it: the number of its fields and devices, never the fields themselves (ACC-03).
+/// An account as the admin area lists it: the number of fields and devices of the farms it owns, never the fields themselves (ACC-03).
 /// </summary>
 public sealed record AccountSummary(
     Guid Id, string Email, bool IsAdmin, DateTimeOffset? DisabledAt, int Devices, int Fields, bool ConfirmationPending = false,

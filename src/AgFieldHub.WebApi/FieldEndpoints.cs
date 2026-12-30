@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace AgFieldHub.WebApi;
 
-/// <summary>The user's fields: list, map, history and comparison (UI-04, UI-05, VER-07).</summary>
+/// <summary>The farm's fields: list, map, history and comparison (UI-04, UI-05, VER-07).</summary>
 internal static class FieldEndpoints
 {
     public static void MapFieldEndpoints(this RouteGroupBuilder api)
@@ -17,35 +17,35 @@ internal static class FieldEndpoints
 
         fields.MapGet("", async Task<Ok<FieldListItemInfo[]>> (HttpContext context, FieldViews views) =>
         {
-            var list = await views.ListAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+            var list = await views.ListAsync(WebApiFarm.GetId(context), context.RequestAborted);
             return TypedResults.Ok(list.Select(FieldListItemInfo.From).ToArray());
         });
 
         fields.MapGet("{id:guid}", async Task<Results<Ok<FieldDetailInfo>, NotFound>> (
             Guid id, HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var view = await views.GetAsync(userId, id, context.RequestAborted);
+            var farmId = WebApiFarm.GetId(context);
+            var view = await views.GetAsync(farmId, id, context.RequestAborted);
             if (view is null)
             {
                 return TypedResults.NotFound();
             }
 
-            var deviceNames = await DeviceNamesAsync(devices, userId, context.RequestAborted);
+            var deviceNames = await DeviceNamesAsync(devices, farmId, context.RequestAborted);
             return TypedResults.Ok(FieldDetailInfo.From(view, deviceNames));
         });
 
         fields.MapGet("{id:guid}/versions/{versionId:guid}", async Task<Results<Ok<VersionDetailInfo>, NotFound>> (
             Guid id, Guid versionId, HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var view = await views.GetVersionAsync(userId, id, versionId, context.RequestAborted);
+            var farmId = WebApiFarm.GetId(context);
+            var view = await views.GetVersionAsync(farmId, id, versionId, context.RequestAborted);
             if (view is null)
             {
                 return TypedResults.NotFound();
             }
 
-            var deviceNames = await DeviceNamesAsync(devices, userId, context.RequestAborted);
+            var deviceNames = await DeviceNamesAsync(devices, farmId, context.RequestAborted);
             return TypedResults.Ok(VersionDetailInfo.From(view, deviceNames));
         });
     }
@@ -58,7 +58,7 @@ internal static class FieldEndpoints
         fields.MapPost("{id:guid}/versions/{versionId:guid}/restore", async Task<Results<Ok<RestoredInfo>, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, Guid versionId, HttpContext context, FieldUserOperations operations) =>
         {
-            var result = await operations.RestoreAsync(WebApiUser.GetUserId(context), id, versionId, context.RequestAborted);
+            var result = await operations.RestoreAsync(WebApiFarm.GetAccess(context), id, versionId, context.RequestAborted);
             return result.Outcome switch
             {
                 RestoreOutcome.Restored => TypedResults.Ok(new RestoredInfo(result.Version!.Id, result.Version.Number)),
@@ -71,8 +71,8 @@ internal static class FieldEndpoints
     }
 
     private static async Task<IReadOnlyDictionary<Guid, string>> DeviceNamesAsync(
-        DeviceOperations devices, Guid userId, CancellationToken cancellationToken) =>
-        (await devices.ListAsync(userId, cancellationToken)).ToDictionary(device => device.Id, device => device.Name);
+        DeviceOperations devices, Guid farmId, CancellationToken cancellationToken) =>
+        (await devices.ListAsync(farmId, cancellationToken)).ToDictionary(device => device.Id, device => device.Name);
 }
 
 /// <summary>A position in WGS84 degrees.</summary>

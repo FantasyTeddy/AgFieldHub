@@ -79,9 +79,10 @@ public sealed class UpgradeFromM1Tests : IAsyncLifetime
             Assert.Empty(report.Differences);
         }
 
-        var device = new Device { Id = deviceId, UserId = userId, Name = "M1 device", KeyHash = "hash", CreatedAt = DateTimeOffset.UnixEpoch };
         await using (var scope = _context.CreateScope())
         {
+            var device = await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Devices.AsNoTracking().SingleAsync(cancellation);
+            Assert.Equal(deviceId, device.Id);
             var result = await scope.ServiceProvider.GetRequiredService<FieldOperations>().StoreUploadAsync(
                 device, externalId, Encoding.UTF8.GetBytes("Third"), StorageTestContext.TestFormat.Name, "agshare", cancellation);
             Assert.Equal(WriteResult.Updated, result);

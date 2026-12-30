@@ -50,10 +50,12 @@ When a version is stored, the core derives the domain model from the original da
 
 ## 2. Data model
 
-Storage decisions are recorded in [ADR-0015](adr/0015-field-data-storage.md).
+Storage decisions are recorded in [ADR-0015](adr/0015-field-data-storage.md), farms in [ADR-0038](adr/0038-farms.md).
 
 ```
-User ─┬─ Device
+User ── Farm member ── Farm
+
+Farm ─┬─ Device
       │
       └─ Field ─┬─ Version 1 ─ Version 2 ─ Version 3 ...  (immutable)
                 │      ├─ Original ──► file in the data folder
@@ -69,14 +71,16 @@ Activity log (for display)
 | Entity | Main contents |
 |---|---|
 | User | Email, password hash, role, language, unit system, time of requested deletion |
-| Device | User, name, key hash, created, last seen, revoked |
-| Field | User, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, origin) |
+| Farm | Name (empty until an owner gives one), created |
+| Farm member | Farm, user, role in the farm (member or owner), joined |
+| Device | Farm, name, key hash, created, last seen, revoked |
+| Field | Farm, external id (client GUID), current version, public flag, trash state (when and by whom), copied values of the current version (name, origin) |
 | Version | Field, number, predecessor, time, device or user, connector, kind, original, state, and for versions without an original the information needed to rebuild the state |
 | Original | Content hash, size, format |
 | Device base | Device, field, the states the device holds according to its uploads, the versions it read since |
 | Receipt | Field, device, time, original or recorded change, resulting version, the parts with a notice or an attention entry and their handling |
 | Conflict | Field, the two variants, the receipt of the conflicting upload, the conflicting parts, resolution version |
-| Activity | User, time, kind, field, version, device |
+| Activity | Farm, time, kind, field, version, device or user |
 
 Administrative entities: invitations, password reset links, sessions, server settings, the operator's texts, backup runs.
 
@@ -84,7 +88,9 @@ The operator's texts (ACC-10) are the privacy policy, the legal notice and the w
 
 The server language is a server setting. Emails to people whose language is not known, such as invitations, use it too; the web interface does not. At set-up, it is the first language of the admin's browser that AgFieldHub has. On an installation from before this setting, or set up from the configuration, it is the language the first admin chose, or else that of the browser at the first visit of the admin area, and English until then.
 
-All internal identifiers are time-ordered UUIDs (version 7).
+All internal identifiers are time-ordered UUIDs (version 7), except those of the farms that existing accounts got with the update from 0.9, which are random.
+
+A farm is created with each account, in the same transaction. The user recorded with a version, a handled entry or an activity has no foreign key, because the history of a farm stays when the account of a former member is deleted.
 
 ### 2.2 Version kinds
 
@@ -123,7 +129,7 @@ Decisions are recorded in [ADR-0016](adr/0016-change-detection-and-combination.m
 Every write request from a client runs in one database transaction:
 
 1. Authenticate the device by its API key.
-2. Find the field by its external id within the user's fields. Create it if it does not exist; restore it if it is in the trash.
+2. Find the field by its external id within the fields of the device's farm. Create it if it does not exist; restore it if it is in the trash.
 3. Let the format reader produce the state of the upload. A change-only request is applied to the current version; the reader reports the parts it changes.
 4. Determine the device's possible bases (section 3.2).
 5. Compare the upload, the possible bases and the current version part by part (section 3.3).
@@ -185,7 +191,7 @@ Permanently deleting a field (requirement DEL-03) removes the field with its ver
 
 If a device still holds the field and uploads it later, the upload creates a new field.
 
-Deleting an account (requirement ACC-09) first locks it, like a disabled account: its sessions end, its devices are refused, and only the right password at login learns that it is to be deleted, with the date. Its user can cancel the deletion there and is logged in; an admin can cancel it in the admin area. The last active admin cannot be deleted, and an account that is to be deleted no longer counts as an active admin. After 7 days, the daily run deletes the account with its fields, versions, receipts, conflicts, devices and sessions, in one transaction per account; open invitations made by a deleted admin stay, no longer naming who made them; as an invitation lasts 7 days, this matters for links another admin renewed meanwhile. An account that cannot be deleted is logged and tried again the next day, without keeping the others. This happens before the file cleanup of the same run removes the original files that nothing refers to any more. With email set up, the account gets an email when its deletion is asked for.
+Deleting an account (requirement ACC-09) first locks it, like a disabled account: its sessions end, the devices of its farm are refused unless another member has an active account, and only the right password at login learns that it is to be deleted, with the date. Its user can cancel the deletion there and is logged in; an admin can cancel it in the admin area. The last active admin cannot be deleted, and an account that is to be deleted no longer counts as an active admin. After 7 days, the daily run deletes the account with its sessions and each farm that has no other member, with the farm's fields, versions, receipts, conflicts and devices, in one transaction per account; open invitations made by a deleted admin stay, no longer naming who made them; as an invitation lasts 7 days, this matters for links another admin renewed meanwhile. An account that cannot be deleted is logged and tried again the next day, without keeping the others. This happens before the file cleanup of the same run removes the original files that nothing refers to any more. With email set up, the account gets an email when its deletion is asked for.
 
 ## 4. Web API
 
@@ -222,7 +228,7 @@ Decisions are recorded in [ADR-0018](adr/0018-authentication-and-secrets.md).
 
 - API keys have the form `AgFieldHub-<GUID>`, generated with a cryptographically secure random number generator.
 - The key is shown in full once, when it is created (DEV-05). The server stores only its SHA-256 hash.
-- Each API request is authenticated by hashing the key from the `Authorization` header and looking up the hash. Revoked keys are rejected with `401`.
+- Each API request is authenticated by hashing the key from the `Authorization` header and looking up the hash. Revoked keys are rejected with `401`, and so are the keys of a farm in which no member has an active account.
 - Repeated requests with invalid keys are slowed down (NFR-10).
 
 ### 5.3 Set-up

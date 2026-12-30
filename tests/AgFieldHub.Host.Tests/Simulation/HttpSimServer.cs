@@ -8,21 +8,21 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests.Simulation;
 
-/// <summary>The real server, called over HTTP as AgOpenGPS calls it. Each instance uses its own user, devices and field.</summary>
+/// <summary>The real server, called over HTTP as AgOpenGPS calls it. Each instance uses its own farm, devices and field.</summary>
 public sealed class HttpSimServer : ISimServer
 {
     private readonly AgFieldHubFactory _factory;
     private readonly List<HttpClient> _clients;
-    private readonly Guid _userId;
+    private readonly Guid _farmId;
     private readonly Guid _fieldId = Guid.NewGuid();
     // Identifiers are time-ordered, but not ordered within the same millisecond: remember which records were reported.
     private readonly HashSet<Guid> _seen = [];
     private readonly Random _random = new(1);
 
-    private HttpSimServer(AgFieldHubFactory factory, Guid userId, List<HttpClient> clients)
+    private HttpSimServer(AgFieldHubFactory factory, Guid farmId, List<HttpClient> clients)
     {
         _factory = factory;
-        _userId = userId;
+        _farmId = farmId;
         _clients = clients;
     }
 
@@ -37,7 +37,7 @@ public sealed class HttpSimServer : ISimServer
             clients.Add(factory.CreateClient(await factory.AddDeviceAsync(first.UserId, $"Device {i}")));
         }
 
-        return new HttpSimServer(factory, first.UserId, clients);
+        return new HttpSimServer(factory, first.FarmId, clients);
     }
 
     public async Task ListAsync(int device)
@@ -106,7 +106,7 @@ public sealed class HttpSimServer : ISimServer
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.FarmId == _farmId && f.ExternalId == _fieldId, Cancellation);
         if (field is null)
         {
             return (0, 0);
@@ -125,7 +125,7 @@ public sealed class HttpSimServer : ISimServer
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.FarmId == _farmId && f.ExternalId == _fieldId, Cancellation);
         if (field is null || field.TrashedAt is not null)
         {
             return null;
@@ -139,7 +139,7 @@ public sealed class HttpSimServer : ISimServer
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.UserId == _userId && f.ExternalId == _fieldId, Cancellation);
+        var field = await db.Fields.AsNoTracking().SingleOrDefaultAsync(f => f.FarmId == _farmId && f.ExternalId == _fieldId, Cancellation);
         if (field is null)
         {
             return [];

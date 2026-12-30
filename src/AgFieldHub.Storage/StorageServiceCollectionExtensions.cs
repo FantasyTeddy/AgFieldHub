@@ -29,6 +29,8 @@ public static partial class StorageServiceCollectionExtensions
                 .AddInterceptors([ConnectionSettings.Instance, .. provider.GetServices<IInterceptor>()]));
         services.AddScoped<IFieldStore, EfFieldStore>();
         services.AddScoped<IDeviceStore, EfDeviceStore>();
+        services.AddScoped<NewAccounts>();
+        services.AddScoped<IFarmStore, EfFarmStore>();
         services.AddScoped<IAccountStore, EfAccountStore>();
         services.AddScoped<IFieldReadStore, EfFieldReadStore>();
         services.AddScoped<ISessionStore, EfSessionStore>();

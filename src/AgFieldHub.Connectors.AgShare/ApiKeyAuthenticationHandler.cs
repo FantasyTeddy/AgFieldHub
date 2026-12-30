@@ -21,9 +21,6 @@ internal sealed class ApiKeyAuthenticationHandler(
 {
     public const string SchemeName = "AgShareApiKey";
 
-    /// <summary>The claim that holds the id of the device's user.</summary>
-    public const string UserIdClaim = "agfieldhub:user";
-
     private const string Prefix = "ApiKey ";
 
     /// <summary>The request item that holds the waiting time of a refused request.</summary>
@@ -40,12 +37,12 @@ internal sealed class ApiKeyAuthenticationHandler(
 
         var key = header[Prefix.Length..].Trim();
         var check = await devices.AuthenticateAsync(key, Context.RequestAborted);
-        if (check.OwnerDisabled)
+        if (check.FarmInactive)
         {
-            RejectedRequests.SetReason(Context, "The account of this device is disabled.", check.Refused);
-            // A known key of a disabled account is refused, but not counted as a guess: the devices of other accounts behind
+            RejectedRequests.SetReason(Context, "No member of this device's farm has an active account.", check.Refused);
+            // A known key of a farm without an active account is refused, but not counted as a guess: the devices of other farms behind
             // the same address must not be slowed down because of it (NFR-10).
-            return AuthenticateResult.Fail("The account of this device is disabled.");
+            return AuthenticateResult.Fail("No member of this device's farm has an active account.");
         }
 
         if (check.Device is not { } device)
@@ -73,7 +70,7 @@ internal sealed class ApiKeyAuthenticationHandler(
         await devices.RecordContactAsync(device, Context.RequestAborted);
 
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString()), new Claim(UserIdClaim, device.UserId.ToString())],
+            [new Claim(ClaimTypes.NameIdentifier, device.Id.ToString())],
             SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }

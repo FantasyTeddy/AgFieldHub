@@ -17,7 +17,7 @@ public sealed class FieldUserOperations(
     /// current version is not the one the user saw.
     /// </summary>
     public async Task<ResolveResult> ResolveConflictAsync(
-        Guid userId,
+        FarmAccess access,
         Guid fieldId,
         Guid conflictId,
         Guid expectedCurrentVersionId,
@@ -28,7 +28,7 @@ public sealed class FieldUserOperations(
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         var conflict = field is null ? null : await store.FindConflictAsync(field.Id, conflictId, cancellationToken);
         if (field is null || conflict is null)
         {
@@ -71,7 +71,7 @@ public sealed class FieldUserOperations(
         {
             // Nothing changes: the conflict is closed with the current version, and no identical version is created.
             conflict.ResolutionVersionId = current.Id;
-            AddActivity(field, ActivityKind.ConflictResolved, now, current.Id);
+            AddActivity(access, field, ActivityKind.ConflictResolved, now, current.Id);
             await store.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return new ResolveResult(ResolveOutcome.ClosedWithoutChange);
@@ -84,7 +84,7 @@ public sealed class FieldUserOperations(
             Number = current.Number + 1,
             PredecessorId = current.Id,
             CreatedAt = now,
-            UserId = userId,
+            UserId = access.UserId,
             Connector = WebConnector,
             Kind = VersionKind.Resolution,
             ResolvedConflictId = conflict.Id,
@@ -95,7 +95,7 @@ public sealed class FieldUserOperations(
         await OpenEntries.MarkChangedAsync(store, field.Id, current.State, state, now, cancellationToken);
         field.SetCurrent(version);
         conflict.ResolutionVersionId = version.Id;
-        AddActivity(field, ActivityKind.ConflictResolved, now, version.Id);
+        AddActivity(access, field, ActivityKind.ConflictResolved, now, version.Id);
 
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -108,7 +108,7 @@ public sealed class FieldUserOperations(
     /// not changed again since; it is refused if the current version is not the one the user saw.
     /// </summary>
     public async Task<EntryResult> HandleEntryAsync(
-        Guid userId,
+        FarmAccess access,
         Guid fieldId,
         Guid receiptId,
         EntryKind kind,
@@ -120,7 +120,7 @@ public sealed class FieldUserOperations(
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         var receipt = field is null ? null : (await store.GetReceiptsAsync(field.Id, [receiptId], cancellationToken)).SingleOrDefault();
         if (field is null || receipt is null || (kind == EntryKind.Notice ? receipt.NoticeParts : receipt.AttentionParts).Count == 0)
         {
@@ -168,8 +168,8 @@ public sealed class FieldUserOperations(
         {
 
             version = action == EntryAction.VariantRestored
-                ? await RestoreVariantAsync(entry, current, userId, now, cancellationToken)
-                : await ApplyAsync(entry, current, userId, now, cancellationToken);
+                ? await RestoreVariantAsync(entry, current, access.UserId, now, cancellationToken)
+                : await ApplyAsync(entry, current, access.UserId, now, cancellationToken);
             if (action == EntryAction.VariantRestored)
             {
                 parts = entry.RestorableParts;
@@ -183,14 +183,14 @@ public sealed class FieldUserOperations(
             }
         }
 
-        Handle(receipt, kind, new EntryHandling(action, now, userId, parts, version?.Id));
+        Handle(receipt, kind, new EntryHandling(action, now, access.UserId, parts, version?.Id));
         if (action == EntryAction.MovedToTrash)
         {
-            Trash(field, now);
+            Trash(access, field, now);
         }
         else
         {
-            AddActivity(field, ActivityOf(action), now, version?.Id ?? current.Id);
+            AddActivity(access, field, ActivityOf(action), now, version?.Id ?? current.Id);
         }
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -200,16 +200,16 @@ public sealed class FieldUserOperations(
     /// <summary>
     /// Confirms the given notices and dismisses the given attention entries of a field, all at once ("Confirm all"). Only the
     /// entries the user saw are handled; entries that are handled or moot by now are left out. Returns the number handled, or
-    /// null if the user has no such field.
+    /// null if the farm has no such field.
     /// </summary>
     public async Task<int?> ConfirmAllAsync(
-        Guid userId, Guid fieldId, IReadOnlyCollection<(Guid ReceiptId, EntryKind Kind)> entries, CancellationToken cancellationToken)
+        FarmAccess access, Guid fieldId, IReadOnlyCollection<(Guid ReceiptId, EntryKind Kind)> entries, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         if (field is null)
         {
             return null;
@@ -228,8 +228,8 @@ public sealed class FieldUserOperations(
             }
 
             var action = kind == EntryKind.Notice ? EntryAction.Confirmed : EntryAction.Dismissed;
-            Handle(receipt, kind, new EntryHandling(action, now, userId, entry.OpenParts, null));
-            AddActivity(field, ActivityOf(action), now, current.Id);
+            Handle(receipt, kind, new EntryHandling(action, now, access.UserId, entry.OpenParts, null));
+            AddActivity(access, field, ActivityOf(action), now, current.Id);
             handled++;
         }
 
@@ -320,13 +320,13 @@ public sealed class FieldUserOperations(
     /// Moves a field to the trash in the web interface (DEL-01). Devices no longer list or download it; an upload restores it
     /// (DEL-02).
     /// </summary>
-    public async Task<TrashOutcome> MoveToTrashAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    public async Task<TrashOutcome> MoveToTrashAsync(FarmAccess access, Guid fieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         if (field is null)
         {
             return TrashOutcome.NotFound;
@@ -337,20 +337,20 @@ public sealed class FieldUserOperations(
             return TrashOutcome.AlreadyInTrash;
         }
 
-        Trash(field, now);
+        Trash(access, field, now);
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TrashOutcome.Done;
     }
 
     /// <summary>Restores a field from the trash (DEL-01). It comes back with its full history; no version is created.</summary>
-    public async Task<TrashOutcome> RestoreFromTrashAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    public async Task<TrashOutcome> RestoreFromTrashAsync(FarmAccess access, Guid fieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         if (field is null)
         {
             return TrashOutcome.NotFound;
@@ -363,7 +363,7 @@ public sealed class FieldUserOperations(
 
         field.TrashedAt = null;
         field.TrashedByDeviceId = null;
-        AddActivity(field, ActivityKind.TrashRestored, now, field.CurrentVersionId);
+        AddActivity(access, field, ActivityKind.TrashRestored, now, field.CurrentVersionId);
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TrashOutcome.Done;
@@ -375,12 +375,12 @@ public sealed class FieldUserOperations(
     /// upload restored and a device deleted again meanwhile may hold work the user has not seen.
     /// </summary>
     public async Task<TrashOutcome> DeletePermanentlyAsync(
-        Guid userId, Guid fieldId, DateTimeOffset seenTrashedAt, CancellationToken cancellationToken)
+        FarmAccess access, Guid fieldId, DateTimeOffset seenTrashedAt, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         if (field is null)
         {
             return TrashOutcome.NotFound;
@@ -407,13 +407,13 @@ public sealed class FieldUserOperations(
     /// removed.
     /// </summary>
     public async Task<int> EmptyTrashAsync(
-        Guid userId, IReadOnlyDictionary<Guid, DateTimeOffset> seen, CancellationToken cancellationToken)
+        FarmAccess access, IReadOnlyDictionary<Guid, DateTimeOffset> seen, CancellationToken cancellationToken)
     {
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var removed = 0;
-        foreach (var field in await store.ListTrashedFieldsAsync(userId, cancellationToken))
+        foreach (var field in await store.ListTrashedFieldsAsync(access.FarmId, cancellationToken))
         {
             if (seen.TryGetValue(field.Id, out var trashedAt) && field.TrashedAt == trashedAt)
             {
@@ -427,18 +427,18 @@ public sealed class FieldUserOperations(
     }
 
     /// <summary>
-    /// Marks two of the user's fields as not the same field (VER-07). They are no longer shown as possible duplicates until one
-    /// of them changes its name or boundary. Returns false if the user has no such two fields outside the trash.
+    /// Marks two of the farm's fields as not the same field (VER-07). They are no longer shown as possible duplicates until one
+    /// of them changes its name or boundary. Returns false if the farm has no such two fields outside the trash.
     /// </summary>
-    public async Task<bool> DismissDuplicateAsync(Guid userId, Guid fieldId, Guid otherFieldId, CancellationToken cancellationToken)
+    public async Task<bool> DismissDuplicateAsync(FarmAccess access, Guid fieldId, Guid otherFieldId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
         var (first, second) = fieldId.CompareTo(otherFieldId) < 0 ? (fieldId, otherFieldId) : (otherFieldId, fieldId);
-        var a = await store.FindFieldByIdAsync(userId, first, cancellationToken);
-        var b = await store.FindFieldByIdAsync(userId, second, cancellationToken);
+        var a = await store.FindFieldByIdAsync(access.FarmId, first, cancellationToken);
+        var b = await store.FindFieldByIdAsync(access.FarmId, second, cancellationToken);
         if (first == second || a is null || b is null || a.TrashedAt is not null || b.TrashedAt is not null)
         {
             return false;
@@ -449,7 +449,7 @@ public sealed class FieldUserOperations(
         store.Add(new DismissedDuplicate
         {
             Id = Guid.CreateVersion7(now),
-            UserId = userId,
+            FarmId = access.FarmId,
             FieldId = first,
             OtherFieldId = second,
             FieldFingerprint = DuplicateFingerprint.Of(states[a.CurrentVersionId].State),
@@ -461,25 +461,27 @@ public sealed class FieldUserOperations(
         return true;
     }
 
-    private void Trash(Field field, DateTimeOffset now)
+    private void Trash(FarmAccess access, Field field, DateTimeOffset now)
     {
         // TrashedByDeviceId stays null: the user moves the field, and a field outside the trash has no deleting device.
         field.TrashedAt = now;
         store.Add(new Activity
         {
             Id = Guid.CreateVersion7(now),
-            UserId = field.UserId,
+            FarmId = field.FarmId,
+            UserId = access.UserId,
             FieldId = field.Id,
             Time = now,
             Kind = ActivityKind.Deletion,
         });
     }
 
-    private void AddActivity(Field field, ActivityKind kind, DateTimeOffset at, Guid versionId) =>
+    private void AddActivity(FarmAccess access, Field field, ActivityKind kind, DateTimeOffset at, Guid versionId) =>
         store.Add(new Activity
         {
             Id = Guid.CreateVersion7(at),
-            UserId = field.UserId,
+            FarmId = field.FarmId,
+            UserId = access.UserId,
             FieldId = field.Id,
             Time = at,
             Kind = kind,
@@ -498,13 +500,13 @@ public sealed class FieldUserOperations(
     /// restore; a device that changed a part the restore also changed gets a notice or a conflict, as for any change of
     /// another party (ADR-0031).
     /// </remarks>
-    public async Task<RestoreResult> RestoreAsync(Guid userId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
+    public async Task<RestoreResult> RestoreAsync(FarmAccess access, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         using var writing = await writeLock.AcquireAsync(cancellationToken);
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldByIdAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldByIdAsync(access.FarmId, fieldId, cancellationToken);
         if (field is null)
         {
             return new RestoreResult(RestoreOutcome.NotFound);
@@ -534,7 +536,7 @@ public sealed class FieldUserOperations(
             Number = current.Number + 1,
             PredecessorId = current.Id,
             CreatedAt = now,
-            UserId = userId,
+            UserId = access.UserId,
             Connector = WebConnector,
             Kind = VersionKind.Restore,
             RestoredVersionId = restored.Id,
@@ -543,7 +545,7 @@ public sealed class FieldUserOperations(
         store.Add(version);
         await OpenEntries.MarkChangedAsync(store, field.Id, current.State, restored.State, now, cancellationToken);
         field.SetCurrent(version);
-        AddActivity(field, ActivityKind.VersionRestored, now, version.Id);
+        AddActivity(access, field, ActivityKind.VersionRestored, now, version.Id);
 
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -572,7 +574,7 @@ public enum ResolveOutcome
     /// <summary>The chosen values are the current ones; the conflict is closed without a new version.</summary>
     ClosedWithoutChange,
 
-    /// <summary>The user has no such field, or the field no such conflict.</summary>
+    /// <summary>The farm has no such field, or the field no such conflict.</summary>
     NotFound,
 
     /// <summary>The conflict was resolved before, for example in another browser tab.</summary>
@@ -594,7 +596,7 @@ public enum RestoreOutcome
 {
     Restored,
 
-    /// <summary>The user has no such field, or the field has no such version.</summary>
+    /// <summary>The farm has no such field, or the field has no such version.</summary>
     NotFound,
 
     /// <summary>The current version already has the content of the version; nothing was created.</summary>
@@ -613,7 +615,7 @@ public enum EntryOutcome
     /// <summary>The entry was handled, with a new version if the action created one.</summary>
     Handled,
 
-    /// <summary>The user has no such field, or the field no such entry.</summary>
+    /// <summary>The farm has no such field, or the field no such entry.</summary>
     NotFound,
 
     /// <summary>The entry was handled before, or all its parts were changed again since, so it is closed.</summary>
@@ -636,7 +638,7 @@ public enum TrashOutcome
 {
     Done,
 
-    /// <summary>The user has no such field.</summary>
+    /// <summary>The farm has no such field.</summary>
     NotFound,
 
     AlreadyInTrash,

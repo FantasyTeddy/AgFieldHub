@@ -63,15 +63,15 @@ public sealed record ConflictView(
     FieldVersion Other,
     IReadOnlyList<(string Part, ConflictChoice InUse)> Parts);
 
-/// <summary>Views of the user's fields for the web interface. They never change data.</summary>
+/// <summary>Views of the farm's fields for the web interface. They never change data.</summary>
 public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, FormatRegistry formats, DuplicateCache duplicateCache)
 {
-    public async Task<IReadOnlyList<FieldListItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<FieldListItem>> ListAsync(Guid farmId, CancellationToken cancellationToken)
     {
-        var fields = await store.ListFieldsAsync(userId, cancellationToken);
+        var fields = await store.ListFieldsAsync(farmId, cancellationToken);
         var stamps = fields.Select(overview => new FieldStamp(overview.Field.Id, overview.State.Name, overview.Field.CurrentVersionId)).ToList();
-        var pairs = (await duplicateCache.GetAsync(userId, stamps, () => Task.FromResult(fields)))
-            .Without(await store.ListDismissedDuplicatesAsync(userId, cancellationToken));
+        var pairs = (await duplicateCache.GetAsync(farmId, stamps, () => Task.FromResult(fields)))
+            .Without(await store.ListDismissedDuplicatesAsync(farmId, cancellationToken));
         var duplicates = new Dictionary<Guid, List<Guid>>();
         foreach (var (first, second) in pairs)
         {
@@ -80,7 +80,7 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
         }
 
         // Open notices and attention entries, for the field list's status and filter (CON-06, UI-04).
-        var entries = (await store.CountOpenEntriesAsync(userId, cancellationToken))
+        var entries = (await store.CountOpenEntriesAsync(farmId, cancellationToken))
             .ToDictionary(count => count.FieldId, count => count.Notices + count.AttentionEntries);
 
         return [.. fields.Select(overview => new FieldListItem(
@@ -94,9 +94,9 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             entries.GetValueOrDefault(overview.Field.Id)))];
     }
 
-    public async Task<FieldView?> GetAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    public async Task<FieldView?> GetAsync(Guid farmId, Guid fieldId, CancellationToken cancellationToken)
     {
-        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldAsync(farmId, fieldId, cancellationToken);
         if (field is null)
         {
             return null;
@@ -145,41 +145,41 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
     }
 
     /// <summary>
-    /// The number of the user's fields outside the trash and the pairs of possible duplicates the user has not dismissed, with
+    /// The number of the farm's fields outside the trash and the pairs of possible duplicates the user has not dismissed, with
     /// their names; cheap while the fields do not change (NFR-03, UI-02).
     /// </summary>
     public async Task<(int FieldCount, IReadOnlyList<(FieldStamp First, FieldStamp Second)> Duplicates)> SummarizeAsync(
-        Guid userId, CancellationToken cancellationToken)
+        Guid farmId, CancellationToken cancellationToken)
     {
-        var stamps = await store.ListFieldStampsAsync(userId, cancellationToken);
+        var stamps = await store.ListFieldStampsAsync(farmId, cancellationToken);
         var byId = stamps.ToDictionary(stamp => stamp.FieldId);
-        var pairs = (await duplicateCache.GetAsync(userId, stamps, () => store.ListFieldsAsync(userId, cancellationToken)))
-            .Without(await store.ListDismissedDuplicatesAsync(userId, cancellationToken));
+        var pairs = (await duplicateCache.GetAsync(farmId, stamps, () => store.ListFieldsAsync(farmId, cancellationToken)))
+            .Without(await store.ListDismissedDuplicatesAsync(farmId, cancellationToken));
         return (stamps.Count, [.. pairs
             .Where(pair => byId.ContainsKey(pair.First) && byId.ContainsKey(pair.Second))
             .Select(pair => (byId[pair.First], byId[pair.Second]))]);
     }
 
-    /// <summary>The open notices and attention entries of the user's fields, per field (CON-06, UI-02).</summary>
-    public Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid userId, CancellationToken cancellationToken) =>
-        store.CountOpenEntriesAsync(userId, cancellationToken);
+    /// <summary>The open notices and attention entries of the farm's fields, per field (CON-06, UI-02).</summary>
+    public Task<IReadOnlyList<OpenEntryCount>> CountOpenEntriesAsync(Guid farmId, CancellationToken cancellationToken) =>
+        store.CountOpenEntriesAsync(farmId, cancellationToken);
 
-    /// <summary>The user's most recent activity, newest first (UI-02).</summary>
-    public Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid userId, int limit, CancellationToken cancellationToken) =>
-        store.ListRecentActivityAsync(userId, limit, cancellationToken);
+    /// <summary>The farm's most recent activity, newest first (UI-02).</summary>
+    public Task<IReadOnlyList<ActivityEntry>> ListRecentActivityAsync(Guid farmId, int limit, CancellationToken cancellationToken) =>
+        store.ListRecentActivityAsync(farmId, limit, cancellationToken);
 
-    /// <summary>The fields one of the user's devices changed most recently, each with the last change, newest first (DEV-06).</summary>
-    public Task<IReadOnlyList<ActivityEntry>> ListLastChangesAsync(Guid userId, Guid deviceId, int limit, CancellationToken cancellationToken) =>
-        store.ListLastChangesAsync(userId, deviceId, limit, cancellationToken);
+    /// <summary>The fields one of the farm's devices changed most recently, each with the last change, newest first (DEV-06).</summary>
+    public Task<IReadOnlyList<ActivityEntry>> ListLastChangesAsync(Guid farmId, Guid deviceId, int limit, CancellationToken cancellationToken) =>
+        store.ListLastChangesAsync(farmId, deviceId, limit, cancellationToken);
 
-    /// <summary>The user's fields in the trash, most recently deleted first (DEL-01).</summary>
-    public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid userId, CancellationToken cancellationToken) =>
-        [.. (await store.ListTrashAsync(userId, cancellationToken))
+    /// <summary>The farm's fields in the trash, most recently deleted first (DEL-01).</summary>
+    public async Task<IReadOnlyList<TrashItem>> ListTrashAsync(Guid farmId, CancellationToken cancellationToken) =>
+        [.. (await store.ListTrashAsync(farmId, cancellationToken))
             .Select(row => new TrashItem(row.Field, row.State, AreaOf(row.State)))];
 
-    public async Task<VersionView?> GetVersionAsync(Guid userId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
+    public async Task<VersionView?> GetVersionAsync(Guid farmId, Guid fieldId, Guid versionId, CancellationToken cancellationToken)
     {
-        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldAsync(farmId, fieldId, cancellationToken);
         if (field is null)
         {
             return null;
@@ -196,8 +196,8 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
         return new VersionView(version, current, FieldDifferences.Compare(version.State, current.State));
     }
 
-    public async Task<IReadOnlyList<OpenConflict>> ListOpenConflictsAsync(Guid userId, CancellationToken cancellationToken) =>
-        [.. (await store.ListOpenConflictsAsync(userId, cancellationToken))
+    public async Task<IReadOnlyList<OpenConflict>> ListOpenConflictsAsync(Guid farmId, CancellationToken cancellationToken) =>
+        [.. (await store.ListOpenConflictsAsync(farmId, cancellationToken))
             .Select(row => new OpenConflict(
                 row.Conflict.Id,
                 row.Conflict.FieldId,
@@ -210,10 +210,10 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
     /// <summary>The area of a state, or 0 without a boundary.</summary>
     public static double AreaOf(FieldState state) => state.Boundary is null ? 0 : FieldGeometry.Area(state.Boundary);
 
-    /// <summary>The open conflicts of a field with their variants, or null if the user has no such field.</summary>
-    public async Task<IReadOnlyList<ConflictView>?> GetConflictsAsync(Guid userId, Guid fieldId, CancellationToken cancellationToken)
+    /// <summary>The open conflicts of a field with their variants, or null if the farm has no such field.</summary>
+    public async Task<IReadOnlyList<ConflictView>?> GetConflictsAsync(Guid farmId, Guid fieldId, CancellationToken cancellationToken)
     {
-        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldAsync(farmId, fieldId, cancellationToken);
         if (field is null)
         {
             return null;
@@ -252,12 +252,12 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
     /// <summary>
     /// The open notices and attention entries of a field, newest first, with the current version they were evaluated against;
-    /// or null if the user has no such field (CON-06).
+    /// or null if the farm has no such field (CON-06).
     /// </summary>
     public async Task<(Guid CurrentVersionId, IReadOnlyList<FieldEntry> Entries)?> GetEntriesAsync(
-        Guid userId, Guid fieldId, CancellationToken cancellationToken)
+        Guid farmId, Guid fieldId, CancellationToken cancellationToken)
     {
-        var field = await store.FindFieldAsync(userId, fieldId, cancellationToken);
+        var field = await store.FindFieldAsync(farmId, fieldId, cancellationToken);
         if (field is null)
         {
             return null;
@@ -320,12 +320,12 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
 
     /// <summary>
     /// The state an entry offers instead of the current one, to show on a map: for a notice the replaced variant, for an
-    /// attention entry the state the device uploaded. Null if the user has no such field or entry, or there is none.
+    /// attention entry the state the device uploaded. Null if the farm has no such field or entry, or there is none.
     /// </summary>
     public async Task<FieldState?> GetEntryStateAsync(
-        Guid userId, Guid fieldId, Guid receiptId, EntryKind kind, CancellationToken cancellationToken)
+        Guid farmId, Guid fieldId, Guid receiptId, EntryKind kind, CancellationToken cancellationToken)
     {
-        var entries = await GetEntriesAsync(userId, fieldId, cancellationToken);
+        var entries = await GetEntriesAsync(farmId, fieldId, cancellationToken);
         var entry = entries?.Entries.SingleOrDefault(entry => entry.Receipt.Id == receiptId && entry.Kind == kind);
         if (entry is null)
         {

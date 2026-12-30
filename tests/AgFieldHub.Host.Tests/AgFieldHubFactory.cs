@@ -1,11 +1,12 @@
+using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests;
@@ -95,10 +96,10 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     public async Task<TestUser> AddUserAsync()
     {
         await using var scope = Services.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>();
+        var accounts = scope.ServiceProvider.GetRequiredService<NewAccounts>();
         var email = $"{Guid.NewGuid():N}@example.com";
         var user = new AgFieldHubUser { Id = Guid.CreateVersion7(), UserName = email, Email = email };
-        var result = await users.CreateAsync(user, Password);
+        var result = await accounts.CreateAsync(user, Password);
         Assert.True(result.Succeeded);
         return new TestUser(user.Id, email);
     }
@@ -115,13 +116,38 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
         return client;
     }
 
-    /// <summary>Creates another device for an existing user.</summary>
+    /// <summary>The farm of a user who is in one farm.</summary>
+    public async Task<Guid> FarmOfAsync(Guid userId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().FarmMembers
+            .Where(member => member.UserId == userId).Select(member => member.FarmId)
+            .SingleAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Makes a user a member of a farm.</summary>
+    public async Task AddMemberAsync(Guid farmId, Guid userId, FarmRole role = FarmRole.Member)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        db.FarmMembers.Add(new FarmMember { FarmId = farmId, UserId = userId, Role = role, JoinedAt = Clock.GetUtcNow() });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Creates another device for an existing user, in their farm.</summary>
     public async Task<TestDevice> AddDeviceAsync(Guid userId, string name)
+    {
+        var device = await AddDeviceToFarmAsync(await FarmOfAsync(userId), name);
+        return device with { UserId = userId };
+    }
+
+    /// <summary>Creates a device in a farm, not on behalf of a user.</summary>
+    public async Task<TestDevice> AddDeviceToFarmAsync(Guid farmId, string name)
     {
         await using var scope = Services.CreateAsyncScope();
         var device = await scope.ServiceProvider.GetRequiredService<DeviceOperations>()
-            .AddAsync(userId, name, TestContext.Current.CancellationToken);
-        return new TestDevice(userId, device.Device.Id, device.ApiKey);
+            .AddAsync(farmId, name, TestContext.Current.CancellationToken);
+        return new TestDevice(Guid.Empty, farmId, device.Device.Id, device.ApiKey);
     }
 
     /// <summary>A client that sends the device's API key, as AgOpenGPS does.</summary>
@@ -160,7 +186,7 @@ internal sealed class NoReleases : AgFieldHub.Core.Ports.IReleaseSource
     public Task<string?> GetLatestTagAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 }
 
-public sealed record TestDevice(Guid UserId, Guid DeviceId, string ApiKey);
+public sealed record TestDevice(Guid UserId, Guid FarmId, Guid DeviceId, string ApiKey);
 
 public sealed record TestUser(Guid Id, string Email);
 

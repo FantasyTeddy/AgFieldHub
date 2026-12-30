@@ -17,8 +17,8 @@ public sealed class FieldOperations(
     TimeProvider time)
 {
     /// <summary>
-    /// Stores a complete upload from a device. The field is identified by its external id within the device user's fields,
-    /// and created if it does not exist (ADR-0008). An upload to a field in the trash restores it (DEL-02).
+    /// Stores a complete upload from a device. The field is identified by its external id within the fields of the
+    /// device's farm, and created if it does not exist (ADR-0008). An upload to a field in the trash restores it (DEL-02).
     /// </summary>
     /// <exception cref="InvalidFieldDataException">The data cannot be read in the given format.</exception>
     public Task<WriteResult> StoreUploadAsync(
@@ -87,7 +87,7 @@ public sealed class FieldOperations(
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
         requests.Other(device.Id);
 
-        var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
+        var field = await store.FindFieldAsync(device.FarmId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null || !await store.IsDeviceValidAsync(device.Id, cancellationToken))
         {
             return false;
@@ -111,11 +111,11 @@ public sealed class FieldOperations(
         return true;
     }
 
-    /// <summary>Writes the list of the device user's fields in the given format. Fields in the trash are not listed.</summary>
+    /// <summary>Writes the list of the fields of the device's farm in the given format. Fields in the trash are not listed.</summary>
     public async Task<byte[]> ListFieldsAsync(Device device, string format, CancellationToken cancellationToken)
     {
         requests.Other(device.Id);
-        var fields = await store.ListFieldsAsync(device.UserId, cancellationToken);
+        var fields = await store.ListFieldsAsync(device.FarmId, cancellationToken);
         var summaries = fields
             .Select(field => new FieldSummary(field.ExternalId, field.Name, field.Origin, field.IsPublic, field.CreatedAt))
             .ToList();
@@ -123,7 +123,7 @@ public sealed class FieldOperations(
     }
 
     /// <summary>
-    /// Writes the current version of a field in the given format, or returns null if the device's user has no such field or it
+    /// Writes the current version of a field in the given format, or returns null if the device's farm has no such field or it
     /// is in the trash. The version read becomes one of the device's possible bases (ADR-0031).
     /// </summary>
     public async Task<byte[]?> GetFieldAsync(Device device, Guid externalId, string format, CancellationToken cancellationToken)
@@ -134,7 +134,7 @@ public sealed class FieldOperations(
         // an SD card needs long for each write that must be safe.
         await using var transaction = await store.BeginQuickTransactionAsync(cancellationToken);
 
-        var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
+        var field = await store.FindFieldAsync(device.FarmId, externalId, cancellationToken);
         if (field is null || field.TrashedAt is not null || !await store.IsDeviceValidAsync(device.Id, cancellationToken))
         {
             requests.Other(device.Id);
@@ -164,7 +164,7 @@ public sealed class FieldOperations(
             return WriteResult.DeviceRemoved;
         }
 
-        var field = await store.FindFieldAsync(device.UserId, externalId, cancellationToken);
+        var field = await store.FindFieldAsync(device.FarmId, externalId, cancellationToken);
         var lastRead = field is null ? null : requests.LastReadOf(device.Id, field.Id, now);
         var lastLine = field is null ? null : requests.LastLineOf(device.Id, field.Id, now);
         requests.Other(device.Id);
@@ -183,7 +183,7 @@ public sealed class FieldOperations(
             field = new Field
             {
                 Id = Guid.CreateVersion7(now),
-                UserId = device.UserId,
+                FarmId = device.FarmId,
                 ExternalId = externalId,
                 CreatedAt = now,
                 IsPublic = reading.IsPublic ?? false,
@@ -452,7 +452,7 @@ public sealed class FieldOperations(
         store.Add(new Activity
         {
             Id = Guid.CreateVersion7(at),
-            UserId = field.UserId,
+            FarmId = field.FarmId,
             FieldId = field.Id,
             Time = at,
             Kind = kind,

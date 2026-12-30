@@ -92,7 +92,7 @@ public sealed class RejectedRequestLogTests : IAsyncLifetime
 
         await using (var scope = _server.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<DeviceOperations>().RevokeAsync(_device.UserId, _device.DeviceId, Cancellation);
+            await scope.ServiceProvider.GetRequiredService<DeviceOperations>().RevokeAsync(_device.FarmId, _device.DeviceId, Cancellation);
         }
 
         (await _client.GetAsync("/api/fields", Cancellation)).Dispose();
@@ -116,7 +116,7 @@ public sealed class RejectedRequestLogTests : IAsyncLifetime
         (await _client.GetAsync("/api/fields", Cancellation)).Dispose();
 
         Assert.Equal(
-            "GET /api/fields from device \"Tractor\": 401. The account of this device is disabled.", Assert.Single(_log.Requests).Text);
+            "GET /api/fields from device \"Tractor\": 401. No member of this device's farm has an active account.", Assert.Single(_log.Requests).Text);
     }
 
     [Fact]

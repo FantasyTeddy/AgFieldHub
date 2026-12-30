@@ -6,32 +6,37 @@ namespace AgFieldHub.Storage;
 
 public sealed class EfDeviceStore(AgFieldHubDbContext db) : IDeviceStore
 {
-    public async Task<(Device Device, bool OwnerDisabled)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken)
+    public async Task<(Device Device, bool FarmInactive)?> FindByKeyHashAsync(string keyHash, CancellationToken cancellationToken)
     {
         var found = await db.Devices.AsNoTracking()
             .Where(device => device.KeyHash == keyHash)
-            .Select(device => new { Device = device, OwnerDisabled = db.Users.Any(user => user.Id == device.UserId && (user.DisabledAt != null || user.DeletionDueAt != null)) })
+            .Select(device => new
+            {
+                Device = device,
+                FarmInactive = !db.FarmMembers.Any(member => member.FarmId == device.FarmId
+                    && db.Users.Any(user => user.Id == member.UserId && user.DisabledAt == null && user.DeletionDueAt == null)),
+            })
             .SingleOrDefaultAsync(cancellationToken);
-        return found is null ? null : (found.Device, found.OwnerDisabled);
+        return found is null ? null : (found.Device, found.FarmInactive);
     }
 
-    public async Task<IReadOnlyList<Device>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<Device>> ListAsync(Guid farmId, CancellationToken cancellationToken) =>
         await db.Devices.AsNoTracking()
-            .Where(device => device.UserId == userId)
+            .Where(device => device.FarmId == farmId)
             .OrderBy(device => device.CreatedAt)
             .ThenBy(device => device.Id)
             .ToListAsync(cancellationToken);
 
-    public Task<Device?> FindAsync(Guid userId, Guid deviceId, CancellationToken cancellationToken) =>
-        db.Devices.SingleOrDefaultAsync(device => device.Id == deviceId && device.UserId == userId, cancellationToken);
+    public Task<Device?> FindAsync(Guid farmId, Guid deviceId, CancellationToken cancellationToken) =>
+        db.Devices.SingleOrDefaultAsync(device => device.Id == deviceId && device.FarmId == farmId, cancellationToken);
 
     public void Add(Device device) => db.Devices.Add(device);
 
     public void Remove(Device device) => db.Devices.Remove(device);
 
-    public async Task<IReadOnlySet<Guid>> ListInHistoryAsync(Guid userId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlySet<Guid>> ListInHistoryAsync(Guid farmId, CancellationToken cancellationToken) =>
         await db.Devices
-            .Where(device => device.UserId == userId
+            .Where(device => device.FarmId == farmId
                 && (db.Receipts.Any(receipt => receipt.DeviceId == device.Id)
                     || db.Versions.Any(version => version.DeviceId == device.Id)
                     || db.Activities.Any(activity => activity.DeviceId == device.Id)))

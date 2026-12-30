@@ -140,10 +140,10 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         var backup = Assert.Single(Directory.GetFiles(_context.DataFolder.BackupsFolder));
         Assert.Contains(backup, exception.Message, StringComparison.Ordinal);
 
-        // The real migration that ran before the failing one is undone too.
+        // The real migrations that ran before the failing one are undone too.
         var applied = await AppliedMigrationsAsync();
         Assert.Equal(previous, applied[^1]);
-        Assert.Equal((await KnownMigrationsAsync()).Count - 1, applied.Count);
+        Assert.Equal((await KnownMigrationsAsync()).TakeWhile(id => id != previous).Append(previous), applied);
         Assert.False(File.Exists(AsidePath));
         Assert.True(await UserExistsAsync(userId));
     }
@@ -248,19 +248,24 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         Assert.False(File.Exists(_context.DataFolder.DatabaseFile));
     }
 
+    /// <summary>
+    /// The last migration of version 0.9. The next one, for farms, rebuilds tables outside of a transaction, so an upgrade that
+    /// fails after it must put the copy of the database back.
+    /// </summary>
+    private const string PreviousMigration = "20261228145154_DeviceReads";
+
     private string AsidePath => _context.DataFolder.DatabaseFile + ".before-upgrade";
 
     private string CreatingPath => _context.DataFolder.DatabaseFile + ".creating";
 
-    /// <summary>Brings a new database to the second-last migration, as an older version left it, and returns that migration.</summary>
+    /// <summary>Brings a new database to <see cref="PreviousMigration"/>, as version 0.9 left it, and returns that migration.</summary>
     private async Task<string> MigrateToPreviousAsync()
     {
         _context.DataFolder.Create();
-        var previous = (await KnownMigrationsAsync())[^2];
         await using var scope = _context.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        await db.GetService<IMigrator>().MigrateAsync(previous, Cancellation);
-        return previous;
+        await db.GetService<IMigrator>().MigrateAsync(PreviousMigration, Cancellation);
+        return PreviousMigration;
     }
 
     private async Task<List<string>> KnownMigrationsAsync()

@@ -64,7 +64,7 @@ public sealed class AgShareApiTests(AgFieldHubFactory factory) : IClassFixture<A
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        var field = await db.Fields.SingleAsync(f => f.UserId == device.UserId, Cancellation);
+        var field = await db.Fields.SingleAsync(f => f.FarmId == device.FarmId, Cancellation);
         var versions = await db.Versions.Where(v => v.FieldId == field.Id).ToListAsync(Cancellation);
         Assert.Equal(2, versions.Count);
         Assert.All(versions, version =>

@@ -20,8 +20,9 @@ internal static class AttentionEndpoints
             HttpContext context, FieldViews views, IAccountStore accounts, IBackups backups, IUpdateCheck updates, TimeProvider time) =>
         {
             var userId = WebApiUser.GetUserId(context);
+            var farmId = WebApiFarm.GetId(context);
             var cancellation = context.RequestAborted;
-            var (_, pairs) = await views.SummarizeAsync(userId, cancellation);
+            var (_, pairs) = await views.SummarizeAsync(farmId, cancellation);
 
             // Problems of the server are for admins only.
             BackupStatusInfo? backupProblem = null;
@@ -40,9 +41,9 @@ internal static class AttentionEndpoints
             }
 
             return TypedResults.Ok(new AttentionInfo(
-                [.. (await views.ListOpenConflictsAsync(userId, cancellation))
+                [.. (await views.ListOpenConflictsAsync(farmId, cancellation))
                     .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))],
-                [.. (await views.CountOpenEntriesAsync(userId, cancellation))
+                [.. (await views.CountOpenEntriesAsync(farmId, cancellation))
                     .Select(count => new OpenEntriesInfo(count.FieldId, count.FieldName, count.Notices, count.AttentionEntries))],
                 DuplicateInfo.ListOf(pairs),
                 backupProblem,

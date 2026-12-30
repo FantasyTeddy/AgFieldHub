@@ -7,8 +7,8 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// The possible duplicates of each user's fields (VER-07), kept in memory. Comparing all boundaries is costly, and the
-/// dashboard is asked for them every few seconds (NFR-03), so they are computed again only when the user's fields change: the
+/// The possible duplicates of each farm's fields (VER-07), kept in memory. Comparing all boundaries is costly, and the
+/// dashboard is asked for them every few seconds (NFR-03), so they are computed again only when the farm's fields change: the
 /// cache is keyed on the ids of the fields outside the trash and their current versions. Registered once per application.
 /// </summary>
 public sealed class DuplicateCache
@@ -19,20 +19,20 @@ public sealed class DuplicateCache
     /// The possible duplicates: for each field, the fields it may be the same as, and the fingerprint of each field for
     /// dismissed pairs.
     /// </summary>
-    /// <param name="userId">The user.</param>
-    /// <param name="stamps">The user's fields outside the trash with their current versions, which identify the state.</param>
+    /// <param name="farmId">The farm.</param>
+    /// <param name="stamps">The farm's fields outside the trash with their current versions, which identify the state.</param>
     /// <param name="fields">Loads the fields with their states, if they have to be compared again.</param>
     public async Task<PossibleDuplicates> GetAsync(
-        Guid userId, IReadOnlyCollection<FieldStamp> stamps, Func<Task<IReadOnlyList<FieldOverview>>> fields)
+        Guid farmId, IReadOnlyCollection<FieldStamp> stamps, Func<Task<IReadOnlyList<FieldOverview>>> fields)
     {
         var key = Key(stamps);
-        if (_entries.TryGetValue(userId, out var cached) && cached.Key == key)
+        if (_entries.TryGetValue(farmId, out var cached) && cached.Key == key)
         {
             return cached.Duplicates;
         }
 
         var duplicates = Compute(await fields());
-        _entries[userId] = new Entry(key, duplicates);
+        _entries[farmId] = new Entry(key, duplicates);
         return duplicates;
     }
 

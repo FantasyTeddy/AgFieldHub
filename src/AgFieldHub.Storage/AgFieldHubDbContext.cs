@@ -18,6 +18,10 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         Converters = { new JsonStringEnumConverter() },
     };
 
+    public DbSet<Farm> Farms => Set<Farm>();
+
+    public DbSet<FarmMember> FarmMembers => Set<FarmMember>();
+
     public DbSet<Device> Devices => Set<Device>();
 
     public DbSet<Field> Fields => Set<Field>();
@@ -105,18 +109,29 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             session.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(s => s.UserId);
         });
 
+        builder.Entity<Farm>(farm => farm.HasKey(f => f.Id));
+
+        builder.Entity<FarmMember>(member =>
+        {
+            member.HasKey(m => new { m.FarmId, m.UserId });
+            member.HasIndex(m => m.UserId);
+            member.HasOne<Farm>().WithMany().HasForeignKey(m => m.FarmId);
+            member.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(m => m.UserId);
+            member.Property(m => m.Role).HasConversion<string>().HasMaxLength(16);
+        });
+
         builder.Entity<Device>(device =>
         {
             device.HasKey(d => d.Id);
             device.HasIndex(d => d.KeyHash).IsUnique();
-            device.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(d => d.UserId);
+            device.HasOne<Farm>().WithMany().HasForeignKey(d => d.FarmId);
         });
 
         builder.Entity<Field>(field =>
         {
             field.HasKey(f => f.Id);
-            field.HasIndex(f => new { f.UserId, f.ExternalId }).IsUnique();
-            field.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(f => f.UserId);
+            field.HasIndex(f => new { f.FarmId, f.ExternalId }).IsUnique();
+            field.HasOne<Farm>().WithMany().HasForeignKey(f => f.FarmId);
             field.ComplexProperty(f => f.Origin);
 
             // TrashedByDeviceId has no foreign key: adding one to an existing SQLite table rebuilds the table outside the
@@ -214,8 +229,10 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         {
             activity.ToTable("Activities");
             activity.HasKey(a => a.Id);
-            activity.HasIndex(a => new { a.UserId, a.Time });
-            activity.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(a => a.UserId);
+            activity.HasIndex(a => new { a.FarmId, a.Time });
+            activity.HasOne<Farm>().WithMany().HasForeignKey(a => a.FarmId);
+
+            // UserId has no foreign key: the entry stays when the account of a former member is deleted (FRM-05).
             activity.HasOne<Field>().WithMany().HasForeignKey(a => a.FieldId).OnDelete(DeleteBehavior.Restrict);
             activity.HasOne<Device>().WithMany().HasForeignKey(a => a.DeviceId).OnDelete(DeleteBehavior.Restrict);
             activity.HasOne<FieldVersion>().WithMany().HasForeignKey(a => a.VersionId).OnDelete(DeleteBehavior.Restrict);
@@ -227,8 +244,8 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
         builder.Entity<DismissedDuplicate>(dismissed =>
         {
             dismissed.HasKey(d => d.Id);
-            dismissed.HasIndex(d => new { d.UserId, d.FieldId, d.OtherFieldId }).IsUnique();
-            dismissed.HasOne<AgFieldHubUser>().WithMany().HasForeignKey(d => d.UserId);
+            dismissed.HasIndex(d => new { d.FarmId, d.FieldId, d.OtherFieldId }).IsUnique();
+            dismissed.HasOne<Farm>().WithMany().HasForeignKey(d => d.FarmId);
             dismissed.HasOne<Field>().WithMany().HasForeignKey(d => d.FieldId).OnDelete(DeleteBehavior.Restrict);
             dismissed.HasOne<Field>().WithMany().HasForeignKey(d => d.OtherFieldId).OnDelete(DeleteBehavior.Restrict);
         });

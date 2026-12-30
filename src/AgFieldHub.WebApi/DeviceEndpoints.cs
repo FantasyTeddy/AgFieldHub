@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace AgFieldHub.WebApi;
 
-/// <summary>The user's devices and their API keys (DEV-01 to DEV-05).</summary>
+/// <summary>The farm's devices and their API keys (DEV-01 to DEV-05).</summary>
 internal static class DeviceEndpoints
 {
     /// <summary>How many of the fields it changed last a device shows.</summary>
@@ -19,9 +19,9 @@ internal static class DeviceEndpoints
 
         devices.MapGet("", async Task<Ok<DeviceInfo[]>> (HttpContext context, DeviceOperations operations) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var list = await operations.ListAsync(userId, context.RequestAborted);
-            var inHistory = await operations.ListInHistoryAsync(userId, context.RequestAborted);
+            var farmId = WebApiFarm.GetId(context);
+            var list = await operations.ListAsync(farmId, context.RequestAborted);
+            var inHistory = await operations.ListInHistoryAsync(farmId, context.RequestAborted);
             // In the order of the overview.
             return TypedResults.Ok(list
                 .OrderBy(device => device.Name, StringComparer.CurrentCulture)
@@ -33,7 +33,7 @@ internal static class DeviceEndpoints
         devices.MapGet("{id:guid}", async Task<Results<Ok<DeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
         {
-            var device = await operations.FindAsync(WebApiUser.GetUserId(context), id, context.RequestAborted);
+            var device = await operations.FindAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         });
 
@@ -41,15 +41,15 @@ internal static class DeviceEndpoints
         devices.MapGet("{id:guid}/activity", async Task<Results<Ok<ActivityInfo[]>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations, FieldViews views) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var device = await operations.FindAsync(userId, id, context.RequestAborted);
+            var farmId = WebApiFarm.GetId(context);
+            var device = await operations.FindAsync(farmId, id, context.RequestAborted);
             if (device is null)
             {
                 return TypedResults.NotFound();
             }
 
             var deviceNames = new Dictionary<Guid, string> { [device.Id] = device.Name };
-            var activity = await views.ListLastChangesAsync(userId, device.Id, LastChanges, context.RequestAborted);
+            var activity = await views.ListLastChangesAsync(farmId, device.Id, LastChanges, context.RequestAborted);
             return TypedResults.Ok(activity.Select(entry => ActivityInfo.From(entry, deviceNames)).ToArray());
         });
 
@@ -63,7 +63,7 @@ internal static class DeviceEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidDeviceName);
             }
 
-            var created = await operations.AddAsync(WebApiUser.GetUserId(context), name, context.RequestAborted);
+            var created = await operations.AddAsync(WebApiFarm.GetId(context), name, context.RequestAborted);
             return TypedResults.Created(
                 $"{WebApiEndpoints.PathPrefix}/devices/{created.Device.Id}",
                 new NewDeviceInfo(await InfoAsync(created.Device, operations, context), created.ApiKey));
@@ -79,7 +79,7 @@ internal static class DeviceEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidDeviceName);
             }
 
-            var device = await operations.RenameAsync(WebApiUser.GetUserId(context), id, name, context.RequestAborted);
+            var device = await operations.RenameAsync(WebApiFarm.GetId(context), id, name, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
@@ -87,7 +87,7 @@ internal static class DeviceEndpoints
         devices.MapPost("{id:guid}/revoke", async Task<Results<Ok<DeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
         {
-            var device = await operations.RevokeAsync(WebApiUser.GetUserId(context), id, context.RequestAborted);
+            var device = await operations.RevokeAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
             return device is null ? TypedResults.NotFound() : TypedResults.Ok(await InfoAsync(device, operations, context));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest);
@@ -95,7 +95,7 @@ internal static class DeviceEndpoints
         // Only a device that never sent anything (DEV-01): the history names every other one.
         devices.MapDelete("{id:guid}", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
-            await operations.DeleteAsync(WebApiUser.GetUserId(context), id, context.RequestAborted) switch
+            await operations.DeleteAsync(WebApiFarm.GetId(context), id, context.RequestAborted) switch
             {
                 DeviceDeletion.Deleted => TypedResults.NoContent(),
                 DeviceDeletion.InHistory => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeviceInHistory),
@@ -107,7 +107,7 @@ internal static class DeviceEndpoints
         devices.MapPost("{id:guid}/key", async Task<Results<Ok<NewDeviceInfo>, NotFound>> (
             Guid id, HttpContext context, DeviceOperations operations) =>
         {
-            var replaced = await operations.ReplaceKeyAsync(WebApiUser.GetUserId(context), id, context.RequestAborted);
+            var replaced = await operations.ReplaceKeyAsync(WebApiFarm.GetId(context), id, context.RequestAborted);
             return replaced is null
                 ? TypedResults.NotFound()
                 : TypedResults.Ok(new NewDeviceInfo(await InfoAsync(replaced.Device, operations, context), replaced.ApiKey));
@@ -116,7 +116,7 @@ internal static class DeviceEndpoints
     }
 
     private static async Task<DeviceInfo> InfoAsync(Device device, DeviceOperations operations, HttpContext context) =>
-        DeviceInfo.From(device, await operations.ListInHistoryAsync(device.UserId, context.RequestAborted));
+        DeviceInfo.From(device, await operations.ListInHistoryAsync(device.FarmId, context.RequestAborted));
 }
 
 public sealed record DeviceNameRequest(string Name);

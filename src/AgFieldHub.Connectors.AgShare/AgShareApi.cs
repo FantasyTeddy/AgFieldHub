@@ -37,7 +37,7 @@ public static class AgShareApi
     {
         var fields = app.MapGroup("/api/fields").RequireAuthorization(Policy);
 
-        // Endpoint 1: the user's fields. Also used by clients as the connection test (API-02).
+        // Endpoint 1: the fields of the device's farm. Also used by clients as the connection test (API-02).
         fields.MapGet("", async (HttpContext context, FieldOperations operations) =>
         {
             var device = GetDevice(context);

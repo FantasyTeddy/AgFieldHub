@@ -8,7 +8,8 @@ public sealed class Device
 
     public required Guid Id { get; init; }
 
-    public required Guid UserId { get; init; }
+    /// <summary>The farm whose fields the device reads and writes (ADR-0038).</summary>
+    public required Guid FarmId { get; init; }
 
     public required string Name { get; set; }
 

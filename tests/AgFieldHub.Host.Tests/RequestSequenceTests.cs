@@ -84,7 +84,7 @@ public sealed class RequestSequenceTests
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
         foreach (var expected in sequence.Expected)
         {
-            var field = await db.Fields.SingleAsync(f => f.UserId == user.UserId && f.ExternalId == expected.Id, TestContext.Current.CancellationToken);
+            var field = await db.Fields.SingleAsync(f => f.FarmId == user.FarmId && f.ExternalId == expected.Id, TestContext.Current.CancellationToken);
             var versions = await db.Versions.CountAsync(v => v.FieldId == field.Id, TestContext.Current.CancellationToken);
             var conflicts = await db.Conflicts.CountAsync(c => c.FieldId == field.Id, TestContext.Current.CancellationToken);
 

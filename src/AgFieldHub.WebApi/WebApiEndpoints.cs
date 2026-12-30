@@ -31,14 +31,18 @@ public static class WebApiEndpoints
         // Everything else requires a login.
         var authorised = api.MapGroup("").RequireAuthorization(WebApiServiceCollectionExtensions.Policy);
         authorised.MapAccountEndpoints();
-        authorised.MapDeviceEndpoints();
-        authorised.MapFieldEndpoints();
-        authorised.MapFieldActionEndpoints();
-        authorised.MapConflictEndpoints();
-        authorised.MapEntryEndpoints();
-        authorised.MapTrashEndpoints();
-        authorised.MapDashboardEndpoints();
-        authorised.MapAttentionEndpoints();
+
+        // Fields and devices belong to a farm.
+        var farm = authorised.MapGroup("").AddEndpointFilter(WebApiFarm.RequireAsync);
+        farm.MapDeviceEndpoints();
+        farm.MapFieldEndpoints();
+        farm.MapFieldActionEndpoints();
+        farm.MapConflictEndpoints();
+        farm.MapEntryEndpoints();
+        farm.MapTrashEndpoints();
+        farm.MapDashboardEndpoints();
+        farm.MapAttentionEndpoints();
+
         authorised.MapAdminEndpoints();
 
         return app;

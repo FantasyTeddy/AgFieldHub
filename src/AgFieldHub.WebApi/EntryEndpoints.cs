@@ -18,20 +18,20 @@ internal static class EntryEndpoints
         fields.MapGet("{id:guid}/entries", async Task<Results<Ok<FieldEntriesInfo>, NotFound>> (
             Guid id, HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            if (await views.GetEntriesAsync(userId, id, context.RequestAborted) is not { } result)
+            var farmId = WebApiFarm.GetId(context);
+            if (await views.GetEntriesAsync(farmId, id, context.RequestAborted) is not { } result)
             {
                 return TypedResults.NotFound();
             }
 
-            var deviceNames = (await devices.ListAsync(userId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
+            var deviceNames = (await devices.ListAsync(farmId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
             return TypedResults.Ok(new FieldEntriesInfo(
                 result.CurrentVersionId, [.. result.Entries.Select(entry => EntryInfo.From(entry, deviceNames))]));
         });
 
         fields.MapGet("{id:guid}/entries/{receiptId:guid}/{kind}/state", async Task<Results<Ok<FieldStateInfo>, NotFound>> (
             Guid id, Guid receiptId, EntryKind kind, HttpContext context, FieldViews views) =>
-            await views.GetEntryStateAsync(WebApiUser.GetUserId(context), id, receiptId, kind, context.RequestAborted) is { } state
+            await views.GetEntryStateAsync(WebApiFarm.GetId(context), id, receiptId, kind, context.RequestAborted) is { } state
                 ? TypedResults.Ok(FieldStateInfo.From(state))
                 : TypedResults.NotFound());
 
@@ -44,7 +44,7 @@ internal static class EntryEndpoints
             }
 
             var result = await operations.HandleEntryAsync(
-                WebApiUser.GetUserId(context), id, receiptId, kind, request.Action, request.CurrentVersionId, context.RequestAborted);
+                WebApiFarm.GetAccess(context), id, receiptId, kind, request.Action, request.CurrentVersionId, context.RequestAborted);
             return result.Outcome switch
             {
                 EntryOutcome.Handled => TypedResults.Ok(new ResolvedInfo(result.Version?.Id, result.Version?.Number)),
@@ -66,7 +66,7 @@ internal static class EntryEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
 
-            return await operations.ConfirmAllAsync(WebApiUser.GetUserId(context), id, entries, context.RequestAborted) is { } handled
+            return await operations.ConfirmAllAsync(WebApiFarm.GetAccess(context), id, entries, context.RequestAborted) is { } handled
                 ? TypedResults.Ok(new ConfirmedAllInfo(handled))
                 : TypedResults.NotFound();
         })

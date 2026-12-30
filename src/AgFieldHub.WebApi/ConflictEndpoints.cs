@@ -15,7 +15,7 @@ internal static class ConflictEndpoints
         // For the count in the navigation of every page; polled by the web interface (ADR-0017).
         api.MapGet("/conflicts", async Task<Ok<OpenConflictInfo[]>> (HttpContext context, FieldViews views) =>
         {
-            var conflicts = await views.ListOpenConflictsAsync(WebApiUser.GetUserId(context), context.RequestAborted);
+            var conflicts = await views.ListOpenConflictsAsync(WebApiFarm.GetId(context), context.RequestAborted);
             return TypedResults.Ok(conflicts
                 .Select(conflict => new OpenConflictInfo(conflict.ConflictId, conflict.FieldId, conflict.FieldName, conflict.CreatedAt))
                 .ToArray());
@@ -26,14 +26,14 @@ internal static class ConflictEndpoints
         fields.MapGet("{id:guid}/conflicts", async Task<Results<Ok<FieldConflictInfo[]>, NotFound>> (
             Guid id, HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var conflicts = await views.GetConflictsAsync(userId, id, context.RequestAborted);
+            var farmId = WebApiFarm.GetId(context);
+            var conflicts = await views.GetConflictsAsync(farmId, id, context.RequestAborted);
             if (conflicts is null)
             {
                 return TypedResults.NotFound();
             }
 
-            var deviceNames = (await devices.ListAsync(userId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
+            var deviceNames = (await devices.ListAsync(farmId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
             return TypedResults.Ok(conflicts.Select(conflict => FieldConflictInfo.From(conflict, deviceNames)).ToArray());
         });
 
@@ -50,7 +50,7 @@ internal static class ConflictEndpoints
             }
 
             var result = await operations.ResolveConflictAsync(
-                WebApiUser.GetUserId(context), id, conflictId, request.CurrentVersionId, choices, context.RequestAborted);
+                WebApiFarm.GetAccess(context), id, conflictId, request.CurrentVersionId, choices, context.RequestAborted);
             return result.Outcome switch
             {
                 ResolveOutcome.Resolved => TypedResults.Ok(new ResolvedInfo(result.Version!.Id, result.Version.Number)),

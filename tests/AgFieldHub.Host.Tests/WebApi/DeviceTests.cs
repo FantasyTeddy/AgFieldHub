@@ -161,7 +161,7 @@ public sealed class DeviceTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         var id = Guid.NewGuid();
         await AgShareUploads.FullUploadAsync(tractor, factory.Clock, id, AgShareUploads.Field("North"));
         var created = await CreateAsync(client, "Mistake");
-        var mistake = factory.CreateClient(new TestDevice(user.Id, created.Device.Id, created.ApiKey));
+        var mistake = factory.CreateClient(new TestDevice(user.Id, await factory.FarmOfAsync(user.Id), created.Device.Id, created.ApiKey));
         // The way AgOpenGPS downloads a field: the list, the preview, and the field itself.
         foreach (var path in new[] { "/api/fields", $"/api/fields/{id}", $"/api/fields/{id}" })
         {

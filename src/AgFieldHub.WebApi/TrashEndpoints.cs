@@ -15,9 +15,9 @@ internal static class TrashEndpoints
 
         trash.MapGet("/trash", async Task<Ok<TrashItemInfo[]>> (HttpContext context, FieldViews views, DeviceOperations devices) =>
         {
-            var userId = WebApiUser.GetUserId(context);
-            var deviceNames = (await devices.ListAsync(userId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
-            return TypedResults.Ok((await views.ListTrashAsync(userId, context.RequestAborted))
+            var farmId = WebApiFarm.GetId(context);
+            var deviceNames = (await devices.ListAsync(farmId, context.RequestAborted)).ToDictionary(device => device.Id, device => device.Name);
+            return TypedResults.Ok((await views.ListTrashAsync(farmId, context.RequestAborted))
                 .Select(item => new TrashItemInfo(
                     item.Field.Id,
                     item.State.Name,
@@ -31,12 +31,12 @@ internal static class TrashEndpoints
 
         trash.MapPost("/fields/{id:guid}/trash", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, HttpContext context, FieldUserOperations operations) =>
-            Result(await operations.MoveToTrashAsync(WebApiUser.GetUserId(context), id, context.RequestAborted)))
+            Result(await operations.MoveToTrashAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted)))
             .ProducesProblems(StatusCodes.Status409Conflict);
 
         trash.MapPost("/fields/{id:guid}/restore-from-trash", async Task<Results<NoContent, NotFound, JsonHttpResult<ApiError>>> (
             Guid id, HttpContext context, FieldUserOperations operations) =>
-            Result(await operations.RestoreFromTrashAsync(WebApiUser.GetUserId(context), id, context.RequestAborted)))
+            Result(await operations.RestoreFromTrashAsync(WebApiFarm.GetAccess(context), id, context.RequestAborted)))
             .ProducesProblems(StatusCodes.Status409Conflict);
 
         // Only fields in the trash are removed permanently, so that removing always takes two steps, and only the trash entry
@@ -45,7 +45,7 @@ internal static class TrashEndpoints
             Guid id, DateTimeOffset? trashedAt, HttpContext context, FieldUserOperations operations) =>
             // Optional in the binding, so that a request without it reaches the antiforgery check first.
             trashedAt is { } seen
-                ? Result(await operations.DeletePermanentlyAsync(WebApiUser.GetUserId(context), id, seen, context.RequestAborted))
+                ? Result(await operations.DeletePermanentlyAsync(WebApiFarm.GetAccess(context), id, seen, context.RequestAborted))
                 : Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest))
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);
 
@@ -58,7 +58,7 @@ internal static class TrashEndpoints
             }
 
             return TypedResults.Ok(new EmptiedTrashInfo(await operations.EmptyTrashAsync(
-                WebApiUser.GetUserId(context),
+                WebApiFarm.GetAccess(context),
                 fields.ToDictionary(field => field.Id, field => field.TrashedAt),
                 context.RequestAborted)));
         })

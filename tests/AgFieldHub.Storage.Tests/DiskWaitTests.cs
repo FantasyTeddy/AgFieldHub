@@ -104,7 +104,7 @@ public sealed class DiskWaitTests : IAsyncLifetime
         var store = scope.ServiceProvider.GetRequiredService<IFieldStore>();
         await using (var transaction = await store.BeginTransactionAsync(Cancellation))
         {
-            var stored = await store.FindFieldAsync(_device.UserId, field, Cancellation);
+            var stored = await store.FindFieldAsync(_device.FarmId, field, Cancellation);
             stored!.Name = "Changed";
             await store.SaveChangesAsync(Cancellation);
 
@@ -114,7 +114,7 @@ public sealed class DiskWaitTests : IAsyncLifetime
         }
 
         await using var other = _context.CreateScope();
-        var found = await other.ServiceProvider.GetRequiredService<IFieldStore>().FindFieldAsync(_device.UserId, field, Cancellation);
+        var found = await other.ServiceProvider.GetRequiredService<IFieldStore>().FindFieldAsync(_device.FarmId, field, Cancellation);
         Assert.Equal("Changed", found!.Name);
     }
 

@@ -30,8 +30,8 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
         using var otherDevice = factory.CreateClient(other);
         await AgShareUploads.FullUploadAsync(otherDevice, factory.Clock, Guid.NewGuid(), shared);
 
-        var hashes = await HashesAsync(user.Id);
-        var sharedHashes = (await HashesAsync(other.UserId)).ToHashSet();
+        var hashes = await HashesAsync(await factory.FarmOfAsync(user.Id));
+        var sharedHashes = (await HashesAsync(other.FarmId)).ToHashSet();
         var released = hashes.Except(sharedHashes).ToList();
         Assert.NotEmpty(released);
         Assert.NotEmpty(hashes.Intersect(sharedHashes));
@@ -61,7 +61,7 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
         var device = await factory.AddUserWithDeviceAsync();
         using var client = factory.CreateClient(device);
         await AgShareUploads.FullUploadAsync(client, factory.Clock, Guid.NewGuid(), AgShareUploads.Field("Kept", 90));
-        var kept = await HashesAsync(device.UserId);
+        var kept = await HashesAsync(device.FarmId);
 
         // A file whose row was never written, and a temporary file of an interrupted write.
         var orphan = OriginalPath(new string('a', 64));
@@ -87,12 +87,12 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
         var externalId = Guid.NewGuid();
         var json = AgShareUploads.Field("Kept", 90);
         await AgShareUploads.FullUploadAsync(client, factory.Clock, externalId, json);
-        var versionOriginal = Assert.Single(await HashesAsync(device.UserId));
+        var versionOriginal = Assert.Single(await HashesAsync(device.FarmId));
 
         // The same field sent again with different spacing: a new original, recorded by the receipt, but no new version.
         factory.Clock.Advance(TimeSpan.FromHours(1));
         await AgShareUploads.FullUploadAsync(client, factory.Clock, externalId, json + " ");
-        Assert.Single(await HashesAsync(device.UserId));
+        Assert.Single(await HashesAsync(device.FarmId));
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
@@ -130,11 +130,11 @@ public sealed class OriginalCleanupTests(AgFieldHubFactory factory) : IClassFixt
         return await scope.ServiceProvider.GetRequiredService<OriginalCleanup>().RunAsync(Cancellation);
     }
 
-    private async Task<List<string>> HashesAsync(Guid userId)
+    private async Task<List<string>> HashesAsync(Guid farmId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
-        var fields = db.Fields.Where(field => field.UserId == userId).Select(field => field.Id);
+        var fields = db.Fields.Where(field => field.FarmId == farmId).Select(field => field.Id);
         return await db.Versions.Where(version => fields.Contains(version.FieldId) && version.OriginalHash != null)
             .Select(version => version.OriginalHash!).Distinct().ToListAsync(Cancellation);
     }
