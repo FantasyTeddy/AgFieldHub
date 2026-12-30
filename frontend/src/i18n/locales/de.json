@@ -38,7 +38,7 @@
     "label": "Ihr Name",
     "help": "Sichtbar für Mitglieder Ihrer Betriebe und die Administratoren dieses Servers.",
     "title": "Wie heißen Sie?",
-    "text": "Jedes Konto hat jetzt einen Namen. Ihre Geräte bleiben verbunden.",
+    "text": "Jedes Konto braucht einen Namen. Ihre Geräte bleiben verbunden.",
     "submit": "Weiter",
     "loggedInAs": "Angemeldet als {{email}}.",
     "deletedAccount": "einem gelöschten Konto"

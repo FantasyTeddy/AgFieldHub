@@ -38,7 +38,7 @@
     "label": "Your name",
     "help": "Members of your farms and the admins of this server see it.",
     "title": "What is your name?",
-    "text": "Every account now has a name. Your devices stay connected.",
+    "text": "Every account needs a name. Your devices stay connected.",
     "submit": "Continue",
     "loggedInAs": "Logged in as {{email}}.",
     "deletedAccount": "a deleted account"
