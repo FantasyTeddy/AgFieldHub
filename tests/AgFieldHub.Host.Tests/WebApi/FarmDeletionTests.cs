@@ -51,12 +51,12 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         var due = await DeleteFarmAsync(farm);
 
         Assert.Equal(_factory.Clock.GetUtcNow() + TimeSpan.FromDays(7), due);
-        const string Start = "/app/api/farms/{farmId:guid}/";
+        const string start = "/app/api/farms/{farmId:guid}/";
         var asked = 0;
         foreach (var endpoint in _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
         {
             var path = "/" + endpoint.RoutePattern.RawText!.TrimStart('/');
-            if (!path.StartsWith(Start, StringComparison.Ordinal) || path.TrimEnd('/') == Start + "deletion")
+            if (!path.StartsWith(start, StringComparison.Ordinal) || path.TrimEnd('/') == start + "deletion")
             {
                 continue;
             }

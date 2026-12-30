@@ -13,7 +13,7 @@ namespace AgFieldHub.Host.Tests.WebApi;
 public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassFixture<AgFieldHubFactory>
 {
     /// <summary>What only owners may do. Everything else in a farm is open to members.</summary>
-    private static readonly string[] _forOwners =
+    private static readonly string[] ForOwners =
     [
         "PUT name",
         "POST deletion",
@@ -40,13 +40,13 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
     public async Task Members_are_refused_exactly_what_only_owners_may_do()
     {
         var farm = await CreateFarmAsync();
-        const string Start = "/app/api/farms/{farmId:guid}/";
+        const string start = "/app/api/farms/{farmId:guid}/";
         var refused = new List<string>();
         var asked = 0;
         foreach (var endpoint in factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
         {
             var path = "/" + endpoint.RoutePattern.RawText!.TrimStart('/');
-            if (!path.StartsWith(Start, StringComparison.Ordinal))
+            if (!path.StartsWith(start, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -67,7 +67,7 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
             Assert.True(owner.Status != HttpStatusCode.Forbidden, $"{method} {path} refuses an owner");
             if (member.Status == HttpStatusCode.Forbidden && member.Body.Contains("OwnerRequired", StringComparison.Ordinal))
             {
-                refused.Add($"{method} {path[Start.Length..].TrimEnd('/')}");
+                refused.Add($"{method} {path[start.Length..].TrimEnd('/')}");
             }
             else
             {
@@ -78,7 +78,7 @@ public sealed partial class FarmMemberTests(AgFieldHubFactory factory) : IClassF
         }
 
         // Removing others is refused too, but not to leave: the address is the same.
-        Assert.Equal(_forOwners.Append("DELETE members/{userId:guid}").Order(StringComparer.Ordinal), refused.Order(StringComparer.Ordinal));
+        Assert.Equal(ForOwners.Append("DELETE members/{userId:guid}").Order(StringComparer.Ordinal), refused.Order(StringComparer.Ordinal));
         Assert.True(asked > 20, $"Only {asked} addresses were tried.");
     }
 
