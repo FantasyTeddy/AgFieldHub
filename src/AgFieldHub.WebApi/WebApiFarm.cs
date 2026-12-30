@@ -1,4 +1,5 @@
 using AgFieldHub.Core.Domain;
+using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -29,7 +30,21 @@ internal static class WebApiFarm
         }
 
         context.Items[typeof(FarmAccess)] = access;
-        return await next(invocation);
+        // The addresses that delete the farm and cancel that check a locked farm by themselves.
+        context.RequestServices.GetRequiredService<FarmWriteLock>().Access = access;
+        try
+        {
+            return await next(invocation);
+        }
+        catch (FarmAccessLostException lost)
+        {
+            return lost.Now switch
+            {
+                null => TypedResults.NotFound(),
+                { Locked: true } => Problems.Create(StatusCodes.Status409Conflict, ProblemCode.FarmLocked),
+                _ => Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired),
+            };
+        }
     }
 
     /// <summary>
@@ -45,10 +60,13 @@ internal static class WebApiFarm
     /// Refuses the request with 403 if the user is not an owner of the farm (FRM-02). It runs after <see cref="RequireAsync"/>:
     /// only members learn that the farm exists.
     /// </summary>
-    public static async ValueTask<object?> RequireOwnerAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next) =>
-        GetAccess(invocation.HttpContext).Role == FarmRole.Owner
+    public static async ValueTask<object?> RequireOwnerAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        invocation.HttpContext.RequestServices.GetRequiredService<FarmWriteLock>().OwnersOnly = true;
+        return GetAccess(invocation.HttpContext).Role == FarmRole.Owner
             ? await next(invocation)
             : Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.OwnerRequired);
+    }
 
     /// <summary>The user as a member of the farm, for what they change.</summary>
     public static FarmAccess GetAccess(HttpContext context) =>

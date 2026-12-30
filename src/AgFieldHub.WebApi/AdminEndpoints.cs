@@ -79,7 +79,7 @@ internal static class AdminEndpoints
                     return Problems.Create(StatusCodes.Status409Conflict, ProblemCode.DeletionScheduled);
             }
 
-            await DeletionMails.SendAsync(context, id, dueAt!.Value, accounts, mailer, time);
+            await DeletionMails.SendAsync(context, id, dueAt!.Value, accounts, mailer, time, byAdmin: true);
             return TypedResults.Ok(new DeletionInfo(dueAt.Value));
         })
             .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status409Conflict);

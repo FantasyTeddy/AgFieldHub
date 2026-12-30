@@ -88,8 +88,33 @@ public sealed class UpgradeTests
             Assert.Contains("A legal notice", await text.Content.ReadAsStringAsync(Cancellation), StringComparison.Ordinal);
         }
 
+        if (details.Member is not null)
+        {
+            await CheckFarmsAsync(server, browser, details.Member);
+        }
+
         // A field of the earlier version can still be changed.
         await AgShareUploads.FullUploadAsync(device, server.Clock, details.ExternalId, AgShareUploads.Field("Changed after upgrade", 130));
+    }
+
+    /// <summary>The farm with its name, member and invitation, and the member's other farms, one of which is to be deleted (since 0.10).</summary>
+    private static async Task CheckFarmsAsync(AgFieldHubFactory server, WebClient owner, string memberEmail)
+    {
+        Assert.Equal("Miller Farm", Assert.Single(await owner.GetJsonAsync<FarmDto[]>("/app/api/farms")).Name);
+        var members = await owner.GetJsonAsync<MemberDto[]>("~/members");
+        Assert.Equal(2, members.Length);
+        Assert.Equal(memberEmail, Assert.Single(members, member => member.Role == "Member").Email);
+        Assert.Equal(1, (await owner.GetJsonAsync<JsonElement>("~/invitations")).GetProperty("invitations").GetArrayLength());
+
+        using var member = server.CreateWebClient();
+        using (var login = await member.LoginAsync(memberEmail, AgFieldHubFactory.Password))
+        {
+            Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        }
+
+        var farms = await member.GetJsonAsync<FarmDto[]>("/app/api/farms");
+        Assert.Equal(["Member", "Owner", "Owner"], farms.Select(farm => farm.Role).Order(StringComparer.Ordinal));
+        Assert.Equal("Old farm", Assert.Single(farms, farm => farm.Deletion is not null).Name);
     }
 
     /// <summary>
@@ -127,13 +152,14 @@ public sealed class UpgradeTests
         await AgShareUploads.FullUploadAsync(firstClient, server.Clock, Guid.NewGuid(), AgShareUploads.Field("South", 80, east: 5_000, lines: ("Headland", 30)));
 
         await AddOtherRecordsAsync(server, user, firstClient, second);
+        var member = await AddFarmRecordsAsync(server, user);
 
         using var output = new StringWriter();
         using var error = new StringWriter();
         Assert.Equal(0, await new ManagementCommands(server.Services, output, error).InvokeAsync(["backup", "--to", target]));
         var backup = output.ToString().Trim()["Created the backup: ".Length..];
         File.Move(backup, name + ".zip");
-        var details = new FixtureDetails(user.Email, first.ApiKey, externalId, Fields: 3, Conflicts: 1, Trashed: 1, Admin: true);
+        var details = new FixtureDetails(user.Email, first.ApiKey, externalId, Fields: 3, Conflicts: 1, Trashed: 1, Admin: true, Member: member.Email);
         await File.WriteAllTextAsync(name + ".json", JsonSerializer.Serialize(details, BackupJson) + "\n", Cancellation);
     }
 
@@ -196,6 +222,27 @@ public sealed class UpgradeTests
         await SendAsync(browser.PostAsync("/app/api/admin/invitations", new { email = "invited@example.com", send = false }));
     }
 
+    /// <summary>A name, a member and an invitation for the farm, and another farm of the member that is to be deleted.</summary>
+    private static async Task<TestUser> AddFarmRecordsAsync(AgFieldHubFactory server, TestUser user)
+    {
+        var farmId = await server.FarmOfAsync(user.Id);
+        var member = await server.AddUserAsync("Ben Miller");
+        await server.AddMemberAsync(farmId, member.Id);
+        using var owner = await server.CreateLoggedInClientAsync(user);
+        await SendAsync(owner.PutAsync($"/app/api/farms/{farmId}/name", new { name = "Miller Farm" }));
+        await SendAsync(owner.PostAsync($"/app/api/farms/{farmId}/invitations?send=false", new { email = "jan@example.com", role = "Owner" }));
+
+        Guid old;
+        await using (var scope = server.Services.CreateAsyncScope())
+        {
+            old = (await scope.ServiceProvider.GetRequiredService<FarmOperations>().CreateAsync(member.Id, "Old farm", Cancellation)).Id;
+        }
+
+        using var browser = await server.CreateLoggedInClientAsync(member);
+        await SendAsync(browser.PostAsync($"/app/api/farms/{old}/deletion", null));
+        return member;
+    }
+
     private static async Task SendAsync(Task<HttpResponseMessage> request)
     {
         using var response = await request;
@@ -219,7 +266,11 @@ public sealed class UpgradeTests
     }
 
     /// <summary>What the upgrade test knows about a fixture. The user's password is <see cref="AgFieldHubFactory.Password"/>.</summary>
-    private sealed record FixtureDetails(string Email, string ApiKey, Guid ExternalId, int Fields, int Conflicts, int Trashed = 0, bool Admin = false);
+    private sealed record FixtureDetails(string Email, string ApiKey, Guid ExternalId, int Fields, int Conflicts, int Trashed = 0, bool Admin = false, string? Member = null);
+
+    private sealed record FarmDto(string? Name, string Role, JsonElement? Deletion);
+
+    private sealed record MemberDto(string Email, string Role);
 
     private sealed record FieldDto(Guid Id);
 

@@ -2,11 +2,7 @@
 
 What is planned for AgFieldHub, in this order. The order can change with your feedback: [open an issue](https://github.com/FantasyTeddy/AgFieldHub/issues) if you need something. There are no dates.
 
-## Next: 0.10
-
-- Farms with several members: everyone has their own login, and all work with the same fields and devices
-
-## Then: 0.11
+## Next: 0.11
 
 - Share fields with other farms on the same server
 

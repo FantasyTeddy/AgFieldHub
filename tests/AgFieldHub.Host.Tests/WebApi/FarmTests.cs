@@ -169,6 +169,64 @@ public sealed partial class FarmTests(AgFieldHubFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.NotFound, mixed.StatusCode);
     }
 
+    /// <summary>
+    /// A tractor gets a key of another farm and uploads the field it has: it starts there with a new history. What happens to it there
+    /// does not affect the former farm, whose other tractor goes on as before.
+    /// </summary>
+    [Fact]
+    [Requirement("FRM-01")]
+    [Requirement("FRM-04")]
+    public async Task A_device_that_moves_to_another_farm_starts_there_anew_and_leaves_the_former_farm_as_it_was()
+    {
+        var user = await factory.AddUserAsync();
+        using var browser = await factory.CreateLoggedInClientAsync(user);
+        var former = await factory.FarmOfAsync(user.Id);
+        var contractor = await factory.AddUserAsync();
+        var other = await factory.FarmOfAsync(contractor.Id);
+        using var stays = factory.CreateClient(await factory.AddDeviceToFarmAsync(former, "Stays"));
+        using var moves = factory.CreateClient(await factory.AddDeviceToFarmAsync(former, "Moves"));
+        var external = Guid.NewGuid();
+        await AgShareUploads.FullUploadAsync(stays, factory.Clock, external, AgShareUploads.Field("North", 100, lines: ("AB 1", 10)));
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(moves, factory.Clock, external, AgShareUploads.Field("North", 120, lines: ("AB 1", 10)));
+        var before = (await browser.GetJsonAsync<JsonElement>("~/fields")).GetRawText();
+
+        // The new key. Its farm does not know the field: the list is empty, and reading it before the upload gives 404.
+        using var moved = factory.CreateClient(await factory.AddDeviceToFarmAsync(other, "Moved"));
+        Assert.Equal("[]", await moved.GetStringAsync("/api/fields", Cancellation));
+        using (var unknown = await moved.GetAsync($"/api/fields/{external}", Cancellation))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(moved, factory.Clock, external, AgShareUploads.Field("North", 120, lines: ("AB 1", 10)));
+        await AgShareUploads.FullUploadAsync(moved, factory.Clock, external, AgShareUploads.Field("North", 150, lines: ("AB 1", 40)));
+        (await moved.DeleteAsync($"/api/fields/{external}", Cancellation)).Dispose();
+
+        Assert.Equal(before, (await browser.GetJsonAsync<JsonElement>("~/fields")).GetRawText());
+        using var otherBrowser = await factory.CreateLoggedInClientAsync(contractor);
+        await AgShareUploads.FullUploadAsync(moved, factory.Clock, external, AgShareUploads.Field("North", 160, lines: ("AB 1", 40)));
+        var there = Assert.Single((await otherBrowser.GetJsonAsync<JsonElement>("~/fields")).EnumerateArray().ToArray()).GetProperty("id").GetGuid();
+        Assert.Equal(3, await VersionsAsync(otherBrowser, there));
+
+        // In the former farm, the other tractor downloads and changes the field. Neither is a conflict anywhere.
+        (await stays.GetAsync("/api/fields", Cancellation)).Dispose();
+        (await stays.GetAsync($"/api/fields/{external}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromSeconds(5));
+        (await stays.GetAsync($"/api/fields/{external}", Cancellation)).Dispose();
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AgShareUploads.FullUploadAsync(stays, factory.Clock, external, AgShareUploads.Field("North", 120, lines: ("AB 1", 20)));
+        var here = (await browser.GetJsonAsync<JsonElement>("~/fields"))[0].GetProperty("id").GetGuid();
+        Assert.Equal(3, await VersionsAsync(browser, here));
+        Assert.Equal(0, (await browser.GetJsonAsync<JsonElement>("~/conflicts")).GetArrayLength());
+        Assert.Equal(0, (await otherBrowser.GetJsonAsync<JsonElement>("~/conflicts")).GetArrayLength());
+
+        static async Task<int> VersionsAsync(WebClient browser, Guid field) =>
+            (await browser.GetJsonAsync<JsonElement>($"~/fields/{field}")).GetProperty("history").EnumerateArray()
+                .Sum(group => group.GetProperty("versions").GetArrayLength());
+    }
+
     [Fact]
     [Requirement("FRM-01")]
     [Requirement("FRM-02")]

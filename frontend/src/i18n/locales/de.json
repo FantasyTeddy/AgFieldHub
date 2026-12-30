@@ -648,7 +648,7 @@
   },
   "admin": {
     "title": "Administration",
-    "intro": "Sie sehen die Konten anderer Benutzer, nie deren Felder.",
+    "intro": "Sie sehen die Konten aller Benutzer, aber nicht die Felder ihrer Betriebe.",
     "tabs": {
       "users": "Benutzer",
       "server": "Server",
@@ -668,7 +668,7 @@
       "own": "Dies ist Ihr eigenes Konto. Name, E-Mail-Adresse und Passwort ändern Sie in den Einstellungen.",
       "makeAdmin": "Zum Admin machen",
       "removeAdmin": "Admin-Rolle entziehen",
-      "adminHelp": "Admins verwalten die Konten und den Server. Die Felder anderer Benutzer sehen sie nie.",
+      "adminHelp": "Admins verwalten die Konten und den Server. Sie sehen nur die Felder von Betrieben, in denen sie Mitglied sind.",
       "resetLink": "Link für neues Passwort erstellen",
       "disable": "Deaktivieren",
       "disableTitle": "{{email}} deaktivieren?",

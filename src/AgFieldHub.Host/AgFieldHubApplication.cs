@@ -103,13 +103,14 @@ internal static class AgFieldHubApplication
         services.AddSingleton<FormatRegistry>();
         services.AddScoped<StateRebuild>();
         services.AddScoped<FieldOperations>();
+        services.AddScoped<FarmWriteLock>();
         services.AddScoped<DeviceOperations>();
         services.AddScoped<AccountAdministration>();
         services.AddScoped<ServerSetup>();
         services.AddScoped<Invitations>();
         services.AddScoped<FarmInvitations>();
         services.AddSingleton<InvitationMailLimit>();
-        services.AddSingleton<FarmDeletionMailLimit>();
+        services.AddSingleton<DeletionMailLimit>();
         services.AddScoped<Registration>();
         services.AddScoped<EmailSetup>();
         services.AddScoped<ServerAddress>();

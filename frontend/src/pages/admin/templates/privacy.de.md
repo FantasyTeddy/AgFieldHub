@@ -16,8 +16,9 @@ Auf diesem Server läuft AgFieldHub, ein Programm, das Felddaten aus AgOpenGPS s
 
 - **Konto:** Ihr Name, Ihre E-Mail-Adresse, Ihr Passwort in einer Form, aus der es sich nicht zurücklesen lässt (Hash), die Zahl der letzten Fehlversuche beim Anmelden, wann das Konto erstellt wurde, ob es bestätigt, gesperrt oder zur Löschung vorgesehen ist, ob Sie Administrator sind, und Ihre Einstellungen wie Sprache und Einheiten.
 - **Sitzungen:** wann Sie sich angemeldet haben und bis wann die Anmeldung gilt. Eine Anmeldung endet nach 30 Tagen ohne Nutzung.
-- **Geräte:** die Namen, die Sie Ihren Geräten geben, wann sich jedes zuletzt verbunden hat, und ihre Schlüssel in einer Form, aus der sie sich nicht zurücklesen lassen.
-- **Felddaten:** was Ihre Geräte hochladen, zum Beispiel Feldnamen, Feldgrenzen und Führungslinien mit ihren Positionen, mit allen früheren Versionen, und ein Verlauf, welches Gerät oder welche Person wann was geändert hat.
+- **Betriebe:** in welchen Betrieben Sie Mitglied sind, seit wann, und ob als Besitzer.
+- **Geräte:** die Namen der Geräte eines Betriebs, wann sich jedes zuletzt verbunden hat, und ihre Schlüssel in einer Form, aus der sie sich nicht zurücklesen lassen.
+- **Felddaten:** was die Geräte eines Betriebs hochladen, zum Beispiel Feldnamen, Feldgrenzen und Führungslinien mit ihren Positionen, mit allen früheren Versionen, und ein Verlauf, welches Gerät oder welche Person wann was geändert hat.
 - **Einladungen:** die E-Mail-Adresse einer eingeladenen Person, bis die Einladung angenommen oder zurückgezogen wird.
 - **Protokolldateien:** technische Meldungen, die IP-Adressen und E-Mail-Adressen enthalten können. Sie werden nach [7] Tagen gelöscht. [Falls auch das System die Ausgaben des Programms aufbewahrt, zum Beispiel Docker oder das Systemprotokoll: wie lange]
 
@@ -25,7 +26,7 @@ Ihre Daten werden nur verwendet, um diesen Dienst zu erbringen.
 
 ## Wer die Daten sieht
 
-Andere Benutzer sehen Ihre Felder nicht. Die Administratoren sehen Ihren Namen, Ihre E-Mail-Adresse, wann Ihr Konto erstellt wurde, seinen Zustand (zum Beispiel gesperrt oder zur Löschung vorgesehen) und wie viele Felder und Geräte Sie haben. Sie sehen auch die E-Mail-Adressen eingeladener Personen. Wer den Server betreibt, hat technisch Zugriff auf alles, was darauf gespeichert ist.
+Die Mitglieder eines Betriebs sehen alle seine Felder und deren Verlauf. Sie sehen auch Namen und E-Mail-Adressen der anderen Mitglieder, und wer wann was geändert hat. Andere Benutzer sehen nichts davon. Die Administratoren sehen Ihren Namen, Ihre E-Mail-Adresse, wann Ihr Konto erstellt wurde, seinen Zustand (zum Beispiel gesperrt oder zur Löschung vorgesehen) und wie viele Felder und Geräte die Betriebe haben, deren Besitzer Sie sind. Sie sehen auch die E-Mail-Adressen der Personen, die ein Administrator eingeladen hat. Die Besitzer eines Betriebs sehen die der Personen, die in den Betrieb eingeladen sind. Wer den Server betreibt, hat technisch Zugriff auf alles, was darauf gespeichert ist.
 
 ## Sicherungen
 
@@ -41,7 +42,7 @@ Die Kartenbilder stammen von OpenStreetMap. Wenn Sie eine Seite mit einer Karte 
 
 ## E-Mail
 
-[Löschen Sie diesen Abschnitt, wenn keine E-Mail eingerichtet ist.] E-Mails zu Ihrem Konto, zum Beispiel Einladungen und Links für ein neues Passwort, werden über [E-Mail-Anbieter] versendet.
+[Löschen Sie diesen Abschnitt, wenn keine E-Mail eingerichtet ist.] E-Mails zu Ihrem Konto, zum Beispiel Einladungen, Links für ein neues Passwort und Nachrichten über Löschungen, werden über [E-Mail-Anbieter] versendet.
 
 ## Wo der Server steht
 
@@ -49,7 +50,7 @@ Die Kartenbilder stammen von OpenStreetMap. Wenn Sie eine Seite mit einer Karte 
 
 ## Konto löschen
 
-Sie können Ihr Konto in den Einstellungen löschen. Es wird sofort gesperrt und nach 7 Tagen endgültig gelöscht, mit allen Feldern, Versionen und Geräten. Bis dahin können Sie die Löschung abbrechen.
+Sie können Ihr Konto in den Einstellungen löschen. Es wird sofort gesperrt und nach 7 Tagen endgültig gelöscht, zusammen mit jedem Betrieb ohne andere Mitglieder, mit allen seinen Feldern, Versionen und Geräten. Bis dahin können Sie die Löschung abbrechen. Ein Betrieb mit anderen Mitgliedern bleibt. Sein Verlauf zeigt dann ohne Ihren Namen, was Sie getan haben.
 
 ## Ihre Rechte
 

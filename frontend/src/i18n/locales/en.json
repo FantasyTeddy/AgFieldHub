@@ -648,7 +648,7 @@
   },
   "admin": {
     "title": "Administration",
-    "intro": "You see the accounts of other users, never their fields.",
+    "intro": "You see the accounts of all users, but not the fields of their farms.",
     "tabs": {
       "users": "Users",
       "server": "Server",
@@ -668,7 +668,7 @@
       "own": "This is your own account. Change your name, email address and password in the settings.",
       "makeAdmin": "Make admin",
       "removeAdmin": "Remove admin role",
-      "adminHelp": "Admins manage the accounts and the server. They never see the fields of other users.",
+      "adminHelp": "Admins manage the accounts and the server. They see only the fields of farms they are a member of.",
       "resetLink": "Create password reset link",
       "disable": "Disable",
       "disableTitle": "Disable {{email}}?",

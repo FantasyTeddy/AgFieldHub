@@ -524,6 +524,94 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
         Assert.Equal(3, _smtp.Mails.Count(mail => mail.To.Contains(farm.Member.Email)));
     }
 
+    /// <summary>With an invitation, someone can have an account with the address of a person who never asked for it.</summary>
+    [Fact]
+    [Requirement("ACC-09")]
+    [Requirement("FRM-03")]
+    public async Task The_user_of_an_account_is_told_at_most_three_times_a_day()
+    {
+        await SetUpEmailAsync();
+        var farm = await CreateFarmAsync("Miller Farm");
+        await SetRoleAsync(farm, farm.Member, "Owner");
+        var browser = farm.OwnerBrowser;
+        for (var round = 0; round < 5; round++)
+        {
+            await ExpectAsync(HttpStatusCode.OK, DeleteAccountAsync(browser, new { farms = Array.Empty<object>() }));
+            await CancelAtLoginAsync(farm.Owner);
+            browser = await _factory.CreateLoggedInClientAsync(farm.Owner);
+        }
+
+        // Mails go out in order: after this one, no other can be on its way.
+        await _admin.PostAsync($"/app/api/admin/users/{farm.Member.Id}/deletion", null);
+        await MailToAsync(farm.Member.Email);
+        Assert.Equal(3, _smtp.Mails.Count(mail => mail.To.Contains(farm.Owner.Email)));
+    }
+
+    /// <summary>Otherwise, someone could create many farms, or many accounts, and send emails with each.</summary>
+    [Fact]
+    public void One_user_causes_at_most_50_emails_about_deletions_in_a_day_and_all_together_200()
+    {
+        var limit = new DeletionMailLimit(_factory.Clock);
+        for (var user = 0; user < 4; user++)
+        {
+            var id = Guid.NewGuid();
+            Assert.All(Enumerable.Range(0, 50), _ => Assert.True(limit.TryAdd(id)));
+            Assert.False(limit.TryAdd(id));
+        }
+
+        Assert.False(limit.TryAdd(Guid.NewGuid()));
+        _factory.Clock.Advance(TimeSpan.FromDays(1));
+        Assert.True(limit.TryAdd(Guid.NewGuid()));
+    }
+
+    /// <summary>The request passed the first check, and then waits for another change to finish.</summary>
+    [Theory]
+    [Requirement("FRM-02")]
+    [Requirement("FRM-04")]
+    [Requirement("FRM-08")]
+    [InlineData("removed", HttpStatusCode.NotFound, null)]
+    [InlineData("demoted", HttpStatusCode.Forbidden, "OwnerRequired")]
+    [InlineData("locked", HttpStatusCode.Conflict, "FarmLocked")]
+    public async Task Someone_who_loses_a_right_while_the_request_waits_cannot_use_it_any_more(string how, HttpStatusCode status, string? code)
+    {
+        var farm = await CreateFarmAsync("Miller Farm");
+        await SetRoleAsync(farm, farm.Member, "Owner");
+        var tractor = (await farm.OwnerBrowser.GetJsonAsync<JsonElement>($"{farm.Path}/devices"))[0].GetProperty("id").GetGuid();
+
+        Task<HttpResponseMessage>[] requests;
+        using (await _factory.Services.GetRequiredService<WriteLock>().AcquireAsync(Cancellation))
+        {
+            requests =
+            [
+                farm.MemberBrowser.PostAsync($"{farm.Path}/devices", new { name = "Own key" }),
+                farm.MemberBrowser.PostAsync($"{farm.Path}/devices/{tractor}/key", null),
+                farm.MemberBrowser.PutAsync($"{farm.Path}/name", new { name = "Other name" }),
+            ];
+            await Task.Delay(TimeSpan.FromMilliseconds(500), Cancellation);
+            Assert.All(requests, request => Assert.False(request.IsCompleted));
+
+            await using var scope = _factory.Services.CreateAsyncScope();
+            var memberships = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            var membership = memberships.FarmMembers.Where(row => row.FarmId == farm.Id && row.UserId == farm.Member.Id);
+            await (how switch
+            {
+                "removed" => membership.ExecuteDeleteAsync(Cancellation),
+                "demoted" => membership.ExecuteUpdateAsync(row => row.SetProperty(member => member.Role, FarmRole.Member), Cancellation),
+                _ => memberships.Farms.Where(row => row.Id == farm.Id)
+                    .ExecuteUpdateAsync(row => row.SetProperty(each => each.DeletionDueAt, _factory.Clock.GetUtcNow().AddDays(7)), Cancellation),
+            });
+        }
+
+        foreach (var request in requests)
+        {
+            await ExpectAsync(status, request, code);
+        }
+
+        await using var after = _factory.Services.CreateAsyncScope();
+        Assert.Equal(1, await after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>().Devices.CountAsync(device => device.FarmId == farm.Id, Cancellation));
+        Assert.Equal(how == "locked" ? HttpStatusCode.Unauthorized : HttpStatusCode.OK, await SyncAsync(farm));
+    }
+
     /// <summary>Until the account is gone, its user can still keep both. So the farm does not go before it.</summary>
     [Fact]
     [Requirement("FRM-05")]

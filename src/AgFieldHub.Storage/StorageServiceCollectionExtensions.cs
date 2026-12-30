@@ -197,9 +197,11 @@ public static partial class StorageServiceCollectionExtensions
             return;
         }
 
-        // The write-ahead log and its index belong to the failed state of the database.
+        // The write-ahead log with its index, or the rollback journal, belong to the failed state of the database. SQLite would apply
+        // them to the one put back.
         File.Delete(dataFolder.DatabaseFile + "-wal");
         File.Delete(dataFolder.DatabaseFile + "-shm");
+        File.Delete(dataFolder.DatabaseFile + "-journal");
         File.Move(aside, dataFolder.DatabaseFile, overwrite: true);
     }
 

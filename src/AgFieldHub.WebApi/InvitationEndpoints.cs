@@ -43,7 +43,8 @@ internal static class InvitationEndpoints
             .ProducesProblems(StatusCodes.Status400BadRequest);
 
         invitation.MapPost("/accept", async Task<Results<Ok<SessionInfo>, JsonHttpResult<ApiError>>> (
-            InvitationAcceptRequest request, HttpContext context, Invitations invitations, FarmInvitations farmInvitations) =>
+            InvitationAcceptRequest request, HttpContext context, Invitations invitations, FarmInvitations farmInvitations,
+            FailureThrottle throttle) =>
         {
             if (request.Token is null || request.Password is null)
             {
@@ -55,16 +56,32 @@ internal static class InvitationEndpoints
                 return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidName);
             }
 
-            var acceptance = await invitations.AcceptAsync(request.Token, request.Password, name, context.RequestAborted);
-            if (acceptance.Creation is null
-                && await farmInvitations.AcceptAsync(request.Token, request.Password, name, context.RequestAborted) is { } toFarm)
+            // As for signing up, every attempt counts per address (NFR-10): an owner has the links of any addresses, and the answer
+            // tells whether one has an account.
+            var source = FailureThrottle.Source("invitation", context.Connection.RemoteIpAddress);
+            if (throttle.BeginAttempt(source) is { } wait)
             {
-                if (toFarm.Creation is null)
-                {
-                    return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.RegistrationClosed);
-                }
+                return Problems.TooManyAttempts(context, wait);
+            }
 
-                acceptance = new InvitationAcceptance(toFarm.Creation);
+            InvitationAcceptance acceptance;
+            try
+            {
+                acceptance = await invitations.AcceptAsync(request.Token, request.Password, name, context.RequestAborted);
+                if (acceptance.Creation is null
+                    && await farmInvitations.AcceptAsync(request.Token, request.Password, name, context.RequestAborted) is { } toFarm)
+                {
+                    if (toFarm.Creation is null)
+                    {
+                        return Problems.Create(StatusCodes.Status403Forbidden, ProblemCode.RegistrationClosed);
+                    }
+
+                    acceptance = new InvitationAcceptance(toFarm.Creation);
+                }
+            }
+            finally
+            {
+                throttle.EndAttempt(source, failed: true);
             }
 
             switch (acceptance.Creation)
@@ -84,7 +101,8 @@ internal static class InvitationEndpoints
                     return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.InvalidRequest);
             }
         })
-            .ProducesProblems(StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict);
+            .ProducesProblems(
+                StatusCodes.Status400BadRequest, StatusCodes.Status403Forbidden, StatusCodes.Status409Conflict, StatusCodes.Status429TooManyRequests);
     }
 }
 

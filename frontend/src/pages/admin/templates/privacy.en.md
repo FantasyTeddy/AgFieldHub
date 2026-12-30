@@ -16,8 +16,9 @@ This server runs AgFieldHub, a program that stores and synchronizes field data f
 
 - **Account:** your name, your email address, your password in a form that cannot be read back (a hash), failed logins in a row, when the account was created, whether it is confirmed, disabled or due to be deleted, whether you are an administrator, and your settings such as language and units.
 - **Sessions:** when you logged in and until when the login is valid. A login ends after 30 days without use.
-- **Devices:** the names you give your devices, when each one last connected, and their keys in a form that cannot be read back.
-- **Field data:** what your devices upload, such as field names, boundaries and guidance lines with their positions, with all earlier versions, and a history of which device or person changed what and when.
+- **Farms:** which farms you are a member of, since when, and whether as an owner.
+- **Devices:** the names of the devices of a farm, when each one last connected, and their keys in a form that cannot be read back.
+- **Field data:** what the devices of a farm upload, such as field names, boundaries and guidance lines with their positions, with all earlier versions, and a history of which device or person changed what and when.
 - **Invitations:** the email address of an invited person, until the invitation is accepted or withdrawn.
 - **Log files:** technical messages, which can contain IP addresses and email addresses. They are deleted after [7] days. [If the system keeps the output of the program too, for example Docker or the system log: how long]
 
@@ -25,7 +26,7 @@ Your data is used only to provide this service.
 
 ## Who can see the data
 
-Other users do not see your fields. The administrators see your name, your email address, when your account was created, its state (for example disabled or due to be deleted) and how many fields and devices you have. They also see the email addresses of invited persons. Whoever runs the server has technical access to everything stored on it.
+The members of a farm see all its fields and their history. They also see the name and email address of the other members, and who changed what and when. Other users see none of this. The administrators see your name, your email address, when your account was created, its state (for example disabled or due to be deleted) and how many fields and devices the farms you own have. They also see the email addresses of persons invited by an administrator. The owners of a farm see those of persons invited to the farm. Whoever runs the server has technical access to everything stored on it.
 
 ## Backups
 
@@ -41,7 +42,7 @@ Map images come from OpenStreetMap. When you open a page with a map, your browse
 
 ## Email
 
-[Delete this section if email is not set up.] Emails about your account, such as invitations and links for a new password, are sent through [email provider].
+[Delete this section if email is not set up.] Emails about your account, such as invitations, links for a new password and messages about deletions, are sent through [email provider].
 
 ## Where the server is
 
@@ -49,7 +50,7 @@ Map images come from OpenStreetMap. When you open a page with a map, your browse
 
 ## Deleting your account
 
-You can delete your account in the settings. It is locked at once and deleted for good after 7 days, with all fields, versions and devices. You can cancel the deletion until then.
+You can delete your account in the settings. It is locked at once and deleted for good after 7 days, together with each farm that has no other member, with all its fields, versions and devices. You can cancel the deletion until then. A farm with other members stays. Its history then shows what you did without your name.
 
 ## Your rights
 

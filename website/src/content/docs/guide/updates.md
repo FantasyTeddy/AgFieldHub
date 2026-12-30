@@ -9,7 +9,7 @@ Read the release notes before you update.
 
 ## Installing a new version
 
-Data and settings are kept. If the new version needs to change the data, AgFieldHub makes a backup first. It is not reachable during the update, usually for less than a minute. AgOpenGPS does not repeat an upload that failed during this time by itself. It may even report success; see [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive). Upload it by hand, or close the field again if "Upload On" is set.
+Data and settings are kept. If the new version needs to change the data, AgFieldHub makes a backup first. During such an update, the disk needs free space of about four times the size of the file `agfieldhub.db` in the data folder. AgFieldHub is not reachable during the update, usually for less than a minute. AgOpenGPS does not repeat an upload that failed during this time by itself. It may even report success; see [An uploaded field does not arrive](troubleshooting.md#an-uploaded-field-does-not-arrive). Upload it by hand, or close the field again if "Upload On" is set.
 
 - **Windows:** download the new installer and start it. It finds the installed version and offers "Update".
 - **Debian package:** download the new package and install it like the first one:

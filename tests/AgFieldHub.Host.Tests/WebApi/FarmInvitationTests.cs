@@ -462,6 +462,24 @@ public sealed partial class FarmInvitationTests : IAsyncLifetime
         await ExpectAsync(HttpStatusCode.Conflict, _owner.PostAsync($"{Path}/{invitation.Invitation.Id}/renew", null), "AlreadyMember");
     }
 
+    /// <summary>The answer tells whether an address has an account, and an owner can have the links of any addresses.</summary>
+    [Fact]
+    [Requirement("NFR-10")]
+    public async Task Many_attempts_to_accept_from_one_address_are_slowed_down()
+    {
+        var jan = await _factory.AddUserAsync();
+        var invitation = await InviteAsync(jan.Email);
+        using var visitor = await VisitorAsync();
+        for (var i = 0; i <= FailureThrottle.FreeFailures; i++)
+        {
+            await ExpectAsync(HttpStatusCode.Conflict, AcceptAsync(visitor, invitation), "EmailTaken");
+        }
+
+        await ExpectAsync(HttpStatusCode.TooManyRequests, AcceptAsync(visitor, invitation), "TooManyAttempts");
+        _factory.Clock.Advance(FailureThrottle.MaximumDelay);
+        await ExpectAsync(HttpStatusCode.Conflict, AcceptAsync(visitor, invitation), "EmailTaken");
+    }
+
     /// <summary>Otherwise, a user could create accounts with their own invitations and send 50 emails with each.</summary>
     [Fact]
     public void All_users_together_send_at_most_200_emails_in_a_day()

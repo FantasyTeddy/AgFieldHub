@@ -4,7 +4,7 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>Devices and their API keys (DEV-01 to DEV-05).</summary>
-public sealed class DeviceOperations(IDeviceStore store, WriteLock writeLock, TimeProvider time)
+public sealed class DeviceOperations(IDeviceStore store, FarmWriteLock writeLock, TimeProvider time)
 {
     /// <summary>A device name without surrounding white space, or null if it is empty or too long.</summary>
     public static string? NormaliseName(string? name)

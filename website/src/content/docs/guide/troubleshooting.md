@@ -42,8 +42,8 @@ The log then says that the address is already in use. Choose another port, as de
 
 1. Open the server address in a browser on the same computer. If this fails, see above.
 2. Compare the address in AgOpenGPS with the one shown under "Devices", including `http://` or `https://`.
-3. Look at the log. Requests that succeed do not appear. If a request fails in AgOpenGPS and the log shows nothing about it, the address, `http://` or `https://`, the certificate or the network is probably wrong. If the log says that the API key is unknown or revoked, continue with the next step.
-4. The key is shown only once. If you are not sure that it is right, replace the key of the device under "Devices".
+3. Look at the log. Requests that succeed do not appear. If a request fails in AgOpenGPS and the log shows nothing about it, the address, `http://` or `https://`, the certificate or the network is probably wrong. If the log says that the API key is unknown or revoked, continue with the next step. It also says if the farm of the device is to be deleted, or if none of its members has an active account.
+4. The key is shown only once. If you are not sure that it is right, replace the key of the device under "Devices". Only owners of the farm can do this.
 5. With HTTPS, the browser must show the page without a certificate warning.
 
 ## An uploaded field does not arrive
@@ -85,7 +85,7 @@ What helps depends on the problem:
 Everything on GitHub is public and may be copied, even if it is deleted later. Never send:
 
 - **A backup or files from the data folder,** except lines of the log. They contain all fields, the names and email addresses of all users, password hashes, the keys that protect logins, and the password of the mailbox that AgFieldHub sends from.
-- **API keys, passwords or the set-up code.** Anyone who has the API key of a device can read, change and delete its user's fields. If you have posted a key, replace it under "Devices" at once.
+- **API keys, passwords or the set-up code.** Anyone who has the API key of a device can read, change and delete the fields of its farm. If you have posted a key, replace it under "Devices" at once.
 - **Field locations:** coordinates, field files of AgOpenGPS, or screenshots with a map. They show where someone farms.
 - **Email addresses and IP addresses.**
 

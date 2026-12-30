@@ -9,7 +9,7 @@ namespace AgFieldHub.Core.Operations;
 /// operation runs in one transaction under the same lock as the uploads of devices, so the two never interleave (ADR-0016).
 /// </summary>
 public sealed class FieldUserOperations(
-    IFieldStore store, WriteLock writeLock, TimeProvider time, IOriginalFileStore files, FormatRegistry formats)
+    IFieldStore store, FarmWriteLock writeLock, TimeProvider time, IOriginalFileStore files, FormatRegistry formats)
 {
     /// <summary>
     /// Resolves a conflict: for each conflicting part, the chosen value becomes current. The resolution is applied to the

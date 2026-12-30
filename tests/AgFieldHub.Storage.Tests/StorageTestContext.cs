@@ -33,6 +33,7 @@ internal sealed class StorageTestContext : IAsyncDisposable
             .AddSingleton<FormatRegistry>()
             .AddScoped<StateRebuild>()
             .AddScoped<FieldOperations>()
+            .AddScoped<FarmWriteLock>()
             .AddScoped<DeviceOperations>();
         configure?.Invoke(services);
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

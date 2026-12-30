@@ -5,8 +5,8 @@ using AgFieldHub.Core.Ports;
 namespace AgFieldHub.Core.Operations;
 
 /// <summary>
-/// Inviting people to a farm, and joining it (FRM-03). An owner never learns here whether an address has an account: every
-/// answer is the same.
+/// Inviting people to a farm, and joining it (FRM-03). Inviting never tells whether an address has an account: every answer is the
+/// same. An owner who has the link can find out by using it (architecture 5.4).
 /// </summary>
 public sealed class FarmInvitations(
     IFarmInvitationStore store, IInvitationStore adminInvitations, IFarmStore farms, IAccountStore accounts, ISettingsStore settings,

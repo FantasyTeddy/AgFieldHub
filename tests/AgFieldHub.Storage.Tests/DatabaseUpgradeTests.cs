@@ -182,6 +182,46 @@ public sealed class DatabaseUpgradeTests : IAsyncLifetime
         Assert.False(File.Exists(AsidePath));
     }
 
+    /// <summary>
+    /// A restored database, or one put back after an interruption, is not in the mode with a write-ahead log. An upgrade that is
+    /// killed then leaves a rollback journal, which SQLite would apply to the database that is put back: it no longer starts, or is
+    /// destroyed.
+    /// </summary>
+    [Fact]
+    public async Task The_journal_of_an_interrupted_migration_is_not_applied_to_the_database_that_is_put_back()
+    {
+        _context = await StorageTestContext.CreateAsync(initialize: false);
+        await MigrateToPreviousAsync();
+        var userId = await AddUserAsync();
+        SqliteConnection.ClearAllPools();
+        var database = _context.DataFolder.DatabaseFile;
+        await ExecuteAsync("PRAGMA journal_mode=DELETE");
+        File.Copy(database, AsidePath);
+
+        // The migration completed one part, and was killed in the next, with some of its changes on the disk.
+        await ExecuteAsync("CREATE TABLE Part (Id INTEGER PRIMARY KEY, Data BLOB); WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) INSERT INTO Part SELECT i, randomblob(3000) FROM n;");
+        await using (var connection = Open())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA cache_size=5; BEGIN IMMEDIATE; UPDATE AspNetUsers SET UnitSystem = 'Imperial'; DROP TABLE Devices; UPDATE Part SET Data = randomblob(3000);";
+            await command.ExecuteNonQueryAsync(Cancellation);
+            File.Copy(database, database + ".killed");
+            File.Copy(database + "-journal", database + ".killed-journal");
+        }
+
+        File.Move(database + ".killed", database, overwrite: true);
+        File.Move(database + ".killed-journal", database + "-journal", overwrite: true);
+
+        await _context.InitializeAsync();
+
+        Assert.Equal(await KnownMigrationsAsync(), await AppliedMigrationsAsync());
+        Assert.True(await UserExistsAsync(userId));
+        await using var check = Open();
+        await using var integrity = check.CreateCommand();
+        integrity.CommandText = "PRAGMA integrity_check";
+        Assert.Equal("ok", await integrity.ExecuteScalarAsync(Cancellation));
+    }
+
     [Fact]
     public async Task An_interrupted_copy_aside_is_never_put_back_and_is_removed()
     {

@@ -17,10 +17,10 @@ AgFieldHub stores field data from [AgOpenGPS](https://github.com/AgOpenGPS-Offic
 - **Conflicts:** when two devices change the same part of a field, both versions are kept, and you choose which one to use.
 - **Trash:** deleted fields can be restored.
 - **Backups:** AgFieldHub makes one every day by itself.
-- **Accounts:** several people can use one server, each with their own fields and devices.
+- **Farms:** several people work with the same fields and devices, each with their own login. One server can have several farms.
 - **Web interface:** for computer and phone, in light and dark colours, in English and German.
 
-Next come farms with several members, then sharing fields between farms. The [roadmap](docs/roadmap.md) shows what else is planned.
+Next comes sharing fields between farms. The [roadmap](docs/roadmap.md) shows what else is planned.
 
 ## Set it up
 

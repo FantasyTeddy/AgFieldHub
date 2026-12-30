@@ -108,7 +108,7 @@ internal static class AccountEndpoints
                 await DeletionMails.SendToMembersAsync(context, choice.FarmId, userId, dueAt!.Value);
             }
 
-            await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time);
+            await DeletionMails.SendAsync(context, userId, dueAt!.Value, accounts, mailer, time, byAdmin: false);
             await context.SignOutAsync(WebApiServiceCollectionExtensions.SessionScheme);
             Antiforgery.IssueToken(context, new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity()));
             return TypedResults.Ok(new DeletionInfo(dueAt.Value));
@@ -296,12 +296,24 @@ internal static partial class DeletionMails
     /// <summary>With email set up and a stored server address, the mail goes out after the answer, in the account's
     /// language, or the server's if its user has not chosen one.</summary>
     public static async Task SendAsync(
-        HttpContext context, Guid userId, DateTimeOffset dueAt, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time)
+        HttpContext context, Guid userId, DateTimeOffset dueAt, IAccountStore accounts, IBackgroundMailer mailer, TimeProvider time, bool byAdmin)
     {
         if (await context.RequestServices.GetRequiredService<ServerAddress>().GetAsync(CancellationToken.None) is { } server
             && await accounts.FindAsync(userId, CancellationToken.None) is { } account)
         {
-            // Without email set up, the queue sends nothing.
+            if (!(await context.RequestServices.GetRequiredService<ISettingsStore>().GetAsync(CancellationToken.None)).EmailConfigured)
+            {
+                return;
+            }
+
+            // An admin can delete many accounts in a day.
+            var limit = context.RequestServices.GetRequiredService<DeletionMailLimit>();
+            if (!limit.TryTell(userId) || !(byAdmin || limit.TryAdd(userId)))
+            {
+                LogAccountNotTold(context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeletionMails)), userId);
+                return;
+            }
+
             var language = account.Language
                 ?? await context.RequestServices.GetRequiredService<ServerLanguage>().GetAsync(CancellationToken.None);
             var farms = await context.RequestServices.GetRequiredService<AccountDeletion>()
@@ -326,7 +338,7 @@ internal static partial class DeletionMails
             return;
         }
 
-        if (!services.GetRequiredService<FarmDeletionMailLimit>().TryAdd(farmId))
+        if (!services.GetRequiredService<DeletionMailLimit>().TryTell(farmId))
         {
             LogNotSent(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeletionMails)), farmId);
             return;
@@ -339,6 +351,12 @@ internal static partial class DeletionMails
         var person = members.FirstOrDefault(member => member.UserId == deletedBy);
         foreach (var member in members.Where(member => member.UserId != deletedBy))
         {
+            if (!services.GetRequiredService<DeletionMailLimit>().TryAdd(deletedBy))
+            {
+                LogNotSent(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeletionMails)), farmId);
+                return;
+            }
+
             var language = (await accounts.FindAsync(member.UserId, CancellationToken.None))?.Language ?? serverLanguage;
             services.GetRequiredService<IBackgroundMailer>().Enqueue(EmailTexts.FarmDeletedMail(
                 member.Email, person?.Name ?? person?.Email ?? "AgFieldHub", farm.Name, server, $"{server.TrimEnd('/')}/farms/{farmId}",
@@ -346,8 +364,11 @@ internal static partial class DeletionMails
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The members of the farm {FarmId} were not told by email that it is to be deleted: they were told several times today.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Not all members of the farm {FarmId} were told by email that it is to be deleted: too many such emails were sent within a day.")]
     private static partial void LogNotSent(ILogger logger, Guid farmId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The user of the account {UserId} was not told by email that it is to be deleted: too many such emails were sent within a day.")]
+    private static partial void LogAccountNotTold(ILogger logger, Guid userId);
 }
 
 /// <summary>The name of the person.</summary>
