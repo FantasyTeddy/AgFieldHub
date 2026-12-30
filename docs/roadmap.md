@@ -4,7 +4,11 @@ What is planned for AgFieldHub, in this order. The order can change with your fe
 
 ## Next: 0.10
 
-- Share fields with other accounts on the same server
+- Farms with several members: everyone has their own login, and all work with the same fields and devices
+
+## Then: 0.11
+
+- Share fields with other farms on the same server
 
 ## Before 1.0
 

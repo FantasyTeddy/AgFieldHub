@@ -20,7 +20,7 @@ AgFieldHub stores field data from [AgOpenGPS](https://github.com/AgOpenGPS-Offic
 - **Accounts:** several people can use one server, each with their own fields and devices.
 - **Web interface:** for computer and phone, in light and dark colours, in English and German.
 
-Next comes sharing fields with other accounts on the same server. The [roadmap](docs/roadmap.md) shows what else is planned.
+Next come farms with several members, then sharing fields between farms. The [roadmap](docs/roadmap.md) shows what else is planned.
 
 ## Set it up
 

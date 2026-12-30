@@ -9,7 +9,7 @@ This document lists the functional and non-functional requirements for the first
 
 AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
 
-Sharing a field by link is also planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
+Sharing fields with other farms, and by link, is planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
 
 ## 2. Conventions
 
@@ -28,7 +28,7 @@ The term **device** means one installation of AgOpenGPS (or another client) that
 | Farmer | Primary user group for v1. Uses AgOpenGPS on one or more machines and the web interface to check, restore and export fields. |
 | Admin | Operates the server: installs and upgrades it, manages accounts and backups. On a farm server, often the same person as the farmer. |
 
-Farms with employees, contractors and community servers are later user groups. The design must not exclude them.
+Within a farm, there are owners and members ([section 4.11](#411-farms-frm)). Contractors and community servers are later user groups. The design must not exclude them.
 
 ## 4. Functional requirements
 
@@ -41,11 +41,11 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Requests with a missing, unknown or revoked key receive `401`.
   - Acceptance: the AgOpenGPS connection test reports success for a valid key and "invalid API key" for an invalid or revoked one.
 - **API-02: Field list** (agreed; ADR-0007, ADR-0008; amended 2026-12-30)
-  - `GET /api/fields` returns the user's fields that are not in the trash, and the fields shared with the user (SHR-03), in the format of `GetOwnFieldDto`.
+  - `GET /api/fields` returns the fields of the device's farm that are not in the trash, in the format of `GetOwnFieldDto`.
   - Acceptance: the AgOpenGPS download dialog lists exactly these fields.
 - **API-03: Field download** (agreed; ADR-0007, ADR-0008; amended 2026-12-30)
   - `GET /api/fields/{id}` returns the current version in the format of `GetFieldDto`.
-  - It returns `404` for unknown fields, for fields of other users that are not shared with the user, and for fields in the trash.
+  - It returns `404` for unknown fields, for fields of other farms, and for fields in the trash.
   - Acceptance: a field downloaded into AgOpenGPS shows the boundary and guidance lines of the current version.
 - **API-04: Full upload** (agreed; ADR-0007, ADR-0008)
   - `PUT /api/fields/{id}` creates a field or uploads a complete new state.
@@ -60,8 +60,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Each one is applied to the current version according to [section 4.3](#43-conflicts-con).
   - For a field that does not exist or is in the trash, they return `404`, so the client falls back to a full upload.
   - Acceptance: the incremental uploads of the AgOpenGPS `develop` branch produce the same server state as full uploads of the same changes.
-- **API-06: Field deletion** (agreed; ADR-0008; amended 2026-12-30)
-  - `DELETE /api/fields/{id}` moves the field to the trash ([section 4.4](#44-deletion-and-trash-del)). For a field shared with the user, it only ends the share (SHR-05).
+- **API-06: Field deletion** (agreed; ADR-0008)
+  - `DELETE /api/fields/{id}` moves the field to the trash ([section 4.4](#44-deletion-and-trash-del)).
   - Acceptance: after deleting a field in AgOpenGPS `develop`, it no longer appears in the field list and can be restored in the web interface.
 - **API-07: Public field search** (agreed; ADR-0008)
   - `GET /api/fields/public` returns `200` with an empty list.
@@ -84,10 +84,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.2 Fields and versions (VER)
 
-- **VER-01: Field identity** (agreed; ADR-0008)
+- **VER-01: Field identity** (agreed; ADR-0008, ADR-0038; amended 2026-12-30)
   - Each field has an internal id.
-  - The id sent by a client is stored as an external id, scoped to the user. The same external id uploaded by another user creates a separate field of that user.
-  - Acceptance: two users uploading the same external id get two independent fields.
+  - The id sent by a client is stored as an external id, scoped to the farm. The same external id uploaded by a device of another farm creates a separate field of that farm.
+  - Acceptance: two farms uploading the same external id get two independent fields.
 - **VER-02: Versions** (agreed; ADR-0008)
   - Every write request that changes a field creates a new, immutable version.
   - A version records the device, the time, the connector and its predecessor.
@@ -174,12 +174,12 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **DEL-01: Trash** (agreed; ADR-0008)
   - Deleted fields are moved to a trash and can be restored in the web interface.
   - Acceptance: a deleted field appears in the trash and, after restoring, in the field list with its full history.
-- **DEL-02: Restore by upload** (agreed; ADR-0008; amended 2026-12-30)
-  - An upload from a device of the owner to a field in the trash restores it as a new version, with a notice (CON-06). For devices of others, see SHR-05.
+- **DEL-02: Restore by upload** (agreed; ADR-0008)
+  - An upload to a field in the trash restores it as a new version, with a notice (CON-06).
   - The web interface shows which device deleted the field and which device restored it.
   - Acceptance: an automated test, and a manual test with two AgOpenGPS installations.
-- **DEL-03: Permanent deletion** (agreed; ADR-0008)
-  - Fields are removed permanently only in the web interface, after explicit confirmation, either individually or by emptying the trash.
+- **DEL-03: Permanent deletion** (agreed; ADR-0008, ADR-0038; amended 2026-12-30)
+  - Fields are removed permanently only in the web interface, after explicit confirmation, either individually or by emptying the trash. Only owners of the farm can do this.
   - The trash is never emptied automatically.
   - Acceptance: no API request removes data permanently.
 - **DEL-04: Renaming** (agreed; ADR-0008)
@@ -189,8 +189,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.5 Devices (DEV)
 
-- **DEV-01: Device management** (agreed; ADR-0008, discovery; amended 2026-12-29)
-  - The user creates devices with a name. Each device has its own API key.
+- **DEV-01: Device management** (agreed; ADR-0008, ADR-0038, discovery; amended 2026-12-30)
+  - The owners of a farm create and manage its devices. A device has a name. Each device has its own API key.
   - Devices can be renamed, and their keys revoked.
   - A device that never uploaded or deleted a field can be deleted. Any other device stays, because the history refers to it.
   - Acceptance: a revoked key is rejected with `401` (API-01), and so is the key of a deleted device. A device in the history cannot be deleted.
@@ -278,8 +278,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - When the server cannot be reached, the page keeps what it shows and says so, with the time of the last answer. It loads again once the server is back. (Added 2026-12-28.)
   - There is no separate user manual in v1.
   - Acceptance: review of each workflow.
-- **UI-09: Account settings** (agreed; discovery; amended 2026-12-30)
-  - Users can change their name (SHR-04), email address, password, language and unit system (metric or imperial).
+- **UI-09: Account settings** (agreed; discovery; amended 2026-12-29)
+  - Users can change their email address, password, language and unit system (metric or imperial).
   - With email set up, a new email address must be confirmed with a link sent to it and the password of the account. Until then, the account keeps its present address. After the change, the old address is told by email.
   - Acceptance: review.
 
@@ -294,8 +294,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
     - by the installer or package at the end of the installation.
   - Admin details can also be provided as environment variables.
   - Acceptance: tests for each path.
-- **ACC-02: Registration** (agreed; discovery; amended 2026-11-22)
-  - By default, accounts are created only by invitation.
+- **ACC-02: Registration** (agreed; discovery; amended 2026-12-30)
+  - By default, accounts are created only by invitation, by an admin or by an owner of a farm (FRM-03).
   - Open registration can be enabled by the admin.
   - With email set up, a signed-up address must be confirmed with a link sent to it before the account can be used.
   - Acceptance: with the default setting, sign-up without an invitation is not possible. With email set up, a new account cannot log in until its address is confirmed.
@@ -327,15 +327,15 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The server language is the main language of an installation: for the operator's texts (ACC-10) when the visitor's language is not written, and for emails to people whose language is not known, such as invitations. It is pre-set to the language of the admin at set-up.
   - Acceptance: review.
 - **ACC-08: Visibility** (agreed; ADR-0008; amended 2026-12-30)
-  - Fields are private by default. Other users see a field only if it is shared with them (SHR).
+  - Fields are visible only to the members of their farm.
   - The public flag from clients is honoured (API-08). There is no public field page in v1.
   - Acceptance: a new field is not public.
-- **ACC-09: Account deletion** (agreed; discovery)
+- **ACC-09: Account deletion** (agreed; discovery, ADR-0038; amended 2026-12-30)
   - Users can delete their own account in the settings, after confirming their password. Admins can delete any account.
-  - The account is locked immediately and deleted permanently, with all its fields, versions and devices, after 7 days. Until then, the user or an admin can cancel the deletion.
+  - The account is locked immediately and deleted permanently after 7 days, together with each farm that has no other member (FRM-05). Until then, the user or an admin can cancel the deletion.
   - Data remaining in backups disappears as backups are rotated out. The operator documentation explains this.
   - Acceptance:
-    - after 7 days, no data of the account remains outside backups;
+    - after 7 days, no data of the account remains outside backups; what the person did in farms that remain is shown without their name;
     - a deletion cancelled within 7 days leaves all data intact.
 - **ACC-10: Legal pages** (agreed; discovery; amended 2026-12-25)
   - In the admin area, the operator can enter the text of a privacy policy and of a legal notice. Each filled-in page is linked on all pages without login and, when logged in, in the account menu.
@@ -408,35 +408,28 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Dates, numbers and units are formatted according to the user's language and unit system.
   - Acceptance: review in both languages and both unit systems.
 
-### 4.11 Sharing (SHR)
+### 4.11 Farms (FRM)
 
-Fields can be shared with other accounts on the same server ([ADR-0038](adr/0038-sharing-between-accounts.md)). The **recipient** is the person a field is shared with.
-
-- **SHR-01: Offering a field** (agreed; ADR-0038)
-  - The owner shares a field with one person, by entering their email address.
-  - The answer is the same whether or not an account with this address exists.
-  - Acceptance: the answers for a known and an unknown address do not differ.
-- **SHR-02: Accepting** (agreed; ADR-0038)
-  - The recipient accepts or declines the offer in the web interface.
-  - Acceptance: before the offer is accepted, the field is not in the field list of the recipient or their devices.
-- **SHR-03: Editing** (agreed; ADR-0038)
-  - The recipient's devices list, download and upload the field. Their uploads follow the same rules as those of the owner's devices ([section 4.3](#43-conflicts-con)).
-  - The recipient sees the whole history, and can restore versions, resolve conflicts, and handle notices and attention entries.
-  - Only the owner can move the field to the trash, delete it permanently or share it.
+- **FRM-01: Farms** (agreed; ADR-0038)
+  - Fields and devices belong to a farm. Every account has a farm of its own from the start, and can be a member of several farms.
   - Acceptance:
-    - the request sequences of two devices of one account give the same history and conflicts as with devices of the owner and a recipient;
-    - a recipient cannot delete or share the owner's field.
-- **SHR-04: Name for the recipient** (agreed; ADR-0038)
-  - An account has a name. It is asked for at the latest when the user shares a field for the first time.
-  - For the recipient, the field's name is followed by the owner's name, for example "Home (Miller)". The recipient can change the owner's name when accepting; after that, it stays the same for this share.
-  - Acceptance: a recipient's device downloads and uploads the field, and the owner's field keeps its name.
-- **SHR-05: Ending a share** (agreed; ADR-0038)
-  - The owner and the recipient can end a share. If the recipient deletes the field, on a device or in the web interface, only the share ends.
-  - If a device of the recipient uploads the field after that, it becomes a new field of the recipient. The same happens while the owner's field is in the trash; the upload does not restore it.
-  - Acceptance: after each way of ending a share, the owner's field is unchanged, and a later upload from the recipient's device creates a field of the recipient.
-- **SHR-06: Own copies** (agreed; ADR-0038)
-  - A shared field has its own external id for each recipient. A copy that the recipient already has stays a separate field, and both are marked as possible duplicates (VER-07).
-  - Acceptance: a recipient who already has a field with the owner's external id accepts the share, and has two separate fields.
+    - all members of a farm see the same fields and devices, and nobody else does;
+    - after an upgrade from 0.9, every account has its fields, devices and history as before, and its devices work with their existing keys.
+- **FRM-02: Roles** (agreed; ADR-0038)
+  - Members see all fields and their history, restore versions, resolve conflicts, handle notices and attention entries, move fields to the trash and restore them.
+  - Owners can also delete fields permanently, manage devices and their keys, and invite members, remove them and change their role. A farm has at least one owner and can have several.
+  - Acceptance: an automated test for each right, for both roles and for a person who is not a member.
+- **FRM-03: Inviting members** (agreed; ADR-0038)
+  - An owner invites a person by email address. The invitation is sent or shown as in ACC-05.
+  - The person joins with their account, or creates one with the invitation. The admin can switch off that owners bring in people without an account.
+  - Acceptance: both ways work. With the setting switched off, a person without an account cannot join.
+- **FRM-04: Leaving** (agreed; ADR-0038)
+  - When a member leaves or is removed, the farm keeps its fields, devices and history.
+  - Acceptance: the person no longer sees the farm, and nothing in the farm has changed.
+- **FRM-05: Deleting an account** (agreed; ADR-0038)
+  - If the only owner of a farm with other members deletes their account, they first make another member an owner, or choose to delete the farm too. A farm without other members is deleted with the account.
+  - The history of a farm that remains shows "Deleted account" for what the person did.
+  - Acceptance: an automated test for each case.
 
 ## 5. Non-functional requirements
 
@@ -493,7 +486,7 @@ Several requirements in this document support data protection laws such as the G
 
 ## 6. Not in v1
 
-- Sharing fields with organisations or groups of users
+- Groups of farms that share all their fields
 - Notifications (for example email on conflicts)
 - Two-factor authentication and single sign-on
 - Merging duplicate fields
