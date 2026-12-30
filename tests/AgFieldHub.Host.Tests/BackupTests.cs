@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using AgFieldHub.Storage;
 using AgFieldHub.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AgFieldHub.Host.Tests;
@@ -194,6 +195,80 @@ public sealed class BackupTests : IAsyncLifetime
         Assert.Equal(1, exitCode);
         Assert.Contains("is not an AgFieldHub backup, or it is damaged", error, StringComparison.Ordinal);
         Assert.False(Directory.Exists(target));
+    }
+
+    /// <summary>Otherwise, the first daily run would delete what the backup may have been restored for.</summary>
+    [Fact]
+    [Requirement("OPS-04")]
+    [Requirement("FRM-08")]
+    [Requirement("ACC-09")]
+    public async Task Overdue_deletions_get_a_new_period_with_a_restore_and_others_keep_their_date()
+    {
+        var (overdueFarm, laterFarm, keptFarm) = (await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync(), await _source.AddUserWithDeviceAsync());
+        var before = DateTimeOffset.UtcNow;
+        var later = before.AddDays(2);
+        await using (var scope = _source.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+            foreach (var (device, dueAt) in new[] { (overdueFarm, before.AddMinutes(-1)), (laterFarm, later) })
+            {
+                await db.Farms.Where(farm => farm.Id == device.FarmId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(farm => farm.DeletionDueAt, dueAt), Cancellation);
+                await db.Users.Where(user => user.Id == device.UserId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(user => user.DeletionDueAt, dueAt), Cancellation);
+            }
+        }
+
+        var backup = await BackupAsync();
+        await _source.DisposeServerAsync();
+        var target = Path.Combine(_temporary, "restored");
+
+        var (exitCode, output, error) = await RunAsync(target, "restore", backup);
+
+        Assert.True(exitCode == 0, error);
+        Assert.Contains("deletion is overdue: 2.", output, StringComparison.Ordinal);
+        await using var restored = new AgFieldHubFactory { DataFolderPath = target };
+        await using var after = restored.Services.CreateAsyncScope();
+        var data = after.ServiceProvider.GetRequiredService<AgFieldHubDbContext>();
+        var farms = await data.Farms.ToDictionaryAsync(farm => farm.Id, farm => farm.DeletionDueAt, Cancellation);
+        var users = await data.Users.ToDictionaryAsync(user => user.Id, user => user.DeletionDueAt, Cancellation);
+        Assert.InRange(farms[overdueFarm.FarmId]!.Value, before.AddDays(7), DateTimeOffset.UtcNow.AddDays(7));
+        Assert.Equal(farms[overdueFarm.FarmId], users[overdueFarm.UserId]);
+        Assert.Equal((later, later), (farms[laterFarm.FarmId]!.Value, users[laterFarm.UserId]!.Value));
+        Assert.Null(farms[keptFarm.FarmId]);
+        Assert.Null(users[keptFarm.UserId]);
+    }
+
+    /// <summary>In version 0.9, accounts could be deleted, and there were no farms.</summary>
+    [Fact]
+    [Requirement("OPS-04")]
+    public async Task An_overdue_deletion_in_a_backup_of_version_0_9_gets_a_new_period()
+    {
+        var folder = Path.Combine(_temporary, "0.9");
+        var fixture = Path.Combine(AppContext.BaseDirectory, "Upgrades", "0.9.0.zip");
+        Directory.CreateDirectory(folder);
+        var backup = Path.Combine(folder, "backup.zip");
+        File.Copy(fixture, backup);
+        await using (var zip = await ZipFile.OpenAsync(backup, ZipArchiveMode.Update, Cancellation))
+        {
+            var database = Path.Combine(folder, "agfieldhub.db");
+            await zip.GetEntry("agfieldhub.db")!.ExtractToFileAsync(database, Cancellation);
+            await using (var connection = new SqliteConnection($"Data Source={database};Pooling=False"))
+            {
+                await connection.OpenAsync(Cancellation);
+                await using var command = connection.CreateCommand();
+                command.CommandText = $"UPDATE AspNetUsers SET DeletionDueAt = {DateTimeOffset.UtcNow.AddDays(-1).UtcTicks}";
+                Assert.Equal(1, await command.ExecuteNonQueryAsync(Cancellation));
+            }
+
+            zip.GetEntry("agfieldhub.db")!.Delete();
+            await zip.CreateEntryFromFileAsync(database, "agfieldhub.db", Cancellation);
+        }
+
+        var (exitCode, output, error) = await RunAsync(Path.Combine(_temporary, "restored"), "restore", backup);
+
+        Assert.True(exitCode == 0, error);
+        Assert.Contains("deletion is overdue: 1.", output, StringComparison.Ordinal);
     }
 
     [Fact]

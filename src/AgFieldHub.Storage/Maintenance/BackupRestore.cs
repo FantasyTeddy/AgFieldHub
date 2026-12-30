@@ -1,11 +1,19 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using AgFieldHub.Core.Operations;
+using Microsoft.Data.Sqlite;
 
 namespace AgFieldHub.Storage.Maintenance;
 
 /// <summary>A backup that cannot be restored, with a message for the operator.</summary>
 public sealed class BackupRestoreException(string message) : Exception(message);
+
+/// <summary>
+/// A restored backup. <paramref name="Postponed"/> is how many farms and accounts would have been deleted at once, and are now deleted
+/// at <paramref name="DeletionDueAt"/>.
+/// </summary>
+public sealed record RestoredBackup(BackupDescription Description, int Postponed, DateTimeOffset DeletionDueAt);
 
 /// <summary>Unpacks a backup into an empty data folder (OPS-04, architecture section 6.4).</summary>
 public static partial class BackupRestore
@@ -21,14 +29,16 @@ public static partial class BackupRestore
     /// backup folder does not count and is left as it is: with Docker, it may be a folder of its own. A
     /// backup of a newer AgFieldHub is refused, recognised by a database migration that is not among
     /// <paramref name="knownMigrations"/>, the migrations of this AgFieldHub. A backup of an older one is restored as it is
-    /// and migrated on the next start (OPS-05).
+    /// and migrated on the next start (OPS-05). Farms and accounts whose deletion is overdue at <paramref name="now"/> get a new
+    /// period, in which it can be cancelled.
     /// </summary>
     /// <remarks>
     /// The backup is unpacked into <see cref="UnfinishedFolder"/> and then moved into place, the database last. If the
     /// restore is interrupted, for example by a power loss, the folder shows it, and a new restore starts over.
     /// </remarks>
-    public static async Task<BackupDescription> RestoreAsync(
-        string backupFile, DataFolder dataFolder, IReadOnlyCollection<string> knownMigrations, CancellationToken cancellationToken)
+    public static async Task<RestoredBackup> RestoreAsync(
+        string backupFile, DataFolder dataFolder, IReadOnlyCollection<string> knownMigrations, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         if (Directory.Exists(dataFolder.Path)
             && Directory.EnumerateFileSystemEntries(dataFolder.Path).Any(entry => !IsBackupsFolder(entry, dataFolder))
@@ -82,6 +92,8 @@ public static partial class BackupRestore
             }
 
             var unpacked = Path.Combine(dataFolder.Path, UnfinishedFolder);
+            var dueAt = now + AccountDeletion.Period;
+            int postponed;
             try
             {
                 Directory.CreateDirectory(unpacked);
@@ -91,6 +103,8 @@ public static partial class BackupRestore
                     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                     await entry.ExtractToFileAsync(path, overwrite: false, cancellationToken);
                 }
+
+                postponed = await PostponeOverdueDeletionsAsync(Path.Combine(unpacked, BackupFile.DatabaseEntry), now, dueAt, cancellationToken);
 
                 foreach (var folder in new[] { "originals", "keys" })
                 {
@@ -110,7 +124,7 @@ public static partial class BackupRestore
                 ClearFolder(dataFolder, createdFolder);
 
                 // A damaged entry (wrong checksum, cut off) is found only while it is unpacked.
-                if (exception is InvalidDataException)
+                if (exception is InvalidDataException or SqliteException { SqliteErrorCode: SqliteCorrupt or SqliteNotADatabase })
                 {
                     throw NotABackup(backupFile);
                 }
@@ -118,8 +132,38 @@ public static partial class BackupRestore
                 throw;
             }
 
-            return description;
+            return new RestoredBackup(description, postponed, dueAt);
         }
+    }
+
+    /// <summary>
+    /// Without this, the first daily run would delete what the backup may have been restored for (FRM-08, ACC-09). The database can be
+    /// of any earlier version, so this is plain SQL and leaves out a table that has no such date yet.
+    /// </summary>
+    private static async Task<int> PostponeOverdueDeletionsAsync(
+        string database, DateTimeOffset now, DateTimeOffset dueAt, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqliteConnection(
+            new SqliteConnectionStringBuilder { DataSource = database, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.Transaction = (SqliteTransaction)transaction;
+        command.Parameters.AddWithValue("$now", now.UtcTicks);
+        command.Parameters.AddWithValue("$dueAt", dueAt.UtcTicks);
+        var postponed = 0;
+        foreach (var table in new[] { "AspNetUsers", "Farms" })
+        {
+            command.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = 'DeletionDueAt'";
+            if ((long)(await command.ExecuteScalarAsync(cancellationToken))! == 1)
+            {
+                command.CommandText = $"UPDATE {table} SET DeletionDueAt = $dueAt WHERE DeletionDueAt <= $now";
+                postponed += await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return postponed;
     }
 
     private static async Task<BackupDescription> ReadDescriptionAsync(ZipArchive zip, string backupFile, CancellationToken cancellationToken)
@@ -172,6 +216,10 @@ public static partial class BackupRestore
             File.Delete(file);
         }
     }
+
+    // Result codes of SQLite.
+    private const int SqliteCorrupt = 11;
+    private const int SqliteNotADatabase = 26;
 
     /// <summary>An original in the folders of its hash, as <see cref="OriginalFileStore"/> stores it.</summary>
     [GeneratedRegex("^originals/([0-9a-f]{2})/([0-9a-f]{2})/\\1\\2[0-9a-f]{60}$", RegexOptions.CultureInvariant)]

@@ -82,7 +82,7 @@ The log files in the folder `logs` of the data folder contain IP addresses. They
 
 An owner can delete a farm under "Manage farm". It is locked at once, its devices can no longer synchronise, and it is deleted after 7 days with all its fields, versions and devices. Until then, an owner can cancel this. With email set up, the other members get an email.
 
-If you restore a backup from these 7 days, the farm is still to be deleted on the same date. If that date has passed, AgFieldHub deletes it with the next daily cleanup, which can run a minute after the start. To keep the farm, an owner has to cancel the deletion before that, or you restore a backup from before the deletion.
+If you restore a backup from these 7 days, the farm is still to be deleted on the same date. If that date has passed, it is deleted 7 days after the restore, and an owner can cancel this until then. The same applies to accounts.
 
 ## Deleting accounts
 

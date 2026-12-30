@@ -382,13 +382,21 @@ internal sealed class ManagementCommands(IServiceProvider services, TextWriter o
 
             try
             {
-                var description = await BackupRestore.RestoreAsync(
-                    Path.GetFullPath(parseResult.GetRequiredValue(file)), dataFolder, migrations, cancellationToken);
+                var restored = await BackupRestore.RestoreAsync(
+                    Path.GetFullPath(parseResult.GetRequiredValue(file)), dataFolder, migrations,
+                    services.GetRequiredService<TimeProvider>().GetUtcNow(), cancellationToken);
+                var description = restored.Description;
                 output.WriteLine(
                     $"Restored the backup of {description.CreatedAt:u} (AgFieldHub {description.AgFieldHubVersion}, {description.Originals} original files) into {dataFolder.Path}.");
                 if (description.Migration is { } migration && migration != migrations.Last())
                 {
                     output.WriteLine("The backup was made by an older version. Its data is updated when AgFieldHub starts.");
+                }
+
+                if (restored.Postponed > 0)
+                {
+                    output.WriteLine(
+                        $"Farms and accounts whose deletion is overdue: {restored.Postponed}. They are deleted on {restored.DeletionDueAt:u}, unless the deletion is cancelled before.");
                 }
 
                 return 0;

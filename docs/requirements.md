@@ -368,8 +368,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Each backup is a consistent snapshot, written to the folder `backups` in the data folder and pruned by a retention policy.
   - The admin area shows the last successful backup and warns about failures or old backups.
   - Acceptance: see NFR-01.
-- **OPS-04: Restore** (agreed; ADR-0012)
+- **OPS-04: Restore** (agreed; ADR-0012; amended 2026-12-30)
   - A documented command restores a backup into an empty installation.
+  - Farms and accounts whose deletion is overdue at that time are deleted 7 days after the restore. Until then, the deletion can be cancelled.
   - Acceptance: see NFR-01.
 - **OPS-05: Upgrades** (agreed; ADR-0011)
   - On start, AgFieldHub detects whether its data needs migrating. If so, it backs up, migrates, and starts, or stops with a clear message if migration fails.
