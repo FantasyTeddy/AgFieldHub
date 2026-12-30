@@ -9,6 +9,8 @@ This document lists the functional and non-functional requirements for the first
 
 AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
 
+Sharing fields with other accounts, and by link, is planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
+
 ## 2. Conventions
 
 Each requirement has:
@@ -99,7 +101,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance:
     - the stored original is byte-identical to the received request body;
     - a test rebuilds all derived data and compares it with the existing derived data.
-- **VER-05: Server-generated ids** (agreed; discovery)
+- **VER-05: Server-generated ids** (agreed; discovery; amended 2026-12-30: after 1.0)
   - Fields created on the server (for example by import) receive a server-generated external id, so clients can download them.
   - Acceptance: an imported field can be downloaded into AgOpenGPS, and its later uploads update the same field.
 - **VER-06: Restore** (agreed; discovery)
@@ -217,14 +219,14 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - One or more fields are exported as a `TASKDATA` zip, containing the boundary, holes and guidance lines.
   - Version 4 is the default; version 3 can be selected.
   - Acceptance: AgOpenGPS imports the exported file with the same boundaries and guidance lines.
-- **IO-02: ISOXML import** (agreed; discovery)
+- **IO-02: ISOXML import** (agreed; discovery; amended 2026-12-30: after 1.0)
   - Each partfield in an ISOXML file becomes a new field. An import never overwrites an existing field.
   - The imported file is stored as the original.
   - Acceptance: a file exported by AgOpenGPS (version 3 and version 4) is imported with its boundaries and guidance lines.
 - **IO-03: GeoJSON and KML export** (agreed; discovery)
   - Fields can be exported as GeoJSON and as KML.
   - Acceptance: the exported files open correctly in a common GIS application.
-- **IO-04: GeoJSON import** (agreed; discovery)
+- **IO-04: GeoJSON import** (agreed; discovery; amended 2026-12-30: after 1.0)
   - Fields can be imported from GeoJSON.
   - Acceptance: a GeoJSON export of AgFieldHub imports into equivalent fields.
 - **IO-05: Complete export** (agreed; discovery)
@@ -236,10 +238,10 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 
 ### 4.7 Web interface (UI)
 
-- **UI-01: Navigation** (agreed; discovery; amended 2026-12-28)
+- **UI-01: Navigation** (agreed; discovery; amended 2026-12-30)
   - The main navigation is Overview, Fields and Devices. On phones, it is a bar at the bottom of the screen.
   - The settings and, for admins, the administration are reached through the account menu, as are the guide on the website and the form for reporting problems on GitHub. Each opens as a window over the page and closes back to it; on phones, it fills the screen. Links, the back button and reloading work for them as for pages.
-  - Import, export and the trash are reached from Fields.
+  - Export and the trash are reached from Fields.
   - Acceptance: review against this structure.
 - **UI-02: Overview** (agreed; discovery; amended 2026-12-28)
   - The overview shows all fields on a map, and beside it:
@@ -461,7 +463,7 @@ Several requirements in this document support data protection laws such as the G
 
 ## 6. Not in v1
 
-- Sharing fields with specific users, organisations, farms and contractors
+- Sharing fields with organisations or groups of users
 - Notifications (for example email on conflicts)
 - Two-factor authentication and single sign-on
 - Merging duplicate fields
@@ -471,6 +473,7 @@ Several requirements in this document support data protection laws such as the G
 - Official support and documentation for AgOpenWeb
 - A companion application for AgOpenGPS field folders
 - Satellite imagery on maps
+- Import of ISOXML and GeoJSON (VER-05, IO-02, IO-04)
 - Shapefile import and export
 - Import of KML
 - ISOXML tasks, recorded work data, coverage and machine data

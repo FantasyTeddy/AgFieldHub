@@ -44,7 +44,7 @@ AgFieldHub follows the ports-and-adapters style ([ADR-0014](adr/0014-component-s
 | `AgFieldHub.Host` | The program: configuration, wiring, serving the web interface |
 | `frontend/` | The web interface (React and TypeScript) |
 
-The projects for ISOXML, GeoJSON and KML are still empty: import and export are part of a later milestone ([roadmap](roadmap.md)).
+The projects for ISOXML, GeoJSON and KML are still empty: export and import are planned ([roadmap](roadmap.md)).
 
 When a version is stored, the core derives the domain model from the original data through a format reader, which it obtains through a port. Formats are therefore adapters, like storage and connectors.
 

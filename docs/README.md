@@ -8,7 +8,7 @@ The [operator guide](https://fantasyteddy.github.io/AgFieldHub/guide/) is on the
 
 - [requirements.md](requirements.md): Functional and non-functional requirements for the first version.
 - [architecture.md](architecture.md): How AgFieldHub is built.
-- [roadmap.md](roadmap.md): Milestones towards version 1.0.
+- [roadmap.md](roadmap.md): What is planned, in which order.
 - [adr/](adr/): Architecture Decision Records. One file per significant decision.
 - [agopengps/](agopengps/): Technical notes on AgOpenGPS: the AgShare client protocol and the field folder format.
 - [agopenweb/](agopenweb/): Technical notes on AgOpenWeb, the successor to AgOpenGPS.
