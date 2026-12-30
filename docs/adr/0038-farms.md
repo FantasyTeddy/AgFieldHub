@@ -56,6 +56,7 @@ For permissions within a farm, no roles, two roles, an additional role that can 
 - A key can be read in AgOpenGPS on the tractor. After removing a member who had access to a tractor, an owner can replace its key.
 - AgOpenGPS stores one key, so a tractor works with one farm at a time.
 - To bring existing fields into another farm, a tractor gets a key of that farm and uploads its fields again. They start there with a new history; the old one stays in the former farm.
+- **Known limitation:** this works with AgOpenGPS 6.8.6. The `develop` branch skips fields it already uploaded to the same server and that have not changed since. It compares the server's address, not the key, so it does not notice the other farm (source: `AgShareUploader.cs`).
 - An account can be without a farm, for example after it was removed from its only one. It can then create one.
 - The external id of a field is scoped to the farm instead of the user ([ADR-0008](0008-field-versioning-conflicts-and-deletion.md)).
 - Every place that looks up fields, devices, the activity log and duplicates by account must use the farm instead. Existing data is migrated.
