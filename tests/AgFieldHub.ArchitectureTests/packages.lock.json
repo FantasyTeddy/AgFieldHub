@@ -536,6 +536,12 @@
           "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
+      "agfieldhub.formats.shapefile": {
+        "type": "Project",
+        "dependencies": {
+          "AgFieldHub.Core": "[0.0.0-dev, )"
+        }
+      },
       "agfieldhub.host": {
         "type": "Project",
         "dependencies": {
@@ -545,6 +551,7 @@
           "AgFieldHub.Formats.GeoJson": "[0.0.0-dev, )",
           "AgFieldHub.Formats.IsoXml": "[0.0.0-dev, )",
           "AgFieldHub.Formats.Kml": "[0.0.0-dev, )",
+          "AgFieldHub.Formats.Shapefile": "[0.0.0-dev, )",
           "AgFieldHub.Storage": "[0.0.0-dev, )",
           "AgFieldHub.WebApi": "[0.0.0-dev, )",
           "MailKit": "[5.2.0, )",

@@ -6,6 +6,7 @@
     <Project Path="src/AgFieldHub.Formats.GeoJson/AgFieldHub.Formats.GeoJson.csproj" />
     <Project Path="src/AgFieldHub.Formats.IsoXml/AgFieldHub.Formats.IsoXml.csproj" />
     <Project Path="src/AgFieldHub.Formats.Kml/AgFieldHub.Formats.Kml.csproj" />
+    <Project Path="src/AgFieldHub.Formats.Shapefile/AgFieldHub.Formats.Shapefile.csproj" />
     <Project Path="src/AgFieldHub.Host/AgFieldHub.Host.csproj" />
     <Project Path="src/AgFieldHub.Storage/AgFieldHub.Storage.csproj" />
     <Project Path="src/AgFieldHub.WebApi/AgFieldHub.WebApi.csproj" />
@@ -18,6 +19,7 @@
     <Project Path="tests/AgFieldHub.Formats.GeoJson.Tests/AgFieldHub.Formats.GeoJson.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Formats.IsoXml.Tests/AgFieldHub.Formats.IsoXml.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Formats.Kml.Tests/AgFieldHub.Formats.Kml.Tests.csproj" />
+    <Project Path="tests/AgFieldHub.Formats.Shapefile.Tests/AgFieldHub.Formats.Shapefile.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Host.Tests/AgFieldHub.Host.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Storage.Tests/AgFieldHub.Storage.Tests.csproj" />
     <Project Path="tests/AgFieldHub.Testing/AgFieldHub.Testing.csproj" />

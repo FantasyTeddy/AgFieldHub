@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../AgFieldHub.Core/AgFieldHub.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AgFieldHub.Formats.Shapefile.Tests" />
+  </ItemGroup>
+
+</Project>

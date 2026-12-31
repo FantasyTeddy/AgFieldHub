@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AgFieldHub.Formats.Shapefile/AgFieldHub.Formats.Shapefile.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Files/*.zip;Files/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

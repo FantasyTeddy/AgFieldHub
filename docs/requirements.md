@@ -9,8 +9,6 @@ This document lists the functional and non-functional requirements for the first
 
 AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
 
-Importing shapefiles is planned for version 0.11 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
-
 ## 2. Conventions
 
 Each requirement has:
@@ -235,6 +233,26 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **IO-06: Conversion losses** (agreed; ADR-0005)
   - For each export format, the documentation states which information it cannot carry.
   - Acceptance: the statement exists for every format.
+- **IO-07: Import** (proposed; ADR-0039)
+  - Owners and members can import fields from a file. Nothing is stored before they confirm the import.
+  - Before importing, the page shows the areas of the file in a list and on a map, beside the farm's fields. Each can be selected or left out.
+  - Areas that cannot be imported are listed with their row and the reason. The others can still be imported.
+  - Imported areas become new fields with a server-generated id (VER-05). Existing fields never change.
+  - Areas whose boundary or name a field of the farm already has are pointed out, come first and are not selected.
+  - The file is kept as the original (VER-04). The history names the format, the file and the person.
+  - Acceptance: after importing a file with several fields, each selected area is a new field that a device can download, the existing fields have no new version, and every state can be rebuilt from the original. A second import of the same file selects nothing.
+- **IO-08: Names of imported fields** (proposed; ADR-0039)
+  - Until names are set, the areas are numbered. The page states that names cannot be changed in AgFieldHub later.
+  - The user puts the names together from the columns of the file and any text. A table shows the values of the file and the resulting names.
+  - Single names can be changed. They stay when the names are put together differently.
+  - Names that occur more than once in an import get a number. Characters that Windows does not allow in folder names become a hyphen, as AgOpenGPS uses the name as the folder.
+  - Acceptance: names from two columns with text in between appear in the list, on the map and in the imported fields.
+- **IO-09: Shapefiles** (proposed; ADR-0039)
+  - A shapefile is imported from a zip file that contains at least its `.shp`, `.dbf` and `.prj` files.
+  - Each separate part of a shape becomes a field. Holes are kept.
+  - A file is refused with the reason if it cannot be read, a file is missing, it contains more than one shapefile or no areas, its coordinate system is not supported, or it is too large.
+  - The page states if the positions of the file can differ from those of a receiver by up to 2 m, as with NAD83.
+  - Acceptance: fields in latitude and longitude, UTM, Lambert, Albers and Web Mercator are at most 1 cm from their true position.
 
 ### 4.7 Web interface (UI)
 

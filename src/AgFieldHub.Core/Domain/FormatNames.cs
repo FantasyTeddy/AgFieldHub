@@ -17,4 +17,7 @@ public static class FormatNames
 
     /// <summary>The responses of the AgShare protocol (<c>GetFieldDto</c>, <c>GetOwnFieldDto</c>).</summary>
     public const string AgShare = "agshare";
+
+    /// <summary>A shapefile in a zip file, imported in the web interface.</summary>
+    public const string Shapefile = "shapefile";
 }

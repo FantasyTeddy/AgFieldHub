@@ -207,6 +207,12 @@
           "AgFieldHub.Core": "[0.0.0-dev, )"
         }
       },
+      "agfieldhub.formats.shapefile": {
+        "type": "Project",
+        "dependencies": {
+          "AgFieldHub.Core": "[0.0.0-dev, )"
+        }
+      },
       "agfieldhub.storage": {
         "type": "Project",
         "dependencies": {

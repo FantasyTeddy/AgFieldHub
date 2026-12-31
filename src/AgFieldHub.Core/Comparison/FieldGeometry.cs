@@ -75,6 +75,14 @@ public static class FieldGeometry
         }
     }
 
+    /// <summary>Whether a polygon crosses itself so often that repairing it takes too much time and memory.</summary>
+    public static bool IsTangled(Polygon polygon)
+    {
+        ArgumentNullException.ThrowIfNull(polygon);
+        var segments = Segments(polygon);
+        return HasMoreCrossings(segments, segments, MaximumOwnCrossings);
+    }
+
     private static double ReferenceLatitude(Boundary boundary) =>
         boundary.Outer.Count == 0 ? 0 : boundary.Outer.Average(point => point.Latitude);
 
@@ -93,8 +101,7 @@ public static class FieldGeometry
 
         var holes = boundary.Holes.Select(hole => ToRing(hole, referenceLatitude)).OfType<LinearRing>().ToArray();
         var polygon = Factory.CreatePolygon(shell, holes);
-        var segments = Segments(polygon);
-        tangled = HasMoreCrossings(segments, segments, MaximumOwnCrossings);
+        tangled = IsTangled(polygon);
         return polygon;
     }
 
