@@ -156,12 +156,12 @@ function Faults({ faults }: { faults: ImportFault[] }) {
 function DatumNote({ datum }: { datum: string }) {
   const { t } = useTranslation();
   return (
-    <Text size="sm">
+    <Alert color="gray" py={10} px={14}>
       <b>{t("import.datum.title", { datum })}</b>{" "}
       {t(datum === "ETRS89" ? "import.datum.upTo1" : "import.datum.upTo2", {
         datum,
       })}
-    </Text>
+    </Alert>
   );
 }
 
