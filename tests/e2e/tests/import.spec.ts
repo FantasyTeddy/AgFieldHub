@@ -45,15 +45,14 @@ test("fields are imported from a shapefile, with names from its columns and a fi
   await choose(page, texts);
 
   // The names come from two columns. Equal ones get a number.
-  await page.getByRole("button", { name: texts.import.names.title }).click();
-  const names = page.getByRole("dialog");
-  await names.getByRole("button", { name: "FARM", exact: true }).click();
-  await names.getByRole("button", { name: "NUMBER", exact: true }).click();
+  await page.getByRole("button", { name: "FARM Hill Farm" }).click();
+  await page.getByRole("button", { name: "NUMBER 12" }).click();
   await expect(
-    names.getByRole("rowheader", { name: "Hill Farm-12 (2)" }),
+    page.getByText("Hill Farm-12 (1), Hill Farm-12 (2), Lake Farm-3"),
   ).toBeVisible();
-  await names.getByRole("button", { name: texts.import.names.use }).click();
-  await expect(names).toBeHidden();
+  await page
+    .getByRole("button", { name: texts.import.names.continue, exact: true })
+    .click();
   await expect(row(page, "Lake Farm-3")).toBeChecked();
 
   // Only the fields of one farm are imported.
@@ -90,6 +89,9 @@ test("fields are imported from a shapefile, with names from its columns and a fi
 
   // Importing again: what is there already is pointed out and not selected.
   await choose(page, texts);
+  await page
+    .getByRole("button", { name: texts.import.names.continueWithout })
+    .click();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(
     page.getByText(texts.import.sameAsExisting.split("<b>")[0].trim()),

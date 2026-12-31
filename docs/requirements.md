@@ -244,9 +244,9 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - The file is kept as the original (VER-04). The history names the format, the file and the person.
   - Acceptance: after importing a file with several fields, each selected area is a new field that a device can download, the existing fields have no new version, and every state can be rebuilt from the original. A second import of the same file selects none of the fields that were imported.
 - **IO-08: Names of imported fields** (proposed; ADR-0039)
-  - Until names are set, the areas are numbered. The page states that names cannot be changed after the import.
-  - The user puts the names together from the columns of the file and any text. A table shows the values of the file and the resulting names.
-  - Single names can be changed. They stay when the names are put together differently.
+  - After reading the file, the page first asks how the fields are called. The user puts the names together from the columns of the file and any text. Some values of each column are shown, and the resulting names on the map. Without this, the areas are numbered. A file without values for names skips this step.
+  - Then the fields are chosen by these names. Single names can be changed there. They stay when the names are put together differently.
+  - The page states that names cannot be changed after the import.
   - Names that occur more than once in an import get a number. Characters that Windows does not allow in folder names become a hyphen, as AgOpenGPS uses the name as the folder.
   - Acceptance: names from two columns with text in between appear in the list, on the map and in the imported fields.
 - **IO-09: Shapefiles** (proposed; ADR-0039)

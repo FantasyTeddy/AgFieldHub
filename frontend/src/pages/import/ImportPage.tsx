@@ -61,7 +61,7 @@ import {
   patternName,
   type NamePattern,
 } from "./names.ts";
-import { NamesWindow } from "./NamesWindow.tsx";
+import { NamesStep } from "./NamesStep.tsx";
 import {
   firstOfEach,
   fitsFilter,
@@ -345,35 +345,33 @@ function useAreas(
   );
 
   const firsts = useMemo(() => firstOfEach(areas, filter), [areas, filter]);
-  const namesFor = useCallback(
-    (from: NamePattern) => {
-      const fromColumns = areas.map(
-        (area, index) =>
-          (isEmptyPattern(from) ? "" : patternName(from, area.values)) ||
-          (numbered[index] ?? ""),
-      );
-      const base = fromColumns.map((name, index) => typed.get(index) ?? name);
-      const selected = areas.map(
-        (area, index) =>
-          fitsFilter(area, filter) &&
-          (chosen.get(index) ??
-            !(
-              area.existing !== null ||
-              firsts[index] !== index ||
-              area.tiny ||
-              existing.has(nameKey(base[index] ?? ""))
-            )),
-      );
-      const names = numberNames(
-        base,
-        (index) => selected[index] ?? false,
-        existing,
-      );
-      return { fromColumns, base, selected, names };
-    },
-    [areas, filter, firsts, numbered, typed, chosen, existing],
-  );
-  const current = useMemo(() => namesFor(pattern), [namesFor, pattern]);
+  // Typing stays quick with thousands of areas: their names follow.
+  const from = useDeferredValue(pattern);
+  const current = useMemo(() => {
+    const fromColumns = areas.map(
+      (area, index) =>
+        (isEmptyPattern(from) ? "" : patternName(from, area.values)) ||
+        (numbered[index] ?? ""),
+    );
+    const base = fromColumns.map((name, index) => typed.get(index) ?? name);
+    const selected = areas.map(
+      (area, index) =>
+        fitsFilter(area, filter) &&
+        (chosen.get(index) ??
+          !(
+            area.existing !== null ||
+            firsts[index] !== index ||
+            area.tiny ||
+            existing.has(nameKey(base[index] ?? ""))
+          )),
+    );
+    const names = numberNames(
+      base,
+      (index) => selected[index] ?? false,
+      existing,
+    );
+    return { fromColumns, base, selected, names };
+  }, [areas, filter, firsts, numbered, from, typed, chosen, existing]);
 
   const select = useCallback((indexes: number[], value: boolean) => {
     setChosen((before) => {
@@ -402,71 +400,38 @@ function useAreas(
     pattern,
     setPattern,
     typed,
-    namesFor,
     select,
     rename,
   };
 }
 
-/** The names: only numbered so far, or how they are put together. */
-function Names({
-  pattern,
-  columns,
-  onChange,
-  button,
-}: {
-  pattern: NamePattern;
-  columns: string[];
-  onChange: () => void;
-  button: React.Ref<HTMLButtonElement>;
-}) {
+type Step = "names" | "fields";
+
+/** Where the user is. What is behind them can be opened again. */
+function Steps({ current, onNames }: { current: Step; onNames: () => void }) {
   const { t } = useTranslation();
-  const isSet = !isEmptyPattern(pattern);
   return (
-    <section aria-labelledby="names-title">
-      <Title order={2} id="names-title">
-        {t("import.names.heading")}
-      </Title>
-      {!isSet && (
-        <Text size="sm" mt={2} mb={10}>
-          {t("import.names.fromColumns")}
-        </Text>
-      )}
-      <Group
-        wrap="nowrap"
-        align="flex-start"
-        justify="space-between"
-        mt={isSet ? 8 : 0}
+    <ol className={classes.steps} aria-label={t("import.steps.label")}>
+      <li
+        aria-current={current === "names" ? "step" : undefined}
+        data-done={current === "fields" || undefined}
       >
-        {isSet && (
-          <span className={classes.patternLine}>
-            {pattern.texts.map((text, index) => {
-              const column = pattern.columns[index];
-              return (
-                <span key={index}>
-                  {text}
-                  {column !== undefined && (
-                    <span className={classes.pill}>{columns[column]}</span>
-                  )}
-                </span>
-              );
-            })}
-          </span>
+        {current === "names" ? (
+          <span>1 {t("import.steps.names")}</span>
+        ) : (
+          <button type="button" onClick={onNames}>
+            1 {t("import.steps.names")}
+          </button>
         )}
-        <Button
-          ref={button}
-          variant="default"
-          onClick={onChange}
-          style={{ flex: "none" }}
-        >
-          {t(isSet ? "import.names.change" : "import.names.title")}
-        </Button>
-      </Group>
-    </section>
+      </li>
+      <li aria-current={current === "fields" ? "step" : undefined}>
+        <span>2 {t("import.steps.fields")}</span>
+      </li>
+    </ol>
   );
 }
 
-/** The second step: choosing and naming the fields. */
+/** After the file: first how the names are put together, then which fields are imported. */
 function CheckAreas({
   file,
   preview,
@@ -493,27 +458,43 @@ function CheckAreas({
     pattern,
     setPattern,
     typed,
-    namesFor,
     select,
     rename,
   } = useAreas(preview, fields, filter);
   const save = useImport(file);
 
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState<"names" | "filter" | null>(null);
+  // Columns without any value have nothing for a name.
+  const used = useMemo(
+    () =>
+      columns
+        .map((_, column) => column)
+        .filter((column) => areas.some(({ values }) => values[column]?.trim())),
+    [columns, areas],
+  );
+  const [step, setStep] = useState<Step>(used.length > 0 ? "names" : "fields");
+  useFocusAfterChange(step);
+  const top = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current !== step) {
+      shownStep.current = step;
+      // Each step starts at its top: of the side panel, and of the whole page on phones.
+      top.current?.scrollIntoView({ block: "center" });
+      window.scrollTo({ top: 0 });
+    }
+  }, [step]);
+
+  const [filtering, setFiltering] = useState(false);
   const [startWith, setStartWith] = useState<number | null>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
-  const namesButton = useRef<HTMLButtonElement>(null);
-  const opened = useRef<"names" | "filter" | null>(null);
+  const wasFiltering = useRef(false);
   useEffect(() => {
-    if (open === null && opened.current !== null) {
-      (opened.current === "names"
-        ? namesButton
-        : filterButton
-      ).current?.focus();
+    if (wasFiltering.current && !filtering) {
+      filterButton.current?.focus();
     }
-    opened.current = open;
-  }, [open]);
+    wasFiltering.current = filtering;
+  }, [filtering]);
 
   // The filter decides what can be imported: the list, the map, the names and the button show only that.
   const filtered = useMemo(() => {
@@ -562,16 +543,27 @@ function CheckAreas({
     (index: number, value: boolean) => select([index], value),
     [select],
   );
-  const toNames = useMemo(() => {
-    const all = areas.flatMap((area, index) =>
-      fitsFilter(area, filter) ? [{ area, index }] : [],
-    );
-    const chosen = all.filter(({ index }) => selected[index]);
-    return chosen.length > 0 ? chosen : all;
-  }, [areas, filter, selected]);
+  const toImport = useMemo(
+    () => filtered.filter((index) => selected[index]),
+    [filtered, selected],
+  );
+  const equal = useMemo(() => {
+    const counts = new Map<string, number>();
+    const keys = toImport.map((index) => nameKey(base[index] ?? ""));
+    keys.forEach((key) => counts.set(key, (counts.get(key) ?? 0) + 1));
+    return keys.filter((key) => (counts.get(key) ?? 0) > 1).length;
+  }, [toImport, base]);
+  const examples = (toImport.length > 0 ? toImport : filtered)
+    .slice(0, 3)
+    .map((index) => names[index] ?? "");
 
   const mapFields = useMemo<MapField[]>(() => {
     const found = new Set(shown);
+    // A repeated boundary would cover the name of the first one.
+    const onMap =
+      step === "names"
+        ? filtered.filter((index) => firsts[index] === index)
+        : filtered;
     return [
       ...fields.map(({ id, name, boundary }) => ({
         id,
@@ -580,21 +572,24 @@ function CheckAreas({
         pale: true,
         beside: true,
       })),
-      ...filtered.map((index) => ({
+      ...onMap.map((index) => ({
         id: String(index),
         name: names[index] ?? "",
         boundary: areas[index]?.boundary,
-        unselected: !selected[index],
+        // The first step is only about the names.
+        unselected: step === "fields" && !selected[index],
         // The map zooms to what the search finds.
-        outside: found.size > 0 && !found.has(index),
+        outside: step === "fields" && found.size > 0 && !found.has(index),
       })),
     ];
-  }, [fields, filtered, shown, names, areas, selected]);
+  }, [fields, filtered, firsts, shown, names, areas, selected, step]);
   const legend: LegendItem[] = [
-    ...(count > 0
-      ? [{ look: "field" as const, label: t("import.legend.selected") }]
-      : []),
-    ...(count < filtered.length
+    ...(step === "names"
+      ? [{ look: "field" as const, label: t("import.list") }]
+      : count > 0
+        ? [{ look: "field" as const, label: t("import.legend.selected") }]
+        : []),
+    ...(step === "fields" && count < filtered.length
       ? [{ look: "other" as const, label: t("import.legend.unselected") }]
       : []),
     ...(fields.some((field) => field.boundary)
@@ -625,15 +620,19 @@ function CheckAreas({
       <StageMap
         label={t("import.mapLabel")}
         fields={mapFields}
-        onSelect={(id) => {
-          const index = Number(id);
-          if (areas[index] !== undefined) {
-            select([index], !selected[index]);
-          }
-        }}
+        onSelect={
+          step === "fields"
+            ? (id) => {
+                const index = Number(id);
+                if (areas[index] !== undefined) {
+                  select([index], !selected[index]);
+                }
+              }
+            : undefined
+        }
         legend={legend}
       />
-      <Group gap="xs" mt={-12}>
+      <Group gap="xs" mt={-12} ref={top}>
         <Text c="dimmed" className={classes.fileName}>
           {file.name}
         </Text>
@@ -641,77 +640,95 @@ function CheckAreas({
           {t("import.other")}
         </Button>
       </Group>
-      {preview.faults.length > 0 && <Faults faults={preview.faults} />}
-      {preview.datum && <DatumNote datum={preview.datum} />}
-      {areas.length > 0 && (
+      {used.length > 0 && (
+        <Steps current={step} onNames={() => setStep("names")} />
+      )}
+      {step === "names" && (
+        <NamesStep
+          areas={areas}
+          columns={columns}
+          used={used}
+          pattern={pattern}
+          examples={
+            filtered.length > examples.length ? [...examples, "…"] : examples
+          }
+          equal={equal}
+          onChange={setPattern}
+          onContinue={() => setStep("fields")}
+        />
+      )}
+      {step === "fields" && preview.faults.length > 0 && (
+        <Faults faults={preview.faults} />
+      )}
+      {step === "fields" && preview.datum && (
+        <DatumNote datum={preview.datum} />
+      )}
+      {step === "fields" && areas.length > 0 && (
         <>
-          {columns.length > 0 && (
-            <Names
-              pattern={pattern}
-              columns={columns}
-              button={namesButton}
-              onChange={() => setOpen("names")}
-            />
-          )}
-          {columns.length > 0 && (
-            <Group gap={8}>
-              <Button
-                ref={filterButton}
-                variant={filter.size > 0 ? "light" : "default"}
-                color={filter.size > 0 ? "green" : undefined}
-                leftSection={<IconFilter size={18} aria-hidden />}
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setStartWith(null);
-                  setOpen("filter");
-                }}
-              >
-                {t("import.filter.title")}
-              </Button>
-              {[...filter].map(([column, values]) => {
-                const name = columns[column] ?? "";
-                return (
-                  <span key={column} className={classes.pill}>
-                    <button
-                      type="button"
-                      className={classes.pillButton}
-                      onClick={() => {
-                        setStartWith(column);
-                        setOpen("filter");
-                      }}
-                    >
-                      {name}:{" "}
-                      {values.size > 2
-                        ? t("import.filter.values", { count: values.size })
-                        : [...values]
-                            .map((value) => value || t("import.filter.empty"))
-                            .join(", ")}
-                    </button>
-                    <CloseButton
-                      size="sm"
-                      c="inherit"
-                      aria-label={t("import.filter.removeColumn", {
-                        column: name,
-                      })}
-                      onClick={() => {
-                        const next = new Map(filter);
-                        next.delete(column);
-                        setFilter(next);
-                        filterButton.current?.focus();
-                      }}
-                    />
-                  </span>
-                );
-              })}
-            </Group>
-          )}
           <section aria-labelledby="selected-title">
-            <Title order={2} id="selected-title">
-              {t("import.selected", {
-                count: filtered.length,
-                selected: count,
-              })}
-            </Title>
+            <Group justify="space-between" wrap="nowrap" gap="sm">
+              <Title order={2} id="selected-title">
+                {t("import.selected", {
+                  count: filtered.length,
+                  selected: count,
+                })}
+              </Title>
+              {used.length > 0 && (
+                <Button
+                  ref={filterButton}
+                  style={{ flex: "none" }}
+                  variant={filter.size > 0 ? "light" : "default"}
+                  color={filter.size > 0 ? "green" : undefined}
+                  leftSection={<IconFilter size={18} aria-hidden />}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setStartWith(null);
+                    setFiltering(true);
+                  }}
+                >
+                  {t("import.filter.title")}
+                </Button>
+              )}
+            </Group>
+            {filter.size > 0 && (
+              <Group gap={8} mt={10}>
+                {[...filter].map(([column, values]) => {
+                  const name = columns[column] ?? "";
+                  return (
+                    <span key={column} className={classes.pill}>
+                      <button
+                        type="button"
+                        className={classes.pillButton}
+                        onClick={() => {
+                          setStartWith(column);
+                          setFiltering(true);
+                        }}
+                      >
+                        {name}:{" "}
+                        {values.size > 2
+                          ? t("import.filter.values", { count: values.size })
+                          : [...values]
+                              .map((value) => value || t("import.filter.empty"))
+                              .join(", ")}
+                      </button>
+                      <CloseButton
+                        size="sm"
+                        c="inherit"
+                        aria-label={t("import.filter.removeColumn", {
+                          column: name,
+                        })}
+                        onClick={() => {
+                          const next = new Map(filter);
+                          next.delete(column);
+                          setFilter(next);
+                          filterButton.current?.focus();
+                        }}
+                      />
+                    </span>
+                  );
+                })}
+              </Group>
+            )}
             <Group gap="xs" wrap="nowrap" mt={10}>
               <TextInput
                 className={classes.grow}
@@ -798,20 +815,27 @@ function CheckAreas({
             <Text size="sm" ta="center" mb={8}>
               {t("import.names.final")}
             </Text>
-            <Button
-              fullWidth
-              disabled={count === 0}
-              loading={save.isPending}
-              onClick={importFields}
-            >
-              {count === 0
-                ? t("import.action")
-                : t("import.actionCount", { count })}
-            </Button>
+            <Group gap={10} wrap="nowrap">
+              {used.length > 0 && (
+                <Button variant="default" onClick={() => setStep("names")}>
+                  {t("import.names.back")}
+                </Button>
+              )}
+              <Button
+                className={classes.grow}
+                disabled={count === 0}
+                loading={save.isPending}
+                onClick={importFields}
+              >
+                {count === 0
+                  ? t("import.action")
+                  : t("import.actionCount", { count })}
+              </Button>
+            </Group>
           </div>
         </>
       )}
-      {open === "filter" && (
+      {filtering && (
         <FilterWindow
           columns={columns}
           areas={areas}
@@ -820,21 +844,7 @@ function CheckAreas({
           found={filtered.length}
           startWith={startWith}
           onChange={setFilter}
-          onClose={() => setOpen(null)}
-        />
-      )}
-      {open === "names" && (
-        <NamesWindow
-          columns={columns}
-          areas={toNames}
-          typed={typed}
-          pattern={pattern}
-          namesFor={namesFor}
-          onUse={(next) => {
-            setPattern(isEmptyPattern(next) ? emptyPattern : next);
-            setOpen(null);
-          }}
-          onClose={() => setOpen(null)}
+          onClose={() => setFiltering(false)}
         />
       )}
     </>
@@ -842,7 +852,8 @@ function CheckAreas({
 }
 
 /**
- * Imports fields from a file (IO-07, ADR-0039). First the file is chosen and read, then the fields are chosen and named.
+ * Imports fields from a file (IO-07, ADR-0039). First the file is chosen and read, then the names are put
+ * together, then the fields are chosen.
  * Nothing is stored before the user confirms.
  */
 export function ImportPage() {

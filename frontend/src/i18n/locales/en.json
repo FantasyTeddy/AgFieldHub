@@ -1059,23 +1059,29 @@
       "upTo2": "They fit if the tractor's corrections use {{datum}} too, as those of many RTK networks do. With corrections in the global system, such as satellite services, the fields are off by 1 to 2 m.",
       "upTo1": "They fit if the tractor's corrections use {{datum}} too, as those of many RTK networks do. With corrections in the global system, such as satellite services, the fields are off by up to 1 m."
     },
+    "steps": {
+      "label": "Steps",
+      "names": "Names",
+      "fields": "Fields"
+    },
     "names": {
-      "heading": "Names",
-      "title": "Set names",
-      "change": "Change",
-      "fromColumns": "The names can be taken from the columns of the file.",
+      "heading": "What should the fields be called?",
+      "intro": "The names are made up of the columns you choose and your own text. Single names can be changed in the next step.",
       "final": "Names cannot be changed after the import.",
       "label": "Name of each field",
-      "help": "The name is made up of the chosen columns. You can add your own text before, between and after them.",
+      "placeholder": "No column chosen",
+      "without": "Without a column:",
+      "columns": "Columns of the file",
+      "add": "Add",
+      "added": "In the name",
+      "continue": "Continue",
+      "continueWithout": "Continue without names",
+      "back": "Back",
       "text": "Text {{number}}",
       "remove": "Remove {{column}}",
-      "table": "Values of the file",
-      "name": "Name",
-      "typed": "Name typed in the list",
       "equal_one": "1 field would have a name that occurs more than once. It gets a number, for example (1).",
       "equal_other": "{{count, number}} fields would have a name that occurs more than once. They get a number, for example (1).",
-      "characters": "Names cannot contain \\ / : * ? \" < > |. They are replaced by a hyphen.",
-      "use": "Use names"
+      "characters": "Names cannot contain \\ / : * ? \" < > |. They are replaced by a hyphen."
     },
     "filter": {
       "title": "Filter",

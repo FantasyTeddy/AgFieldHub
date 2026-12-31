@@ -112,7 +112,13 @@ const variantColorResolver: VariantColorsResolver = (input) => {
     case "subtle":
     case "transparent":
       return primary
-        ? { ...resolved, color: "var(--mantine-color-anchor)" }
+        ? {
+            ...resolved,
+            // The hover colour of Mantine is the one for light pages, also in the side panel.
+            hover:
+              input.variant === "subtle" ? "var(--app-quiet)" : resolved.hover,
+            color: "var(--mantine-color-anchor)",
+          }
         : resolved;
     default:
       return resolved;

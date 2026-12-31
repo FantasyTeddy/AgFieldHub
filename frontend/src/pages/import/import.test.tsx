@@ -114,6 +114,15 @@ async function chooseFile(file = new File(["zip"], "fields.zip")) {
   return user;
 }
 
+/** Goes on to the fields, with their numbers as names. */
+async function chooseFields() {
+  const user = await chooseFile();
+  await user.click(
+    await screen.findByRole("button", { name: "Continue without names" }),
+  );
+  return user;
+}
+
 const checkbox = (name: string) => screen.findByRole("checkbox", { name });
 const rowNames = () =>
   within(screen.getByRole("list", { name: "Fields in the file" }))
@@ -129,7 +138,7 @@ const sentFields = () => {
 
 describe("import", () => {
   it("selects new areas only, points the others out, and imports what is selected", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
 
     expect(await checkbox("Field 1")).toBeChecked();
     expect(await checkbox("Field 4")).not.toBeChecked();
@@ -163,47 +172,78 @@ describe("import", () => {
     ]);
   });
 
-  it("puts names together from columns and text, and replaces what a name cannot have", async () => {
+  it("puts all names together from columns and text first, and shows them on the map", async () => {
     const user = await chooseFile();
-    await user.click(await screen.findByRole("button", { name: "Set names" }));
-    const dialog = await screen.findByRole("dialog");
+    expect(
+      await screen.findByText("What should the fields be called?"),
+    ).toBeVisible();
+    // This step is only about the names.
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText("Field 4 on map")).toBeVisible();
+    expect(screen.getByText("Field 1, Field 2, Field 3, …")).toBeVisible();
     // A column without values is not offered.
-    expect(
-      within(dialog).queryByRole("button", { name: "NOTHING" }),
-    ).toBeNull();
-    await user.click(within(dialog).getByRole("button", { name: "FARM" }));
-    await user.click(within(dialog).getByRole("button", { name: "NUMBER" }));
-    expect(
-      within(dialog).getByRole("rowheader", { name: "Hill Farm-12 (2)" }),
-    ).toBeVisible();
-    expect(
-      within(dialog).getByText(/^2 fields would have a name/),
-    ).toBeVisible();
-    await user.click(within(dialog).getByRole("button", { name: "Use names" }));
+    expect(screen.queryByRole("button", { name: /^NOTHING/ })).toBeNull();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "FARM Hill Farm, Lake Farm, Moor Farm",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: /^NUMBER/ }));
+    expect(await screen.findByText("Lake Farm-3-4 on map")).toBeVisible();
+    expect(screen.getByText(/^2 fields would have a name/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Remove NUMBER" }));
+    await user.click(screen.getByRole("button", { name: /^NUMBER/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await checkbox("Hill Farm-12 (1)")).toBeChecked();
     expect(await checkbox("Lake Farm-3-4")).toBeChecked();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
-  it("changes a single name in the list, which stays when the columns change", async () => {
-    const user = await chooseFile();
+  it("keeps the ticks, the filter and single names when the user goes back to the names", async () => {
+    const user = await chooseFields();
     await user.click(await screen.findByText("Field 2"));
     const input = await screen.findByRole("textbox", { name: "Name" });
     await user.clear(input);
     await user.type(input, "Home: field{Enter}");
     expect(await checkbox("Home- field")).toBeChecked();
     expect(screen.getByText("Instead of Field 2")).toBeVisible();
+    await user.click(await checkbox("Field 3"));
 
-    await user.click(screen.getByRole("button", { name: "Set names" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "FARM" }));
-    await user.click(within(dialog).getByRole("button", { name: "Use names" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    // What was not ticked shows like the others here, and a click on it does nothing.
+    await user.click(await screen.findByText("Field 3 on map"));
+    await user.click(screen.getByRole("button", { name: /^FARM/ }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await checkbox("Home- field")).toBeChecked();
     expect(await checkbox("Hill Farm")).toBeChecked();
+    expect(screen.getByText("2 of 6 fields selected")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "1 Names" }));
+    expect(
+      await screen.findByRole("button", { name: "Remove FARM" }),
+    ).toBeVisible();
+  });
+
+  it("has no step for the names if the file has no values for them", async () => {
+    const { areas } = preview;
+    answer = () => ({
+      body: {
+        ...preview,
+        columns: ["NOTHING"],
+        areas: areas.map((one) => ({ ...one, values: [" "] })),
+      },
+    });
+    await chooseFile();
+    expect(await checkbox("Field 1")).toBeChecked();
+    expect(screen.queryByRole("list", { name: "Steps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Filter" })).toBeNull();
   });
 
   it("filters by a column, and keeps the ticks of what is left out", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
     await user.click(await screen.findByRole("button", { name: "Filter" }));
     const dialog = await screen.findByRole("dialog");
     // Without a filter, there is nothing to show.
@@ -233,9 +273,9 @@ describe("import", () => {
   });
 
   it("names only what fits the filter, and imports only that", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
     await user.click(await screen.findByRole("button", { name: "Filter" }));
-    let dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /FARM/ }));
     await user.click(
       within(dialog).getByRole("checkbox", { name: /Moor Farm/ }),
@@ -247,18 +287,20 @@ describe("import", () => {
     expect(await checkbox("Field 5")).toBeChecked();
     expect(screen.queryByText(/^Same boundary/)).toBeNull();
 
-    await user.click(screen.getByRole("button", { name: "Set names" }));
-    dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getAllByRole("rowheader")).toHaveLength(1);
-    await user.click(within(dialog).getByRole("button", { name: "FARM" }));
-    await user.click(within(dialog).getByRole("button", { name: "Use names" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Field 5 on map")).toBeVisible();
+    expect(screen.queryByText("Field 1 on map")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^FARM/ }));
+    // One field is ticked, so no name occurs twice.
+    expect(screen.queryByText(/would have a name/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Import 1 field" }));
     expect(await screen.findByText("1 field imported.")).toBeVisible();
     expect(sentFields()).toEqual([{ row: 5, part: 1, name: "Moor Farm" }]);
   });
 
   it("finds fields by names and values, without changing what is imported", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
     await user.type(
       await screen.findByRole("textbox", { name: "Search names and values" }),
       "lake",
@@ -305,7 +347,7 @@ describe("import", () => {
   });
 
   it("does not import twice when only the answer is lost", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
     await checkbox("Field 1");
     answer = () => {
       fields = ["Field 1", "Field 2", "Field 3"].map((name, index) => ({
@@ -324,7 +366,7 @@ describe("import", () => {
   });
 
   it("keeps the choices when the import fails", async () => {
-    const user = await chooseFile();
+    const user = await chooseFields();
     await checkbox("Field 1");
     answer = () => ({ status: 500 });
     await user.click(screen.getByRole("button", { name: "Import 3 fields" }));

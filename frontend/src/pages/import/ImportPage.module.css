@@ -94,21 +94,6 @@
   text-decoration: underline;
 }
 
-.patternLine {
-  min-width: 0;
-  padding-top: 4px;
-  line-height: 2;
-  white-space: pre-wrap;
-}
-
-.patternLine .pill {
-  margin-inline: 4px;
-}
-
-.patternLine > :first-child .pill:first-child {
-  margin-left: 0;
-}
-
 .all {
   margin-top: 10px;
   padding: 10px 0;
@@ -244,11 +229,126 @@
   flex: none;
 }
 
-.namesForm {
+.namesStep {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
+  gap: var(--mantine-spacing-lg);
+}
+
+/* The columns of the file, each with some of its values. */
+.columns {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-section-line);
+  border-radius: var(--mantine-radius-md);
+  list-style: none;
+}
+
+.columns li + li {
+  border-top: 1px solid var(--app-section-line);
+}
+
+.columns button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.columns button:hover,
+.columns button[aria-pressed="true"] {
+  background: var(--app-quiet);
+}
+
+.columns button:focus-visible {
+  outline-offset: -3px;
+}
+
+.columns button > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.columns small {
+  display: block;
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 12px 2px 9px;
+  border: 1px solid var(--app-control-border);
+  border-radius: 99px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+[aria-pressed="true"] > .add {
+  border-color: var(--app-selected);
+  background: var(--app-selected);
+  color: var(--app-on-selected);
+}
+
+.examples {
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  flex: 1;
+  padding-top: 5px;
+  border-top: 4px solid var(--app-section-line);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.steps li[data-done] {
+  border-color: var(--app-brand-mark);
+  color: inherit;
+}
+
+.steps li[aria-current] {
+  border-color: var(--mantine-color-bright);
+  color: var(--mantine-color-bright);
+  font-weight: 700;
+}
+
+.steps button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.steps button:hover {
+  text-decoration: underline;
 }
 
 /* The name as one input with columns in it. */
@@ -319,6 +419,11 @@
   content: attr(data-value);
 }
 
+.textBox input::placeholder {
+  color: var(--mantine-color-placeholder);
+  opacity: 1;
+}
+
 .textBox input {
   /* An input has a width of its own, which must not count. */
   width: 0;
@@ -327,93 +432,6 @@
   outline: 0;
   background: none;
   color: inherit;
-}
-
-.table {
-  flex: 1;
-  min-height: 9rem;
-  margin-top: 16px;
-  overflow: auto;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--mantine-color-body);
-}
-
-.table table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-
-.table th,
-.table td {
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--mantine-color-default-border);
-  background: var(--mantine-color-body);
-  text-align: left;
-  white-space: nowrap;
-}
-
-.table td {
-  max-width: 190px;
-  overflow: hidden;
-  padding-left: 27px;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.table tr > th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  border-right: 1px solid var(--mantine-color-default-border);
-}
-
-.table thead tr > th:first-child {
-  z-index: 2;
-}
-
-.table [data-used] {
-  background: var(--app-quiet);
-  font-weight: 600;
-}
-
-.columnButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 13px 3px 9px;
-  border: 1px solid var(--app-control-border);
-  border-radius: 99px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.columnButton:hover {
-  background: var(--app-quiet);
-}
-
-.columnButton[aria-pressed="true"] {
-  padding-left: 13px;
-  border-color: var(--app-selected);
-  background: var(--app-selected);
-  color: var(--app-on-selected);
-}
-
-.namedShape {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 
 @media (max-width: 48em) {
@@ -428,34 +446,5 @@
   .windowFooter > * {
     flex: 1 1 auto;
     padding-inline: 12px;
-  }
-
-  /* The table has little room there: the texts scroll with it. */
-  .namesBody {
-    overflow-y: auto;
-  }
-
-  .table {
-    flex: 1 0 16rem;
-  }
-
-  .table tr > th:first-child {
-    min-width: 134px;
-    max-width: 150px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .table tbody .namedShape > :first-child {
-    display: none;
-  }
-
-  .table th,
-  .table td {
-    padding: 10px;
-  }
-
-  .table td {
-    padding-left: 20px;
   }
 }
