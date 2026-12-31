@@ -25,6 +25,8 @@ export interface MapField {
   unselected?: boolean;
   /** Only for orientation: below the others, and the map does not zoom to it unless there is nothing else. */
   beside?: boolean;
+  /** Drawn as the others, but the map does not zoom to it. */
+  outside?: boolean;
 }
 
 export interface FieldMapProps {
@@ -379,7 +381,7 @@ export function FieldMap({
     const onlyBeside = drawn.every((field) => field.beside);
     for (const field of drawn) {
       const { below, outline } = fieldLayers(field);
-      if (!field.beside || onlyBeside) {
+      if ((!field.beside && !field.outside) || onlyBeside) {
         bounds.extend(outline.getBounds());
       }
       outline.on("click", () => select.current?.(field.id));

@@ -1,6 +1,6 @@
 import type { ImportArea } from "../../api/import.ts";
 
-/** The values that are shown for each column that is filtered. A column without values is not filtered. */
+/** The values that are imported for each column that is filtered. A column without values is not filtered. */
 export type ColumnFilter = ReadonlyMap<number, ReadonlySet<string>>;
 
 /** The words of a search. Every one of them has to occur. */
@@ -17,6 +17,23 @@ export const fitsFilter = (
     ([column, values]) =>
       column === except || values.has(area.values[column] ?? ""),
   );
+
+/**
+ * For each area the first one with the same boundary, of those that fit the filter. With one year of a file that has the same
+ * fields for several, they do not count as repeated.
+ */
+export function firstOfEach(areas: ImportArea[], filter: ColumnFilter) {
+  const firsts = new Map<number, number>();
+  return areas.map((area, index) => {
+    if (!fitsFilter(area, filter)) {
+      return index;
+    }
+    const group = area.sameAs ?? index;
+    const first = firsts.get(group) ?? index;
+    firsts.set(group, first);
+    return first;
+  });
+}
 
 /** Whether every word occurs in the name or in a value of the file. */
 export const fitsSearch = (area: ImportArea, name: string, words: string[]) =>

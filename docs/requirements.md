@@ -236,10 +236,11 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
 - **IO-07: Import** (proposed; ADR-0039)
   - Owners and members can import fields from a file. Nothing is stored before they confirm the import.
   - Before importing, the page shows the areas of the file in a list and on a map, beside the farm's fields. Each can be selected or left out, also on the map.
-  - The list can be searched by names and values, and filtered by the values of columns. Selected areas that are not shown are counted, and can be deselected together.
+  - The areas can be filtered by the values of columns. Only areas that fit the filter are shown and imported. What was selected before stays selected when the filter is removed.
+  - The list can be searched by names and values. The search changes nothing about what is imported; the map zooms to what it finds.
   - Areas that cannot be imported are listed with their row and the reason. The others can still be imported.
   - Imported areas become new fields with a server-generated id (VER-05). Existing fields never change.
-  - Areas whose boundary or name a field of the farm already has are pointed out, come first and are not selected. An area that repeats a boundary of the same file follows the first one, and is not selected either.
+  - Areas whose boundary or name a field of the farm already has are pointed out, come first and are not selected. An area that repeats a boundary of the same file follows the first one, and is not selected either. Only areas that fit the filter count for this, as a file can have the same fields for several years.
   - The file is kept as the original (VER-04). The history names the format, the file and the person.
   - Acceptance: after importing a file with several fields, each selected area is a new field that a device can download, the existing fields have no new version, and every state can be rebuilt from the original. A second import of the same file selects none of the fields that were imported.
 - **IO-08: Names of imported fields** (proposed; ADR-0039)

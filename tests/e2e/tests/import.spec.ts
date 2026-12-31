@@ -56,7 +56,7 @@ test("fields are imported from a shapefile, with names from its columns and a fi
   await expect(names).toBeHidden();
   await expect(row(page, "Lake Farm-3")).toBeChecked();
 
-  // Only one farm is shown; the field of the other one is deselected.
+  // Only the fields of one farm are imported.
   await page
     .getByRole("button", { name: texts.import.filter.title, exact: true })
     .click();
@@ -69,7 +69,6 @@ test("fields are imported from a shapefile, with names from its columns and a fi
     })
     .click();
   await expect(row(page, "Lake Farm-3")).toBeHidden();
-  await page.getByRole("button", { name: texts.import.deselect }).click();
   await page
     .getByRole("button", {
       name: texts.import.actionCount_other.replace("{{count, number}}", "2"),

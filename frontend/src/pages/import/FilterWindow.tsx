@@ -138,7 +138,7 @@ function Values({
   );
 }
 
-/** Chooses which values of the file's columns are shown: columns at the left, their values beside them. */
+/** Chooses which values of the file's columns are imported: columns at the left, their values beside them. */
 export function FilterWindow({
   columns: names,
   areas,
@@ -151,10 +151,10 @@ export function FilterWindow({
 }: {
   columns: string[];
   areas: ImportArea[];
-  /** The areas that fit the search and the filter of all columns but the given one. */
+  /** The areas that fit the filter of all columns but the given one. */
   candidates: (column: number) => ImportArea[];
   filter: ColumnFilter;
-  /** How many fields are shown with this filter. */
+  /** How many fields fit this filter. */
   found: number;
   startWith: number | null;
   onChange: (filter: ColumnFilter) => void;

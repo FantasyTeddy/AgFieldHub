@@ -202,7 +202,7 @@ describe("import", () => {
     expect(await checkbox("Hill Farm")).toBeChecked();
   });
 
-  it("filters by a column, and deselects what is not shown", async () => {
+  it("filters by a column, and keeps the ticks of what is left out", async () => {
     const user = await chooseFile();
     await user.click(await screen.findByRole("button", { name: "Filter" }));
     const dialog = await screen.findByRole("dialog");
@@ -216,23 +216,48 @@ describe("import", () => {
       within(dialog).getByRole("button", { name: "Show 2 fields" }),
     );
     await waitFor(() => expect(rowNames()).toEqual(["Field 1", "Field 2"]));
-    // The hidden one would be imported too, unless the user deselects it.
-    expect(screen.getByText("1 selected field is not shown.")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Import 3 fields" }),
-    ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Deselect" }));
+    // What does not fit the filter is not imported, and has no number that others would need.
+    expect(screen.getByText("2 of 2 fields selected")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Import 2 fields" }),
     ).toBeVisible();
+    expect(screen.queryByText("Field 3 on map")).toBeNull();
+    await user.click(await checkbox("Field 2"));
 
     await user.click(
       screen.getByRole("button", { name: "Remove filter FARM" }),
     );
     await waitFor(() => expect(rowNames()).toHaveLength(6));
+    expect(await checkbox("Field 2")).not.toBeChecked();
+    expect(await checkbox("Field 3")).toBeChecked();
   });
 
-  it("searches names and values, and selects all that is found", async () => {
+  it("names only what fits the filter, and imports only that", async () => {
+    const user = await chooseFile();
+    await user.click(await screen.findByRole("button", { name: "Filter" }));
+    let dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /FARM/ }));
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: /Moor Farm/ }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Show 2 fields" }),
+    );
+    // Field 5 repeats a boundary, but the first one is left out, as with several years in one file.
+    expect(await checkbox("Field 5")).toBeChecked();
+    expect(screen.queryByText(/^Same boundary/)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Set names" }));
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByRole("rowheader")).toHaveLength(1);
+    await user.click(within(dialog).getByRole("button", { name: "FARM" }));
+    await user.click(within(dialog).getByRole("button", { name: "Use names" }));
+    await user.click(screen.getByRole("button", { name: "Import 1 field" }));
+    expect(await screen.findByText("1 field imported.")).toBeVisible();
+    expect(sentFields()).toEqual([{ row: 5, part: 1, name: "Moor Farm" }]);
+  });
+
+  it("finds fields by names and values, without changing what is imported", async () => {
     const user = await chooseFile();
     await user.type(
       await screen.findByRole("textbox", { name: "Search names and values" }),
@@ -240,6 +265,11 @@ describe("import", () => {
     );
     await waitFor(() => expect(rowNames()).toEqual(["Field 4", "Field 3"]));
     expect(screen.getAllByText("FARM: Lake Farm")).toHaveLength(2);
+    expect(screen.getByText("3 of 6 fields selected")).toBeVisible();
+    expect(screen.getByText("Field 1 on map")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Import 3 fields" }),
+    ).toBeVisible();
     await user.click(
       screen.getByRole("checkbox", { name: "All 2 fields found" }),
     );

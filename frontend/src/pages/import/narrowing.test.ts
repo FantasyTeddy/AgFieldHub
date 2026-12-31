@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { ImportArea } from "../../api/import.ts";
 import {
   compareValues,
+  firstOfEach,
   fitsFilter,
   fitsSearch,
   foundIn,
@@ -31,6 +32,19 @@ it("shows one of several values of a column, and all columns must fit", () => {
   expect(fitsFilter(area("Lake", "Wheat"), filter)).toBe(false);
   expect(fitsFilter(area("Lake", "Wheat"), filter, 1)).toBe(true);
   expect(fitsFilter(area("Moor", ""), filter)).toBe(false);
+});
+
+it("takes the first of equal boundaries that fits the filter", () => {
+  const areas = [
+    area("2025"),
+    { ...area("2026"), sameAs: 0 },
+    { ...area("2026"), sameAs: 0 },
+    area("2026"),
+  ];
+  expect(firstOfEach(areas, new Map())).toEqual([0, 0, 0, 3]);
+  expect(firstOfEach(areas, new Map([[0, new Set(["2026"])]]))).toEqual([
+    0, 1, 1, 3,
+  ]);
 });
 
 it("finds every word in the name or a value, and says where", () => {
