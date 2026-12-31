@@ -4,7 +4,7 @@ What is planned for AgFieldHub, in this order. The order can change with your fe
 
 ## Next: 0.11
 
-- Import of shapefiles, keeping their attributes such as farm, tract and field numbers
+- Import of field boundaries from shapefiles. Field names can be made from the file's attributes, such as farm, tract and field numbers
 
 ## Before 1.0
 
