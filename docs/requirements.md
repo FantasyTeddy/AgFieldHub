@@ -9,7 +9,7 @@ This document lists the functional and non-functional requirements for the first
 
 AgFieldHub is a self-hostable, open-source server for storing, versioning and synchronising field data from AgOpenGPS. It works with the AgShare integration that AgOpenGPS already contains, so AgOpenGPS does not need to be changed.
 
-Sharing fields with other farms, and by link, is planned before 1.0 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
+Importing shapefiles is planned for version 0.11 ([roadmap](roadmap.md)). Its requirements are added here once its rules are agreed.
 
 ## 2. Conventions
 
@@ -527,7 +527,8 @@ Several requirements in this document support data protection laws such as the G
 - A companion application for AgOpenGPS field folders
 - Satellite imagery on maps
 - Import of ISOXML and GeoJSON (VER-05, IO-02, IO-04)
-- Shapefile import and export
+- Shapefile export
+- Sharing fields with other farms, and by link
 - Import of KML
 - ISOXML tasks, recorded work data, coverage and machine data
 - Editing fields in the web interface
