@@ -421,7 +421,7 @@ function Names({
       </Title>
       {!isSet && (
         <Text size="sm" mt={2} mb={10}>
-          {t("import.names.onlyNumbered")}
+          {t("import.names.fromColumns")}
         </Text>
       )}
       <Group
@@ -813,6 +813,9 @@ function CheckAreas({
           </section>
           <div className={list.actions}>
             <ErrorAlert error={save.error} />
+            <Text size="sm" ta="center" mb={8}>
+              {t("import.names.final")}
+            </Text>
             <Button
               fullWidth
               disabled={count === 0}
