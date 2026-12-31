@@ -14,5 +14,6 @@ What is planned for AgFieldHub, in this order. The order can change with your fe
 
 ## Later
 
+- Import of shapefiles, keeping their attributes such as farm, tract and field numbers
 - Import of ISOXML and GeoJSON
 - Complete fields from AgOpenWeb, once it offers a way to transfer them
