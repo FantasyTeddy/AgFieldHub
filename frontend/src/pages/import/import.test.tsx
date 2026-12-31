@@ -206,6 +206,8 @@ describe("import", () => {
     const user = await chooseFile();
     await user.click(await screen.findByRole("button", { name: "Filter" }));
     const dialog = await screen.findByRole("dialog");
+    // Without a filter, there is nothing to show.
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeVisible();
     await user.click(within(dialog).getByRole("button", { name: /FARM/ }));
     await user.click(
       within(dialog).getByRole("checkbox", { name: /Hill Farm/ }),

@@ -269,7 +269,9 @@ export function FilterWindow({
           {t("import.filter.remove")}
         </Button>
         <Button onClick={onClose}>
-          {t("import.filter.show", { count: found })}
+          {filter.size === 0
+            ? t("app.close")
+            : t("import.filter.show", { count: found })}
         </Button>
       </div>
     </AppWindow>
