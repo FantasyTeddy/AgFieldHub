@@ -248,15 +248,19 @@ describe("import", () => {
     ).toBeVisible();
   });
 
-  it("says why a file cannot be read, with the name of what is missing", async () => {
+  it.each([
+    [".shp", "It holds the boundaries of the fields."],
+    [".dbf", "It holds the names and other values of the fields."],
+    [".prj", "Without it, the location of the fields is unknown."],
+  ])("says what the missing %s file is needed for", async (detail, reason) => {
     answer = () => ({
       status: 400,
-      body: { code: "ImportPartMissing", detail: ".prj" },
+      body: { code: "ImportPartMissing", detail },
     });
     await chooseFile();
     expect(
       await screen.findByText(
-        "The zip file contains no .prj file. It is part of the shapefile.",
+        `The zip file contains no ${detail} file. ${reason}`,
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Choose file" })).toBeVisible();
