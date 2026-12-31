@@ -2,6 +2,7 @@ import {
   IconAlertTriangle,
   IconArrowBackUp,
   IconCheck,
+  IconFileImport,
   IconTrash,
   IconUpload,
   IconX,
@@ -27,6 +28,7 @@ const signs: Record<Activity["kind"], Icon> = {
   AttentionApplied: IconCheck,
   AttentionDismissed: IconX,
   TrashRestored: IconArrowBackUp,
+  Import: IconFileImport,
 };
 
 /** What happened to the entry's field, and by whom. */
@@ -57,6 +59,7 @@ export function ActivityTimeline({
   entries: Activity[];
   isOpen: (conflict: Activity) => boolean;
 }) {
+  const { t } = useTranslation();
   const inFarm = useFarmPath();
   const format = useFormat();
   return (
@@ -74,12 +77,19 @@ export function ActivityTimeline({
             >
               <Sign size={18} />
             </span>
-            <Link
-              to={inFarm(`/fields/${entry.fieldId}`)}
-              className={classes.field}
-            >
-              {entry.fieldName}
-            </Link>
+            {/* An import has one entry for all its fields. */}
+            {(entry.fieldCount ?? 1) > 1 ? (
+              <Link to={inFarm("/fields")} className={classes.field}>
+                {t("import.fields", { count: entry.fieldCount ?? 1 })}
+              </Link>
+            ) : (
+              <Link
+                to={inFarm(`/fields/${entry.fieldId}`)}
+                className={classes.field}
+              >
+                {entry.fieldName}
+              </Link>
+            )}
             <time dateTime={entry.time} title={format.relativeTime(entry.time)}>
               {format.time(entry.time)}
             </time>

@@ -23,7 +23,7 @@ public interface IImportReader
 /// <param name="Areas">What can become a field, in the order of the file.</param>
 /// <param name="Faults">The rows that cannot be imported.</param>
 /// <param name="Datum">
-/// The name of the file's datum, such as "NAD83", if its positions can differ from those of a receiver by more than 1 m.
+/// The name of the file's datum, such as "NAD83", if its positions can differ from those of a receiver by about 1 m or more.
 /// </param>
 public sealed record ImportFile(
     IReadOnlyList<string> Columns, IReadOnlyList<ImportArea> Areas, IReadOnlyList<ImportFault> Faults, string? Datum);
@@ -34,7 +34,11 @@ public sealed record ImportFile(
 /// <param name="Parts">How many separate parts the shape has.</param>
 /// <param name="Values">The row's value for each column, as text.</param>
 /// <param name="Boundary">The boundary in WGS84.</param>
-public sealed record ImportArea(int Row, int Part, int Parts, IReadOnlyList<string> Values, Boundary Boundary);
+public sealed record ImportArea(int Row, int Part, int Parts, IReadOnlyList<string> Values, Boundary Boundary)
+{
+    /// <summary>The decimals of the coordinates in degrees that readers round to: 0.1 mm.</summary>
+    public const int Decimals = 9;
+}
 
 /// <summary>A row that cannot be imported.</summary>
 public sealed record ImportFault(int Row, ImportFaultKind Kind);

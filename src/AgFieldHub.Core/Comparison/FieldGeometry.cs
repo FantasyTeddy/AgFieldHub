@@ -20,6 +20,12 @@ public static class FieldGeometry
     /// </summary>
     public const double OverlapShare = 0.05;
 
+    /// <summary>
+    /// Two boundaries are the same if their common area is at least this share of the larger one. AgOpenGPS moves the points of a
+    /// boundary when it sends it back, so the points themselves cannot be compared (IO-07).
+    /// </summary>
+    public const double SameShare = 0.98;
+
     // Repairing a boundary that crosses itself, and finding the common area of two, takes time and memory for each crossing.
     // A recorded boundary crosses itself a few times at most. One with more crossings, or with so many long segments that
     // looking for them takes too long, is only constructed input: its area is calculated without the repair, and it is not
@@ -42,7 +48,15 @@ public static class FieldGeometry
     }
 
     /// <summary>Whether two boundaries cover a common area of more than <see cref="OverlapShare"/> of the smaller one.</summary>
-    public static bool Overlap(Boundary first, Boundary second)
+    public static bool Overlap(Boundary first, Boundary second) =>
+        Compare(first, second) is { } areas && areas.Common > OverlapShare * Math.Min(areas.First, areas.Second);
+
+    /// <summary>Whether two boundaries enclose the same area, up to <see cref="SameShare"/>.</summary>
+    public static bool AreSame(Boundary first, Boundary second) =>
+        Compare(first, second) is { } areas && areas.Common >= SameShare * Math.Max(areas.First, areas.Second);
+
+    /// <summary>The areas of two boundaries and their common area, or null if they are apart or cannot be compared.</summary>
+    private static (double First, double Second, double Common)? Compare(Boundary first, Boundary second)
     {
         var latitude = (ReferenceLatitude(first) + ReferenceLatitude(second)) / 2;
         var firstPolygon = ToPolygon(first, latitude, out var firstTangled);
@@ -51,27 +65,25 @@ public static class FieldGeometry
             || !firstPolygon.EnvelopeInternal.Intersects(secondPolygon.EnvelopeInternal)
             || HasMoreCrossings(Segments(firstPolygon), Segments(secondPolygon), MaximumCommonCrossings))
         {
-            return false;
+            return null;
         }
 
         var a = Valid(firstPolygon);
         var b = Valid(secondPolygon);
-        var smaller = Math.Min(a.Area, b.Area);
-        if (smaller <= 0)
+        if (Math.Min(a.Area, b.Area) <= 0)
         {
-            return false;
+            return null;
         }
 
         try
         {
             // The robust overlay handles nearly collinear rings that the classic one can fail on.
-            var common = OverlayNGRobust.Overlay(a, b, SpatialFunction.Intersection);
-            return common.Area > OverlapShare * smaller;
+            return (a.Area, b.Area, OverlayNGRobust.Overlay(a, b, SpatialFunction.Intersection).Area);
         }
         catch (TopologyException)
         {
             // A boundary that cannot be compared is not marked; the field list must still work.
-            return false;
+            return null;
         }
     }
 

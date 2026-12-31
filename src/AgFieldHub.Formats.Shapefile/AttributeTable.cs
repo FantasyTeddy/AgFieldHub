@@ -10,6 +10,11 @@ namespace AgFieldHub.Formats.Shapefile;
 /// <param name="Rows">The values of each row, or null for a deleted row.</param>
 internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>?> Rows)
 {
+    /// <summary>
+    /// The largest number of values. A column can be one character wide, so a small file could otherwise fill the memory.
+    /// </summary>
+    public const int MaximumValues = 2_000_000;
+
     private const int HeaderSize = 32;
     private const int DescriptorSize = 32;
     private const byte EndOfColumns = 0x0D;
@@ -21,7 +26,8 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
 
     /// <param name="data">The content of the file.</param>
     /// <param name="codePage">The content of the <c>.cpg</c> file, which names the encoding, if there is one.</param>
-    public static AttributeTable Read(ReadOnlySpan<byte> data, string? codePage)
+    /// <param name="shapeCount">The number of shapes, which is also the number of rows.</param>
+    public static AttributeTable Read(ReadOnlySpan<byte> data, string? codePage, int shapeCount)
     {
         if (data.Length < HeaderSize)
         {
@@ -36,6 +42,11 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
             throw Damaged();
         }
 
+        if (rowCount != shapeCount)
+        {
+            throw new ImportFileException(ImportProblem.NotReadable, "The numbers of shapes and rows differ.");
+        }
+
         var encoding = FindEncoding(codePage, data);
         var columns = new List<Column>();
         var position = 1;
@@ -44,13 +55,22 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
             var name = data.Slice(at, 11);
             var end = name.IndexOf((byte)0);
             var size = (int)data[at + 16];
-            columns.Add(new Column(encoding.GetString(end < 0 ? name : name[..end]).Trim(), (char)data[at + 11], position, size));
-            position += size;
+            // A column without a size has no values.
+            if (size > 0)
+            {
+                columns.Add(new Column(encoding.GetString(end < 0 ? name : name[..end]).Trim(), (char)data[at + 11], position, size));
+                position += size;
+            }
         }
 
         if (position > rowSize)
         {
             throw Damaged();
+        }
+
+        if (rowCount * (long)columns.Count > MaximumValues)
+        {
+            throw new ImportFileException(ImportProblem.TooLarge);
         }
 
         var rows = new List<IReadOnlyList<string>?>((int)rowCount);

@@ -4,6 +4,7 @@ using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Operations;
 using AgFieldHub.Core.Ports;
 using AgFieldHub.Formats.AgShareJson;
+using AgFieldHub.Formats.Shapefile;
 using AgFieldHub.Storage;
 using AgFieldHub.Storage.Maintenance;
 using AgFieldHub.Storage.Passwords;
@@ -143,11 +144,14 @@ internal static class AgFieldHubApplication
         services.AddScoped<FarmOperations>();
         services.AddScoped<FarmDeletion>();
         services.AddScoped<FieldUserOperations>();
+        services.AddScoped<FieldImport>();
+        services.AddSingleton<ImportTurn>();
 
         services.AddSingleton<IFormatReader, AgShareUploadReader>();
         services.AddSingleton<IFormatReader, AgShareBoundaryReader>();
         services.AddSingleton<IFormatReader, AgShareGuidanceLineReader>();
         services.AddSingleton<IFormatWriter, AgShareWriter>();
+        services.AddSingleton<IImportReader, ShapefileReader>();
         services.AddAgShareConnector();
         services.AddAgFieldHubWebApi();
 

@@ -67,7 +67,7 @@ public sealed partial class FarmDeletionTests : IAsyncLifetime
             foreach (var browser in new[] { farm.OwnerBrowser, farm.MemberBrowser })
             {
                 await ExpectAsync(
-                    HttpStatusCode.Conflict, browser.SendAsync(method, address, method == HttpMethod.Get ? null : new { name = "" }), "FarmLocked");
+                    HttpStatusCode.Conflict, browser.SendAsync(method, address, method == HttpMethod.Get ? null : WebClient.BodyFor(endpoint, new { name = "" })), "FarmLocked");
             }
 
             asked++;

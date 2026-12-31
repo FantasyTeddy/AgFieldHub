@@ -79,7 +79,12 @@ export function fakeServer(
       method: input.method,
       path: new URL(input.url).pathname,
       query: new URL(input.url).search,
-      body: text.length > 0 ? (JSON.parse(text) as unknown) : undefined,
+      // A form with a file stays as it was sent.
+      body: input.headers.get("Content-Type")?.startsWith("multipart/")
+        ? text
+        : text.length > 0
+          ? (JSON.parse(text) as unknown)
+          : undefined,
       headers: input.headers,
     };
     requests.push(request);

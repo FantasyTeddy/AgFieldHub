@@ -33,14 +33,23 @@ public static class VersionStates
     /// <param name="predecessor">The stored state of the predecessor, or null for the first version.</param>
     /// <param name="restored">For a restore, the stored state of the restored version.</param>
     /// <param name="stateOf">For a resolution, the stored state of a version of the field.</param>
+    /// <param name="imported">For an import, the area of the original that became the field.</param>
     public static FieldState Rebuild(
         FieldVersion version,
         byte[]? original,
         IFormatReader? reader,
         FieldState? predecessor,
         FieldState? restored = null,
-        Func<Guid, FieldState>? stateOf = null)
+        Func<Guid, FieldState>? stateOf = null,
+        ImportArea? imported = null)
     {
+        if (version.Kind == VersionKind.Import)
+        {
+            return version.Import is { } import && imported is not null
+                ? ImportedField.State(imported, import.Name)
+                : throw new InvalidOperationException($"Import {version.Id} has no original area.");
+        }
+
         if (version.Kind is VersionKind.Resolution or VersionKind.VariantRestored)
         {
             if (predecessor is null || version.ResolutionChoices is null || stateOf is null)

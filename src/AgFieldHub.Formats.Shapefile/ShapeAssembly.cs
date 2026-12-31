@@ -168,6 +168,9 @@ internal static class ShapeAssembly
     private static List<GeoPoint>? ToPoints(LineString ring, CoordinateSystem coordinates)
     {
         var points = ring.Coordinates.SkipLast(1).Select(point => coordinates.ToGeographic(point.X, point.Y)).ToList();
-        return points.All(point => Math.Abs(point.Latitude) <= 90 && Math.Abs(point.Longitude) <= 180) ? points : null;
+        return points.All(point => Math.Abs(point.Latitude) <= 90 && Math.Abs(point.Longitude) <= 180)
+            ? [.. points.Select(point => new GeoPoint(
+                Math.Round(point.Latitude, ImportArea.Decimals), Math.Round(point.Longitude, ImportArea.Decimals)))]
+            : null;
     }
 }

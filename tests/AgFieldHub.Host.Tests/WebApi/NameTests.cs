@@ -121,7 +121,7 @@ public sealed partial class NameTests(AgFieldHubFactory factory) : IClassFixture
                 "{kind}" when path.Contains("/entries/", StringComparison.Ordinal) => "Notice",
                 _ => "Welcome",
             });
-            using var response = await browser.SendAsync(method, address, method == HttpMethod.Get ? null : new { });
+            using var response = await browser.SendAsync(method, address, method == HttpMethod.Get ? null : WebClient.BodyFor(endpoint, new { }));
             Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{method} {address}: {response.StatusCode}");
             await AssertProblemAsync(response, HttpStatusCode.Forbidden, "NameRequired");
             asked++;

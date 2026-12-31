@@ -22,12 +22,18 @@ import classes from "./AppWindow.module.css";
 export function AppWindow({
   title,
   size = "62rem",
+  closeButton = true,
+  changed = false,
   onClose,
   children,
 }: {
   title: string;
   /** Its content fills the width, so a window with short fields is narrower. */
   size?: string;
+  /** False if the window has its own buttons to leave it. */
+  closeButton?: boolean;
+  /** There are changes that no input shows and that would be lost. */
+  changed?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -41,9 +47,12 @@ export function AppWindow({
   const before = useRef(new Map<HTMLInputElement, string>());
   const sent = useRef(new Map<HTMLInputElement, string>());
   function hasInput() {
-    return [...before.current].some(
-      ([input, value]) =>
-        input.isConnected && input.value !== value && !isSaved(input),
+    return (
+      changed ||
+      [...before.current].some(
+        ([input, value]) =>
+          input.isConnected && input.value !== value && !isSaved(input),
+      )
     );
   }
   /** What was sent is saved, unless the form says otherwise. */
@@ -133,9 +142,11 @@ export function AppWindow({
           >
             {title}
           </Modal.Title>
-          <Button variant="default" onClick={onClose}>
-            {t("app.close")}
-          </Button>
+          {closeButton && (
+            <Button variant="default" onClick={onClose}>
+              {t("app.close")}
+            </Button>
+          )}
         </div>
         <UnreachableNote />
         {children}

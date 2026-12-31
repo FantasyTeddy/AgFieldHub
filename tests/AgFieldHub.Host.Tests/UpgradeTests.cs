@@ -152,6 +152,12 @@ public sealed class UpgradeTests
         await AgShareUploads.FullUploadAsync(firstClient, server.Clock, Guid.NewGuid(), AgShareUploads.Field("South", 80, east: 5_000, lines: ("Headland", 30)));
 
         await AddOtherRecordsAsync(server, user, firstClient, second);
+        using (var browser = await server.CreateLoggedInClientAsync(user))
+        {
+            var file = TestShapefile.Create(new TestShapefile.Row("Miller", "1", new TestShapefile.Square(20_000, 100)));
+            await SendAsync(browser.PostAsync("~/import", WebApi.ImportTests.Form(file, """[{"row":1,"part":1,"name":"Imported"}]""")));
+        }
+
         var member = await AddFarmRecordsAsync(server, user);
 
         using var output = new StringWriter();
@@ -159,7 +165,7 @@ public sealed class UpgradeTests
         Assert.Equal(0, await new ManagementCommands(server.Services, output, error).InvokeAsync(["backup", "--to", target]));
         var backup = output.ToString().Trim()["Created the backup: ".Length..];
         File.Move(backup, name + ".zip");
-        var details = new FixtureDetails(user.Email, first.ApiKey, externalId, Fields: 3, Conflicts: 1, Trashed: 1, Admin: true, Member: member.Email);
+        var details = new FixtureDetails(user.Email, first.ApiKey, externalId, Fields: 4, Conflicts: 1, Trashed: 1, Admin: true, Member: member.Email);
         await File.WriteAllTextAsync(name + ".json", JsonSerializer.Serialize(details, BackupJson) + "\n", Cancellation);
     }
 

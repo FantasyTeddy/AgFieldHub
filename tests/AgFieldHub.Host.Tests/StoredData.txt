@@ -7,6 +7,7 @@ DeviceBase.SentStates: IReadOnlyList<FieldState>
 FarmInvitation.Role: FarmRole
 FarmMember.Role: FarmRole
 FieldVersion.Change: RecordedChange
+FieldVersion.Import: ImportSource
 FieldVersion.Kind: VersionKind
 FieldVersion.ResolutionChoices: IReadOnlyList<ResolutionChoice>
 FieldVersion.State: FieldState
@@ -34,6 +35,7 @@ ActivityKind
   AttentionApplied
   AttentionDismissed
   TrashRestored
+  Import
 
 ColorScheme
   Auto
@@ -82,6 +84,12 @@ GuidanceLineType
   AB
   Curve
 
+ImportSource
+  FileName: String
+  Row: Int32
+  Part: Int32
+  Name: String
+
 ReceiptKind
   Upload
   Change
@@ -115,3 +123,4 @@ VersionKind
   Resolution
   VariantRestored
   AttentionApplied
+  Import

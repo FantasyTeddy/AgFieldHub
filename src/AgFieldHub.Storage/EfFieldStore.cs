@@ -35,6 +35,7 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     {
         // In the order of the references, so that no row refers to one that is already gone; the caller's transaction makes
         // it one step. Versions refer to each other only by PredecessorId, which has no foreign key.
+        await KeepImportActivityAsync(fieldId, cancellationToken);
         await db.Activities.Where(activity => activity.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
         await db.DismissedDuplicates.Where(row => row.FieldId == fieldId || row.OtherFieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
         await db.Conflicts.Where(conflict => conflict.FieldId == fieldId).ExecuteDeleteAsync(cancellationToken);
@@ -43,6 +44,31 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
 
         // The database deletes the device bases, which are in two tables, with the field.
         await db.Fields.Where(field => field.Id == fieldId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// An import has one activity for all its fields, which refers to the first one. If that one is deleted, it refers to another.
+    /// </summary>
+    private async Task KeepImportActivityAsync(Guid fieldId, CancellationToken cancellationToken)
+    {
+        var import = await db.Activities.AsNoTracking()
+            .SingleOrDefaultAsync(activity => activity.FieldId == fieldId && activity.Kind == ActivityKind.Import, cancellationToken);
+        if (import is null)
+        {
+            return;
+        }
+
+        var other = await db.Versions.AsNoTracking()
+            .Where(version => version.Kind == VersionKind.Import && version.CreatedAt == import.Time && version.FieldId != fieldId
+                && db.Fields.Any(field => field.Id == version.FieldId && field.FarmId == import.FarmId))
+            .OrderBy(version => version.Id)
+            .Select(version => new { version.Id, version.FieldId })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (other is not null)
+        {
+            await db.Activities.Where(activity => activity.Id == import.Id).ExecuteUpdateAsync(
+                activity => activity.SetProperty(a => a.FieldId, other.FieldId).SetProperty(a => a.VersionId, other.Id), cancellationToken);
+        }
     }
 
     public async Task<IReadOnlyList<Field>> ListTrashedFieldsAsync(Guid farmId, CancellationToken cancellationToken) =>

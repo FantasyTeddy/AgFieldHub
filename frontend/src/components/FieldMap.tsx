@@ -21,6 +21,10 @@ export interface MapField {
   pale?: boolean;
   /** In the trash: drawn dashed, above the others. */
   trashed?: boolean;
+  /** Could be selected, but is not: only a dashed outline. */
+  unselected?: boolean;
+  /** Only for orientation: below the others, and the map does not zoom to it unless there is nothing else. */
+  beside?: boolean;
 }
 
 export interface FieldMapProps {
@@ -65,7 +69,13 @@ function polygon(boundary: Boundary, options: L.PolylineOptions) {
 const order = { field: 0, duplicate: 1, review: 1, conflict: 2 };
 
 const orderOf = (field: MapField) =>
-  field.trashed ? 3 : order[field.marker ?? "field"];
+  field.trashed
+    ? 3
+    : field.beside
+      ? -2
+      : field.unselected
+        ? -1
+        : order[field.marker ?? "field"];
 
 /** The fields of an overview, each with what to draw below it and the outline that can be selected. */
 function fieldLayers(field: MapField & { boundary: Boundary }) {
@@ -77,6 +87,17 @@ function fieldLayers(field: MapField & { boundary: Boundary }) {
         weight: 2.5,
         fillOpacity: 0.55,
         dashArray: "7 5",
+      }),
+    };
+  }
+  if (field.unselected) {
+    return {
+      below: [],
+      outline: polygon(field.boundary, {
+        className: classes.other,
+        weight: 1.5,
+        fillOpacity: 0.08,
+        dashArray: "5 4",
       }),
     };
   }
@@ -229,6 +250,9 @@ export function FieldMap({
   const shown = useRef<L.LatLngBounds | null>(null);
   /** The zoom that shows the whole area, until the user moves the map. */
   const fitted = useRef<number | null>(null);
+  /** While the map zooms to an area, Leaflet ignores another one: it is shown afterwards. */
+  const zooming = useRef(false);
+  const again = useRef(false);
   const top = useRef(covered);
   /** Refits the map when what covers it changes; during an animation, only after it. */
   const refit = useRef<() => void>(() => {});
@@ -290,7 +314,17 @@ export function FieldMap({
         waiting = true;
       }
     };
+    created.on("zoomanim", () => {
+      zooming.current = true;
+    });
     created.on("zoomend", () => {
+      zooming.current = false;
+      if (again.current && shown.current !== null) {
+        again.current = false;
+        waiting = false;
+        fitted.current = fitTo(created, shown.current, top.current);
+        return;
+      }
       if (waiting) {
         waiting = false;
         refit.current();
@@ -341,17 +375,23 @@ export function FieldMap({
         Boolean(field.boundary),
       )
       .toSorted((a, b) => orderOf(a) - orderOf(b));
+    const bounds = L.latLngBounds([]);
+    const onlyBeside = drawn.every((field) => field.beside);
     for (const field of drawn) {
       const { below, outline } = fieldLayers(field);
+      if (!field.beside || onlyBeside) {
+        bounds.extend(outline.getBounds());
+      }
       outline.on("click", () => select.current?.(field.id));
       [...below, outline].forEach((layer) => group.addLayer(layer));
       labels.current.push({
         name: field.name,
-        className: field.trashed
-          ? classes.trashedLabel
-          : field.marker === "conflict"
-            ? classes.conflictLabel
-            : classes.label,
+        className:
+          field.trashed || field.unselected
+            ? classes.trashedLabel
+            : field.marker === "conflict"
+              ? classes.conflictLabel
+              : classes.label,
         pale: field.pale === true,
         outline,
       });
@@ -363,12 +403,16 @@ export function FieldMap({
       ...(others ?? []).flatMap((other) => stateLayers(other, conflict, true)),
     ]) {
       group.addLayer(layer);
+      if (layer instanceof L.Polyline) {
+        bounds.extend(layer.getBounds());
+      }
     }
-    const bounds = group.getBounds();
     // Choosing another part of a conflict draws the same area again: the map then keeps the user's zoom.
     if (bounds.isValid() && !shown.current?.equals(bounds)) {
       shown.current = bounds;
-      if (current.getContainer().clientWidth > 0) {
+      if (zooming.current) {
+        again.current = true;
+      } else if (current.getContainer().clientWidth > 0) {
         fitted.current = fitTo(current, bounds, top.current);
       } else {
         pending.current = bounds;

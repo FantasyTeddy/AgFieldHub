@@ -168,6 +168,12 @@ const problemCodes: Record<ProblemCode, true> = {
   EmailTaken: true,
   PasswordTooShort: true,
   PasswordTooCommon: true,
+  ImportNotReadable: true,
+  ImportPartMissing: true,
+  ImportSeveralFiles: true,
+  ImportCoordinateSystem: true,
+  ImportNoAreas: true,
+  ImportTooLarge: true,
 };
 
 function isProblemCode(value: unknown): value is ProblemCode {

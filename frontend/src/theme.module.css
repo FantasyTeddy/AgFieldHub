@@ -25,6 +25,8 @@
 [data-mantine-color-scheme]
   .inputControl:not(:focus, :focus-within, [data-error]),
 [data-mantine-color-scheme] .radioControl:not(:checked),
+[data-mantine-color-scheme]
+  .checkboxControl:not(:checked, [data-indeterminate]),
 [data-mantine-color-scheme] .buttonControl[data-variant="default"],
 [data-mantine-color-scheme] .chipControl:not([data-checked]) {
   border-color: var(--app-control-border);

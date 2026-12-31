@@ -1,5 +1,10 @@
 import { Button, Group, Menu, Text, TextInput } from "@mantine/core";
-import { IconFilter, IconSearch, IconTrash } from "@tabler/icons-react";
+import {
+  IconFilter,
+  IconSearch,
+  IconTrash,
+  IconUpload,
+} from "@tabler/icons-react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +36,25 @@ function TrashLink() {
     >
       {count > 0 ? t("trash.linkCount", { count }) : t("trash.link")}
     </Button>
+  );
+}
+
+/** Leads to the import and to the trash. */
+function Footer() {
+  const { t } = useTranslation();
+  const inFarm = useFarmPath();
+  return (
+    <Group gap="xs">
+      <Button
+        component={Link}
+        to={inFarm("/fields/import")}
+        variant="default"
+        leftSection={<IconUpload size={18} aria-hidden />}
+      >
+        {t("import.link")}
+      </Button>
+      <TrashLink />
+    </Group>
   );
 }
 
@@ -187,7 +211,7 @@ export function FieldsPage() {
 
   if (fields.length === 0) {
     return (
-      <Page title={t("fields.title")} footer={<TrashLink />}>
+      <Page title={t("fields.title")} footer={<Footer />}>
         <Text>{t("fields.empty")}</Text>
         <Sheet label={t("agShare.title")}>
           <AgShareGuide />
@@ -202,7 +226,7 @@ export function FieldsPage() {
         area: format.area(fields.reduce((sum, field) => sum + field.area, 0)),
       })}
       tabTitle={t("fields.title")}
-      footer={<TrashLink />}
+      footer={<Footer />}
     >
       <StageMap
         label={t("fields.mapLabel")}

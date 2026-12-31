@@ -55,6 +55,9 @@ public sealed class FieldVersion
     /// </summary>
     public IReadOnlyList<ResolutionChoice>? ResolutionChoices { get; init; }
 
+    /// <summary>For an import: what of the original the field was made from (ADR-0039).</summary>
+    public ImportSource? Import { get; init; }
+
     public required FieldState State { get; init; }
 }
 
@@ -83,6 +86,9 @@ public enum VersionKind
     /// combination record (CON-06).
     /// </summary>
     AttentionApplied,
+
+    /// <summary>The user imported the field from a file; this is always the first version (IO-07).</summary>
+    Import,
 }
 
 /// <summary>A part of a field and the version whose value of the part a resolution takes.</summary>

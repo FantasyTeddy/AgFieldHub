@@ -201,7 +201,8 @@
         "VariantRestored": "Ersetzte Version von {{source}} wiederhergestellt",
         "AttentionApplied": "Hochgeladene Werte von {{source}} übernommen",
         "AttentionDismissed": "Aktuelle Werte von {{source}} behalten",
-        "TrashRestored": "Von {{source}} aus dem Papierkorb wiederhergestellt"
+        "TrashRestored": "Von {{source}} aus dem Papierkorb wiederhergestellt",
+        "Import": "Von {{source}} aus einer Datei importiert"
       },
       "web": {
         "Upload": "Hochgeladen, Version {{number}}",
@@ -214,7 +215,8 @@
         "VariantRestored": "Sie haben die ersetzte Version wiederhergestellt",
         "AttentionApplied": "Sie haben die hochgeladenen Werte übernommen",
         "AttentionDismissed": "Sie haben die aktuellen Werte behalten",
-        "TrashRestored": "Sie haben es aus dem Papierkorb wiederhergestellt"
+        "TrashRestored": "Sie haben es aus dem Papierkorb wiederhergestellt",
+        "Import": "Sie haben aus einer Datei importiert"
       }
     },
     "welcome": {
@@ -228,7 +230,7 @@
   },
   "fields": {
     "title": "Felder",
-    "empty": "Noch keine Felder. Felder erscheinen hier, sobald ein Gerät sie aus AgOpenGPS hochlädt.",
+    "empty": "Noch keine Felder. Felder erscheinen hier, sobald ein Gerät sie aus AgOpenGPS hochlädt oder sie aus einer Datei importiert werden.",
     "conflict": "Konflikt",
     "duplicate": {
       "title": "Das ist vielleicht dasselbe Feld wie <field>{{other}}</field>",
@@ -273,8 +275,12 @@
         "restoredVersion": "Version {{number}} wiederhergestellt von {{person}}",
         "resolution": "Konflikt gelöst von {{person}}",
         "variantRestored": "Ersetzte Version wiederhergestellt von {{person}}",
-        "attentionApplied": "Hochgeladene Werte übernommen von {{person}}"
-      }
+        "attentionApplied": "Hochgeladene Werte übernommen von {{person}}",
+        "importedShapefile": "Importiert von {{person}} aus Shapefile {{file}}",
+        "imported": "Importiert von {{person}} aus {{file}}"
+      },
+      "importedShapefile": "Importiert aus Shapefile {{file}}",
+      "imported": "Importiert aus {{file}}"
     },
     "parts": {
       "Name": "Name",
@@ -602,7 +608,13 @@
     "AlreadyMember": "Diese Person ist schon Mitglied des Betriebs.",
     "TooManyFarms": "Sie besitzen bereits 50 Betriebe. Mehr sind nicht möglich.",
     "TooManyInvitations": "Dieser Betrieb hat 20 offene Einladungen. Ziehen Sie eine zurück, oder warten Sie, bis eine verwendet wird oder abläuft.",
-    "InvitationGone": "Diese Einladung wurde schon verwendet oder zurückgezogen."
+    "InvitationGone": "Diese Einladung wurde schon verwendet oder zurückgezogen.",
+    "ImportNotReadable": "Diese Datei kann nicht als Shapefile gelesen werden. Es muss eine Zip-Datei mit mindestens den Dateien .shp, .dbf und .prj sein.",
+    "ImportPartMissing": "Die Zip-Datei enthält keine Datei {{detail}}. Sie gehört zum Shapefile.",
+    "ImportSeveralFiles": "Die Zip-Datei enthält mehr als ein Shapefile. Es kann immer nur eines importiert werden.",
+    "ImportCoordinateSystem": "Das Koordinatensystem der Datei wird nicht unterstützt: {{detail}}. Unterstützt werden zum Beispiel WGS84 und UTM.",
+    "ImportNoAreas": "Die Datei enthält keine Flächen. Felder brauchen eine Feldgrenze.",
+    "ImportTooLarge": "Die Datei ist zu groß. Sie kann bis zu 10 MB, entpackt 50 MB, und 500.000 Punkte der Feldgrenzen haben."
   },
   "map": {
     "roleDescription": "Karte"
@@ -992,5 +1004,95 @@
     "alreadyMember": "Sie sind schon Mitglied dieses Betriebs.",
     "open": "AgFieldHub öffnen",
     "done": "Sie sind jetzt Mitglied von „{{farm}}“."
+  },
+  "import": {
+    "link": "Importieren",
+    "title": "Felder importieren",
+    "choose": "Datei wählen",
+    "drop": "oder hierher ziehen",
+    "shapefileHelp": "Ein Shapefile als Zip-Datei, bis zu 10 MB. Sie enthält mindestens die Dateien .shp, .dbf und .prj.",
+    "help": "Importiert werden Feldgrenzen und Namen. Felder, die schon in AgFieldHub sind, ändern sich nicht.",
+    "other": "Andere Datei",
+    "mapLabel": "Karte der Felder zum Importieren",
+    "list": "Felder in der Datei",
+    "numbered": "Feld {{number}}",
+    "fields_one": "1 Feld",
+    "fields_other": "{{count, number}} Felder",
+    "selected_one": "{{selected, number}} von 1 Feld ausgewählt",
+    "selected_other": "{{selected, number}} von {{count, number}} Feldern ausgewählt",
+    "search": "Namen und Werte suchen",
+    "clearSearch": "Suche löschen",
+    "noMatch": "Keine Felder gefunden.",
+    "all": "Alle Felder",
+    "allFound_one": "1 Feld gefunden",
+    "allFound_other": "Alle {{count, number}} gefundenen Felder",
+    "hidden_one": "1 ausgewähltes Feld wird nicht angezeigt.",
+    "hidden_other": "{{count, number}} ausgewählte Felder werden nicht angezeigt.",
+    "deselect": "Abwählen",
+    "name": "Name",
+    "rename": "Name ändern",
+    "sameAsExisting": "Gleiche Feldgrenze wie <b>{{name}}</b>",
+    "sameInFile": "Gleiche Feldgrenze wie <b>{{name}}</b> in dieser Datei",
+    "nameExists": "Name schon in AgFieldHub",
+    "part": "Teil {{part}} von {{parts}}",
+    "tinyPart": "Teil {{part}} von {{parts}}, kleiner als 50 m²",
+    "insteadOf": "Statt {{name}}",
+    "action": "Importieren",
+    "actionCount_one": "1 Feld importieren",
+    "actionCount_other": "{{count, number}} Felder importieren",
+    "done_one": "1 Feld importiert.",
+    "done_other": "{{count, number}} Felder importiert.",
+    "legend": {
+      "selected": "Ausgewählt",
+      "unselected": "Nicht ausgewählt",
+      "existing": "Schon in AgFieldHub"
+    },
+    "faults": {
+      "title_one": "1 Feld kann nicht importiert werden",
+      "title_other": "{{count, number}} Felder können nicht importiert werden",
+      "NoArea": "Zeile {{row}}: Es ist keine Fläche vorhanden.",
+      "CrossesItself": "Zeile {{row}}: Die Feldgrenze überschneidet sich.",
+      "OutsideWorld": "Zeile {{row}}: Die Position liegt nicht auf der Erde."
+    },
+    "datum": {
+      "title": "Die Positionen in dieser Datei verwenden {{datum}}.",
+      "upTo2": "Sie passen, wenn auch die Korrekturdaten des Traktors {{datum}} verwenden, wie die vieler RTK-Netze. Mit Korrekturdaten im globalen System, zum Beispiel von Satellitendiensten, sind die Felder um 1 bis 2 m verschoben.",
+      "upTo1": "Sie passen, wenn auch die Korrekturdaten des Traktors {{datum}} verwenden, wie die vieler RTK-Netze. Mit Korrekturdaten im globalen System, zum Beispiel von Satellitendiensten, sind die Felder um bis zu 1 m verschoben."
+    },
+    "names": {
+      "heading": "Namen",
+      "title": "Namen festlegen",
+      "change": "Ändern",
+      "onlyNumbered": "Die Felder sind bisher nur nummeriert. Namen lassen sich in AgFieldHub später nicht ändern.",
+      "label": "Name jedes Feldes",
+      "help": "Spalten in der Tabelle wählen. Text kann davor, dazwischen und danach eingegeben werden.",
+      "text": "Text {{number}}",
+      "remove": "{{column}} entfernen",
+      "table": "Werte der Datei",
+      "name": "Name",
+      "typed": "In der Liste eingegebener Name",
+      "equal_one": "1 Feld hätte einen Namen, der mehrfach vorkommt. Es erhält eine Nummer, zum Beispiel (1).",
+      "equal_other": "{{count, number}} Felder hätten einen Namen, der mehrfach vorkommt. Sie erhalten eine Nummer, zum Beispiel (1).",
+      "characters": "Namen können \\ / : * ? \" < > | nicht enthalten. Sie werden durch einen Bindestrich ersetzt.",
+      "use": "Namen übernehmen"
+    },
+    "filter": {
+      "title": "Filter",
+      "columns": "Spalten",
+      "column": "Spalte",
+      "choose": "Links eine Spalte wählen.",
+      "active_one": "1 ausgewählt",
+      "active_other": "{{count, number}} ausgewählt",
+      "values_one": "1 Wert",
+      "values_other": "{{count, number}} Werte",
+      "search": "Werte suchen",
+      "noValues": "Keine Werte gefunden.",
+      "empty": "(leer)",
+      "backTo": "Spalten: {{column}}",
+      "remove": "Filter entfernen",
+      "removeColumn": "Filter {{column}} entfernen",
+      "show_one": "1 Feld anzeigen",
+      "show_other": "{{count, number}} Felder anzeigen"
+    }
   }
 }

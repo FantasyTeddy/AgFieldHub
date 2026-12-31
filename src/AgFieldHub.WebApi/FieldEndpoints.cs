@@ -160,7 +160,8 @@ public sealed record FieldListItemInfo(
 
 /// <summary>
 /// A version in the history, by a device or by <c>Person</c> in the web interface, with what it changed compared with its predecessor. <c>RestoredVersionNumber</c> is set for a
-/// restore; <c>RestoredFromTrash</c> for an upload that restored the field from the trash (DEL-02).
+/// restore; <c>RestoredFromTrash</c> for an upload that restored the field from the trash (DEL-02);
+/// <c>ImportedFrom</c> for an import (IO-07).
 /// </summary>
 public sealed record VersionInfo(
     Guid Id,
@@ -172,7 +173,11 @@ public sealed record VersionInfo(
     VersionKind Kind,
     int? RestoredVersionNumber,
     PartDifferenceInfo[] Changes,
-    TrashDeletionInfo? RestoredFromTrash);
+    TrashDeletionInfo? RestoredFromTrash,
+    ImportedFromInfo? ImportedFrom);
+
+/// <summary>The file an imported field came from, and its format, for example "shapefile".</summary>
+public sealed record ImportedFromInfo(string FileName, string Format);
 
 /// <summary>
 /// Who moved a field to the trash, and when: a device, or <c>Person</c> in the web interface. <c>DeviceName</c> is
@@ -232,7 +237,8 @@ public sealed record FieldDetailInfo(
                 PartDifferenceInfo.From(view.Changes[version.Id]),
                 view.RestoredFromTrash.TryGetValue(version.Id, out var deletion)
                     ? new TrashDeletionInfo(deletion?.Time, deletion?.DeviceId, DeviceName(deletion?.DeviceId, deviceNames), people.Find(deletion?.UserId))
-                    : null))]))]);
+                    : null,
+                version.Import is { } import && view.ImportFormat is { } format ? new ImportedFromInfo(import.FileName, format) : null))]))]);
 
     internal static string? DeviceName(Guid? deviceId, IReadOnlyDictionary<Guid, string> deviceNames) =>
         deviceId is { } id ? deviceNames.GetValueOrDefault(id) : null;

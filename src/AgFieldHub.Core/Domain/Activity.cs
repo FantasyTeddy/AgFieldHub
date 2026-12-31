@@ -21,6 +21,9 @@ public sealed class Activity
     public Guid? DeviceId { get; init; }
 
     public Guid? VersionId { get; init; }
+
+    /// <summary>For an import: how many fields it created. The entry refers to the first of them.</summary>
+    public int? FieldCount { get; init; }
 }
 
 public enum ActivityKind
@@ -57,4 +60,7 @@ public enum ActivityKind
 
     /// <summary>The user restored the field from the trash in the web interface (DEL-01).</summary>
     TrashRestored,
+
+    /// <summary>The user imported fields from a file (IO-07). There is one entry for all fields of an import.</summary>
+    Import,
 }

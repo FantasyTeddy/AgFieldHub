@@ -20,6 +20,9 @@ public sealed class FarmsMigrationTests : IAsyncLifetime
     /// <summary>What the migration changes on purpose; everything else must be the same afterwards.</summary>
     private static readonly string[] ChangedColumns = ["UserId", "FarmId"];
 
+    /// <summary>What later migrations add.</summary>
+    private static readonly string[] LaterColumns = ["Import", "FieldCount"];
+
     private readonly Guid _north = Guid.NewGuid();
     private StorageTestContext _context = null!;
 
@@ -185,6 +188,7 @@ public sealed class FarmsMigrationTests : IAsyncLifetime
             // of people (FRM-07).
             var columns = (await ReadAsync(connection, $"SELECT name FROM pragma_table_info('{table}') ORDER BY name"))
                 .Where(column => table != "AspNetUsers" || column is not ("Name" or "NormalizedName"))
+                .Where(column => !LaterColumns.Contains(column))
                 .Where(column => table == "Versions" || !ChangedColumns.Contains(column));
             dump[table] = await ReadAsync(connection, $"SELECT {string.Join(" || '|' || ", columns.Select(column => $"quote(\"{column}\")"))} AS line FROM \"{table}\" ORDER BY line");
         }

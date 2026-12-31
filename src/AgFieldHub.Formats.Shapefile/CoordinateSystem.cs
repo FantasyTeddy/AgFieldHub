@@ -25,17 +25,24 @@ internal sealed class CoordinateSystem
         "sirgas2000", "sistemadereferenciageocentricoparalasamericas2000", "itrf",
     ];
 
+    // Datums that move with their continent. Those of CloseDatums that are missing here differ by less.
+    private static readonly (string Name, string[] Spellings)[] NotedDatums =
+    [
+        ("NAD83", ["northamerican1983", "northamericandatum1983", "nad1983", "nad83"]),
+        ("GDA94", ["gda1994", "gda94", "geocentricdatumofaustralia1994"]),
+        ("NZGD2000", ["nzgd2000", "newzealandgeodeticdatum2000"]),
+        ("ETRS89", ["etrs1989", "etrs89", "europeanterrestrialreferencesystem1989", "rgf1993", "rgf93", "reseaugeodesiquefrancais1993"]),
+    ];
+
     private readonly Func<double, double, GeoPoint> _toGeographic;
 
     private CoordinateSystem(string datum, Func<double, double, GeoPoint> toGeographic)
     {
         _toGeographic = toGeographic;
-        NotedDatum = datum.StartsWith("northamerican1983", StringComparison.Ordinal) || datum.StartsWith("northamericandatum1983", StringComparison.Ordinal) || datum.StartsWith("nad", StringComparison.Ordinal) ? "NAD83"
-            : datum is "gda1994" or "gda94" or "geocentricdatumofaustralia1994" ? "GDA94"
-            : null;
+        NotedDatum = NotedDatums.FirstOrDefault(noted => noted.Spellings.Any(spelling => datum.StartsWith(spelling, StringComparison.Ordinal))).Name;
     }
 
-    /// <summary>The datum, if its positions differ from today's WGS84 by more than 1 m.</summary>
+    /// <summary>The datum, if its positions differ from today's WGS84 by about 1 m or more.</summary>
     public string? NotedDatum { get; }
 
     public GeoPoint ToGeographic(double x, double y) => _toGeographic(x, y);

@@ -2418,6 +2418,106 @@
         }
       }
     },
+    "/app/api/farms/{farmId}/import/read": {
+      "post": {
+        "tags": [
+          "Import"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportFileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app/api/farms/{farmId}/import": {
+      "post": {
+        "tags": [
+          "Import"
+        ],
+        "parameters": [
+          {
+            "name": "farmId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportedInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/app/api/farms/{farmId}/fields/{id}/conflicts": {
       "get": {
         "tags": [
@@ -3851,7 +3951,8 @@
           "deviceId",
           "deviceName",
           "person",
-          "versionNumber"
+          "versionNumber",
+          "fieldCount"
         ],
         "type": "object",
         "properties": {
@@ -3898,9 +3999,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "fieldCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
-        "description": "An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web\ninterface), and the version it created, if any."
+        "description": "An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web\ninterface), and the version it created, if any. `FieldCount` is how many fields an import created; the entry names the first."
       },
       "ActivityKind": {
         "enum": [
@@ -3914,7 +4022,8 @@
           "VariantRestored",
           "AttentionApplied",
           "AttentionDismissed",
-          "TrashRestored"
+          "TrashRestored",
+          "Import"
         ]
       },
       "AdminRoleRequest": {
@@ -4057,7 +4166,7 @@
             }
           }
         },
-        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated.\n`Farms` for ProblemCode.DeletionScheduled: the names of the farms deleted together with the account."
+        "description": "The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;\n`Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated, and for\nproblems with a file to import: what the texts name.\n`Farms` for ProblemCode.DeletionScheduled: the names of the farms deleted together with the account."
       },
       "AttentionInfo": {
         "required": [
@@ -5009,6 +5118,22 @@
         },
         "description": "An entry the user saw."
       },
+      "ExistingFieldInfo": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "FarmAtDeletionInfo": {
         "required": [
           "id",
@@ -5622,6 +5747,195 @@
         },
         "description": "The action for an entry: `Confirmed` or `VariantRestored` for a notice, `Dismissed` or `Applied` for an\nattention entry, and the current version the user saw."
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "ImportAreaInfo": {
+        "required": [
+          "row",
+          "part",
+          "parts",
+          "values",
+          "boundary",
+          "area",
+          "tiny",
+          "sameAs",
+          "existing"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "part": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "boundary": {
+            "$ref": "#/components/schemas/BoundaryInfo"
+          },
+          "area": {
+            "type": "number",
+            "format": "double"
+          },
+          "tiny": {
+            "type": "boolean"
+          },
+          "sameAs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "existing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ExistingFieldInfo"
+              }
+            ]
+          }
+        },
+        "description": "An area that can become a field. `Tiny`: a part of a shape that is probably left over from drawing. `SameAs`: the\nindex of an earlier area with the same boundary. `Existing`: a field of the farm with the same boundary."
+      },
+      "ImportedFromInfo": {
+        "required": [
+          "fileName",
+          "format"
+        ],
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          }
+        },
+        "description": "The file an imported field came from, and its format, for example \"shapefile\"."
+      },
+      "ImportedInfo": {
+        "required": [
+          "fieldIds"
+        ],
+        "type": "object",
+        "properties": {
+          "fieldIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "description": "The fields an import created, in the order they were chosen."
+      },
+      "ImportFaultInfo": {
+        "required": [
+          "row",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImportFaultKind"
+          }
+        },
+        "description": "A row of the file that cannot be imported."
+      },
+      "ImportFaultKind": {
+        "enum": [
+          "NoArea",
+          "CrossesItself",
+          "OutsideWorld"
+        ]
+      },
+      "ImportFileRequest": {
+        "required": [
+          "file"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          }
+        }
+      },
+      "ImportPreviewInfo": {
+        "required": [
+          "format",
+          "columns",
+          "areas",
+          "faults",
+          "datum"
+        ],
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportAreaInfo"
+            }
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportFaultInfo"
+            }
+          },
+          "datum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "What a file contains. `Datum` is set if its positions can differ from those of a receiver by about 1 m or more."
+      },
+      "ImportRequest": {
+        "required": [
+          "file",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "fields": {
+            "type": "string"
+          }
+        },
+        "description": "`Fields` is a JSON list of what to import, each with `row`, `part` and `name`."
+      },
       "InvitationAcceptRequest": {
         "required": [
           "token",
@@ -6164,7 +6478,13 @@
           "NotInTrash",
           "TrashChanged",
           "FieldInTrash",
-          "TooManyAttempts"
+          "TooManyAttempts",
+          "ImportNotReadable",
+          "ImportPartMissing",
+          "ImportSeveralFiles",
+          "ImportCoordinateSystem",
+          "ImportNoAreas",
+          "ImportTooLarge"
         ],
         "description": "Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010)."
       },
@@ -6790,7 +7110,8 @@
           "kind",
           "restoredVersionNumber",
           "changes",
-          "restoredFromTrash"
+          "restoredFromTrash",
+          "importedFrom"
         ],
         "type": "object",
         "properties": {
@@ -6854,9 +7175,19 @@
                 "$ref": "#/components/schemas/TrashDeletionInfo"
               }
             ]
+          },
+          "importedFrom": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImportedFromInfo"
+              }
+            ]
           }
         },
-        "description": "A version in the history, by a device or by `Person` in the web interface, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02)."
+        "description": "A version in the history, by a device or by `Person` in the web interface, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a\nrestore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02);\n`ImportedFrom` for an import (IO-07)."
       },
       "VersionKind": {
         "enum": [
@@ -6865,7 +7196,8 @@
           "Restore",
           "Resolution",
           "VariantRestored",
-          "AttentionApplied"
+          "AttentionApplied",
+          "Import"
         ]
       }
     }
@@ -6891,6 +7223,9 @@
     },
     {
       "name": "Fields"
+    },
+    {
+      "name": "Import"
     },
     {
       "name": "Notices and attention entries"

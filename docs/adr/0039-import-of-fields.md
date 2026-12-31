@@ -24,6 +24,8 @@ The formats differ in how a file is read, but not in what happens afterwards: th
 - Each separate part of a shape becomes a field of its own. AgOpenGPS takes every ring after the first for a hole.
 - The user puts the names together from columns and text, and can change single names. The server stores the resulting name.
 - An import only creates fields. It never changes an existing one. Areas whose boundary or name the farm already has are pointed out and not selected.
+- Areas that repeat a boundary of the same file, and separate parts smaller than 50 m², are not selected either.
+- A file can hold the fields of a whole region. The number of fields is therefore not limited, only the size of the file (10 MB, 50 MB unpacked) and the boundary points (500,000), because reading them takes memory. A search and a filter by column help to find the own fields.
 - Owners and members can import.
 
 ### Storage

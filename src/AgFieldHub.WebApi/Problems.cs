@@ -145,11 +145,30 @@ public enum ProblemCode
 
     /// <summary>Too many failed attempts from this address; <c>RetryAfterSeconds</c> says when to try again (NFR-10).</summary>
     TooManyAttempts,
+
+    /// <summary>The file to import is damaged or has another format (IO-07).</summary>
+    ImportNotReadable,
+
+    /// <summary>A part of the shapefile is missing; <c>Detail</c> is its ending, for example ".prj" (IO-09).</summary>
+    ImportPartMissing,
+
+    /// <summary>The zip file contains more than one shapefile (IO-09).</summary>
+    ImportSeveralFiles,
+
+    /// <summary>The coordinate system of the file is not supported; <c>Detail</c> is its name (IO-09).</summary>
+    ImportCoordinateSystem,
+
+    /// <summary>The file to import contains no areas (IO-07).</summary>
+    ImportNoAreas,
+
+    /// <summary>The file to import is larger than allowed, also when unpacked (IO-07).</summary>
+    ImportTooLarge,
 }
 
 /// <summary>
 /// The body of a failed request. <c>RetryAfterSeconds</c> is set for <see cref="ProblemCode.TooManyAttempts"/>;
-/// <c>Detail</c> for <see cref="ProblemCode.EmailFailed"/>: the mail server's reason, which is technical and not translated.
+/// <c>Detail</c> for <see cref="ProblemCode.EmailFailed"/>: the mail server's reason, which is technical and not translated, and for
+/// problems with a file to import: what the texts name.
 /// <c>Farms</c> for <see cref="ProblemCode.DeletionScheduled"/>: the names of the farms deleted together with the account.
 /// </summary>
 public sealed record ApiError(ProblemCode Code, int? RetryAfterSeconds = null, string? Detail = null, string?[]? Farms = null);

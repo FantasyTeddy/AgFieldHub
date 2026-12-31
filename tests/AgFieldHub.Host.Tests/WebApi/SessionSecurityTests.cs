@@ -161,13 +161,13 @@ public sealed class SessionSecurityTests(AgFieldHubFactory factory) : IClassFixt
             .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/app/api/", StringComparison.Ordinal) == true)
             .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
                 .Where(method => method is not ("GET" or "HEAD" or "OPTIONS"))
-                .Select(method => (Method: method, Path: Path(endpoint))))
+                .Select(method => (Method: method, Path: Path(endpoint), Endpoint: endpoint)))
             .ToList();
 
         Assert.True(unsafeEndpoints.Count >= 7, $"Only {unsafeEndpoints.Count} endpoints found.");
-        foreach (var (method, path) in unsafeEndpoints)
+        foreach (var (method, path, endpoint) in unsafeEndpoints)
         {
-            using var response = await client.SendAsync(new HttpMethod(method), path, new { });
+            using var response = await client.SendAsync(new HttpMethod(method), path, WebClient.BodyFor(endpoint, new { }));
             Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"{method} {path}: {response.StatusCode}");
             var error = await response.Content.ReadFromJsonAsync<ApiErrorDto>(WebClient.Json, Cancellation);
             Assert.True(error?.Code == "Antiforgery", $"{method} {path}: {error?.Code}");

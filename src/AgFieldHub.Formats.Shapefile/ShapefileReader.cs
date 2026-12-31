@@ -13,11 +13,7 @@ public sealed class ShapefileReader : IImportReader
         var archive = ShapefileArchive.Open(data);
         var coordinates = CoordinateSystem.Read(archive.Projection);
         var shapes = ShapeTable.Read(archive.Shapes);
-        var table = AttributeTable.Read(archive.Attributes, archive.CodePage);
-        if (table.Rows.Count != shapes.Count)
-        {
-            throw new ImportFileException(ImportProblem.NotReadable, "The numbers of shapes and rows differ.");
-        }
+        var table = AttributeTable.Read(archive.Attributes, archive.CodePage, shapes.Count);
 
         var areas = new List<ImportArea>();
         var faults = new List<ImportFault>();

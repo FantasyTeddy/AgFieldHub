@@ -70,6 +70,7 @@ import { NewFarmPage } from "./pages/farms/NewFarmPage.tsx";
 import { ConflictPage } from "./pages/fields/ConflictPage.tsx";
 import { FieldPage } from "./pages/fields/FieldPage.tsx";
 import { FieldsPage } from "./pages/fields/FieldsPage.tsx";
+import { ImportPage } from "./pages/import/ImportPage.tsx";
 import { TrashPage } from "./pages/fields/TrashPage.tsx";
 import { NotFoundPage } from "./pages/SimplePages.tsx";
 
@@ -475,6 +476,7 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="fields" element={<FieldsPage />} />
               <Route path="fields/trash" element={<TrashPage />} />
+              <Route path="fields/import" element={<ImportPage />} />
               <Route path="fields/:id" element={<FieldPage />} />
               <Route
                 path="fields/:id/conflicts/:conflictId"

@@ -16,6 +16,9 @@ export function useErrorText(): (error: unknown) => string {
           ? t("errors.TooManyAttempts", { count: error.retryAfterSeconds ?? 1 })
           : error.code === "EmailFailed"
             ? t("errors.EmailFailed", { detail: error.detail ?? "" })
-            : t(`errors.${error.code}`)
+            : error.code === "ImportPartMissing" ||
+                error.code === "ImportCoordinateSystem"
+              ? t(`errors.${error.code}`, { detail: error.detail ?? "" })
+              : t(`errors.${error.code}`)
         : t("errors.Unexpected");
 }

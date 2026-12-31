@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 
 namespace AgFieldHub.Host.Tests;
@@ -58,6 +60,12 @@ public sealed class WebClient : IDisposable
 
     public Task<HttpResponseMessage> DeleteAsync(string path) => SendAsync(HttpMethod.Delete, path, null);
 
+    /// <summary>A body of the type an endpoint takes, for tests that go through all of them: an empty form, or the given JSON.</summary>
+    public static object BodyFor(Endpoint endpoint, object json) =>
+        endpoint.Metadata.GetMetadata<IAcceptsMetadata>()?.ContentTypes.Contains("multipart/form-data") == true
+            ? new MultipartFormDataContent { { new StringContent(string.Empty), "nothing" } }
+            : json;
+
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body)
     {
         if (path.StartsWith("~/", StringComparison.Ordinal))
@@ -68,7 +76,7 @@ public sealed class WebClient : IDisposable
         using var request = new HttpRequestMessage(method, path);
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body, options: Json);
+            request.Content = body as HttpContent ?? JsonContent.Create(body, options: Json);
         }
 
         var token = AntiforgeryTokenOverride ?? Cookies.GetCookies(_client.BaseAddress!)[_tokenCookie]?.Value;

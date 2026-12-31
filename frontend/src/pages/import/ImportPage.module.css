@@ -1,0 +1,461 @@
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 16px;
+  border: 2px dashed var(--app-control-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.drop[data-over] {
+  border-color: var(--mantine-color-text);
+  background: var(--app-quiet);
+}
+
+.fileName {
+  overflow-wrap: anywhere;
+}
+
+.faults {
+  padding: 10px 14px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--app-notice-surface);
+  color: var(--app-on-notice-surface);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.faults summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faults summary::-webkit-details-marker {
+  display: none;
+}
+
+.faults[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.faults ul {
+  max-height: 14rem;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* A column of the file, in a name or a filter. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px 12px;
+  border-radius: 99px;
+  background: var(--app-selected);
+  color: var(--app-on-selected);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pill :global(.mantine-CloseButton-root) {
+  margin-right: -8px;
+  border-radius: 50%;
+}
+
+.pill :global(.mantine-CloseButton-root):hover {
+  background: rgb(0 0 0 / 0.12);
+}
+
+.pillButton {
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pillButton:hover {
+  text-decoration: underline;
+}
+
+.patternLine {
+  min-width: 0;
+  padding-top: 4px;
+  line-height: 2;
+  white-space: pre-wrap;
+}
+
+.patternLine .pill {
+  margin-inline: 4px;
+}
+
+.patternLine > :first-child .pill:first-child {
+  margin-left: 0;
+}
+
+.all {
+  margin-top: 10px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+
+.area {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 5px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.select {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 4px 4px 0;
+  cursor: pointer;
+}
+
+.name {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.name:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.name svg {
+  color: var(--mantine-color-dimmed);
+  vertical-align: -2px;
+}
+
+.name small {
+  display: block;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.name small[data-dimmed] {
+  color: var(--mantine-color-dimmed);
+}
+
+.size {
+  white-space: nowrap;
+}
+
+/* The windows for the filter and the names: only what is long scrolls, and the buttons stay in view. */
+.windowBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 32px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.windowFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 32px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+}
+
+.two > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.columnTitle {
+  margin: 0 0 4px;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.choices {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 3px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.choices li + li {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice:hover,
+.choice[aria-current] {
+  background: var(--app-quiet);
+}
+
+.choice > svg {
+  flex: none;
+}
+
+.namesForm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The name as one input with columns in it. */
+.pattern {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-control-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  cursor: text;
+}
+
+.pattern:focus-within {
+  outline: 2px solid var(--mantine-color-anchor);
+  outline-offset: 1px;
+}
+
+.part,
+.lastPart {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.lastPart {
+  flex: 1;
+}
+
+/* As wide as its text, which lies invisibly behind the input. The space on both sides of it is equal. */
+.textBox {
+  display: inline-grid;
+  min-width: 10px;
+  padding: 0 4px;
+}
+
+.part:first-child .textBox {
+  padding-left: 0;
+}
+
+.part:first-child .textBox[data-value=""] {
+  min-width: 2px;
+  padding-right: 0;
+}
+
+.lastPart .textBox {
+  flex: 1;
+}
+
+.textBox::after,
+.textBox input {
+  grid-area: 1 / 1;
+  padding: 3px 0;
+  font: inherit;
+  white-space: pre;
+}
+
+.textBox::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+}
+
+.part .textBox::after {
+  content: attr(data-value);
+}
+
+.textBox input {
+  /* An input has a width of its own, which must not count. */
+  width: 0;
+  min-width: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+}
+
+.table {
+  flex: 1;
+  min-height: 9rem;
+  margin-top: 16px;
+  overflow: auto;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table th,
+.table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  max-width: 190px;
+  overflow: hidden;
+  padding-left: 27px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.table thead tr > th:first-child {
+  z-index: 2;
+}
+
+.table [data-used] {
+  background: var(--app-quiet);
+  font-weight: 600;
+}
+
+.columnButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 13px 3px 9px;
+  border: 1px solid var(--app-control-border);
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.columnButton:hover {
+  background: var(--app-quiet);
+}
+
+.columnButton[aria-pressed="true"] {
+  padding-left: 13px;
+  border-color: var(--app-selected);
+  background: var(--app-selected);
+  color: var(--app-on-selected);
+}
+
+.namedShape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 48em) {
+  .windowBody {
+    padding: 16px 20px;
+  }
+
+  .windowFooter {
+    padding: 12px 20px;
+  }
+
+  .windowFooter > * {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+
+  /* The table has little room there: the texts scroll with it. */
+  .namesBody {
+    overflow-y: auto;
+  }
+
+  .table {
+    flex: 1 0 16rem;
+  }
+
+  .table tr > th:first-child {
+    min-width: 134px;
+    max-width: 150px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table tbody .namedShape > :first-child {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px;
+  }
+
+  .table td {
+    padding-left: 20px;
+  }
+}

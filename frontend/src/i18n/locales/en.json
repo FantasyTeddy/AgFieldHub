@@ -201,7 +201,8 @@
         "VariantRestored": "Replaced version restored by {{source}}",
         "AttentionApplied": "Uploaded values used by {{source}}",
         "AttentionDismissed": "Current values kept by {{source}}",
-        "TrashRestored": "Restored from the trash by {{source}}"
+        "TrashRestored": "Restored from the trash by {{source}}",
+        "Import": "Imported from a file by {{source}}"
       },
       "web": {
         "Upload": "Uploaded, version {{number}}",
@@ -214,7 +215,8 @@
         "VariantRestored": "You restored the replaced version",
         "AttentionApplied": "You used the uploaded values",
         "AttentionDismissed": "You kept the current values",
-        "TrashRestored": "You restored it from the trash"
+        "TrashRestored": "You restored it from the trash",
+        "Import": "You imported from a file"
       }
     },
     "welcome": {
@@ -228,7 +230,7 @@
   },
   "fields": {
     "title": "Fields",
-    "empty": "No fields yet. Fields appear here once a device uploads them from AgOpenGPS.",
+    "empty": "No fields yet. Fields appear here once a device uploads them from AgOpenGPS, or when they are imported from a file.",
     "conflict": "Conflict",
     "duplicate": {
       "title": "This may be the same field as <field>{{other}}</field>",
@@ -273,8 +275,12 @@
         "restoredVersion": "Version {{number}} restored by {{person}}",
         "resolution": "Conflict resolved by {{person}}",
         "variantRestored": "Replaced version restored by {{person}}",
-        "attentionApplied": "Uploaded values used by {{person}}"
-      }
+        "attentionApplied": "Uploaded values used by {{person}}",
+        "importedShapefile": "Imported by {{person}} from shapefile {{file}}",
+        "imported": "Imported by {{person}} from {{file}}"
+      },
+      "importedShapefile": "Imported from shapefile {{file}}",
+      "imported": "Imported from {{file}}"
     },
     "parts": {
       "Name": "Name",
@@ -602,7 +608,13 @@
     "AlreadyMember": "This person is already a member of the farm.",
     "TooManyFarms": "You own 50 farms already. That is the highest number.",
     "TooManyInvitations": "This farm has 20 open invitations. Cancel one, or wait until one is used or expires.",
-    "InvitationGone": "This invitation was already used or cancelled."
+    "InvitationGone": "This invitation was already used or cancelled.",
+    "ImportNotReadable": "This file cannot be read as a shapefile. It must be a zip file with at least the files .shp, .dbf and .prj.",
+    "ImportPartMissing": "The zip file contains no {{detail}} file. It is part of the shapefile.",
+    "ImportSeveralFiles": "The zip file contains more than one shapefile. Only one can be imported at a time.",
+    "ImportCoordinateSystem": "The coordinate system of the file is not supported: {{detail}}. Supported are, for example, WGS84 and UTM.",
+    "ImportNoAreas": "The file contains no areas. Fields need a boundary.",
+    "ImportTooLarge": "The file is too large. It can have up to 10 MB, 50 MB unpacked, and 500,000 boundary points."
   },
   "map": {
     "roleDescription": "Map"
@@ -992,5 +1004,95 @@
     "alreadyMember": "You are already a member of this farm.",
     "open": "Open AgFieldHub",
     "done": "You are now a member of {{farm}}."
+  },
+  "import": {
+    "link": "Import",
+    "title": "Import fields",
+    "choose": "Choose file",
+    "drop": "or drop it here",
+    "shapefileHelp": "A shapefile as a zip file, up to 10 MB. It contains at least the files .shp, .dbf and .prj.",
+    "help": "Boundaries and names are imported. Fields that are already in AgFieldHub do not change.",
+    "other": "Other file",
+    "mapLabel": "Map of the fields to import",
+    "list": "Fields in the file",
+    "numbered": "Field {{number}}",
+    "fields_one": "1 field",
+    "fields_other": "{{count, number}} fields",
+    "selected_one": "{{selected, number}} of 1 field selected",
+    "selected_other": "{{selected, number}} of {{count, number}} fields selected",
+    "search": "Search names and values",
+    "clearSearch": "Clear search",
+    "noMatch": "No fields found.",
+    "all": "All fields",
+    "allFound_one": "1 field found",
+    "allFound_other": "All {{count, number}} fields found",
+    "hidden_one": "1 selected field is not shown.",
+    "hidden_other": "{{count, number}} selected fields are not shown.",
+    "deselect": "Deselect",
+    "name": "Name",
+    "rename": "Change name",
+    "sameAsExisting": "Same boundary as <b>{{name}}</b>",
+    "sameInFile": "Same boundary as <b>{{name}}</b> in this file",
+    "nameExists": "Name already in AgFieldHub",
+    "part": "Part {{part}} of {{parts}}",
+    "tinyPart": "Part {{part}} of {{parts}}, smaller than 50 m²",
+    "insteadOf": "Instead of {{name}}",
+    "action": "Import",
+    "actionCount_one": "Import 1 field",
+    "actionCount_other": "Import {{count, number}} fields",
+    "done_one": "1 field imported.",
+    "done_other": "{{count, number}} fields imported.",
+    "legend": {
+      "selected": "Selected",
+      "unselected": "Not selected",
+      "existing": "Already in AgFieldHub"
+    },
+    "faults": {
+      "title_one": "1 field cannot be imported",
+      "title_other": "{{count, number}} fields cannot be imported",
+      "NoArea": "Row {{row}}: there is no area.",
+      "CrossesItself": "Row {{row}}: the boundary crosses itself.",
+      "OutsideWorld": "Row {{row}}: the position is not on the earth."
+    },
+    "datum": {
+      "title": "The positions in this file use {{datum}}.",
+      "upTo2": "They fit if the tractor's corrections use {{datum}} too, as those of many RTK networks do. With corrections in the global system, such as satellite services, the fields are off by 1 to 2 m.",
+      "upTo1": "They fit if the tractor's corrections use {{datum}} too, as those of many RTK networks do. With corrections in the global system, such as satellite services, the fields are off by up to 1 m."
+    },
+    "names": {
+      "heading": "Names",
+      "title": "Set names",
+      "change": "Change",
+      "onlyNumbered": "The fields are only numbered so far. Names cannot be changed in AgFieldHub later.",
+      "label": "Name of each field",
+      "help": "Choose the columns in the table. Text can be typed before, between and after them.",
+      "text": "Text {{number}}",
+      "remove": "Remove {{column}}",
+      "table": "Values of the file",
+      "name": "Name",
+      "typed": "Name typed in the list",
+      "equal_one": "1 field would have a name that occurs more than once. It gets a number, for example (1).",
+      "equal_other": "{{count, number}} fields would have a name that occurs more than once. They get a number, for example (1).",
+      "characters": "Names cannot contain \\ / : * ? \" < > |. They are replaced by a hyphen.",
+      "use": "Use names"
+    },
+    "filter": {
+      "title": "Filter",
+      "columns": "Columns",
+      "column": "Column",
+      "choose": "Choose a column on the left.",
+      "active_one": "1 selected",
+      "active_other": "{{count, number}} selected",
+      "values_one": "1 value",
+      "values_other": "{{count, number}} values",
+      "search": "Search values",
+      "noValues": "No values found.",
+      "empty": "(empty)",
+      "backTo": "Columns: {{column}}",
+      "remove": "Remove filter",
+      "removeColumn": "Remove filter {{column}}",
+      "show_one": "Show 1 field",
+      "show_other": "Show {{count, number}} fields"
+    }
   }
 }

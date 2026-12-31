@@ -18,6 +18,7 @@ public sealed record FieldListItem(
 /// <summary>
 /// A field with its history (UI-05). <c>Changes</c> holds, for each version, how it differs from its predecessor; the first
 /// version adds every part. <c>TrashedByUserId</c> is who moved it to the trash in the web interface, if it is there.
+/// <c>ImportFormat</c> is the format of the file an imported field came from.
 /// </summary>
 public sealed record FieldView(
     Field Field,
@@ -27,7 +28,8 @@ public sealed record FieldView(
     IReadOnlyDictionary<Guid, IReadOnlyList<PartDifference>> Changes,
     int OpenConflicts,
     IReadOnlyDictionary<Guid, Activity?> RestoredFromTrash,
-    Guid? TrashedByUserId);
+    Guid? TrashedByUserId,
+    string? ImportFormat);
 
 /// <summary>A field in the trash (DEL-01), with its current state and who moved it there in the web interface.</summary>
 public sealed record TrashItem(Field Field, FieldState State, double Area, Guid? TrashedByUserId);
@@ -145,7 +147,8 @@ public sealed class FieldViews(IFieldReadStore store, IOriginalFileStore files, 
             await store.CountOpenConflictsAsync(field.Id, cancellationToken),
             restoredFromTrash,
             trashActivities.LastOrDefault(activity => activity.Kind == ActivityKind.Deletion
-                && activity.Time == field.TrashedAt && activity.DeviceId == field.TrashedByDeviceId)?.UserId);
+                && activity.Time == field.TrashedAt && activity.DeviceId == field.TrashedByDeviceId)?.UserId,
+            versions[0] is { Import: not null, OriginalHash: { } hash } ? await store.FindOriginalFormatAsync(hash, cancellationToken) : null);
     }
 
     /// <summary>

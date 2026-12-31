@@ -18,7 +18,7 @@ public static class WebApiEndpoints
 
     public static IEndpointRouteBuilder MapAgFieldHubWebApi(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup(PathPrefix).AddEndpointFilter(Antiforgery.ValidateAsync).WithMetadata(new BodySizeLimit());
+        var api = app.MapGroup(PathPrefix).AddEndpointFilter(Antiforgery.ValidateAsync).WithMetadata(new BodySizeLimit(MaximumBodySize));
 
         // Reachable without login.
         api.MapSessionEndpoints();
@@ -50,6 +50,7 @@ public static class WebApiEndpoints
         farm.MapDeviceEndpoints();
         farm.MapFieldEndpoints();
         farm.MapFieldActionEndpoints();
+        farm.MapImportEndpoints();
         farm.MapConflictEndpoints();
         farm.MapEntryEndpoints();
         farm.MapTrashEndpoints();
@@ -60,8 +61,8 @@ public static class WebApiEndpoints
         return app;
     }
 
-    private sealed class BodySizeLimit : IRequestSizeLimitMetadata
+    internal sealed class BodySizeLimit(long maximum) : IRequestSizeLimitMetadata
     {
-        public long? MaxRequestBodySize => MaximumBodySize;
+        public long? MaxRequestBodySize => maximum;
     }
 }

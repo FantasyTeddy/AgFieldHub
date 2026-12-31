@@ -50,7 +50,11 @@ public sealed class LoginThrottleTests
             .Where(endpoint => endpoint.RoutePattern.RawText != "/app/api/{**path}").ToList();
 
         Assert.NotEmpty(endpoints);
-        Assert.All(endpoints, endpoint => Assert.InRange(endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize ?? long.MaxValue, 1, 1_000_000));
+        // The import takes files.
+        Assert.All(endpoints, endpoint => Assert.InRange(
+            endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize ?? long.MaxValue,
+            1,
+            endpoint.RoutePattern.RawText!.Contains("/import", StringComparison.Ordinal) ? 14_000_000 : 1_000_000));
     }
 
     [Fact]

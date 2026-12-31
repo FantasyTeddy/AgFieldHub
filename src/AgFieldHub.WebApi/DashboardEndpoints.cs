@@ -118,7 +118,7 @@ public sealed record DashboardDeviceInfo(Guid Id, string Name, DateTimeOffset? L
 
 /// <summary>
 /// An activity entry: what happened to which field, by which device (<c>DeviceId</c> null: <c>Person</c> in the web
-/// interface), and the version it created, if any.
+/// interface), and the version it created, if any. <c>FieldCount</c> is how many fields an import created; the entry names the first.
 /// </summary>
 public sealed record ActivityInfo(
     DateTimeOffset Time,
@@ -128,7 +128,8 @@ public sealed record ActivityInfo(
     Guid? DeviceId,
     string? DeviceName,
     PersonInfo? Person,
-    int? VersionNumber)
+    int? VersionNumber,
+    int? FieldCount)
 {
     internal static ActivityInfo From(ActivityEntry entry, IReadOnlyDictionary<Guid, string> deviceNames, People people) => new(
         entry.Activity.Time,
@@ -138,5 +139,6 @@ public sealed record ActivityInfo(
         entry.Activity.DeviceId,
         FieldDetailInfo.DeviceName(entry.Activity.DeviceId, deviceNames),
         people.Find(entry.Activity.UserId),
-        entry.VersionNumber);
+        entry.VersionNumber,
+        entry.Activity.FieldCount);
 }

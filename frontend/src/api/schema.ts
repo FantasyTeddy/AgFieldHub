@@ -2589,6 +2589,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/app/api/farms/{farmId}/import/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["ImportFileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPreviewInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app/api/farms/{farmId}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    farmId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["ImportRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportedInfo"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/app/api/farms/{farmId}/fields/{id}/conflicts": {
         parameters: {
             query?: never;
@@ -4228,7 +4328,7 @@ export interface components {
         AccountState: "Active" | "Disabled" | "DeletionScheduled" | null;
         /**
          * @description An activity entry: what happened to which field, by which device (`DeviceId` null: `Person` in the web
-         *     interface), and the version it created, if any.
+         *     interface), and the version it created, if any. `FieldCount` is how many fields an import created; the entry names the first.
          */
         ActivityInfo: {
             /** Format: date-time */
@@ -4243,9 +4343,11 @@ export interface components {
             person: null | components["schemas"]["PersonInfo"];
             /** Format: int32 */
             versionNumber: null | number;
+            /** Format: int32 */
+            fieldCount: null | number;
         };
         /** @enum {unknown} */
-        ActivityKind: "Upload" | "Deletion" | "Restoration" | "Conflict" | "VersionRestored" | "ConflictResolved" | "NoticeConfirmed" | "VariantRestored" | "AttentionApplied" | "AttentionDismissed" | "TrashRestored";
+        ActivityKind: "Upload" | "Deletion" | "Restoration" | "Conflict" | "VersionRestored" | "ConflictResolved" | "NoticeConfirmed" | "VariantRestored" | "AttentionApplied" | "AttentionDismissed" | "TrashRestored" | "Import";
         AdminRoleRequest: {
             isAdmin: boolean;
         };
@@ -4284,7 +4386,8 @@ export interface components {
         };
         /**
          * @description The body of a failed request. `RetryAfterSeconds` is set for ProblemCode.TooManyAttempts;
-         *     `Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated.
+         *     `Detail` for ProblemCode.EmailFailed: the mail server's reason, which is technical and not translated, and for
+         *     problems with a file to import: what the texts name.
          *     `Farms` for ProblemCode.DeletionScheduled: the names of the farms deleted together with the account.
          */
         ApiError: {
@@ -4587,6 +4690,11 @@ export interface components {
             receiptId: string;
             kind: components["schemas"]["EntryKind"];
         };
+        ExistingFieldInfo: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         /** @description What happens to a farm when the user deletes their account. The candidates are set if it needs a new owner. */
         FarmAtDeletionInfo: {
             /** Format: uuid */
@@ -4772,6 +4880,61 @@ export interface components {
             /** Format: uuid */
             currentVersionId: string;
         };
+        /** Format: binary */
+        IFormFile: string;
+        /**
+         * @description An area that can become a field. `Tiny`: a part of a shape that is probably left over from drawing. `SameAs`: the
+         *     index of an earlier area with the same boundary. `Existing`: a field of the farm with the same boundary.
+         */
+        ImportAreaInfo: {
+            /** Format: int32 */
+            row: number;
+            /** Format: int32 */
+            part: number;
+            /** Format: int32 */
+            parts: number;
+            values: string[];
+            boundary: components["schemas"]["BoundaryInfo"];
+            /** Format: double */
+            area: number;
+            tiny: boolean;
+            /** Format: int32 */
+            sameAs: null | number;
+            existing: null | components["schemas"]["ExistingFieldInfo"];
+        };
+        /** @description The file an imported field came from, and its format, for example "shapefile". */
+        ImportedFromInfo: {
+            fileName: string;
+            format: string;
+        };
+        /** @description The fields an import created, in the order they were chosen. */
+        ImportedInfo: {
+            fieldIds: string[];
+        };
+        /** @description A row of the file that cannot be imported. */
+        ImportFaultInfo: {
+            /** Format: int32 */
+            row: number;
+            kind: components["schemas"]["ImportFaultKind"];
+        };
+        /** @enum {unknown} */
+        ImportFaultKind: "NoArea" | "CrossesItself" | "OutsideWorld";
+        ImportFileRequest: {
+            file: components["schemas"]["IFormFile"];
+        };
+        /** @description What a file contains. `Datum` is set if its positions can differ from those of a receiver by about 1 m or more. */
+        ImportPreviewInfo: {
+            format: string;
+            columns: string[];
+            areas: components["schemas"]["ImportAreaInfo"][];
+            faults: components["schemas"]["ImportFaultInfo"][];
+            datum: null | string;
+        };
+        /** @description `Fields` is a JSON list of what to import, each with `row`, `part` and `name`. */
+        ImportRequest: {
+            file: components["schemas"]["IFormFile"];
+            fields: string;
+        };
         InvitationAcceptRequest: {
             token: string;
             name: string;
@@ -4936,7 +5099,7 @@ export interface components {
          * @description Why a request failed. The web interface shows a translated text for each code, so the server sends no texts (ADR-0010).
          * @enum {unknown}
          */
-        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "AccountNeeded" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "FarmLocked" | "FarmsNeedChoice" | "NotAMember" | "AlreadyMember" | "TooManyFarms" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts";
+        ProblemCode: "Antiforgery" | "InvalidLogin" | "AccountDisabled" | "EmailNotConfirmed" | "DeletionScheduled" | "InvalidLogRetention" | "TextTooLong" | "InvalidServerAddress" | "WrongSetupCode" | "AlreadySetUp" | "InvalidEmailSettings" | "EmailFailed" | "RegistrationClosed" | "AccountNeeded" | "LastAdmin" | "OwnAccount" | "InvalidLink" | "InvalidRequest" | "InvalidName" | "NameRequired" | "OwnerRequired" | "LastOwner" | "FarmLocked" | "FarmsNeedChoice" | "NotAMember" | "AlreadyMember" | "TooManyFarms" | "TooManyInvitations" | "InvitationGone" | "InvalidDeviceName" | "DeviceInHistory" | "AlreadyCurrent" | "FieldChanged" | "AlreadyResolved" | "AlreadyHandled" | "WrongPassword" | "InvalidEmail" | "EmailTaken" | "PasswordTooShort" | "PasswordTooCommon" | "NotInTrash" | "TrashChanged" | "FieldInTrash" | "TooManyAttempts" | "ImportNotReadable" | "ImportPartMissing" | "ImportSeveralFiles" | "ImportCoordinateSystem" | "ImportNoAreas" | "ImportTooLarge";
         /** @description A sign-up, with the language of the page for the confirmation mail. */
         RegistrationRequest: {
             name: string;
@@ -5132,7 +5295,8 @@ export interface components {
         };
         /**
          * @description A version in the history, by a device or by `Person` in the web interface, with what it changed compared with its predecessor. `RestoredVersionNumber` is set for a
-         *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02).
+         *     restore; `RestoredFromTrash` for an upload that restored the field from the trash (DEL-02);
+         *     `ImportedFrom` for an import (IO-07).
          */
         VersionInfo: {
             /** Format: uuid */
@@ -5150,9 +5314,10 @@ export interface components {
             restoredVersionNumber: null | number;
             changes: components["schemas"]["PartDifferenceInfo"][];
             restoredFromTrash: null | components["schemas"]["TrashDeletionInfo"];
+            importedFrom: null | components["schemas"]["ImportedFromInfo"];
         };
         /** @enum {unknown} */
-        VersionKind: "Upload" | "Change" | "Restore" | "Resolution" | "VariantRestored" | "AttentionApplied";
+        VersionKind: "Upload" | "Change" | "Restore" | "Resolution" | "VariantRestored" | "AttentionApplied" | "Import";
     };
     responses: never;
     parameters: never;

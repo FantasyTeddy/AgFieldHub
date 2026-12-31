@@ -31,14 +31,15 @@ public class ShapefileReaderTests
 
     [Theory]
     [InlineData("wgs84", null)]
-    [InlineData("utm32_etrs", null)]
     [InlineData("gda2020", null)]
     [InlineData("webmerc", null)]
     [InlineData("nad83", "NAD83")]
     [InlineData("utm15_gdal", "NAD83")]
     [InlineData("iowa_n_ft", "NAD83")]
     [InlineData("vicgrid", "GDA94")]
-    public void The_datum_is_named_if_it_differs_by_more_than_a_metre(string name, string? datum) =>
+    [InlineData("utm32_etrs", "ETRS89")]
+    [InlineData("lambert93", "ETRS89")]
+    public void The_datum_is_named_if_it_differs_by_a_metre(string name, string? datum) =>
         Assert.Equal(datum, Read($"crs_{name}").Datum);
 
     /// <summary>The successor of NAD83. No program we have writes it yet, so the spelling is an assumption.</summary>
@@ -131,6 +132,35 @@ public class ShapefileReaderTests
     public void Too_much_content_is_refused_whatever_the_zip_file_claims() =>
         AssertRefused(ImportProblem.TooLarge, Repack("shapes", files => files.Select(file =>
             file.Name.EndsWith(".dbf", StringComparison.Ordinal) ? (file.Name, new byte[ShapefileArchive.MaximumSize]) : file)));
+
+    /// <summary>A few kilobytes can claim very many rows and columns, which would fill the memory of the server.</summary>
+    [Theory]
+    [InlineData(100_000, 0, 1, ImportProblem.NotReadable)]
+    [InlineData(1, 0, 100_000, ImportProblem.NotReadable)]
+    [InlineData(100_000, 1, 100_000, ImportProblem.TooLarge)]
+    public void A_table_with_too_many_values_is_refused_before_it_is_read(int rows, byte columnSize, int shapes, ImportProblem problem)
+    {
+        const int columns = 400;
+        var rowSize = 1 + (columns * columnSize);
+        var start = 32 + (columns * 32) + 1;
+        var table = new byte[start + (rows * rowSize)];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(table.AsSpan(4), rows);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(table.AsSpan(8), (ushort)start);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(table.AsSpan(10), (ushort)rowSize);
+        for (var i = 0; i < columns; i++)
+        {
+            table[32 + (i * 32)] = (byte)'A';
+            table[32 + (i * 32) + 16] = columnSize;
+        }
+
+        table[start - 1] = 0x0D;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var exception = Assert.Throws<ImportFileException>(() => AttributeTable.Read(table, null, shapes));
+
+        Assert.Equal(problem, exception.Problem);
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
+    }
 
     [Theory]
     [InlineData("")]

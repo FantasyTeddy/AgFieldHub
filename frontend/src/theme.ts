@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  Checkbox,
   Chip,
   createTheme,
   defaultVariantColorsResolver,
@@ -153,6 +154,10 @@ export const theme = createTheme({
     Input: Input.extend({ classNames: { input: classes.inputControl } }),
     // Said by screen readers when it appears.
     InputError: Input.Error.extend({ defaultProps: { role: "alert" } }),
+    Checkbox: Checkbox.extend({
+      defaultProps: { radius: "xs" },
+      classNames: { input: classes.checkboxControl },
+    }),
     Radio: Radio.extend({ classNames: { radio: classes.radioControl } }),
     Button: Button.extend({
       // Named, because Mantine asks for the colours above only when a variant is given.

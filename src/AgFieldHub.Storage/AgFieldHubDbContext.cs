@@ -180,6 +180,9 @@ public sealed class AgFieldHubDbContext(DbContextOptions<AgFieldHubDbContext> op
             version.Property(v => v.Change).HasConversion(
                 change => change == null ? null : JsonSerializer.Serialize(change, StateJsonOptions),
                 json => json == null ? null : JsonSerializer.Deserialize<RecordedChange>(json, StateJsonOptions));
+            version.Property(v => v.Import).HasConversion(
+                import => import == null ? null : JsonSerializer.Serialize(import, StateJsonOptions),
+                json => json == null ? null : JsonSerializer.Deserialize<ImportSource>(json, StateJsonOptions));
         });
 
         builder.Entity<DeviceBase>(deviceBase =>

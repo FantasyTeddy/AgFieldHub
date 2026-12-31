@@ -19,6 +19,7 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
         var differences = new List<Guid>();
         var states = new Dictionary<Guid, FieldState>();
         Guid? fieldId = null;
+        (string Hash, IReadOnlyDictionary<(int Row, int Part), ImportArea> Areas)? lastImport = null;
 
         await foreach (var (version, format) in store.GetAllVersionsAsync(cancellationToken))
         {
@@ -29,6 +30,26 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
             }
 
             var predecessor = version.PredecessorId is { } id ? states[id] : null;
+            if (version.Kind == VersionKind.Import)
+            {
+                // The fields of an import follow each other and share their original, so it is read once for all of them.
+                if (version.OriginalHash is { } importHash && lastImport?.Hash != importHash)
+                {
+                    lastImport = (importHash, ReadAreas(await files.ReadAsync(importHash, cancellationToken), format));
+                }
+
+                checkedVersions++;
+                var area = version.Import is { } import ? lastImport?.Areas.GetValueOrDefault((import.Row, import.Part)) : null;
+                if (area is null || !FieldStateComparison.AreNearlyIdentical(
+                    VersionStates.Rebuild(version, null, null, null, imported: area), version.State))
+                {
+                    differences.Add(version.Id);
+                }
+
+                states[version.Id] = version.State;
+                continue;
+            }
+
             var original = version.OriginalHash is { } hash ? await files.ReadAsync(hash, cancellationToken) : null;
             var reader = format is null ? null : formats.GetReader(format);
             var restored = version.RestoredVersionId is { } restoredId ? states.GetValueOrDefault(restoredId) : null;
@@ -52,6 +73,20 @@ public sealed class StateRebuild(IFieldStore store, IOriginalFileStore files, Fo
         }
 
         return new RebuildReport(checkedVersions, differences);
+    }
+
+    /// <summary>The areas of an imported file; none if it cannot be read, so that its fields are reported.</summary>
+    private Dictionary<(int Row, int Part), ImportArea> ReadAreas(byte[] original, string? format)
+    {
+        try
+        {
+            return (format is null ? null : formats.FindImportReader(format))?.Read(original).Areas.ToDictionary(area => (area.Row, area.Part))
+                ?? [];
+        }
+        catch (ImportFileException)
+        {
+            return [];
+        }
     }
 }
 

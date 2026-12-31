@@ -66,8 +66,10 @@ function useVersionText(): (version: VersionInfo) => string {
         | "restoredVersion"
         | "resolution"
         | "variantRestored"
-        | "attentionApplied",
-      values: { number?: number } = {},
+        | "attentionApplied"
+        | "importedShapefile"
+        | "imported",
+      values: { number?: number; file?: string } = {},
     ) =>
       version.person
         ? t(`fields.detail.by.${action}`, {
@@ -75,48 +77,56 @@ function useVersionText(): (version: VersionInfo) => string {
             person: personName(version.person),
           })
         : t(`fields.detail.${action}`, values);
-    return version.number === 1
-      ? t("fields.detail.firstVersion")
-      : inOneSentence(
-          [
-            ...(version.kind === "Restore" && version.restoredVersionNumber
-              ? [
-                  by("restoredVersion", {
-                    number: version.restoredVersionNumber,
-                  }),
-                ]
-              : []),
-            ...(version.kind === "Resolution" ? [by("resolution")] : []),
-            ...(version.restoredFromTrash
-              ? [
-                  version.restoredFromTrash.deletedAt
-                    ? deletion(
-                        version.restoredFromTrash,
-                        {
-                          device: "fields.detail.restoredFromTrash",
-                          web: "fields.detail.restoredFromTrashWeb",
-                        },
-                        {
-                          time: format.dateTime(
-                            version.restoredFromTrash.deletedAt,
-                          ),
-                        },
-                      )
-                    : t("fields.detail.restoredFromTrashUnknown"),
-                ]
-              : []),
-            ...(version.kind === "VariantRestored"
-              ? [by("variantRestored")]
-              : []),
-            ...(version.kind === "AttentionApplied"
-              ? [by("attentionApplied")]
-              : []),
-            ...(version.changes.length === 0
-              ? [t("fields.detail.noChanges")]
-              : version.changes.map(describe)),
-          ],
-          i18n.language,
-        ).join(", ");
+    const { importedFrom } = version;
+    return importedFrom
+      ? by(
+          importedFrom.format === "shapefile"
+            ? "importedShapefile"
+            : "imported",
+          { file: importedFrom.fileName },
+        )
+      : version.number === 1
+        ? t("fields.detail.firstVersion")
+        : inOneSentence(
+            [
+              ...(version.kind === "Restore" && version.restoredVersionNumber
+                ? [
+                    by("restoredVersion", {
+                      number: version.restoredVersionNumber,
+                    }),
+                  ]
+                : []),
+              ...(version.kind === "Resolution" ? [by("resolution")] : []),
+              ...(version.restoredFromTrash
+                ? [
+                    version.restoredFromTrash.deletedAt
+                      ? deletion(
+                          version.restoredFromTrash,
+                          {
+                            device: "fields.detail.restoredFromTrash",
+                            web: "fields.detail.restoredFromTrashWeb",
+                          },
+                          {
+                            time: format.dateTime(
+                              version.restoredFromTrash.deletedAt,
+                            ),
+                          },
+                        )
+                      : t("fields.detail.restoredFromTrashUnknown"),
+                  ]
+                : []),
+              ...(version.kind === "VariantRestored"
+                ? [by("variantRestored")]
+                : []),
+              ...(version.kind === "AttentionApplied"
+                ? [by("attentionApplied")]
+                : []),
+              ...(version.changes.length === 0
+                ? [t("fields.detail.noChanges")]
+                : version.changes.map(describe)),
+            ],
+            i18n.language,
+          ).join(", ");
   };
 }
 
