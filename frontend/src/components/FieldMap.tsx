@@ -35,6 +35,10 @@ export interface FieldMapProps {
   /** Outlines of several fields; each can be selected. */
   fields?: MapField[];
   onSelect?: (id: string) => void;
+  /** A click beside all fields. */
+  onSelectNone?: () => void;
+  /** The field with a white edge, without changing what the map shows. */
+  highlighted?: string | null;
   /** The content of one field, drawn solid: boundary, holes and guidance lines. */
   state?: FieldState;
   /** Other states of the same field, drawn dashed: what is not in use, or not chosen. */
@@ -237,6 +241,8 @@ export function FieldMap({
   label,
   fields,
   onSelect,
+  onSelectNone,
+  highlighted,
   state,
   others,
   conflict = false,
@@ -262,6 +268,11 @@ export function FieldMap({
   useEffect(() => {
     select.current = onSelect;
   }, [onSelect]);
+  const selectNone = useRef(onSelectNone);
+  useEffect(() => {
+    selectNone.current = onSelectNone;
+  }, [onSelectNone]);
+  const highlight = useRef<L.LayerGroup | null>(null);
 
   // Before the content is drawn, so that it already keeps clear of the card.
   useEffect(() => {
@@ -293,6 +304,8 @@ export function FieldMap({
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(created);
     content.current = L.featureGroup().addTo(created);
+    highlight.current = L.layerGroup().addTo(created);
+    created.on("click", () => selectNone.current?.());
     const labelGroup = L.layerGroup().addTo(created);
     created.on("zoomend moveend", () =>
       drawLabels(created, labelGroup, labels.current),
@@ -359,6 +372,7 @@ export function FieldMap({
       created.remove();
       map.current = null;
       content.current = null;
+      highlight.current = null;
       labels.current = [];
       shown.current = null;
     };
@@ -384,7 +398,11 @@ export function FieldMap({
       if ((!field.beside && !field.outside) || onlyBeside) {
         bounds.extend(outline.getBounds());
       }
-      outline.on("click", () => select.current?.(field.id));
+      outline.on("click", (event) => {
+        // The map would take the same click as one beside the fields.
+        L.DomEvent.stopPropagation(event);
+        select.current?.(field.id);
+      });
       [...below, outline].forEach((layer) => group.addLayer(layer));
       labels.current.push({
         name: field.name,
@@ -422,6 +440,34 @@ export function FieldMap({
     }
     current.fire("moveend");
   }, [fields, state, others, conflict]);
+
+  // After the fields, so that it lies above them.
+  useEffect(() => {
+    const group = highlight.current;
+    if (group === null) {
+      return;
+    }
+    group.clearLayers();
+    const boundary =
+      highlighted == null
+        ? undefined
+        : fields?.find(({ id }) => id === highlighted)?.boundary;
+    if (boundary) {
+      for (const [className, weight] of [
+        [classes.lineEdge, 9],
+        [classes.line, 5],
+      ] as const) {
+        group.addLayer(
+          polygon(boundary, {
+            className,
+            weight,
+            fill: false,
+            interactive: false,
+          }),
+        );
+      }
+    }
+  }, [fields, highlighted]);
 
   return (
     <section

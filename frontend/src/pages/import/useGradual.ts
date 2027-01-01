@@ -24,5 +24,10 @@ export function useGradual<T>(items: readonly T[]) {
     },
     [limit, more],
   );
-  return { shown: more ? items.slice(0, limit) : items, end };
+  /** Shows at least this many, to bring one of them into view. */
+  const reveal = useCallback(
+    (count: number) => setLimit((before) => Math.max(before, count)),
+    [],
+  );
+  return { reveal, shown: more ? items.slice(0, limit) : items, end };
 }

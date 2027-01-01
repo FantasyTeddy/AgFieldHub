@@ -45,23 +45,41 @@ test("fields are imported from a shapefile, with names from its columns and a fi
   await choose(page, texts);
 
   // The names come from two columns. Equal ones get a number.
-  await page.getByRole("button", { name: "FARM Hill Farm" }).click();
-  await page.getByRole("button", { name: "NUMBER 12" }).click();
+  for (const column of ["FARM Hill Farm", "NUMBER 12"]) {
+    await page.getByRole("button", { name: texts.import.names.add }).click();
+    await page.getByRole("menuitem", { name: column }).click();
+  }
   await expect(
     page.getByText("Hill Farm-12 (1), Hill Farm-12 (2), Lake Farm-3"),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: texts.import.names.continue, exact: true })
-    .click();
   await expect(row(page, "Lake Farm-3")).toBeChecked();
+
+  // The cursor goes on behind the last column, except on touch screens, where the keyboard would cover the list.
+  if (!(await page.evaluate(() => matchMedia("(pointer: coarse)").matches))) {
+    await expect(
+      page.getByRole("textbox", {
+        name: texts.import.names.text.replace("{{number}}", "3"),
+      }),
+    ).toBeFocused();
+  }
+
+  // A click on the map highlights the row, and selects nothing.
+  await page.locator("path.leaflet-interactive").last().click();
+  await expect(page.locator("li[aria-current]")).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
 
   // Only the fields of one farm are imported.
   await page
     .getByRole("button", { name: texts.import.filter.title, exact: true })
     .click();
-  const filter = page.getByRole("dialog");
+  const filter = page.getByRole("dialog", { name: texts.import.filter.title });
   await filter.getByRole("button", { name: "FARM" }).click();
-  await filter.getByRole("checkbox", { name: "Hill Farm" }).check();
+  await page
+    .getByRole("dialog", { name: "FARM" })
+    .getByRole("checkbox", { name: "Hill Farm" })
+    .check();
+  await expect(filter.getByRole("row")).toHaveCount(3);
+  await page.keyboard.press("Escape");
   await filter
     .getByRole("button", {
       name: texts.import.filter.show_other.replace("{{count, number}}", "2"),
@@ -89,9 +107,6 @@ test("fields are imported from a shapefile, with names from its columns and a fi
 
   // Importing again: what is there already is pointed out and not selected.
   await choose(page, texts);
-  await page
-    .getByRole("button", { name: texts.import.names.continueWithout })
-    .click();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await expect(
     page.getByText(texts.import.sameAsExisting.split("<b>")[0].trim()),

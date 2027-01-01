@@ -1,83 +1,21 @@
-import { Badge, Button, Checkbox, Text, TextInput } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
+import { Button, Checkbox, Popover, Text, TextInput } from "@mantine/core";
 import {
-  IconChevronLeft,
-  IconChevronRight,
+  IconChevronDown,
+  IconFilterFilled,
   IconSearch,
 } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportArea } from "../../api/import.ts";
+import { FieldShape } from "../../components/FieldShape.tsx";
 import { AppWindow } from "../../layout/AppWindow.tsx";
-import { useFocusAfterChange } from "../../layout/focus.ts";
+import { FilterPills } from "./FilterPills.tsx";
 import classes from "./ImportPage.module.css";
 import { compareValues, toggleValue, type ColumnFilter } from "./narrowing.ts";
 import { useGradual } from "./useGradual.ts";
 
 /** With more values than this, they can be searched. */
 const fewValues = 8;
-
-interface Column {
-  index: number;
-  name: string;
-  values: string[];
-}
-
-function Columns({
-  columns,
-  filter,
-  chosen,
-  onChoose,
-}: {
-  columns: Column[];
-  filter: ColumnFilter;
-  chosen: number | null;
-  onChoose: (column: number) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <ul className={classes.choices} aria-label={t("import.filter.columns")}>
-      {columns.map(({ index, name, values }) => {
-        const examples = values.filter(Boolean).slice(0, 4).join(", ");
-        const active = filter.get(index)?.size ?? 0;
-        return (
-          <li key={index}>
-            <button
-              type="button"
-              className={classes.choice}
-              aria-current={chosen === index || undefined}
-              onClick={() => onChoose(index)}
-            >
-              <span className={classes.grow}>
-                <b>{name}</b>
-                <Text
-                  component="span"
-                  size="sm"
-                  c="dimmed"
-                  truncate="end"
-                  display="block"
-                >
-                  {examples}
-                  {values.length > 4 && " …"}
-                </Text>
-              </span>
-              {active > 0 ? (
-                <Badge color="green" variant="light" size="lg">
-                  {t("import.filter.active", { count: active })}
-                </Badge>
-              ) : (
-                <Text component="span" size="sm" c="dimmed">
-                  {t("import.filter.values", { count: values.length })}
-                </Text>
-              )}
-              <IconChevronRight size={18} aria-hidden />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 function Values({
   name,
@@ -102,7 +40,8 @@ function Values({
     <>
       {(counts.length > fewValues || search !== "") && (
         <TextInput
-          my={8}
+          m={8}
+          data-autofocus
           placeholder={t("import.filter.search")}
           aria-label={t("import.filter.search")}
           leftSection={<IconSearch size={18} aria-hidden />}
@@ -111,7 +50,7 @@ function Values({
         />
       )}
       {found.length === 0 && (
-        <Text c="dimmed" component="output" display="block">
+        <Text c="dimmed" component="output" display="block" p={8}>
           {t("import.filter.noValues")}
         </Text>
       )}
@@ -138,140 +77,232 @@ function Values({
   );
 }
 
-/** Chooses which values of the file's columns are imported: columns at the left, their values beside them. */
-export function FilterWindow({
-  columns: names,
-  areas,
+/** The heading of a column. It opens the column's values, to choose those that are imported. */
+function ColumnHeading({
+  column,
+  name,
   candidates,
   filter,
-  found,
+  opened,
+  onOpen,
+  onChange,
+}: {
+  column: number;
+  name: string;
+  candidates: (column: number) => ImportArea[];
+  filter: ColumnFilter;
+  opened: boolean;
+  onOpen: (column: number | null) => void;
+  onChange: (filter: ColumnFilter) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const chosen = filter.get(column);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (opened) {
+      button.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [opened]);
+  const counts = useMemo(() => {
+    if (!opened) {
+      return [];
+    }
+    const result = new Map<string, number>();
+    for (const area of candidates(column)) {
+      const value = area.values[column] ?? "";
+      result.set(value, (result.get(value) ?? 0) + 1);
+    }
+    // What is chosen stays in the list, also if nothing has it any more.
+    for (const value of chosen ?? []) {
+      result.set(value, result.get(value) ?? 0);
+    }
+    const compare = compareValues(i18n.language);
+    return [...result].toSorted(([a], [b]) => compare(a, b));
+  }, [opened, candidates, column, chosen, i18n.language]);
+  return (
+    <Popover
+      opened={opened}
+      onChange={(open) => onOpen(open ? column : null)}
+      position="bottom-start"
+      width={300}
+      offset={4}
+      shadow="md"
+      trapFocus
+      returnFocus
+    >
+      <Popover.Target>
+        <button
+          ref={button}
+          type="button"
+          className={classes.heading}
+          data-filtered={chosen !== undefined || undefined}
+          aria-label={chosen && t("import.filter.filtered", { column: name })}
+          onClick={() => onOpen(opened ? null : column)}
+        >
+          {name}{" "}
+          {chosen ? (
+            <IconFilterFilled size={15} aria-hidden />
+          ) : (
+            <IconChevronDown size={15} aria-hidden />
+          )}
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown className={classes.values} aria-label={name}>
+        <Values
+          name={name}
+          counts={counts}
+          chosen={chosen}
+          onToggle={(value) => onChange(toggleValue(filter, column, value))}
+        />
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
+const TableRow = memo(function TableRow({
+  area,
+  name,
+  columns,
+  highlighted,
+}: {
+  area: ImportArea;
+  name: string;
+  columns: number[];
+  highlighted: boolean;
+}) {
+  return (
+    <tr data-highlighted={highlighted || undefined}>
+      <th scope="row">
+        <span>
+          <FieldShape boundary={area.boundary} size={28} />
+          <span>{name}</span>
+        </span>
+      </th>
+      {columns.map((column) => (
+        <td key={column}>{area.values[column]}</td>
+      ))}
+    </tr>
+  );
+});
+
+/**
+ * Chooses which fields of the file are imported, by their values. The fields are the rows of a table, as a column is only
+ * understood from the fields it belongs to; the headings filter them.
+ */
+export function FilterWindow({
+  columns,
+  offered,
+  areas,
+  names,
+  fitting,
+  highlighted,
+  candidates,
+  filter,
   startWith,
   onChange,
   onClose,
 }: {
   columns: string[];
+  /** The columns that tell fields apart. */
+  offered: number[];
   areas: ImportArea[];
+  names: string[];
+  /** The areas that fit the filter. */
+  fitting: number[];
+  /** The area chosen on the map comes first. */
+  highlighted: number | null;
   /** The areas that fit the filter of all columns but the given one. */
   candidates: (column: number) => ImportArea[];
   filter: ColumnFilter;
-  /** How many fields fit this filter. */
-  found: number;
   startWith: number | null;
   onChange: (filter: ColumnFilter) => void;
   onClose: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const [chosen, setChosen] = useState(startWith);
-  // On phones, the values take the place of the columns.
-  useFocusAfterChange(chosen);
-  const phone = useMediaQuery("(max-width: 48em)", undefined, {
-    getInitialValueInEffect: false,
-  });
-  // Columns without any value say nothing.
-  const columns = useMemo(
+  const { t } = useTranslation();
+  const [opened, setOpened] = useState(startWith);
+  const rows = useMemo(
     () =>
-      names
-        .map((name, index) => ({
-          index,
-          name,
-          values: [
-            ...new Set(areas.map((area) => area.values[index] ?? "")),
-          ].toSorted(compareValues(i18n.language)),
-        }))
-        .filter(({ values }) => values.some(Boolean)),
-    [names, areas, i18n.language],
+      highlighted === null
+        ? fitting
+        : [highlighted, ...fitting.filter((index) => index !== highlighted)],
+    [fitting, highlighted],
   );
-  const counts = useMemo(() => {
-    if (chosen === null) {
-      return [];
-    }
-    const result = new Map<string, number>();
-    for (const area of candidates(chosen)) {
-      const value = area.values[chosen] ?? "";
-      result.set(value, (result.get(value) ?? 0) + 1);
-    }
-    // What is chosen stays in the list, also if nothing has it any more.
-    for (const value of filter.get(chosen) ?? []) {
-      result.set(value, result.get(value) ?? 0);
-    }
-    const compare = compareValues(i18n.language);
-    return [...result].toSorted(([a], [b]) => compare(a, b));
-  }, [chosen, candidates, filter, i18n.language]);
-  const list = (
-    <Columns
-      columns={columns}
-      filter={filter}
-      chosen={chosen}
-      onChoose={setChosen}
-    />
-  );
-  const values = chosen !== null && (
-    <Values
-      key={chosen}
-      name={names[chosen] ?? ""}
-      counts={counts}
-      chosen={filter.get(chosen)}
-      onToggle={(value) => onChange(toggleValue(filter, chosen, value))}
-    />
-  );
+  const { shown, end } = useGradual(rows);
   return (
     <AppWindow
       title={t("import.filter.title")}
-      size="54rem"
+      size="80rem"
       closeButton={false}
       onClose={onClose}
     >
-      {phone ? (
-        <div className={classes.windowBody}>
-          {values ? (
-            <>
-              <Button
-                variant="subtle"
-                px={0}
-                className={classes.back}
-                leftSection={<IconChevronLeft size={18} aria-hidden />}
-                onClick={() => setChosen(null)}
-              >
-                {t("import.filter.backTo", { column: names[chosen] ?? "" })}
-              </Button>
-              {values}
-            </>
-          ) : (
-            list
-          )}
-        </div>
-      ) : (
-        <div className={`${classes.windowBody} ${classes.two}`}>
-          <div>
-            <h2 className={classes.columnTitle}>{t("import.filter.column")}</h2>
-            {list}
-          </div>
-          <div>
-            {values ? (
-              <>
-                <h2 className={classes.columnTitle}>{names[chosen]}</h2>
-                {values}
-              </>
-            ) : (
-              <Text c="dimmed" pt="xl">
-                {t("import.filter.choose")}
-              </Text>
-            )}
-          </div>
-        </div>
-      )}
+      <Text size="sm" c="dimmed" className={classes.windowIntro}>
+        {t("import.filter.intro")}{" "}
+        {highlighted !== null && t("import.filter.highlighted")}
+      </Text>
+      <div className={classes.tableBody}>
+        <table className={classes.table}>
+          <thead>
+            <tr>
+              <th scope="col">{t("import.filter.field")}</th>
+              {offered.map((column) => (
+                <th key={column} scope="col">
+                  <ColumnHeading
+                    column={column}
+                    name={columns[column] ?? ""}
+                    candidates={candidates}
+                    filter={filter}
+                    opened={opened === column}
+                    onOpen={setOpened}
+                    onChange={onChange}
+                  />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((index) => {
+              const area = areas[index];
+              return (
+                area && (
+                  <TableRow
+                    key={index}
+                    area={area}
+                    name={names[index] ?? ""}
+                    columns={offered}
+                    highlighted={index === highlighted}
+                  />
+                )
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <Text c="dimmed" component="output" display="block" p="md">
+            {t("import.noMatch")}
+          </Text>
+        )}
+        <div ref={end} aria-hidden />
+      </div>
       <div className={classes.windowFooter}>
-        <Button
-          variant="default"
-          disabled={filter.size === 0}
-          onClick={() => onChange(new Map())}
-        >
-          {t("import.filter.remove")}
-        </Button>
+        {filter.size > 0 && (
+          <div className={classes.footerPills}>
+            <FilterPills
+              columns={columns}
+              filter={filter}
+              onOpen={setOpened}
+              onChange={onChange}
+            />
+          </div>
+        )}
+        {filter.size > 0 && (
+          <Button variant="default" onClick={() => onChange(new Map())}>
+            {t("import.filter.remove")}
+          </Button>
+        )}
         <Button onClick={onClose}>
           {filter.size === 0
             ? t("app.close")
-            : t("import.filter.show", { count: found })}
+            : t("import.filter.show", { count: fitting.length })}
         </Button>
       </div>
     </AppWindow>

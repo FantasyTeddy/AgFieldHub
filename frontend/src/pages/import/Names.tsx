@@ -1,15 +1,15 @@
-import { Alert, Button, CloseButton, Text, Title } from "@mantine/core";
-import { IconCheck, IconPlus } from "@tabler/icons-react";
+import { Alert, Button, CloseButton, Menu, Text, Title } from "@mantine/core";
+import { IconChevronDown, IconPlus } from "@tabler/icons-react";
 import {
   useLayoutEffect,
   useMemo,
   useRef,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportArea } from "../../api/import.ts";
-import list from "../../components/PanelList.module.css";
 import classes from "./ImportPage.module.css";
 import {
   addColumn,
@@ -29,6 +29,7 @@ function PatternInput({
   onCursor,
   onText,
   onRemove,
+  children,
 }: {
   pattern: NamePattern;
   columns: string[];
@@ -37,6 +38,8 @@ function PatternInput({
   onCursor: (cursor: Cursor) => void;
   onText: (index: number, text: string) => void;
   onRemove: (index: number) => void;
+  /** The button that adds a column. */
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
   const line = useRef<HTMLFieldSetElement>(null);
@@ -104,8 +107,10 @@ function PatternInput({
       count.current = pattern.columns.length;
       const { text, position } = cursor.current;
       const input = inputs()[text];
-      // On a touch screen, the keyboard would cover the columns.
-      if (!window.matchMedia("(pointer: coarse)").matches) {
+      if (window.matchMedia("(pointer: coarse)").matches) {
+        // On a touch screen, the keyboard would cover the list.
+        line.current?.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
+      } else {
         input?.focus();
       }
       input?.setSelectionRange(position, position);
@@ -168,42 +173,39 @@ function PatternInput({
           </span>
         );
       })}
+      {children}
     </fieldset>
   );
 }
 
-/** The first step: how all names are put together from columns of the file and text. The map shows the names (IO-08). */
-export function NamesStep({
+/** How all names are put together from columns of the file and text. The list and the map show the names (IO-08). */
+export function Names({
   areas,
   columns,
-  used,
+  offered,
   pattern,
   examples,
   equal,
   onChange,
-  onContinue,
 }: {
+  /** What the values of a column are shown from. */
   areas: ImportArea[];
   columns: string[];
-  /** The columns that have values. */
-  used: number[];
+  /** The columns that tell fields apart. */
+  offered: number[];
   pattern: NamePattern;
   /** Some of the names that the pattern gives. */
   examples: string[];
   /** How many fields would have a name that others have too. */
   equal: number;
   onChange: (pattern: NamePattern) => void;
-  onContinue: () => void;
 }) {
   const { t } = useTranslation();
-  const cursor = useRef<Cursor>({
-    text: pattern.texts.length - 1,
-    position: pattern.texts.at(-1)?.length ?? 0,
-  });
+  const cursor = useRef<Cursor>({ text: 0, position: 0 });
   const values = useMemo(
     () =>
       new Map(
-        used.map((column) => {
+        offered.map((column) => {
           const some = new Set<string>();
           for (const area of areas) {
             const value = area.values[column]?.trim();
@@ -220,111 +222,86 @@ export function NamesStep({
           ];
         }),
       ),
-    [areas, used],
+    [areas, offered],
   );
   const change = (next: { pattern: NamePattern; cursor: Cursor }) => {
     cursor.current = next.cursor;
     onChange(next.pattern);
   };
-  const toggle = (column: number) => {
-    const index = pattern.columns.indexOf(column);
-    change(
-      index < 0
-        ? addColumn(pattern, column, cursor.current)
-        : removeColumn(pattern, index),
-    );
-  };
+  const left = offered.filter((column) => !pattern.columns.includes(column));
   const isEmpty = isEmptyPattern(pattern);
   return (
-    <form
-      className={classes.namesStep}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onContinue();
-      }}
-    >
-      <div>
-        <Title order={2}>{t("import.names.heading")}</Title>
-        <Text size="sm" c="dimmed" mt={4}>
-          {t("import.names.intro")}
-        </Text>
-      </div>
-      <div>
-        <Text id="name-pattern" fw={600} size="sm" mb={4}>
-          {t("import.names.label")}
-        </Text>
-        <PatternInput
-          pattern={pattern}
-          columns={columns}
-          cursor={cursor}
-          labelledBy="name-pattern"
-          onCursor={(next) => {
-            cursor.current = next;
-          }}
-          onText={(index, text) =>
-            onChange({ ...pattern, texts: pattern.texts.with(index, text) })
-          }
-          onRemove={(index) => change(removeColumn(pattern, index))}
-        />
-        <Text size="sm" mt={8} className={classes.examples}>
-          {isEmpty && (
-            <Text component="span" inherit c="dimmed">
-              {t("import.names.without")}{" "}
-            </Text>
-          )}
-          {examples.join(", ")}
-        </Text>
-        <output>
-          {pattern.texts.some(hasReplacedCharacters) && (
-            <Alert color="gray" mt="sm" py={10}>
-              {t("import.names.characters")}
-            </Alert>
-          )}
-        </output>
-      </div>
-      <div>
-        <Text id="name-columns" fw={600} size="sm" mb={4}>
-          {t("import.names.columns")}
-        </Text>
-        <ul className={classes.columns} aria-labelledby="name-columns">
-          {used.map((column) => {
-            const on = pattern.columns.includes(column);
-            return (
-              <li key={column}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  // The text keeps the cursor, which says where the column goes.
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => toggle(column)}
+    <section aria-labelledby="names-title">
+      <Title order={2} id="names-title" mb={6}>
+        {t("import.names.heading")}
+      </Title>
+      <PatternInput
+        pattern={pattern}
+        columns={columns}
+        cursor={cursor}
+        labelledBy="names-title"
+        onCursor={(next) => {
+          cursor.current = next;
+        }}
+        onText={(index, text) =>
+          onChange({ ...pattern, texts: pattern.texts.with(index, text) })
+        }
+        onRemove={(index) => change(removeColumn(pattern, index))}
+      >
+        {left.length > 0 && (
+          <Menu
+            position="bottom-end"
+            width={330}
+            // The cursor goes on behind the new column.
+            returnFocus={false}
+          >
+            <Menu.Target>
+              <Button
+                variant="default"
+                size="compact-sm"
+                radius="xl"
+                className={classes.addColumn}
+                leftSection={<IconPlus size={14} aria-hidden />}
+                rightSection={<IconChevronDown size={14} aria-hidden />}
+              >
+                {t("import.names.add")}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown className={classes.columnMenu}>
+              {left.map((column) => (
+                <Menu.Item
+                  key={column}
+                  onClick={() =>
+                    change(addColumn(pattern, column, cursor.current))
+                  }
                 >
-                  <span>
-                    <b>{columns[column]}</b> <small>{values.get(column)}</small>
-                  </span>
-                  <span className={classes.add} aria-hidden>
-                    {on ? <IconCheck size={14} /> : <IconPlus size={14} />}
-                    {t(on ? "import.names.added" : "import.names.add")}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      <div className={list.actions}>
-        <output>
-          {equal > 0 && !isEmpty && (
-            <Text size="sm" ta="center" mb={8}>
-              {t("import.names.equal", { count: equal })}
-            </Text>
-          )}
-        </output>
-        <Button type="submit" fullWidth>
-          {t(
-            isEmpty ? "import.names.continueWithout" : "import.names.continue",
-          )}
-        </Button>
-      </div>
-    </form>
+                  <b>{columns[column]}</b> <small>{values.get(column)}</small>
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </PatternInput>
+      <Text
+        size="sm"
+        mt={8}
+        c={isEmpty ? "dimmed" : undefined}
+        className={classes.examples}
+      >
+        {examples.join(", ")}
+      </Text>
+      <output>
+        {equal > 0 && !isEmpty && (
+          <Text size="sm" c="dimmed" mt={4}>
+            {t("import.names.equal", { count: equal })}
+          </Text>
+        )}
+        {pattern.texts.some(hasReplacedCharacters) && (
+          <Alert color="gray" mt="sm" py={10}>
+            {t("import.names.characters")}
+          </Alert>
+        )}
+      </output>
+    </section>
   );
 }

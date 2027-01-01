@@ -107,6 +107,15 @@
   gap: 4px 6px;
   padding: 5px 0;
   border-top: 1px solid var(--mantine-color-default-border);
+  /* The button for the import covers the end of the list. */
+  scroll-margin-bottom: 110px;
+}
+
+.area[aria-current] {
+  background: var(--app-quiet);
+  box-shadow:
+    -10px 0 var(--app-quiet),
+    10px 0 var(--app-quiet);
 }
 
 .select {
@@ -151,45 +160,126 @@
   white-space: nowrap;
 }
 
-/* The windows for the filter and the names: only what is long scrolls, and the buttons stay in view. */
-.windowBody {
+/* The filter window: only the table scrolls, in both directions, and the buttons stay in view. */
+.windowIntro {
+  margin-top: -10px;
+  padding: 0 32px 14px;
+}
+
+.tableBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+.table {
+  min-width: 100%;
+  border-spacing: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.table th,
+.table td {
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 6px 5px;
+  background: var(--app-ground);
+}
+
+/* The names stay in view beside the other columns. */
+.table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-left: 32px;
+  border-right: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+}
+
+.table thead th:first-child {
+  z-index: 3;
+  background: var(--app-ground);
+}
+
+.table tbody th > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.table tbody th > span > span {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table tr[data-highlighted] > * {
+  background: var(--app-selected);
+  color: var(--app-on-selected);
+}
+
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.heading:hover,
+.heading[aria-expanded="true"] {
+  background: var(--app-quiet);
+}
+
+.heading[data-filtered] {
+  background: var(--app-selected);
+  color: var(--app-on-selected);
+}
+
+.values {
+  display: flex;
+  flex-direction: column;
+  max-height: min(24rem, 60dvh);
+  padding: 4px;
+}
+
+.footerPills {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  padding: 20px 32px;
-  border-top: 1px solid var(--mantine-color-default-border);
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 5rem;
+  overflow-y: auto;
 }
 
 .windowFooter {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 32px;
   border-top: 1px solid var(--mantine-color-default-border);
-}
-
-.two {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 28px;
-}
-
-.two > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.columnTitle {
-  margin: 0 0 4px;
-  font-size: var(--mantine-font-size-sm);
-  overflow-wrap: anywhere;
-}
-
-.back {
-  align-self: flex-start;
 }
 
 .choices {
@@ -201,7 +291,7 @@
   list-style: none;
 }
 
-.choices li + li {
+.choices li + li:not(:empty) {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
@@ -220,65 +310,21 @@
   cursor: pointer;
 }
 
-.choice:hover,
-.choice[aria-current] {
+.choice:hover {
   background: var(--app-quiet);
 }
 
-.choice > svg {
-  flex: none;
+/* The menu of columns, each with some of its values. */
+.columnMenu {
+  max-height: min(26rem, 60dvh);
+  overflow-y: auto;
 }
 
-.namesStep {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-lg);
-}
-
-/* The columns of the file, each with some of its values. */
-.columns {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--app-section-line);
-  border-radius: var(--mantine-radius-md);
-  list-style: none;
-}
-
-.columns li + li {
-  border-top: 1px solid var(--app-section-line);
-}
-
-.columns button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 14px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.columns button:hover,
-.columns button[aria-pressed="true"] {
-  background: var(--app-quiet);
-}
-
-.columns button:focus-visible {
-  outline-offset: -3px;
-}
-
-.columns button > span:first-child {
-  flex: 1;
+.columnMenu :global(.mantine-Menu-itemLabel) {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.columns small {
+.columnMenu small {
   display: block;
   overflow: hidden;
   color: var(--mantine-color-dimmed);
@@ -287,68 +333,13 @@
   white-space: nowrap;
 }
 
-.add {
-  display: inline-flex;
+.addColumn {
   flex: none;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 12px 2px 9px;
-  border: 1px solid var(--app-control-border);
-  border-radius: 99px;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
-}
-
-[aria-pressed="true"] > .add {
-  border-color: var(--app-selected);
-  background: var(--app-selected);
-  color: var(--app-on-selected);
+  margin-left: auto;
 }
 
 .examples {
   overflow-wrap: anywhere;
-}
-
-.steps {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.steps li {
-  flex: 1;
-  padding-top: 5px;
-  border-top: 4px solid var(--app-section-line);
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-sm);
-}
-
-.steps li[data-done] {
-  border-color: var(--app-brand-mark);
-  color: inherit;
-}
-
-.steps li[aria-current] {
-  border-color: var(--mantine-color-bright);
-  color: var(--mantine-color-bright);
-  font-weight: 700;
-}
-
-.steps button {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.steps button:hover {
-  text-decoration: underline;
 }
 
 /* The name as one input with columns in it. */
@@ -357,6 +348,7 @@
   flex: none;
   flex-wrap: wrap;
   align-items: center;
+  margin: 0;
   gap: 6px 0;
   min-height: 50px;
   padding: 8px 12px;
@@ -435,16 +427,36 @@
 }
 
 @media (max-width: 48em) {
-  .windowBody {
-    padding: 16px 20px;
+  /* The map stays above the list, and the navigation below it. */
+  .area {
+    scroll-margin-top: calc(max(38svh, 200px) + 8px);
+    scroll-margin-bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+
+  .windowIntro {
+    padding-inline: 20px;
+  }
+
+  .table th:first-child {
+    padding-left: 14px;
+  }
+
+  .table tbody th > span > span {
+    max-width: 6rem;
   }
 
   .windowFooter {
+    flex-wrap: wrap;
     padding: 12px 20px;
   }
 
   .windowFooter > * {
     flex: 1 1 auto;
     padding-inline: 12px;
+  }
+
+  .windowFooter > .footerPills {
+    flex-basis: 100%;
+    padding-inline: 0;
   }
 }

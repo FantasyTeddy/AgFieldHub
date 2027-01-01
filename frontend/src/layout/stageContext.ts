@@ -5,7 +5,7 @@ import type { LegendItem } from "../components/MapLegend.tsx";
 
 export interface StageMapProps extends Omit<FieldMapProps, "covered"> {
   legend: LegendItem[];
-  /** The map belongs to a comparison: on phones it stays in view while the choices are scrolled. */
+  /** The map belongs to choices, as in a comparison: on phones it stays in view while they are scrolled. */
   comparing?: boolean;
 }
 
