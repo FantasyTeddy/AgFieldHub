@@ -39,6 +39,8 @@ export interface FieldMapProps {
   onSelectNone?: () => void;
   /** The field with a white edge, without changing what the map shows. */
   highlighted?: string | null;
+  /** Each new object moves the map: to a field that is out of view or too small to see, or to all fields without an id. */
+  goTo?: { id: string | null };
   /** The content of one field, drawn solid: boundary, holes and guidance lines. */
   state?: FieldState;
   /** Other states of the same field, drawn dashed: what is not in use, or not chosen. */
@@ -243,6 +245,7 @@ export function FieldMap({
   onSelect,
   onSelectNone,
   highlighted,
+  goTo,
   state,
   others,
   conflict = false,
@@ -258,9 +261,9 @@ export function FieldMap({
   const shown = useRef<L.LatLngBounds | null>(null);
   /** The zoom that shows the whole area, until the user moves the map. */
   const fitted = useRef<number | null>(null);
-  /** While the map zooms to an area, Leaflet ignores another one: it is shown afterwards. */
+  /** While the map zooms to an area, Leaflet ignores another one: this shows it afterwards. */
   const zooming = useRef(false);
-  const again = useRef(false);
+  const afterZoom = useRef<(() => void) | null>(null);
   const top = useRef(covered);
   /** Refits the map when what covers it changes; during an animation, only after it. */
   const refit = useRef<() => void>(() => {});
@@ -334,10 +337,11 @@ export function FieldMap({
     });
     created.on("zoomend", () => {
       zooming.current = false;
-      if (again.current && shown.current !== null) {
-        again.current = false;
+      if (afterZoom.current !== null) {
+        const show = afterZoom.current;
+        afterZoom.current = null;
         waiting = false;
-        fitted.current = fitTo(created, shown.current, top.current);
+        show();
         return;
       }
       if (waiting) {
@@ -431,7 +435,9 @@ export function FieldMap({
     if (bounds.isValid() && !shown.current?.equals(bounds)) {
       shown.current = bounds;
       if (zooming.current) {
-        again.current = true;
+        afterZoom.current = () => {
+          fitted.current = fitTo(current, bounds, top.current);
+        };
       } else if (current.getContainer().clientWidth > 0) {
         fitted.current = fitTo(current, bounds, top.current);
       } else {
@@ -469,6 +475,32 @@ export function FieldMap({
     }
   }, [fields, highlighted]);
 
+  // Only a new object moves the map, not a change of the fields.
+  const gone = useRef<FieldMapProps["goTo"]>(undefined);
+  useEffect(() => {
+    const current = map.current;
+    if (goTo === undefined || goTo === gone.current || current === null) {
+      return;
+    }
+    gone.current = goTo;
+    const boundary = fields?.find(({ id }) => id === goTo.id)?.boundary;
+    const show = () => {
+      if (boundary) {
+        if (showField(current, L.latLngBounds(boundary.outer.map(toLatLng)))) {
+          // The map stays there when its size changes.
+          fitted.current = null;
+        }
+      } else if (goTo.id === null && shown.current !== null) {
+        fitted.current = fitTo(current, shown.current, top.current);
+      }
+    };
+    if (zooming.current) {
+      afterZoom.current = show;
+    } else if (pending.current === null) {
+      show();
+    }
+  }, [fields, goTo]);
+
   return (
     <section
       ref={container}
@@ -477,6 +509,36 @@ export function FieldMap({
       className={classes.map}
     />
   );
+}
+
+/** Moves the map to a field that is out of view or too small to see. Returns whether it had to. */
+function showField(map: L.Map, bounds: L.LatLngBounds): boolean {
+  const edge = 30;
+  const zoom = map.getZoom();
+  const northWest = bounds.getNorthWest();
+  const southEast = bounds.getSouthEast();
+  // Not from the points on the map: those are whole pixels, and a field can be smaller than one.
+  const size = map
+    .project(southEast, zoom)
+    .subtract(map.project(northWest, zoom));
+  const pixels = Math.max(size.x, size.y, 0.01);
+  // Steps of half a zoom level, as the map has them.
+  const closer = pixels < 24 ? Math.ceil(Math.log2(48 / pixels) * 2) / 2 : 0;
+  const whole = map.getBoundsZoom(bounds, false, L.point(2 * edge, 2 * edge));
+  const target = Math.min(18, zoom + closer, whole);
+  const view = map.getSize();
+  const topLeft = map.latLngToContainerPoint(northWest);
+  const bottomRight = map.latLngToContainerPoint(southEast);
+  const inView =
+    topLeft.x >= edge &&
+    topLeft.y >= edge &&
+    bottomRight.x <= view.x - edge &&
+    bottomRight.y <= view.y - edge;
+  if (inView && target === zoom) {
+    return false;
+  }
+  map.setView(bounds.getCenter(), target);
+  return true;
 }
 
 /** Shows the whole area, with room for the legend or a card above it. Returns the zoom, which an animation reaches only later. */

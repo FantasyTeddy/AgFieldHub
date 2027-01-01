@@ -65,14 +65,30 @@ test("fields are imported from a shapefile, with names from its columns and a fi
 
   // A click on the map highlights the row, and selects nothing.
   await page.locator("path.leaflet-interactive").last().click();
-  await expect(page.locator("li[aria-current]")).toHaveCount(1);
+  await expect(page.locator("li[aria-current]")).toContainText("Lake Farm-3");
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
+
+  // From the list, too: the row has the buttons for the name and the values.
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Hill Farm-12 (2)" })
+    .getByRole("button")
+    .first()
+    .click();
+  await page.getByRole("button", { name: texts.import.showValues }).click();
+  await expect(page.getByRole("dialog").getByRole("row").nth(1)).toContainText(
+    "Hill Farm-12 (2)",
+  );
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: texts.app.close })
+    .click();
 
   // Only the fields of one farm are imported.
   await page
     .getByRole("button", { name: texts.import.filter.title, exact: true })
     .click();
-  const filter = page.getByRole("dialog", { name: texts.import.filter.title });
+  const filter = page.getByRole("dialog", { name: texts.import.filter.window });
   await filter.getByRole("button", { name: "FARM" }).click();
   await page
     .getByRole("dialog", { name: "FARM" })

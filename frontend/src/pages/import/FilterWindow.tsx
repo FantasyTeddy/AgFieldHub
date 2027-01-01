@@ -209,7 +209,7 @@ export function FilterWindow({
   names: string[];
   /** The areas that fit the filter. */
   fitting: number[];
-  /** The area chosen on the map comes first. */
+  /** The highlighted area comes first. */
   highlighted: number | null;
   /** The areas that fit the filter of all columns but the given one. */
   candidates: (column: number) => ImportArea[];
@@ -230,7 +230,7 @@ export function FilterWindow({
   const { shown, end } = useGradual(rows);
   return (
     <AppWindow
-      title={t("import.filter.title")}
+      title={t("import.filter.window")}
       size="80rem"
       closeButton={false}
       onClose={onClose}

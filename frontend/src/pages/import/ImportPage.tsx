@@ -13,7 +13,6 @@ import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
   IconFilter,
-  IconPencil,
   IconSearch,
   IconUpload,
 } from "@tabler/icons-react";
@@ -40,7 +39,7 @@ import {
   type ImportPreview,
 } from "../../api/import.ts";
 import { ErrorAlert } from "../../components/ErrorText.tsx";
-import type { MapField } from "../../components/FieldMap.tsx";
+import type { FieldMapProps, MapField } from "../../components/FieldMap.tsx";
 import { FieldShape } from "../../components/FieldShape.tsx";
 import type { LegendItem } from "../../components/MapLegend.tsx";
 import { Page } from "../../components/Page.tsx";
@@ -177,7 +176,7 @@ interface Row {
   /** The name from the columns, if the user typed another one. */
   insteadOf: string | undefined;
   selected: boolean;
-  /** Chosen on the map. */
+  /** Chosen on the map or in the list. */
   highlighted: boolean;
   /** The farm has a field with this name. */
   nameExists: boolean;
@@ -204,9 +203,14 @@ const AreaRow = memo(function AreaRow({
   repeats,
   found,
   onSelect,
+  onHighlight,
+  onShowValues,
   onRename,
 }: Row & {
   onSelect: (index: number, selected: boolean) => void;
+  onHighlight: (index: number, highlighted: boolean) => void;
+  /** Opens the table of values, if there is one; the button gets the focus back afterwards. */
+  onShowValues: ((button: HTMLElement) => void) | undefined;
   onRename: (index: number, name: string) => void;
 }) {
   const { t } = useTranslation();
@@ -228,6 +232,12 @@ const AreaRow = memo(function AreaRow({
       onRename(index, value);
     }
   };
+  const shape = <FieldShape boundary={area.boundary} size={36} />;
+  const size = (
+    <Text component="span" className={classes.size}>
+      {format.area(area.area)}
+    </Text>
+  );
   return (
     <li
       className={classes.area}
@@ -243,77 +253,100 @@ const AreaRow = memo(function AreaRow({
           checked={selected}
           onChange={(event) => onSelect(index, event.currentTarget.checked)}
         />
-        <FieldShape boundary={area.boundary} size={36} />
       </label>
       {editing ? (
-        <TextInput
-          ref={focusOnce}
-          defaultValue={base}
-          maxLength={100}
-          aria-label={t("import.name")}
-          onFocus={(event) => event.currentTarget.select()}
-          onBlur={(event) => save(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-              // The button that gets the focus would take the same key press as a click.
-              event.preventDefault();
-              save(event.currentTarget.value);
-              refocus.current = true;
-            } else if (event.key === "Escape") {
-              setEditing(false);
-              refocus.current = true;
-            }
-          }}
-        />
+        <div className={classes.field}>
+          {shape}
+          <TextInput
+            ref={focusOnce}
+            defaultValue={base}
+            maxLength={100}
+            aria-label={t("import.name")}
+            onFocus={(event) => event.currentTarget.select()}
+            onBlur={(event) => save(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                // The button that gets the focus would take the same key press as a click.
+                event.preventDefault();
+                save(event.currentTarget.value);
+                refocus.current = true;
+              } else if (event.key === "Escape") {
+                setEditing(false);
+                refocus.current = true;
+              }
+            }}
+          />
+          {size}
+        </div>
       ) : (
         <button
-          ref={button}
           type="button"
-          className={classes.name}
-          title={t("import.rename")}
-          onClick={() => setEditing(true)}
+          className={classes.field}
+          aria-pressed={highlighted}
+          onClick={() => onHighlight(index, !highlighted)}
         >
-          <span>
-            <b>{name}</b> <IconPencil size={16} aria-hidden />
+          {shape}
+          <span className={classes.name}>
+            <b>{name}</b>
+            {area.existing && (
+              <small>
+                <Trans
+                  i18nKey="import.sameAsExisting"
+                  values={{ name: area.existing.name }}
+                  components={{ b: <b /> }}
+                />
+              </small>
+            )}
+            {repeats !== undefined && (
+              <small>
+                <Trans
+                  i18nKey="import.sameInFile"
+                  values={{ name: repeats }}
+                  components={{ b: <b /> }}
+                />
+              </small>
+            )}
+            {nameExists && <small>{t("import.nameExists")}</small>}
+            {area.parts > 1 && (
+              <small data-dimmed>
+                {t(area.tiny ? "import.tinyPart" : "import.part", {
+                  part: area.part,
+                  parts: area.parts,
+                })}
+              </small>
+            )}
+            {insteadOf !== undefined && (
+              <small data-dimmed>
+                {t("import.insteadOf", { name: insteadOf })}
+              </small>
+            )}
+            {found && <small data-dimmed>{found}</small>}
           </span>
-          {area.existing && (
-            <small>
-              <Trans
-                i18nKey="import.sameAsExisting"
-                values={{ name: area.existing.name }}
-                components={{ b: <b /> }}
-              />
-            </small>
-          )}
-          {repeats !== undefined && (
-            <small>
-              <Trans
-                i18nKey="import.sameInFile"
-                values={{ name: repeats }}
-                components={{ b: <b /> }}
-              />
-            </small>
-          )}
-          {nameExists && <small>{t("import.nameExists")}</small>}
-          {area.parts > 1 && (
-            <small data-dimmed>
-              {t(area.tiny ? "import.tinyPart" : "import.part", {
-                part: area.part,
-                parts: area.parts,
-              })}
-            </small>
-          )}
-          {insteadOf !== undefined && (
-            <small data-dimmed>
-              {t("import.insteadOf", { name: insteadOf })}
-            </small>
-          )}
-          {found && <small data-dimmed>{found}</small>}
+          {size}
         </button>
       )}
-      <Text component="span" className={classes.size}>
-        {format.area(area.area)}
-      </Text>
+      {highlighted && !editing && (
+        <div className={classes.fieldActions}>
+          <Button
+            ref={button}
+            variant="default"
+            size="xs"
+            onClick={() => setEditing(true)}
+          >
+            {t("import.rename")}
+          </Button>
+          {onShowValues && (
+            <Button
+              variant="default"
+              size="xs"
+              aria-haspopup="dialog"
+              onClick={(event) => onShowValues(event.currentTarget)}
+            >
+              {t("import.showValues")}
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 });
@@ -465,13 +498,26 @@ function CheckAreas({
   const [filtering, setFiltering] = useState(false);
   const [startWith, setStartWith] = useState<number | null>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
+  /** What opened the window, if it was not the filter button. */
+  const opener = useRef<HTMLElement | null>(null);
   const wasFiltering = useRef(false);
   useEffect(() => {
     if (wasFiltering.current && !filtering) {
-      filterButton.current?.focus();
+      // The row may be gone: the filter can leave its field out.
+      const back = opener.current?.isConnected
+        ? opener.current
+        : filterButton.current;
+      back?.focus();
+      opener.current = null;
     }
     wasFiltering.current = filtering;
   }, [filtering]);
+  const hasTable = offered.length > 0 && areas.length > 1;
+  const showValues = useCallback((button: HTMLElement) => {
+    opener.current = button;
+    setStartWith(null);
+    setFiltering(true);
+  }, []);
 
   // The filter decides what can be imported: the list, the map, the names and the button show only that.
   const filtered = useMemo(() => {
@@ -512,7 +558,8 @@ function CheckAreas({
   );
   const { shown: listed, end, reveal } = useGradual(shown);
 
-  // A click on the map highlights a field and its row. Only the list selects, so that no click on the map leaves one out.
+  // A click on a field highlights it on the map and in the list. Only the ticks select, so that no click on the map leaves
+  // one out.
   const [clicked, setClicked] = useState<number | null>(null);
   const highlighted =
     clicked !== null && filtered.includes(clicked) ? clicked : null;
@@ -523,6 +570,13 @@ function CheckAreas({
         ?.scrollIntoView({ block: "nearest" });
     }
   }, [highlighted]);
+
+  // From the list, the map goes to the field, and back to all of them. A click on the map does not move it.
+  const [goTo, setGoTo] = useState<FieldMapProps["goTo"]>();
+  const highlight = useCallback((index: number, value: boolean) => {
+    setClicked(value ? index : null);
+    setGoTo({ id: value ? String(index) : null });
+  }, []);
 
   const count = selected.filter(Boolean).length;
   const shownSelected = shown.filter((index) => selected[index]).length;
@@ -614,6 +668,7 @@ function CheckAreas({
         }}
         onSelectNone={() => setClicked(null)}
         highlighted={highlighted === null ? null : String(highlighted)}
+        goTo={goTo}
         comparing
         legend={legend}
       />
@@ -652,7 +707,7 @@ function CheckAreas({
                   selected: count,
                 })}
               </Title>
-              {offered.length > 0 && areas.length > 1 && (
+              {hasTable && (
                 <Button
                   ref={filterButton}
                   style={{ flex: "none" }}
@@ -758,6 +813,8 @@ function CheckAreas({
                           )
                           .join(", ")}
                         onSelect={selectOne}
+                        onHighlight={highlight}
+                        onShowValues={hasTable ? showValues : undefined}
                         onRename={rename}
                       />
                     );

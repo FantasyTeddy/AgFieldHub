@@ -235,8 +235,8 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: the statement exists for every format.
 - **IO-07: Import** (proposed; ADR-0039)
   - Owners and members can import fields from a file. Nothing is stored before they confirm the import.
-  - Before importing, the page shows the areas of the file in a list and on a map, beside the farm's fields. Each can be selected or left out in the list. A click on the map highlights an area and its row, and selects nothing.
-  - The areas can be filtered by the values of columns. The filter shows them as a table with all their values, the highlighted area first; each column can be filtered in its heading. Only areas that fit the filter are shown and imported. What was selected before stays selected when the filter is removed.
+  - Before importing, the page shows the areas of the file in a list and on a map, beside the farm's fields. Each can be selected or left out in the list. A click on an area, on the map or in the list, highlights it in both and selects nothing. From the list, the map goes to an area that is out of view or too small to see.
+  - The areas can be filtered by the values of columns. The filter, which also opens from the highlighted area, shows them as a table with all their values, the highlighted area first; each column can be filtered in its heading. Only areas that fit the filter are shown and imported. What was selected before stays selected when the filter is removed.
   - The list can be searched by names and values. The search changes nothing about what is imported; the map zooms to what it finds.
   - Areas that cannot be imported are listed with their row and the reason. The others can still be imported.
   - Imported areas become new fields with a server-generated id (VER-05). Existing fields never change.
@@ -245,7 +245,7 @@ The AgShare-compatible API is the only connector in v1 ([ADR-0007](adr/0007-agsh
   - Acceptance: after importing a file with several fields, each selected area is a new field that a device can download, the existing fields have no new version, and every state can be rebuilt from the original. A second import of the same file selects none of the fields that were imported.
 - **IO-08: Names of imported fields** (proposed; ADR-0039)
   - The user puts the names of all areas together from the columns of the file and any text. Some values of each column are shown, of the areas that fit the filter. The resulting names appear in the list and on the map. Without this, the areas are numbered. Columns that have the same value for all areas are not offered.
-  - Single names can be changed in the list. They stay when the names are put together differently.
+  - Single names can be changed in the row of the highlighted area. They stay when the names are put together differently.
   - The page states that names cannot be changed after the import.
   - Names that occur more than once in an import get a number. Characters that Windows does not allow in folder names become a hyphen, as AgOpenGPS uses the name as the folder.
   - Acceptance: names from two columns with text in between appear in the list, on the map and in the imported fields.

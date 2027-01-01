@@ -102,10 +102,8 @@
 
 .area {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 4px 6px;
-  padding: 5px 0;
   border-top: 1px solid var(--mantine-color-default-border);
   /* The button for the import covers the end of the list. */
   scroll-margin-bottom: 110px;
@@ -119,32 +117,50 @@
 }
 
 .select {
+  align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 4px 4px 0;
+  padding-right: 8px;
   cursor: pointer;
 }
 
-.name {
-  padding: 6px 8px;
+/* The whole row beside the tick highlights the field. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 0 7px 4px;
   border: 0;
   border-radius: var(--mantine-radius-sm);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
-  overflow-wrap: anywhere;
+}
+
+button.field {
   cursor: pointer;
 }
 
-.name:hover {
-  background: var(--mantine-color-default-hover);
+/* Weaker than the highlight. On touch screens, it would stay after a tap. */
+@media (hover: hover) {
+  .area:not([aria-current]):has(button.field:hover) {
+    --hover: color-mix(in srgb, var(--app-quiet) 45%, transparent);
+
+    background: var(--hover);
+    box-shadow:
+      -10px 0 var(--hover),
+      10px 0 var(--hover);
+  }
 }
 
-.name svg {
-  color: var(--mantine-color-dimmed);
-  vertical-align: -2px;
+.field > :global(.mantine-TextInput-root),
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .name small {
@@ -158,6 +174,15 @@
 
 .size {
   white-space: nowrap;
+}
+
+/* Below the name. */
+.fieldActions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 12px 52px;
 }
 
 /* The filter window: only the table scrolls, in both directions, and the buttons stay in view. */

@@ -17,6 +17,7 @@ vi.mock("../../components/FieldMap.tsx", () => ({
     onSelect,
     onSelectNone,
     highlighted,
+    goTo,
   }: {
     fields?: {
       id: string;
@@ -27,6 +28,7 @@ vi.mock("../../components/FieldMap.tsx", () => ({
     onSelect?: (id: string) => void;
     onSelectNone?: () => void;
     highlighted?: string | null;
+    goTo?: { id: string | null };
   }) => (
     <section aria-label="map">
       {fields.map(({ id, name, unselected, beside }) => (
@@ -37,6 +39,7 @@ vi.mock("../../components/FieldMap.tsx", () => ({
       <button type="button" onClick={onSelectNone}>
         beside all fields
       </button>
+      <span>{`Map at ${goTo === undefined ? "start" : (goTo.id ?? "all")}`}</span>
     </section>
   ),
 }));
@@ -136,12 +139,19 @@ async function openFilter(
   column: string,
 ) {
   await user.click(await screen.findByRole("button", { name: "Filter" }));
-  const dialog = await screen.findByRole("dialog", { name: "Filter" });
+  const dialog = await screen.findByRole("dialog", {
+    name: "Fields in the file",
+  });
   await user.click(within(dialog).getByRole("button", { name: column }));
   return dialog;
 }
 
 const checkbox = (name: string) => screen.findByRole("checkbox", { name });
+/** The row without its tick. */
+const rowButton = async (name: string) => {
+  const row = (await checkbox(name)).closest("li");
+  return within(row!).getByRole("button", { name: new RegExp(`^${name}`) });
+};
 const rowNames = () =>
   within(screen.getByRole("list", { name: "Fields in the file" }))
     .getAllByRole("checkbox")
@@ -207,6 +217,57 @@ describe("import", () => {
     expect(screen.getByText("3 of 6 fields selected")).toBeVisible();
   });
 
+  it("highlights a field from the list, on the map too, without selecting it", async () => {
+    const user = await chooseFile();
+    expect(await rowButton("Field 2")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Change name" })).toBeNull();
+    await user.click(await rowButton("Field 2"));
+    expect(screen.getByText("Field 2 on map, highlighted")).toBeVisible();
+    // The map goes to the field, by its place in the file.
+    expect(screen.getByText("Map at 1")).toBeVisible();
+    expect(await rowButton("Field 2")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("3 of 6 fields selected")).toBeVisible();
+
+    // A click on the map leaves the map where it is, and only one row has the buttons.
+    await user.click(screen.getByText("Field 1 on map"));
+    expect(screen.getByText("Map at 1")).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Change name" })).toHaveLength(
+      1,
+    );
+
+    await user.click(await rowButton("Field 1"));
+    expect(screen.queryByText(/highlighted/)).toBeNull();
+    expect(screen.getByText("Map at all")).toBeVisible();
+  });
+
+  it("shows the values of a highlighted field, and returns to its row", async () => {
+    const user = await chooseFile();
+    await user.click(await rowButton("Field 3"));
+    await user.click(screen.getByRole("button", { name: "Show values" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Fields in the file",
+    });
+    expect(within(dialog).getAllByRole("row")[1]).toHaveTextContent(
+      "Field 3Lake Farm3/4",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Show values" })).toHaveFocus();
+
+    // The filter leaves this field out, so the focus goes to the filter.
+    await user.click(screen.getByRole("button", { name: "Show values" }));
+    const again = await screen.findByRole("dialog", {
+      name: "Fields in the file",
+    });
+    await user.click(within(again).getByRole("button", { name: "FARM" }));
+    await user.click(await screen.findByRole("checkbox", { name: /^Hill/ }));
+    await user.click(
+      within(again).getByRole("button", { name: "Show 2 fields" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveFocus();
+  });
+
   it("puts all names together from columns and text, in the list and on the map", async () => {
     const user = await chooseFile();
     expect(
@@ -232,12 +293,14 @@ describe("import", () => {
 
   it("keeps a single name when the names are put together differently", async () => {
     const user = await chooseFile();
-    await user.click(await screen.findByText("Field 2"));
+    await user.click(await rowButton("Field 2"));
+    await user.click(screen.getByRole("button", { name: "Change name" }));
     const input = await screen.findByRole("textbox", { name: "Name" });
     await user.clear(input);
     await user.type(input, "Home: field{Enter}");
     expect(await checkbox("Home- field")).toBeChecked();
     expect(screen.getByText("Instead of Field 2")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Change name" })).toHaveFocus();
 
     await addColumn(user, /^FARM/);
     expect(await checkbox("Hill Farm")).toBeChecked();
@@ -274,7 +337,9 @@ describe("import", () => {
     const user = await chooseFile();
     await user.click(await screen.findByText("Field 3 on map"));
     await user.click(screen.getByRole("button", { name: "Filter" }));
-    const dialog = await screen.findByRole("dialog", { name: "Filter" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Fields in the file",
+    });
     const rows = () =>
       within(dialog)
         .getAllByRole("row")
