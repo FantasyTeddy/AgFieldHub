@@ -112,6 +112,14 @@ On Linux, use `npx playwright install --with-deps` to also install the system li
 
 Integration, API and end-to-end tests that verify a requirement carry its id, for example `[Requirement("API-01")]` in .NET tests. Unit tests do not carry requirement ids.
 
+After a small change, the tests of the changed part are usually enough, and all tests can wait until the change is finished:
+
+| Changed | Checks |
+|---|---|
+| .NET code | `dotnet build`, then one test class: `dotnet test --no-build --filter-class "*ImportTests"` |
+| Web interface | `npm run typecheck` and `npm run lint`, then the tests of one folder, in `frontend/`: `npx vitest run src/pages/fields` |
+| A workflow in the browser | In `tests/e2e/`: `npm run host:publish`, then one file in one project: `npx playwright test fields.spec.ts --project=chromium-desktop-en` |
+
 ## Code style and checks
 
 - C# follows [.editorconfig](.editorconfig) and the .NET analyzers. Run `dotnet format` before committing.
