@@ -37,6 +37,7 @@ Fields and devices belong to a farm. All devices of a farm share its fields, and
 | | Member | Owner |
 |---|---|---|
 | See all fields and their history | Yes | Yes |
+| [Import fields](import.md) | Yes | Yes |
 | Restore versions and resolve conflicts | Yes | Yes |
 | Move fields to the trash and restore them | Yes | Yes |
 | Delete fields permanently | No | Yes |

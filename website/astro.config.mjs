@@ -33,6 +33,7 @@ export default defineConfig({
         "guide/backups",
         "guide/updates",
         "guide/administration",
+        "guide/import",
         "guide/commands",
         "guide/troubleshooting",
       ],
