@@ -36,7 +36,7 @@ If a device repeats the same request, the log shows it at most every 10 minutes,
 
 ## Another program uses the port
 
-The log then says that the address is already in use. Choose another port, as described on the page of your [installation](index.md#which-installation-to-choose), and change the address in all devices.
+The log then says that the address is already in use. Choose another port, as described on the page of your [installation](what-you-need.md#which-installation-to-choose), and change the address in all devices.
 
 ## AgOpenGPS does not connect
 

@@ -19,7 +19,7 @@ Thank you for your interest in AgFieldHub. This document explains how to build, 
 | `src/` | The .NET projects, one per component ([ADR-0014](docs/adr/0014-component-structure.md)) |
 | `frontend/` | The web interface (React and TypeScript, built with Vite) |
 | `tests/` | One test project per project in `src/`, the architecture tests, and the end-to-end tests in `tests/e2e/` |
-| `website/` | The [website](https://fantasyteddy.github.io/AgFieldHub/) with the operator guide ([ADR-0037](docs/adr/0037-website.md)) |
+| `website/` | The [website](https://fantasyteddy.github.io/AgFieldHub/) with the guide ([ADR-0037](docs/adr/0037-website.md)) |
 | `.config/` | .NET tool manifest and the licence policy files |
 | `docs/` | Requirements, architecture, roadmap and decisions |
 
@@ -85,7 +85,7 @@ npm ci
 npm run dev
 ```
 
-The operator guide is in `website/src/content/docs/guide/`. Link to other pages by their file, for example `backups.md#windows`, so that the links also work on GitHub. A push to `main` that changes the website publishes it.
+The guide is in `website/src/content/docs/guide/`. Link to other pages by their file, for example `backups.md#windows`, so that the links also work on GitHub. A push to `main` that changes the website publishes it.
 
 `npm run build` builds the website and checks its links. `npm run format` formats everything except the guide. CI does both checks for pull requests that change the website.
 

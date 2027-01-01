@@ -1,0 +1,44 @@
+---
+title: Connecting AgOpenGPS
+description: Add a device, upload fields from AgOpenGPS and download them on another device.
+---
+
+import ConnectAgOpenGps from "../../../partials/connect-agopengps.mdx";
+
+AgOpenGPS exchanges fields with AgFieldHub through its AgShare settings. Each AgOpenGPS installation is a device with its own API key. Only owners of the farm can add devices.
+
+## Adding a device
+
+<ConnectAgOpenGps />
+
+Use a separate device for each installation. Installations that share a key can overwrite each other's changes without you being told.
+
+If the device is not in the same network as the server, the server must be reachable from outside. [Network and HTTPS](network.md) describes the options.
+
+## Uploading fields
+
+With "Upload On", AgOpenGPS uploads a field when it is closed. To upload fields that already exist, open the field dialog and choose "AgShare Upload".
+
+AgOpenGPS transfers the name, the reference point, the boundary, and the guidance lines of type AB and curve. Everything else stays on the device, for example the worked area, flags, headlands and tram lines.
+
+## Downloading fields
+
+In the field dialog of AgOpenGPS, choose "AgShare Download". "Get Selected" downloads one field and opens it. "Get All" downloads the fields that are not on the device yet, or all fields with "force overwrite".
+
+:::caution[A download replaces the field on the device]
+AgOpenGPS does not compare the two. If you changed the field on this device, upload it first and check in AgFieldHub that it has arrived. A field with the same name that was never uploaded is also replaced, even by "Get All" without "force overwrite".
+:::
+
+Devices do not download anything by themselves. To get the changes of another device, download the field again.
+
+## Replacing a key
+
+The key of a device is shown only once. If it is lost, or the tablet is replaced, open the device under "Devices" and choose "Replace key". The old key stops working at once.
+
+If a device is lost or stolen, choose "Revoke key". The fields and the history stay.
+
+## Moving a device to another farm
+
+A device works with one farm at a time, that of its key. To bring its fields into another farm, add the device there, enter the new key in AgOpenGPS, and upload the fields again. They start there with a new history, and also stay in the old farm.
+
+Development versions of AgOpenGPS after 6.8.6 skip fields that have not changed since their last upload to the same server.

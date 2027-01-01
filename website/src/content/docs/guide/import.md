@@ -25,8 +25,8 @@ The zip file can contain one shapefile and have up to 10 MB, 50 MB unpacked, and
 
 1. Choose "Fields", "Import", and then the zip file. Nothing is stored yet.
 2. Under "Names", choose "Add column" and a column of the file. Several columns can be put together, with your own text in between. Without a column, the fields are numbered.
-3. Tick the fields to import. Fields whose boundary or name is already in AgFieldHub are pointed out and not ticked.
-4. Choose "Import" below the list.
+3. Check which fields are ticked. At first, all are, except fields whose boundary or name is already in AgFieldHub, boundaries that occur more than once in the file, and parts smaller than 50 m². Fields in the trash do not count as already there.
+4. Choose "Import … fields" below the list.
 
 To change a single name, click the field in the list or on the map and choose "Change name". Names cannot be changed after the import.
 
@@ -46,7 +46,7 @@ An import only creates new fields. It never changes existing ones, even if the b
 
 ## Coordinate systems
 
-AgFieldHub accepts files in WGS84 and in systems that differ from it by at most about 2 m, such as ETRS89, NAD83 and GDA2020. They can be in latitude and longitude, or in a projection such as UTM.
+AgFieldHub accepts files in WGS84 and in systems that differ from it by at most about 2 m, such as ETRS89, NAD83 and GDA2020. They can be in latitude and longitude, or in a common projection: UTM and other Transverse Mercator, Lambert conformal conic, Albers, or Web Mercator.
 
 Other national systems are refused, for example the Swiss LV95 and the British National Grid. Save the file in WGS84 in the program it comes from, or convert it with a program such as [QGIS](https://qgis.org/).
 

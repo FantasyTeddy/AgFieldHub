@@ -30,25 +30,9 @@ Each person should have an account of their own. People who work with the same f
 
 ## Farms
 
-Fields and devices belong to a farm. All devices of a farm share its fields, and all its members see them. Each new account gets a farm called "My farm", except when it is created with an invitation to a farm. For someone who works alone, nothing needs to be set up.
+Fields and devices belong to a farm, which its owners manage themselves. [Farms and members](farms.md) describes the roles and invitations.
 
-"Manage farm" is in the menu under the name of the farm. There, owners rename the farm, invite people, remove them, and change their role:
-
-| | Member | Owner |
-|---|---|---|
-| See all fields and their history | Yes | Yes |
-| [Import fields](import.md) | Yes | Yes |
-| Restore versions and resolve conflicts | Yes | Yes |
-| Move fields to the trash and restore them | Yes | Yes |
-| Delete fields permanently | No | Yes |
-| Manage devices and their keys | No | Yes |
-| Manage members, and delete the farm | No | Yes |
-
-An invitation is a link that works once, for 7 days. With email set up, AgFieldHub sends it. Otherwise, the owner passes it on. Someone without an account creates one with the link. To allow only admins to bring in new people, switch off "Owners of farms can also invite people without an account" under "Administration", "Users".
-
-When a member leaves or is removed, the fields, the devices and the history stay with the farm. The devices keep their keys: if the person still has a device or has seen its key, replace the key under "Devices".
-
-A device works with one farm at a time, that of its key. To bring its fields into another farm, add the device there, enter the new key in AgOpenGPS, and upload the fields again. They start there with a new history.
+Owners can also invite people who have no account yet. To allow only admins to bring in new people, switch off "Owners of farms can also invite people without an account" under "Administration", "Users".
 
 ## Forgotten passwords
 
@@ -81,9 +65,7 @@ The log files in the folder `logs` of the data folder contain IP addresses. They
 
 ## Deleting farms
 
-An owner can delete a farm under "Manage farm". It is locked at once, its devices can no longer synchronise, and it is deleted after 7 days with all its fields, versions and devices. Until then, an owner can cancel this. With email set up, the other members get an email.
-
-If you restore a backup from these 7 days, the farm is deleted 7 days after the restore. An owner can cancel this until then. The same applies to accounts.
+An owner can [delete a farm](farms.md#deleting-a-farm). It is locked at once and deleted after 7 days. If you restore a backup from these 7 days, the farm is deleted 7 days after the restore. An owner can cancel this until then. The same applies to accounts.
 
 ## Deleting accounts
 

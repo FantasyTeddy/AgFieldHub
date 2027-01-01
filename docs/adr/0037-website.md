@@ -18,6 +18,7 @@ Options considered for building the website:
 - The project has a website, built with Starlight and hosted on GitHub Pages at `https://fantasyteddy.github.io/AgFieldHub/`. Its source is in `website/`.
 - The operator guide moves from `docs/guide/` to the website and exists only there. It stays in Markdown files in this repository. Requirements, architecture, roadmap, decisions and technical notes stay in `docs/`.
 - The guide has one page for each kind of installation, from the download to the first connected AgOpenGPS.
+- The guide also covers the use of AgFieldHub, for people who do not run a server: the web interface has a link to it for everyone. These pages describe what the web interface cannot show by itself. (Added 2027-01-01.)
 - The website is in English. German can follow.
 - The website is published from `main`, with each push that changes it. It does not depend on releases.
 - It loads nothing from other servers and sets no cookies.
