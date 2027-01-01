@@ -7,7 +7,7 @@ namespace AgFieldHub.Formats.Shapefile;
 /// <summary>Reads the shapes of a <c>.shp</c> file, following ESRI's "Shapefile Technical Description" of July 1998.</summary>
 internal static class ShapeTable
 {
-    /// <summary>The most points all shapes may have together.</summary>
+    /// <summary>The most points all shapes may have together; one without points counts as one.</summary>
     public const int MaximumPoints = 500_000;
 
     /// <summary>The most rings one shape may have; sorting out which is a hole compares each with all others.</summary>
@@ -61,6 +61,8 @@ internal static class ShapeTable
         var type = BinaryPrimitives.ReadInt32LittleEndian(record);
         if (type == NullShape)
         {
+            // Counts too: a small zip file can hold millions of them.
+            Count(1, ref points);
             return [];
         }
 
@@ -77,8 +79,8 @@ internal static class ShapeTable
             throw Damaged();
         }
 
-        points += pointCount;
-        if (points > MaximumPoints || ringCount > MaximumRings)
+        Count(Math.Max(1, pointCount), ref points);
+        if (ringCount > MaximumRings)
         {
             throw new ImportFileException(ImportProblem.TooLarge);
         }
@@ -107,6 +109,15 @@ internal static class ShapeTable
         }
 
         return rings;
+    }
+
+    private static void Count(int more, ref int points)
+    {
+        points += more;
+        if (points > MaximumPoints)
+        {
+            throw new ImportFileException(ImportProblem.TooLarge);
+        }
     }
 
     private static ImportFileException Damaged() => new(ImportProblem.NotReadable, "The .shp file is damaged.");

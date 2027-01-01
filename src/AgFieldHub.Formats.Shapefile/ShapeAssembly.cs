@@ -4,6 +4,7 @@ using AgFieldHub.Core.Ports;
 using NetTopologySuite.Algorithm;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Utilities;
+using NetTopologySuite.Operation.OverlayNG;
 
 namespace AgFieldHub.Formats.Shapefile;
 
@@ -20,13 +21,16 @@ internal static class ShapeAssembly
     /// </summary>
     private const double LargestRepair = 0.001;
 
+    /// <summary>Further from the origin than any point of the earth in any unit. Calculating with much larger numbers can fail.</summary>
+    private const double LargestCoordinate = 1e9;
+
     private static readonly GeometryFactory Factory = new();
 
     /// <summary>The boundary of each separate part of the shape. There are none if the shape has a fault.</summary>
     public static IReadOnlyList<Boundary> ToBoundaries(
         IReadOnlyList<Coordinate[]> rings, CoordinateSystem coordinates, out ImportFaultKind? fault)
     {
-        if (rings.Any(ring => ring.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))))
+        if (rings.Any(ring => ring.Any(point => !IsPossible(point.X) || !IsPossible(point.Y))))
         {
             fault = ImportFaultKind.OutsideWorld;
             return [];
@@ -63,6 +67,9 @@ internal static class ShapeAssembly
         return boundaries;
     }
 
+    /// <summary>False also if it is not a number.</summary>
+    private static bool IsPossible(double coordinate) => Math.Abs(coordinate) <= LargestCoordinate;
+
     /// <summary>A closed ring without repeated points, or null if too few points are left.</summary>
     private static LinearRing? ToRing(Coordinate[] points)
     {
@@ -92,10 +99,18 @@ internal static class ShapeAssembly
     private static List<Polygon> Assemble(IReadOnlyList<LinearRing> rings)
     {
         // The rings around each ring, the smallest first.
-        var around = rings
-            .Select(ring => rings
-                .Where(other => !ReferenceEquals(ring, other) && IsInside(ring, other))
-                .OrderBy(other => Area.OfRing(other.CoordinateSequence))
+        var candidates = rings
+            .Select(ring => (Ring: ring, Area: Area.OfRing(ring.CoordinateSequence), Inside: Factory.CreatePolygon(ring).InteriorPoint.Coordinate))
+            .ToList();
+        var around = candidates
+            .Select(inner => candidates
+                .Where(outer => inner.Area < outer.Area
+                    && outer.Ring.EnvelopeInternal.Contains(inner.Ring.EnvelopeInternal)
+                    // One point is enough, as rings that cross are refused later. Its own points do not tell: they can lie on the other
+                    // ring, and with rounding a little outside.
+                    && PointLocation.IsInRing(inner.Inside, outer.Ring.Coordinates))
+                .OrderBy(outer => outer.Area)
+                .Select(outer => outer.Ring)
                 .ToList())
             .ToList();
         var polygons = new List<Polygon>();
@@ -111,29 +126,15 @@ internal static class ShapeAssembly
         return polygons;
     }
 
-    /// <summary>Whether a ring lies inside another. Rings may touch, so the first point that is not on the other decides.</summary>
-    private static bool IsInside(LinearRing ring, LinearRing other)
-    {
-        if (!other.EnvelopeInternal.Contains(ring.EnvelopeInternal))
-        {
-            return false;
-        }
-
-        foreach (var point in ring.Coordinates)
-        {
-            var location = PointLocation.LocateInRing(point, other.Coordinates);
-            if (location != Location.Boundary)
-            {
-                return location == Location.Interior;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>The polygons if they are valid, or repaired if that hardly changes the area; otherwise null.</summary>
     private static List<Polygon>? Repair(List<Polygon> polygons)
     {
+        // First, as the other checks take very long for such input.
+        if (FieldGeometry.IsTangled(polygons))
+        {
+            return null;
+        }
+
         var repaired = new List<Polygon>();
         foreach (var polygon in polygons)
         {
@@ -141,11 +142,6 @@ internal static class ShapeAssembly
             {
                 repaired.Add(polygon);
                 continue;
-            }
-
-            if (FieldGeometry.IsTangled(polygon))
-            {
-                return null;
             }
 
             var before = polygon.Area;
@@ -161,7 +157,14 @@ internal static class ShapeAssembly
             repaired.AddRange(fixedParts);
         }
 
-        return repaired.Count == 1 || Factory.CreateMultiPolygon([.. repaired]).IsValid ? repaired : null;
+        return repaired.Count == 1 || !Overlap(repaired) ? repaired : null;
+    }
+
+    /// <summary>Whether parts cover the same ground. They may share an edge: each becomes a field of its own.</summary>
+    private static bool Overlap(List<Polygon> parts)
+    {
+        Geometry all = Factory.CreateMultiPolygon([.. parts]);
+        return !all.IsValid && all.Area - OverlayNGRobust.Union(all).Area > LargestRepair * parts.Min(part => part.Area);
     }
 
     /// <summary>The points of a ring in WGS84, without repeating the first at the end, or null if one is not on the earth.</summary>

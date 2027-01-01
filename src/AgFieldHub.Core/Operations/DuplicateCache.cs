@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using AgFieldHub.Core.Comparison;
 using AgFieldHub.Core.Domain;
 using AgFieldHub.Core.Ports;
+using NetTopologySuite.Geometries;
+using NetTopologySuite.Index.Strtree;
 
 namespace AgFieldHub.Core.Operations;
 
@@ -14,6 +16,7 @@ namespace AgFieldHub.Core.Operations;
 public sealed class DuplicateCache
 {
     private readonly ConcurrentDictionary<Guid, Entry> _entries = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
 
     /// <summary>
     /// The possible duplicates: for each field, the fields it may be the same as, and the fingerprint of each field for
@@ -31,38 +34,103 @@ public sealed class DuplicateCache
             return cached.Duplicates;
         }
 
-        var duplicates = Compute(await fields());
-        _entries[farmId] = new Entry(key, duplicates);
-        return duplicates;
+        // Several pages ask at the same time; the others wait for the result of the first.
+        var turn = _turns.GetOrAdd(farmId, _ => new SemaphoreSlim(1));
+        await turn.WaitAsync();
+        try
+        {
+            if (_entries.TryGetValue(farmId, out cached) && cached.Key == key)
+            {
+                return cached.Duplicates;
+            }
+
+            var current = await fields();
+            var duplicates = Compute(current, cached);
+            _entries[farmId] = new Entry(key, current.ToDictionary(overview => overview.Field.Id, overview => overview.Field.CurrentVersionId), duplicates);
+            return duplicates;
+        }
+        finally
+        {
+            turn.Release();
+        }
     }
 
-    /// <summary>Compares every pair of fields: same name, or boundaries that overlap by more than a small share.</summary>
-    public static PossibleDuplicates Compute(IReadOnlyList<FieldOverview> fields)
+    /// <summary>
+    /// Finds the pairs of fields with the same name, or with boundaries that overlap by more than a small share. The neighbours in
+    /// an imported region all touch each other, so pairs of fields that did not change are taken from the previous result.
+    /// </summary>
+    private static PossibleDuplicates Compute(IReadOnlyList<FieldOverview> fields, Entry? previous)
     {
-        var pairs = new List<(Guid First, Guid Second)>();
-        var extents = fields.ToDictionary(overview => overview.Field.Id, overview => Extent.Of(overview.State.Boundary));
-        for (var i = 0; i < fields.Count; i++)
+        bool IsUnchanged(FieldOverview overview) =>
+            previous is not null && previous.Versions.TryGetValue(overview.Field.Id, out var version) && version == overview.Field.CurrentVersionId;
+
+        var unchanged = fields.Where(IsUnchanged).Select(overview => overview.Field.Id).ToHashSet();
+        var pairs = new HashSet<(Guid First, Guid Second)>();
+        if (previous is not null)
         {
-            for (var j = i + 1; j < fields.Count; j++)
+            pairs.UnionWith(previous.Duplicates.Pairs.Where(pair => unchanged.Contains(pair.First) && unchanged.Contains(pair.Second)));
+        }
+
+        var changed = fields.Where(overview => !unchanged.Contains(overview.Field.Id)).ToList();
+        if (changed.Count > 0)
+        {
+            var byName = fields.ToLookup(overview => overview.State.Name.Trim(), StringComparer.OrdinalIgnoreCase);
+            var byPlace = new STRtree<FieldOverview>();
+            foreach (var overview in fields)
             {
-                var (a, b) = (fields[i], fields[j]);
-                var sameName = string.Equals(a.State.Name.Trim(), b.State.Name.Trim(), StringComparison.OrdinalIgnoreCase);
-                var overlap = !sameName
-                    && extents[a.Field.Id] is { } extentA
-                    && extents[b.Field.Id] is { } extentB
-                    && extentA.Intersects(extentB)
-                    && FieldGeometry.Overlap(a.State.Boundary!, b.State.Boundary!);
-                if (sameName || overlap)
+                if (ExtentOf(overview.State.Boundary) is { } extent)
                 {
-                    pairs.Add(a.Field.Id.CompareTo(b.Field.Id) < 0 ? (a.Field.Id, b.Field.Id) : (b.Field.Id, a.Field.Id));
+                    byPlace.Insert(extent, overview);
+                }
+            }
+
+            byPlace.Build();
+            var compared = new HashSet<(Guid, Guid)>();
+            foreach (var overview in changed)
+            {
+                pairs.UnionWith(byName[overview.State.Name.Trim()].Where(other => other != overview).Select(other => PairOf(overview, other)));
+                if (ExtentOf(overview.State.Boundary) is not { } extent)
+                {
+                    continue;
+                }
+
+                foreach (var other in byPlace.Query(extent))
+                {
+                    var pair = PairOf(overview, other);
+                    if (other != overview && !pairs.Contains(pair) && compared.Add(pair)
+                        && FieldGeometry.Overlap(overview.State.Boundary!, other.State.Boundary!))
+                    {
+                        pairs.Add(pair);
+                    }
                 }
             }
         }
 
+        // In the order of the fields, as the pages show them.
+        var order = fields.Select((overview, index) => (overview.Field.Id, index)).ToDictionary(item => item.Id, item => item.index);
         return new PossibleDuplicates(
-            pairs,
-            fields.ToDictionary(overview => overview.Field.Id, overview => DuplicateFingerprint.Of(overview.State)));
+            [.. pairs
+                .OrderBy(pair => Math.Min(order[pair.First], order[pair.Second]))
+                .ThenBy(pair => Math.Max(order[pair.First], order[pair.Second]))],
+            fields.ToDictionary(
+                overview => overview.Field.Id,
+                overview => unchanged.Contains(overview.Field.Id)
+                    ? previous!.Duplicates.Fingerprints[overview.Field.Id]
+                    : DuplicateFingerprint.Of(overview.State)));
     }
+
+    private static (Guid First, Guid Second) PairOf(FieldOverview a, FieldOverview b) =>
+        a.Field.Id.CompareTo(b.Field.Id) < 0 ? (a.Field.Id, b.Field.Id) : (b.Field.Id, a.Field.Id);
+
+    /// <summary>The bounding box of a boundary, to skip the exact overlap for fields far apart.</summary>
+    private static Envelope? ExtentOf(Boundary? boundary) =>
+        boundary is null || boundary.Outer.Count == 0
+            ? null
+            : new Envelope(
+                boundary.Outer.Min(point => point.Longitude),
+                boundary.Outer.Max(point => point.Longitude),
+                boundary.Outer.Min(point => point.Latitude),
+                boundary.Outer.Max(point => point.Latitude));
 
     private static string Key(IReadOnlyCollection<FieldStamp> stamps)
     {
@@ -73,24 +141,10 @@ public sealed class DuplicateCache
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
 
-    private sealed record Entry(string Key, PossibleDuplicates Duplicates);
-
-    /// <summary>The bounding box of a boundary, to skip the exact overlap for fields far apart.</summary>
-    private sealed record Extent(double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude)
-    {
-        public static Extent? Of(Boundary? boundary) =>
-            boundary is null || boundary.Outer.Count == 0
-                ? null
-                : new Extent(
-                    boundary.Outer.Min(point => point.Latitude),
-                    boundary.Outer.Max(point => point.Latitude),
-                    boundary.Outer.Min(point => point.Longitude),
-                    boundary.Outer.Max(point => point.Longitude));
-
-        public bool Intersects(Extent other) =>
-            MinLatitude <= other.MaxLatitude && other.MinLatitude <= MaxLatitude
-            && MinLongitude <= other.MaxLongitude && other.MinLongitude <= MaxLongitude;
-    }
+    /// <param name="Key">Identifies the fields and their versions.</param>
+    /// <param name="Versions">The version of each field that was compared.</param>
+    /// <param name="Duplicates">The result.</param>
+    private sealed record Entry(string Key, IReadOnlyDictionary<Guid, Guid> Versions, PossibleDuplicates Duplicates);
 }
 
 /// <summary>Pairs of possible duplicates (first id smaller), and the fingerprint of each field.</summary>

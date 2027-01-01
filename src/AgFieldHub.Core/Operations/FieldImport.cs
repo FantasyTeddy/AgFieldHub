@@ -36,6 +36,9 @@ public sealed class FieldImport(
 
     private const int MaximumCandidates = 5_000_000;
 
+    /// <summary>How many boundaries are compared for a whole file.</summary>
+    private const int MaximumComparisonsOfFile = 100_000;
+
     /// <summary>Reads the file and compares its areas with each other and with the farm's fields.</summary>
     /// <exception cref="ImportFileException">The file cannot be imported.</exception>
     public async Task<ImportPreview> ReadAsync(Guid farmId, ReadOnlyMemory<byte> data, CancellationToken cancellationToken)
@@ -53,18 +56,19 @@ public sealed class FieldImport(
 
         var previews = new List<ImportAreaPreview>();
         var candidates = MaximumCandidates;
+        var comparisons = MaximumComparisonsOfFile;
         for (var i = 0; i < file.Areas.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var area = file.Areas[i];
             var sameInFile = candidates <= 0
                 ? null
-                : Same(ofFile, area.Boundary, areas[i], other => other < i && previews[other].SameAs is null, ref candidates)
+                : Same(ofFile, area.Boundary, areas[i], other => other < i && previews[other].SameAs is null, ref candidates, ref comparisons)
                     .Select(other => (int?)other)
                     .Min();
             var field = candidates <= 0
                 ? null
-                : Same(ofFarm, area.Boundary, areas[i], _ => true, ref candidates)
+                : Same(ofFarm, area.Boundary, areas[i], _ => true, ref candidates, ref comparisons)
                     .OrderBy(overview => overview.State.Name, StringComparer.CurrentCultureIgnoreCase)
                     .FirstOrDefault();
             previews.Add(new ImportAreaPreview(area, areas[i], area.Parts > 1 && areas[i] < TinyPart, sameInFile, field?.Field));
@@ -186,15 +190,23 @@ public sealed class FieldImport(
     }
 
     private static List<T> Same<T>(
-        STRtree<(Boundary Boundary, double Area, T Item)> index, Boundary boundary, double area, Func<T, bool> isWanted, ref int candidates)
+        STRtree<(Boundary Boundary, double Area, T Item)> index,
+        Boundary boundary,
+        double area,
+        Func<T, bool> isWanted,
+        ref int candidates,
+        ref int comparisons)
     {
         var overlapping = index.Query(Extent(boundary));
         candidates -= overlapping.Count;
-        return [.. overlapping
+        var similar = overlapping
             // The size and what is wanted first: comparing two boundaries takes much longer.
             .Where(other => Math.Min(other.Area, area) >= FieldGeometry.SameShare * Math.Max(other.Area, area) && isWanted(other.Item))
             .OrderBy(other => Math.Abs(other.Area - area))
-            .Take(MaximumComparisons)
+            .Take(Math.Min(MaximumComparisons, comparisons))
+            .ToList();
+        comparisons -= similar.Count;
+        return [.. similar
             .Where(other => FieldGeometry.AreSame(other.Boundary, boundary))
             .Select(other => other.Item)];
     }

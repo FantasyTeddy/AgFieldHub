@@ -21,7 +21,7 @@ The formats differ in how a file is read, but not in what happens afterwards: th
 ### What is imported
 
 - Boundaries and names. Other values of the file are not stored in the database, shown or exported; they stay in the original.
-- Each separate part of a shape becomes a field of its own. AgOpenGPS takes every ring after the first for a hole.
+- Each separate part of a shape becomes a field of its own. AgOpenGPS takes every ring after the first for a hole. Parts may share an edge, but not cover the same ground.
 - The user puts the names together from columns and text, and can change single ones. Names, filter and fields are on one page, without an order: a small file needs only the names, a large one is easier to name once it is filtered. The server stores the resulting name.
 - An import only creates fields. It never changes an existing one. Areas whose boundary or name the farm already has are pointed out and not selected.
 - Areas that repeat a boundary of the same file, and separate parts smaller than 50 m², are not selected either.

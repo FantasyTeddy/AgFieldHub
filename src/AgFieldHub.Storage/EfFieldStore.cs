@@ -52,7 +52,15 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
     private async Task KeepImportActivityAsync(Guid fieldId, CancellationToken cancellationToken)
     {
         var import = await db.Activities.AsNoTracking()
-            .SingleOrDefaultAsync(activity => activity.FieldId == fieldId && activity.Kind == ActivityKind.Import, cancellationToken);
+            .Where(activity => activity.FieldId == fieldId && activity.Kind == ActivityKind.Import)
+            .Join(db.Versions, activity => activity.VersionId, version => version.Id, (activity, version) => new
+            {
+                activity.Id,
+                activity.Time,
+                activity.FarmId,
+                version.OriginalHash,
+            })
+            .FirstOrDefaultAsync(cancellationToken);
         if (import is null)
         {
             return;
@@ -60,6 +68,7 @@ public sealed class EfFieldStore(AgFieldHubDbContext db) : IFieldStore
 
         var other = await db.Versions.AsNoTracking()
             .Where(version => version.Kind == VersionKind.Import && version.CreatedAt == import.Time && version.FieldId != fieldId
+                && version.OriginalHash == import.OriginalHash
                 && db.Fields.Any(field => field.Id == version.FieldId && field.FarmId == import.FarmId))
             .OrderBy(version => version.Id)
             .Select(version => new { version.Id, version.FieldId })

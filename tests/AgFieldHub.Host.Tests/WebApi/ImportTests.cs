@@ -175,6 +175,64 @@ public sealed class ImportTests(AgFieldHubFactory factory) : IClassFixture<AgFie
         Assert.Equal(0, preview.Areas[1].SameAs);
     }
 
+    /// <summary>
+    /// Groups of squares of the same size a little apart: none is the same as another, and all have to be compared. That ends at
+    /// some point, so that others get their turn; what comes after it is read, but not compared any more.
+    /// </summary>
+    [Theory]
+    [InlineData(1_000, true)]
+    [InlineData(10_000, false)]
+    public async Task Boundaries_are_not_compared_without_end(int count, bool isFound)
+    {
+        var (browser, _, _) = await FarmAsync();
+        var rows = Enumerable.Range(0, count)
+            .Select(i => new Square((i / 40 * 400) + (i % 40 * 2.1), 100))
+            .Concat([new Square(-500, 100), new Square(-500, 100)])
+            .Select(square => new Row("Miller", "1", square));
+
+        var preview = await ReadAsync(browser, TestShapefile.Create([.. rows]));
+
+        Assert.Equal(count + 2, preview.Areas.Length);
+        Assert.Null(preview.Areas[1].SameAs);
+        Assert.Equal(isFound ? count : null, preview.Areas[^1].SameAs);
+    }
+
+    /// <summary>The clock of the tests stands still, so both imports have the same time.</summary>
+    [Fact]
+    [Requirement("DEL-03")]
+    public async Task The_fields_of_two_imports_at_the_same_time_can_be_deleted()
+    {
+        var (browser, _, _) = await FarmAsync();
+        var other = TestShapefile.Create(new Row("Other", "1", new Square(5000, 100)));
+        var ids = (await ImportAsync(browser, ThreeFields, (1, 1, "A"))).Concat(await ImportAsync(browser, other, (1, 1, "B"))).ToList();
+        foreach (var id in ids)
+        {
+            (await browser.PostAsync($"~/fields/{id}/trash", null)).Dispose();
+            var trashedAt = Assert.Single((await browser.GetJsonAsync<JsonElement>("~/trash")).EnumerateArray()).GetProperty("trashedAt").GetString()!;
+            using var deleted = await browser.DeleteAsync($"~/fields/{id}?trashedAt={Uri.EscapeDataString(trashedAt)}");
+            Assert.True(deleted.IsSuccessStatusCode, $"{deleted.StatusCode}");
+        }
+    }
+
+    [Theory]
+    [InlineData("multipart/form-data; boundary=x", "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.zip\"\r\n\r\nPK")]
+    [InlineData("multipart/form-data; boundary=x", "garbage")]
+    [InlineData("multipart/form-data;;=", "garbage")]
+    public async Task Forms_that_cannot_be_read_are_refused(string type, string body)
+    {
+        var (browser, _, _) = await FarmAsync();
+        ByteArrayContent Content()
+        {
+            var content = new ByteArrayContent(Encoding.ASCII.GetBytes(body));
+            content.Headers.TryAddWithoutValidation("Content-Type", type);
+            return content;
+        }
+
+        await AssertProblemAsync("InvalidRequest", browser.PostAsync("~/import/read", Content()));
+        browser.SendAntiforgeryToken = false;
+        await AssertProblemAsync("Antiforgery", browser.PostAsync("~/import/read", Content()));
+    }
+
     [Fact]
     [Requirement("DEL-03")]
     public async Task The_activity_of_an_import_stays_when_its_first_field_is_deleted()

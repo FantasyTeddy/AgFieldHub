@@ -44,6 +44,12 @@ internal static class Antiforgery
             return await next(context);
         }
 
+        // ASP.NET Core would look for the token in a form, and read a whole file for a request that is refused.
+        if (!http.Request.Headers.ContainsKey(HeaderName))
+        {
+            return Problems.Create(StatusCodes.Status400BadRequest, ProblemCode.Antiforgery);
+        }
+
         // Tokens are bound to the user. Endpoints without a required login have no user yet, because the server has no
         // default authentication scheme.
         var login = await http.AuthenticateAsync(WebApiServiceCollectionExtensions.SessionScheme);

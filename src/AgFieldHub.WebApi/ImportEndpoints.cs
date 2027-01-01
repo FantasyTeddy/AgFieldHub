@@ -81,13 +81,20 @@ internal static class ImportEndpoints
     /// <summary>The form, or null if it cannot be read. It is kept in memory: the request is not larger than the limit.</summary>
     private static async Task<IFormCollection?> ReadFormAsync(HttpContext context)
     {
+        if (!context.Request.HasFormContentType)
+        {
+            return null;
+        }
+
         try
         {
             return await context.Request.ReadFormAsync(
                 new FormOptions { MemoryBufferThreshold = (int)MaximumBodySize, MultipartBodyLengthLimit = MaximumBodySize },
                 context.RequestAborted);
         }
-        catch (InvalidDataException)
+        catch (Exception exception) when (exception is InvalidDataException
+            // The form ends too early. A request that is too large is an IOException too, and has its own answer.
+            or (IOException and not BadHttpRequestException))
         {
             return null;
         }

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using System.Text.Unicode;
 using AgFieldHub.Core.Ports;
 
 namespace AgFieldHub.Formats.Shapefile;
@@ -19,8 +20,6 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
     private const int DescriptorSize = 32;
     private const byte EndOfColumns = 0x0D;
     private const byte Deleted = (byte)'*';
-
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, throwOnInvalidBytes: true);
 
     private static readonly Encoding Western = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
 
@@ -47,18 +46,23 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
             throw new ImportFileException(ImportProblem.NotReadable, "The numbers of shapes and rows differ.");
         }
 
-        var encoding = FindEncoding(codePage, data);
+        // The texts decide about the encoding, without the numbers between them.
+        var isUtf8 = Utf8.IsValid(data[dataStart..]);
+        for (var at = HeaderSize; at + DescriptorSize <= dataStart && data[at] != EndOfColumns; at += DescriptorSize)
+        {
+            isUtf8 &= Utf8.IsValid(NameAt(data, at));
+        }
+
+        var encoding = FindEncoding(codePage) ?? (isUtf8 ? Encoding.UTF8 : Western);
         var columns = new List<Column>();
         var position = 1;
         for (var at = HeaderSize; at + DescriptorSize <= dataStart && data[at] != EndOfColumns; at += DescriptorSize)
         {
-            var name = data.Slice(at, 11);
-            var end = name.IndexOf((byte)0);
             var size = (int)data[at + 16];
             // A column without a size has no values.
             if (size > 0)
             {
-                columns.Add(new Column(encoding.GetString(end < 0 ? name : name[..end]).Trim(), (char)data[at + 11], position, size));
+                columns.Add(new Column(encoding.GetString(NameAt(data, at)).Trim(), (char)data[at + 11], position, size));
                 position += size;
             }
         }
@@ -81,6 +85,13 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
         }
 
         return new AttributeTable([.. columns.Select(column => column.Name)], rows);
+    }
+
+    private static ReadOnlySpan<byte> NameAt(ReadOnlySpan<byte> data, int descriptor)
+    {
+        var name = data.Slice(descriptor, 11);
+        var end = name.IndexOf((byte)0);
+        return end < 0 ? name : name[..end];
     }
 
     private static string[] ReadRow(ReadOnlySpan<byte> row, List<Column> columns, Encoding encoding)
@@ -116,10 +127,10 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
             : value;
 
     /// <summary>
-    /// The encoding of the texts: what the <c>.cpg</c> file says. Without it, or if it names an unknown one, UTF-8 if the file is
-    /// valid UTF-8, and otherwise the encoding of Western European Windows.
+    /// The encoding of the texts that the <c>.cpg</c> file names. Without it, or if it names an unknown one, it is UTF-8 if the
+    /// texts are valid UTF-8, and otherwise the encoding of Western European Windows.
     /// </summary>
-    private static Encoding FindEncoding(string? codePage, ReadOnlySpan<byte> data)
+    private static Encoding? FindEncoding(string? codePage)
     {
         var name = codePage?.Trim().ToUpperInvariant() ?? string.Empty;
         if (name is "UTF-8" or "UTF8" or "65001")
@@ -142,15 +153,7 @@ internal sealed record AttributeTable(IReadOnlyList<string> Columns, IReadOnlyLi
             return encoding;
         }
 
-        try
-        {
-            _ = StrictUtf8.GetCharCount(data[HeaderSize..]);
-            return Encoding.UTF8;
-        }
-        catch (DecoderFallbackException)
-        {
-            return Western;
-        }
+        return null;
     }
 
     private static ImportFileException Damaged() => new(ImportProblem.NotReadable, "The .dbf file is damaged.");

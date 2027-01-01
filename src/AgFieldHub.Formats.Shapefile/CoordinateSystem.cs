@@ -34,6 +34,15 @@ internal sealed class CoordinateSystem
         ("ETRS89", ["etrs1989", "etrs89", "europeanterrestrialreferencesystem1989", "rgf1993", "rgf93", "reseaugeodesiquefrancais1993"]),
     ];
 
+    // A parameter with another name could mean any of these. Leaving it out would put the fields in a wrong place.
+    private static readonly HashSet<string> KnownParameters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "false_easting", "false_northing", "central_meridian", "longitude_of_center", "latitude_of_origin", "latitude_of_center",
+        "scale_factor", "standard_parallel_1", "standard_parallel_2",
+        // Says which sphere Web Mercator uses, which its name says already.
+        "auxiliary_sphere_type",
+    };
+
     private readonly Func<double, double, GeoPoint> _toGeographic;
 
     private CoordinateSystem(string datum, Func<double, double, GeoPoint> toGeographic)
@@ -102,11 +111,18 @@ internal sealed class CoordinateSystem
             parameters[node.Text(0)] = node.Number(1);
         }
 
+        var unit = root.Find("UNIT")?.Number(1) ?? 1;
+        if (!parameters.Keys.All(KnownParameters.Contains)
+            || !(parameters.ContainsKey("central_meridian") || parameters.ContainsKey("longitude_of_center"))
+            || unit <= 0)
+        {
+            return null;
+        }
+
         // Parameters have two names, one for each family of programs.
         double Value(string parameter, string alternative, double missing) =>
             parameters.TryGetValue(parameter, out var value) || parameters.TryGetValue(alternative, out value) ? value : missing;
 
-        var unit = root.Find("UNIT")?.Number(1) ?? 1;
         var shape = new Ellipsoid(spheroid.Number(1), 1 / spheroid.Number(2));
         var origin = Value("latitude_of_origin", "latitude_of_center", 0) * Degree;
         var central = Value("central_meridian", "longitude_of_center", 0) * Degree;
@@ -119,7 +135,7 @@ internal sealed class CoordinateSystem
             "LAMBERT_CONFORMAL_CONIC" or "LAMBERT_CONFORMAL_CONIC_1SP" or "LAMBERT_CONFORMAL_CONIC_2SP" =>
                 Projections.Lambert(shape, scale, origin, firstParallel, secondParallel, central),
             "ALBERS" or "ALBERS_CONIC_EQUAL_AREA" => Projections.Albers(shape, origin, firstParallel, secondParallel, central),
-            "MERCATOR_AUXILIARY_SPHERE" => Projections.WebMercator(shape, central),
+            "MERCATOR_AUXILIARY_SPHERE" when firstParallel == 0 => Projections.WebMercator(shape, central),
             _ => null,
         };
         if (inverse is null)

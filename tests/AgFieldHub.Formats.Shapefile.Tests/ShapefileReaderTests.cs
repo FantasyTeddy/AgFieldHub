@@ -217,6 +217,135 @@ public class ShapefileReaderTests
         Assert.InRange(refused, 300, 2_999);
     }
 
+    /// <summary>Small files that took minutes or hours: many long edges close together, and the same ring again and again.</summary>
+    [Fact]
+    public void Shapes_made_to_take_long_are_refused_quickly()
+    {
+        const int strokes = 50_000;
+        var zigzag = Enumerable.Range(0, strokes).Select(i => i % 2 == 0 ? (4e5 + i, 4.6e6 - i) : (5e5 + i, 4.7e6 - i));
+        var circle = Circle(4e5, 4.6e6, 100, 100_000);
+        var small = Circle(4e5, 4.6e6, 100, 400);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        foreach (var rings in new[] { [[.. zigzag]], [circle, circle], Enumerable.Repeat(small, 1_000).ToArray() })
+        {
+            Assert.Equal([new ImportFault(1, ImportFaultKind.CrossesItself)], ReadRings(rings).Faults);
+        }
+
+        // About two seconds; the limit leaves room for a slow computer.
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 30);
+    }
+
+    [Theory]
+    [InlineData(1.797e308)]
+    [InlineData(1e60)]
+    [InlineData(double.NaN)]
+    public void Impossible_coordinates_are_reported(double value)
+    {
+        var import = ReadRings([(value, value), (400_030, 4_600_000), (400_010, 4_600_000), (400_040, -value)]);
+        Assert.Equal([new ImportFault(1, ImportFaultKind.OutsideWorld)], import.Faults);
+    }
+
+    /// <summary>A hole that touches the edge can have a point a little outside, because of rounding.</summary>
+    [Fact]
+    public void A_hole_may_touch_the_edge_with_any_of_its_points()
+    {
+        var random = new Random(5);
+        for (var round = 0; round < 500; round++)
+        {
+            var angle = random.NextDouble() * Math.PI / 2;
+            (double, double) At(double x, double y) => (
+                400_000 + (x * Math.Cos(angle)) - (y * Math.Sin(angle)), 4_600_000 + (x * Math.Sin(angle)) + (y * Math.Cos(angle)));
+            var import = ReadRings(
+                [At(0, 0), At(200, 0), At(200, 200), At(0, 200)],
+                [At(20 + (random.NextDouble() * 160), 0), At(120, 60), At(80, 60)]);
+            // Where the repair joins the hole with the outside, it is no hole any more.
+            Assert.Empty(import.Faults);
+            Assert.Equal(40_000 - 1_200, FieldGeometry.Area(Assert.Single(import.Areas).Boundary), 400d);
+        }
+    }
+
+    [Fact]
+    public void Parts_that_share_an_edge_are_separate_fields()
+    {
+        static (double, double)[] Square(double east) =>
+            [(400_000 + east, 4_600_000), (400_100 + east, 4_600_000), (400_100 + east, 4_600_100), (400_000 + east, 4_600_100)];
+
+        Assert.Equal([(1, 2), (2, 2)], ReadRings(Square(0), Square(100)).Areas.Select(area => (area.Part, area.Parts)));
+        Assert.Equal([new ImportFault(1, ImportFaultKind.CrossesItself)], ReadRings(Square(0), Square(90)).Faults);
+    }
+
+    /// <summary>A small zip file can hold millions of them.</summary>
+    [Fact]
+    public void Too_many_rows_without_a_shape_are_refused()
+    {
+        var shapes = new byte[100 + (12 * (ShapeTable.MaximumPoints + 1))];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(shapes, 9994);
+        shapes[32] = 5;
+        for (var at = 100; at < shapes.Length; at += 12)
+        {
+            shapes[at + 7] = 2;
+        }
+
+        Assert.Equal(ImportProblem.TooLarge, Assert.Throws<ImportFileException>(() => ShapeTable.Read(shapes)).Problem);
+    }
+
+    /// <summary>The size of a wide column is no valid UTF-8, but it is no text either.</summary>
+    [Theory]
+    [InlineData(80)]
+    [InlineData(254)]
+    public void Texts_in_UTF_8_are_recognised_whatever_the_width_of_the_column(byte width)
+    {
+        var table = new byte[32 + 32 + 1 + 1 + width];
+        table[4] = 1;
+        table[8] = 65;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(table.AsSpan(10), (ushort)(1 + width));
+        "GRÖSSE"u8.CopyTo(table.AsSpan(32));
+        table[32 + 11] = (byte)'C';
+        table[32 + 16] = width;
+        table[64] = 0x0D;
+        table.AsSpan(65).Fill((byte)' ');
+        "Müller"u8.CopyTo(table.AsSpan(66));
+
+        var read = AttributeTable.Read(table, null, 1);
+
+        Assert.Equal(["GRÖSSE"], read.Columns);
+        Assert.Equal(["Müller"], read.Rows[0]!);
+    }
+
+    [Theory]
+    [InlineData("Central_Meridian", "Longitude_Of_Origin")]
+    [InlineData("PARAMETER[\"Central_Meridian\",-93.0],", "")]
+    [InlineData("Scale_Factor", "Scale")]
+    [InlineData("UNIT[\"Meter\",1.0]", "UNIT[\"Meter\",0.0]")]
+    public void A_coordinate_system_that_is_not_fully_understood_is_refused(string text, string replacement)
+    {
+        Assert.NotNull(CoordinateSystem.Read(Utm15));
+        Assert.Contains(text, Utm15, StringComparison.Ordinal);
+        var changed = Utm15.Replace(text, replacement, StringComparison.Ordinal);
+        Assert.Equal(
+            ImportProblem.UnsupportedCoordinateSystem,
+            Assert.Throws<ImportFileException>(() => CoordinateSystem.Read(changed)).Problem);
+    }
+
+    private const string Utm15 =
+        """PROJCS["WGS_1984_UTM_Zone_15N",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",-93.0],PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]""";
+
+    private static (double, double)[] Circle(double x, double y, double radius, int points) =>
+        [.. Enumerable.Range(0, points).Select(i => (x + (radius * Math.Cos(i * 2 * Math.PI / points)), y + (radius * Math.Sin(i * 2 * Math.PI / points))))];
+
+    /// <summary>A shape with these rings, in UTM.</summary>
+    private static (IReadOnlyList<ImportArea> Areas, IReadOnlyList<ImportFault> Faults) ReadRings(params (double X, double Y)[][] rings)
+    {
+        var boundaries = ShapeAssembly.ToBoundaries(
+            [.. rings.Select(ring => ring.Select(point => new NetTopologySuite.Geometries.Coordinate(point.X, point.Y)).ToArray())],
+            CoordinateSystem.Read(Utm15),
+            out var fault);
+        return (
+            [.. boundaries.Select((boundary, part) => new ImportArea(1, part + 1, boundaries.Count, [], boundary))],
+            fault is { } kind ? [new ImportFault(1, kind)] : []);
+    }
+
     private static ImportFile Read(string name) => new ShapefileReader().Read(LoadFile(name));
 
     private static byte[] LoadFile(string name) => File.ReadAllBytes(Path.Combine(Folder, name + ".zip"));
