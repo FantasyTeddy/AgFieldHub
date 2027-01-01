@@ -24,7 +24,7 @@ public sealed class SetupTests
     [Fact]
     public async Task Even_from_the_server_itself_the_code_is_needed()
     {
-        await using var server = new AgFieldHubFactory { ConnectionAddress = Loopback };
+        await using var server = new AgFieldHubFactory { CreateDatabase = true, ConnectionAddress = Loopback };
         using var browser = server.CreateWebClient();
 
         var before = await browser.OpenAsync();

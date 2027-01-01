@@ -3,6 +3,7 @@ using AgFieldHub.Core.Operations;
 using AgFieldHub.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -47,6 +48,18 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
     /// </summary>
     public bool WriteLogFiles { get; init; }
 
+    /// <summary>
+    /// Whether the server creates its database itself, as on a real first start. Otherwise a new data folder starts with a copy
+    /// of <see cref="TemplateDatabase"/>. A folder that exists already is left as it is.
+    /// </summary>
+    public bool CreateDatabase { get; init; }
+
+    /// <summary>
+    /// Whether passwords are hashed as in production. Off by default: the hash is slow on purpose, and most tests create accounts
+    /// and log in.
+    /// </summary>
+    public bool HashPasswordsAsInProduction { get; init; }
+
     /// <summary>Replaces services of the server for a test.</summary>
     public Action<IServiceCollection>? TestServices { get; init; }
 
@@ -62,8 +75,18 @@ public sealed class AgFieldHubFactory : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         }
 
+        if (!CreateDatabase && !Directory.Exists(DataFolderPath))
+        {
+            TemplateDatabase.CopyTo(DataFolderPath);
+        }
+
         builder.ConfigureTestServices(services =>
         {
+            if (!HashPasswordsAsInProduction)
+            {
+                services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1000);
+            }
+
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton(Releases);
             if (!RunMaintenance)

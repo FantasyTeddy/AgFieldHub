@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using AgFieldHub.Storage;
 using AgFieldHub.Testing;
@@ -38,7 +39,7 @@ public sealed class SecretsTests(AgFieldHubFactory factory) : IClassFixture<AgFi
     [Requirement("NFR-08")]
     public async Task The_database_holds_no_password_or_API_key_in_readable_form()
     {
-        await using var ownFactory = new AgFieldHubFactory();
+        await using var ownFactory = new AgFieldHubFactory { CreateDatabase = true, HashPasswordsAsInProduction = true };
         var device = await ownFactory.AddUserWithDeviceAsync();
         using (var client = ownFactory.CreateClient(device))
         {
@@ -54,6 +55,25 @@ public sealed class SecretsTests(AgFieldHubFactory factory) : IClassFixture<AgFi
         Assert.DoesNotContain(AgFieldHubFactory.Password, content, StringComparison.Ordinal);
         Assert.DoesNotContain(device.ApiKey, content, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(device.ApiKey["AgFieldHub-".Length..], content, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Other tests use a cheaper hash, so this one checks the real one, including a login with it.</summary>
+    [Fact]
+    [Requirement("NFR-08")]
+    public async Task Passwords_are_hashed_with_many_iterations()
+    {
+        await using var ownFactory = new AgFieldHubFactory { HashPasswordsAsInProduction = true };
+        var user = await ownFactory.AddUserAsync();
+        using var browser = await ownFactory.CreateLoggedInClientAsync(user);
+
+        await using var scope = ownFactory.Services.CreateAsyncScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<UserManager<AgFieldHubUser>>().FindByEmailAsync(user.Email);
+
+        // The format of ASP.NET Core Identity: version 1, the hash function (2 is SHA-512), the iterations.
+        var hash = Convert.FromBase64String(stored!.PasswordHash!);
+        Assert.Equal(1, hash[0]);
+        Assert.Equal(2u, BinaryPrimitives.ReadUInt32BigEndian(hash.AsSpan(1)));
+        Assert.True(BinaryPrimitives.ReadUInt32BigEndian(hash.AsSpan(5)) >= 100_000);
     }
 
     private async Task<IdentityResult> CreateUserAsync(string password)

@@ -30,7 +30,7 @@ public sealed class StartLogTests
     public async Task A_first_start_warns_only_that_the_set_up_is_missing()
     {
         var log = new CapturedLog();
-        await using var server = new AgFieldHubFactory { Environment = "Production", TestServices = log.AddTo };
+        await using var server = new AgFieldHubFactory { CreateDatabase = true, Environment = "Production", TestServices = log.AddTo };
         _ = server.Services;
 
         // A key was created, so its message would be there. The build output has no web interface, of which ASP.NET Core warns.
