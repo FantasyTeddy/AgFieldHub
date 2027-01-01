@@ -57,9 +57,9 @@ const projects: Project[] = browsers.flatMap((browser) =>
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
-  // By default, Playwright uses half of the processors. The tests wait for the browser much of the time, so more of them run
-  // at once; locally, a little is left for other work.
-  workers: process.env.CI ? "100%" : "90%",
+  // Half of the processors in CI: with more, WebKit gets so slow there that checks fail. Locally, the tests wait for the browser
+  // much of the time, so more of them run at once, and a little is left for other work.
+  workers: process.env.CI ? "50%" : "90%",
   // Several tests start a server of their own, which takes long on the computers of GitHub. Checks have their own, shorter limit.
   timeout: process.env.CI ? 60_000 : 30_000,
   forbidOnly: !!process.env.CI,
