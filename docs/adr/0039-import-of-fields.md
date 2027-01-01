@@ -1,6 +1,6 @@
 # ADR-0039: Import of fields from files
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Context

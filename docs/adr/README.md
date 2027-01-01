@@ -52,5 +52,5 @@ A changed decision gets a new record that supersedes the old one. Accepted recor
 | [0036](0036-ci-for-every-pull-request.md) | CI for every pull request | Accepted |
 | [0037](0037-website.md) | Website with the operator guide | Accepted |
 | [0038](0038-farms.md) | Farms with members | Accepted |
-| [0039](0039-import-of-fields.md) | Import of fields from files | Proposed |
+| [0039](0039-import-of-fields.md) | Import of fields from files | Accepted |
 | [0040](0040-fewer-combinations-in-end-to-end-tests.md) | Fewer combinations in end-to-end tests | Accepted |
