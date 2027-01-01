@@ -16,11 +16,12 @@ AgFieldHub stores field data from [AgOpenGPS](https://github.com/AgOpenGPS-Offic
 - **Versions:** every change to a field is kept. You see on the map what changed, compare versions, and restore an earlier one.
 - **Conflicts:** when two devices change the same part of a field, both versions are kept, and you choose which one to use.
 - **Trash:** deleted fields can be restored.
+- **Import:** field boundaries from shapefiles become fields that your devices can download.
 - **Backups:** AgFieldHub makes one every day by itself.
 - **Farms:** several people work with the same fields and devices, each with their own login. One server can have several farms.
 - **Web interface:** for computer and phone, in light and dark colours, in English and German.
 
-Next comes importing field boundaries from shapefiles. The [roadmap](docs/roadmap.md) shows what else is planned.
+The [roadmap](docs/roadmap.md) shows what is planned next.
 
 ## Set it up
 
