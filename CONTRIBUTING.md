@@ -108,7 +108,7 @@ npm run host:publish
 npx playwright test --project "chromium-*"
 ```
 
-On Linux, use `npx playwright install --with-deps` to also install the system libraries the browsers need. Without `--project`, the tests run in all browsers, at desktop and phone width, in both languages.
+On Linux, use `npx playwright install --with-deps` to also install the system libraries the browsers need. Without `--project`, the tests run in all browsers, at desktop width in English and at phone width in German ([ADR-0040](docs/adr/0040-fewer-combinations-in-end-to-end-tests.md)).
 
 Integration, API and end-to-end tests that verify a requirement carry its id, for example `[Requirement("API-01")]` in .NET tests. Unit tests do not carry requirement ids.
 

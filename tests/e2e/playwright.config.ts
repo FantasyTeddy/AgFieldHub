@@ -33,27 +33,25 @@ const browsers = [
 // Phone width from requirement UI-07.
 const phoneViewport = { width: 360, height: 780 };
 
-// Languages of the web interface (ADR-0010). The browser locale sets the language of the login page; the tests set the
-// account's language to the same one (tests/fixtures.ts).
-const languages = [
-  { name: "en", locale: "en-GB" },
-  { name: "de", locale: "de-DE" },
-];
+// Each screen size has one of the languages of the web interface (ADR-0010), so that both are tested in every browser without
+// running every combination (ADR-0040). The browser locale sets the language, also after the login (tests/fixtures.ts).
+const screens = [
+  { name: "desktop", language: "en", locale: "en-GB" },
+  { name: "phone", language: "de", locale: "de-DE" },
+] as const;
 
-// One project per browser, screen size and language, for example "chromium-phone-de".
+// One project per browser and screen size, for example "chromium-phone-de".
 // CI runs each browser in its own job (ADR-0025).
 const projects: Project[] = browsers.flatMap((browser) =>
-  ["desktop", "phone"].flatMap((screen) =>
-    languages.map((language) => ({
-      name: `${browser.name}-${screen}-${language.name}`,
-      use: {
-        ...(screen === "phone"
-          ? { ...browser.phone, viewport: phoneViewport }
-          : browser.desktop),
-        locale: language.locale,
-      },
-    })),
-  ),
+  screens.map((screen) => ({
+    name: `${browser.name}-${screen.name}-${screen.language}`,
+    use: {
+      ...(screen.name === "phone"
+        ? { ...browser.phone, viewport: phoneViewport }
+        : browser.desktop),
+      locale: screen.locale,
+    },
+  })),
 );
 
 export default defineConfig({

@@ -38,7 +38,7 @@ A changed decision gets a new record that supersedes the old one. Accepted recor
 | [0022](0022-no-contributor-agreement.md) | No contributor agreement | Accepted |
 | [0023](0023-dependency-licence-policy.md) | Licence policy for dependencies | Accepted, checks superseded by ADR-0026 |
 | [0024](0024-oxlint-instead-of-eslint.md) | oxlint instead of ESLint | Accepted |
-| [0025](0025-revised-ci-and-tooling.md) | Revised CI and tooling | Accepted, documentation exception superseded for pull requests by ADR-0036 |
+| [0025](0025-revised-ci-and-tooling.md) | Revised CI and tooling | Accepted, documentation exception superseded for pull requests by ADR-0036, end-to-end combinations by ADR-0040 |
 | [0026](0026-licence-checks.md) | Licence checks | Accepted |
 | [0027](0027-management-commands-and-default-data-folder.md) | Management commands and default data folder | Accepted |
 | [0028](0028-change-requests-without-a-body.md) | Change requests without a body | Accepted |
@@ -53,3 +53,4 @@ A changed decision gets a new record that supersedes the old one. Accepted recor
 | [0037](0037-website.md) | Website with the operator guide | Accepted |
 | [0038](0038-farms.md) | Farms with members | Accepted |
 | [0039](0039-import-of-fields.md) | Import of fields from files | Proposed |
+| [0040](0040-fewer-combinations-in-end-to-end-tests.md) | Fewer combinations in end-to-end tests | Accepted |
