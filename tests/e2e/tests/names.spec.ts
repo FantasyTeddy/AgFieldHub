@@ -1,4 +1,4 @@
-import { expect, logIn, newUnnamedUser, test } from "./fixtures.ts";
+import { enter, expect, logIn, newUnnamedUser, test } from "./fixtures.ts";
 
 test("an account without a name is asked for it once, and then sees the page of the address (FRM-07)", async ({
   page,
@@ -17,9 +17,10 @@ test("an account without a name is asked for it once, and then sees the page of 
   await expect(question).toBeVisible();
   await page.getByRole("button", { name: texts.name.submit }).click();
   await expect(page.getByText(texts.errors.InvalidName)).toBeVisible();
-  await page
-    .getByRole("textbox", { name: texts.name.label })
-    .fill("Anna Müller");
+  await enter(
+    page.getByRole("textbox", { name: texts.name.label }),
+    "Anna Müller",
+  );
   await page.getByRole("button", { name: texts.name.submit }).click();
   await expect(question).toBeHidden();
   await expect(page).toHaveURL(/\/farms\/[^/]+\/devices\/new$/);

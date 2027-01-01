@@ -1,19 +1,24 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, test, type Texts } from "./fixtures.ts";
+import { enter, expect, test, type Texts } from "./fixtures.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const adminPassword = "a long and uncommon admin password";
 
 async function fillAdmin(page: Page, texts: Texts) {
-  await page.getByRole("textbox", { name: texts.name.label }).fill("Ann Admin");
-  await page
-    .getByRole("textbox", { name: texts.setup.email, exact: true })
-    .fill("admin@example.com");
-  await page
-    .getByRole("textbox", { name: texts.setup.password, exact: true })
-    .fill(adminPassword);
+  await enter(
+    page.getByRole("textbox", { name: texts.name.label }),
+    "Ann Admin",
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.setup.email, exact: true }),
+    "admin@example.com",
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.setup.password, exact: true }),
+    adminPassword,
+  );
 }
 
 test.describe("first start (ACC-01)", () => {
@@ -45,14 +50,10 @@ test.describe("first start (ACC-01)", () => {
       await expect(page.getByRole("alert")).toHaveText(
         texts.errors.WrongSetupCode,
       );
-      await page
-        .getByRole("textbox", { name: texts.setup.code })
-        .fill(
-          readFileSync(
-            join(server.dataFolder, "setup-code.txt"),
-            "utf8",
-          ).trim(),
-        );
+      await enter(
+        page.getByRole("textbox", { name: texts.setup.code }),
+        readFileSync(join(server.dataFolder, "setup-code.txt"), "utf8").trim(),
+      );
       await page.getByRole("button", { name: texts.setup.submit }).click();
 
       await expect(
@@ -81,13 +82,14 @@ test.describe("first start (ACC-01)", () => {
     const code = page.getByRole("textbox", { name: texts.setup.code });
     await expect(code).toBeVisible();
 
-    await code.fill("AAAA-AAAA-AAAA-AAAA");
+    await enter(code, "AAAA-AAAA-AAAA-AAAA");
     await page.getByRole("button", { name: texts.setup.submit }).click();
     await expect(page.getByRole("alert")).toHaveText(
       texts.errors.WrongSetupCode,
     );
 
-    await code.fill(
+    await enter(
+      code,
       readFileSync(join(server.dataFolder, "setup-code.txt"), "utf8").trim(),
     );
     await page.getByRole("button", { name: texts.setup.submit }).click();

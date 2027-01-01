@@ -1,4 +1,4 @@
-import { enterName, expect, test } from "./fixtures.ts";
+import { enter, enterName, expect, test } from "./fixtures.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const admin = {
@@ -42,12 +42,14 @@ test.describe("sign-up (ACC-02)", () => {
 
     // The login helper opens the shared server, so the form is filled in here.
     await page.goto(server.url);
-    await page
-      .getByRole("textbox", { name: texts.login.email, exact: true })
-      .fill(admin.email);
-    await page
-      .getByRole("textbox", { name: texts.login.password, exact: true })
-      .fill(admin.password);
+    await enter(
+      page.getByRole("textbox", { name: texts.login.email, exact: true }),
+      admin.email,
+    );
+    await enter(
+      page.getByRole("textbox", { name: texts.login.password, exact: true }),
+      admin.password,
+    );
     await page.getByRole("button", { name: texts.login.submit }).click();
     await expect(
       page.getByRole("heading", {
@@ -72,15 +74,21 @@ test.describe("sign-up (ACC-02)", () => {
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.signUp.title }),
     ).toBeVisible();
-    await visitor
-      .getByRole("textbox", { name: texts.name.label })
-      .fill("Ann Newcomer");
-    await visitor
-      .getByRole("textbox", { name: texts.signUp.email })
-      .fill("new.farmer@example.com");
-    await visitor
-      .getByRole("textbox", { name: texts.signUp.password, exact: true })
-      .fill("the password of the new farmer");
+    await enter(
+      visitor.getByRole("textbox", { name: texts.name.label }),
+      "Ann Newcomer",
+    );
+    await enter(
+      visitor.getByRole("textbox", { name: texts.signUp.email }),
+      "new.farmer@example.com",
+    );
+    await enter(
+      visitor.getByRole("textbox", {
+        name: texts.signUp.password,
+        exact: true,
+      }),
+      "the password of the new farmer",
+    );
     await visitor.getByRole("button", { name: texts.signUp.submit }).click();
     await expect(
       visitor.getByRole("heading", {

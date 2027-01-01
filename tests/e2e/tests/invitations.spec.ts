@@ -1,5 +1,6 @@
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import {
+  enter,
   enterName,
   expect,
   newUnnamedUser,
@@ -32,9 +33,9 @@ async function invite(
     .click();
   const form = page.getByRole("form", { name: invitations.invite });
   if (first) {
-    await form.getByRole("textbox", { name: texts.farm.name }).fill(farmName);
+    await enter(form.getByRole("textbox", { name: texts.farm.name }), farmName);
   }
-  await form.getByRole("textbox", { name: invitations.email }).fill(email);
+  await enter(form.getByRole("textbox", { name: invitations.email }), email);
   await form
     .getByRole("combobox", { name: invitations.role })
     .selectOption(role);
@@ -79,10 +80,14 @@ test("an owner invites someone, who creates an account and is in the farm (FRM-0
     }),
   ).toBeVisible();
   await expect(jan.getByText(email, { exact: true })).toBeVisible();
-  await jan.getByRole("textbox", { name: texts.name.label }).fill("Jan Novak");
-  await jan
-    .getByRole("textbox", { name: texts.invitation.password, exact: true })
-    .fill("the password of the invited farmer");
+  await enter(
+    jan.getByRole("textbox", { name: texts.name.label }),
+    "Jan Novak",
+  );
+  await enter(
+    jan.getByRole("textbox", { name: texts.invitation.password, exact: true }),
+    "the password of the invited farmer",
+  );
   await jan.getByRole("button", { name: texts.join.create }).click();
   await expect(jan.getByText(joinedToast(texts))).toBeVisible();
   await expect(jan).toHaveURL(({ pathname }) => pathname === farm);
@@ -116,12 +121,14 @@ test("someone with an account logs in on the page of the invitation and joins as
   const other = await visitor(browser, { locale, viewport });
   await other.goto(link);
   await other.getByRole("link", { name: texts.join.haveAccount }).click();
-  await other
-    .getByRole("textbox", { name: texts.login.email, exact: true })
-    .fill(eva.email);
-  await other
-    .getByRole("textbox", { name: texts.login.password, exact: true })
-    .fill(eva.password);
+  await enter(
+    other.getByRole("textbox", { name: texts.login.email, exact: true }),
+    eva.email,
+  );
+  await enter(
+    other.getByRole("textbox", { name: texts.login.password, exact: true }),
+    eva.password,
+  );
   await other.getByRole("button", { name: texts.login.submit }).click();
 
   await expect(other.getByText(eva.email)).toBeVisible();

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { enterName, expect, test, type Texts } from "./fixtures.ts";
+import { enter, enterName, expect, test, type Texts } from "./fixtures.ts";
 import { FakeSmtp } from "./fakeSmtp.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
@@ -13,12 +13,14 @@ const admin = {
 async function logInAsAdmin(page: Page, server: FreshServer, texts: Texts) {
   await enterName(server.url, admin);
   await page.goto(server.url);
-  await page
-    .getByRole("textbox", { name: texts.login.email, exact: true })
-    .fill(admin.email);
-  await page
-    .getByRole("textbox", { name: texts.login.password, exact: true })
-    .fill(admin.password);
+  await enter(
+    page.getByRole("textbox", { name: texts.login.email, exact: true }),
+    admin.email,
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.login.password, exact: true }),
+    admin.password,
+  );
   await page.getByRole("button", { name: texts.login.submit }).click();
   await expect(
     page.getByRole("heading", {
@@ -38,19 +40,22 @@ async function setUpEmail(
   await page.goto(`${server.url}/admin`);
   await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
   await page.getByRole("button", { name: texts.admin.email.setUp }).click();
-  await page
-    .getByRole("textbox", { name: texts.admin.email.host })
-    .fill("127.0.0.1");
-  await page
-    .getByRole("textbox", { name: texts.admin.email.port })
-    .fill(String(port));
+  await enter(
+    page.getByRole("textbox", { name: texts.admin.email.host }),
+    "127.0.0.1",
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.admin.email.port }),
+    String(port),
+  );
   await page
     .getByRole("combobox", { name: texts.admin.email.security })
     .click();
   await page.getByRole("option", { name: texts.admin.email.None }).click();
-  await page
-    .getByRole("textbox", { name: texts.admin.email.senderAddress })
-    .fill("hub@example.com");
+  await enter(
+    page.getByRole("textbox", { name: texts.admin.email.senderAddress }),
+    "hub@example.com",
+  );
   await page
     .getByRole("button", { name: texts.admin.email.save, exact: true })
     .click();
@@ -88,19 +93,22 @@ test.describe("email (ACC-05)", () => {
     await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
     await page.getByRole("button", { name: texts.admin.email.setUp }).click();
 
-    await page
-      .getByRole("textbox", { name: texts.admin.email.host })
-      .fill("127.0.0.1");
-    await page
-      .getByRole("textbox", { name: texts.admin.email.port })
-      .fill(String(smtpPort));
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.host }),
+      "127.0.0.1",
+    );
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.port }),
+      String(smtpPort),
+    );
     await page
       .getByRole("combobox", { name: texts.admin.email.security })
       .click();
     await page.getByRole("option", { name: texts.admin.email.None }).click();
-    await page
-      .getByRole("textbox", { name: texts.admin.email.senderAddress })
-      .fill("hub@example.com");
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.senderAddress }),
+      "hub@example.com",
+    );
     await page
       .getByRole("button", { name: texts.admin.email.save, exact: true })
       .click();
@@ -125,19 +133,22 @@ test.describe("email (ACC-05)", () => {
     await page.goto(`${server.url}/admin`);
     await page.getByRole("tab", { name: texts.admin.tabs.server }).click();
     await page.getByRole("button", { name: texts.admin.email.setUp }).click();
-    await page
-      .getByRole("textbox", { name: texts.admin.email.host })
-      .fill("127.0.0.1");
-    await page
-      .getByRole("textbox", { name: texts.admin.email.port })
-      .fill(String(smtpPort));
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.host }),
+      "127.0.0.1",
+    );
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.port }),
+      String(smtpPort),
+    );
     await page
       .getByRole("combobox", { name: texts.admin.email.security })
       .click();
     await page.getByRole("option", { name: texts.admin.email.None }).click();
-    await page
-      .getByRole("textbox", { name: texts.admin.email.senderAddress })
-      .fill("hub@example.com");
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.email.senderAddress }),
+      "hub@example.com",
+    );
     await page
       .getByRole("button", { name: texts.admin.email.save, exact: true })
       .click();
@@ -149,9 +160,10 @@ test.describe("email (ACC-05)", () => {
     await page
       .getByRole("button", { name: texts.admin.invitations.invite })
       .click();
-    await page
-      .getByRole("textbox", { name: texts.admin.invitations.email })
-      .fill("lea@example.com");
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.invitations.email }),
+      "lea@example.com",
+    );
     await page
       .getByRole("button", { name: texts.admin.invitations.create })
       .click();
@@ -173,12 +185,17 @@ test.describe("email (ACC-05)", () => {
     const context = await browser.newContext({ locale });
     const invited = await context.newPage();
     await invited.goto(link!);
-    await invited
-      .getByRole("textbox", { name: texts.name.label })
-      .fill("Lea Frei");
-    await invited
-      .getByRole("textbox", { name: texts.invitation.password, exact: true })
-      .fill("the password of the invited farmer");
+    await enter(
+      invited.getByRole("textbox", { name: texts.name.label }),
+      "Lea Frei",
+    );
+    await enter(
+      invited.getByRole("textbox", {
+        name: texts.invitation.password,
+        exact: true,
+      }),
+      "the password of the invited farmer",
+    );
     await invited
       .getByRole("button", { name: texts.invitation.submit })
       .click();
@@ -207,9 +224,10 @@ test.describe("email (ACC-05)", () => {
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.forgot.title }),
     ).toBeVisible();
-    await visitor
-      .getByRole("textbox", { name: texts.forgot.email })
-      .fill(admin.email);
+    await enter(
+      visitor.getByRole("textbox", { name: texts.forgot.email }),
+      admin.email,
+    );
     await visitor.getByRole("button", { name: texts.forgot.submit }).click();
     await expect(visitor.getByText(texts.forgot.sent)).toBeVisible();
 
@@ -219,9 +237,10 @@ test.describe("email (ACC-05)", () => {
       ?.replace(/=3D/g, "=");
     expect(link).toBeDefined();
     await visitor.goto(link!);
-    await visitor
-      .getByRole("textbox", { name: texts.reset.password })
-      .fill("a new password for the admin");
+    await enter(
+      visitor.getByRole("textbox", { name: texts.reset.password }),
+      "a new password for the admin",
+    );
     await visitor.getByRole("button", { name: texts.reset.submit }).click();
     await expect(
       visitor.getByRole("heading", {
@@ -255,15 +274,21 @@ test.describe("email (ACC-05)", () => {
     await expect(
       visitor.getByRole("heading", { level: 1, name: texts.signUp.title }),
     ).toBeVisible();
-    await visitor
-      .getByRole("textbox", { name: texts.name.label })
-      .fill("Ann Newcomer");
-    await visitor
-      .getByRole("textbox", { name: texts.signUp.email })
-      .fill(email);
-    await visitor
-      .getByRole("textbox", { name: texts.signUp.password, exact: true })
-      .fill(password);
+    await enter(
+      visitor.getByRole("textbox", { name: texts.name.label }),
+      "Ann Newcomer",
+    );
+    await enter(
+      visitor.getByRole("textbox", { name: texts.signUp.email }),
+      email,
+    );
+    await enter(
+      visitor.getByRole("textbox", {
+        name: texts.signUp.password,
+        exact: true,
+      }),
+      password,
+    );
     await visitor.getByRole("button", { name: texts.signUp.submit }).click();
     await expect(
       visitor.getByText(texts.signUp.checkMail.replace("{{email}}", email)),
@@ -271,12 +296,14 @@ test.describe("email (ACC-05)", () => {
 
     // Before the confirmation, the right password is refused with the reason, and the link can be sent again.
     await visitor.goto(server.url);
-    await visitor
-      .getByRole("textbox", { name: texts.login.email, exact: true })
-      .fill(email);
-    await visitor
-      .getByRole("textbox", { name: texts.login.password, exact: true })
-      .fill(password);
+    await enter(
+      visitor.getByRole("textbox", { name: texts.login.email, exact: true }),
+      email,
+    );
+    await enter(
+      visitor.getByRole("textbox", { name: texts.login.password, exact: true }),
+      password,
+    );
     await visitor.getByRole("button", { name: texts.login.submit }).click();
     await expect(visitor.getByRole("alert")).toHaveText(
       texts.errors.EmailNotConfirmed,
@@ -290,9 +317,13 @@ test.describe("email (ACC-05)", () => {
       ?.replace(/=3D/g, "=");
     expect(link).toBeDefined();
     await visitor.goto(link!);
-    await visitor
-      .getByRole("textbox", { name: texts.confirm.password, exact: true })
-      .fill(password);
+    await enter(
+      visitor.getByRole("textbox", {
+        name: texts.confirm.password,
+        exact: true,
+      }),
+      password,
+    );
     await visitor.getByRole("button", { name: texts.confirm.submit }).click();
     await expect(
       visitor.getByRole("heading", {
@@ -314,12 +345,14 @@ test.describe("email (ACC-05)", () => {
     await page.goto(`${server.url}/settings`);
     const email = "changed+address@example.com";
     const form = page.getByRole("group", { name: texts.settings.email.title });
-    await form
-      .getByRole("textbox", { name: texts.settings.email.new })
-      .fill(email);
-    await form
-      .getByRole("textbox", { name: texts.settings.currentPassword })
-      .fill(admin.password);
+    await enter(
+      form.getByRole("textbox", { name: texts.settings.email.new }),
+      email,
+    );
+    await enter(
+      form.getByRole("textbox", { name: texts.settings.currentPassword }),
+      admin.password,
+    );
     await form.getByRole("button", { name: texts.settings.email.save }).click();
     await expect(
       form.getByText(texts.settings.email.sent.replace("{{email}}", email)),
@@ -334,9 +367,13 @@ test.describe("email (ACC-05)", () => {
     const context = await browser.newContext({ locale });
     const visitor = await context.newPage();
     await visitor.goto(link!);
-    await visitor
-      .getByRole("textbox", { name: texts.confirm.password, exact: true })
-      .fill(admin.password);
+    await enter(
+      visitor.getByRole("textbox", {
+        name: texts.confirm.password,
+        exact: true,
+      }),
+      admin.password,
+    );
     await visitor.getByRole("button", { name: texts.confirm.submit }).click();
     await visitor.waitForURL(`${server.url}/farms/*`);
     await visitor.goto(`${server.url}/settings`);

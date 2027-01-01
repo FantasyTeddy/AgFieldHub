@@ -1,5 +1,5 @@
 import { createDevice, fieldUpload, uploadField } from "./agshare.ts";
-import { expect, test } from "./fixtures.ts";
+import { enter, expect, test } from "./fixtures.ts";
 import { farmName, farmOf, openAsMember } from "./members.ts";
 
 /** The part of a text before the first placeholder that is not known here. */
@@ -89,9 +89,10 @@ test("someone who deletes their account hands over the farm (FRM-05, ACC-09)", a
   });
   await page.goto("/settings");
   const form = page.getByRole("group", { name: texts.settings.delete.title });
-  await form
-    .getByLabel(texts.settings.currentPassword, { exact: false })
-    .fill(user.password);
+  await enter(
+    form.getByLabel(texts.settings.currentPassword, { exact: false }),
+    user.password,
+  );
   await form.getByRole("button", { name: texts.settings.delete.open }).click();
   const dialog = page.getByRole("dialog", { name: texts.settings.delete.ask });
   const confirm = dialog.getByRole("button", {

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, type Texts } from "./fixtures.ts";
+import { enter, expect, test, type Texts } from "./fixtures.ts";
 import { shapefile } from "./shapefile.ts";
 
 const file = {
@@ -137,9 +137,10 @@ test("a click that ends the change of a name counts (IO-08)", async ({
   const rows = page.locator("li[id^=area-]");
   const rename = async (name: string) => {
     await page.getByRole("button", { name: texts.import.rename }).click();
-    await page
-      .getByRole("textbox", { name: texts.import.name, exact: true })
-      .fill(name);
+    await enter(
+      page.getByRole("textbox", { name: texts.import.name, exact: true }),
+      name,
+    );
   };
   await rows.nth(0).getByRole("button").first().click();
   await rename("Home");

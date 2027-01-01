@@ -5,7 +5,7 @@ import {
   fieldUpload,
   uploadField,
 } from "./agshare.ts";
-import { expect, test, type Texts } from "./fixtures.ts";
+import { enter, expect, test, type Texts } from "./fixtures.ts";
 
 /** Opens the menu of the open farm, and chooses an item: another farm, for example. */
 async function choose(page: Page, texts: Texts, farm: string, item: string) {
@@ -41,9 +41,10 @@ test("a second farm has its own fields, and the bell covers both (FRM-01, FRM-06
   );
 
   await choose(page, texts, texts.farm.mine, texts.farm.new.title);
-  await page
-    .getByRole("textbox", { name: texts.farm.name })
-    .fill("Baker & Sons");
+  await enter(
+    page.getByRole("textbox", { name: texts.farm.name }),
+    "Baker & Sons",
+  );
   await page.getByRole("button", { name: texts.farm.new.create }).click();
   await expect(
     page.getByRole("heading", {
@@ -119,7 +120,7 @@ test("an owner renames the farm (FRM-01)", async ({
 }) => {
   await choose(page, texts, texts.farm.mine, texts.farm.manage);
   const farm = page.getByRole("dialog", { name: texts.farm.mine });
-  await farm.getByRole("textbox", { name: texts.farm.name }).fill("Müller");
+  await enter(farm.getByRole("textbox", { name: texts.farm.name }), "Müller");
   await farm.getByRole("button", { name: texts.settings.name.save }).click();
   await expect(page.getByRole("dialog", { name: "Müller" })).toBeVisible();
   await page.reload();

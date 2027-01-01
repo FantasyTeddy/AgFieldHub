@@ -1,4 +1,4 @@
-import { expect, logIn, test } from "./fixtures.ts";
+import { enter, expect, logIn, test } from "./fixtures.ts";
 
 test("a user deletes their account, is told when, and cancels the deletion at login (ACC-09)", async ({
   page,
@@ -15,9 +15,10 @@ test("a user deletes their account, is told when, and cancels the deletion at lo
 
   await page.goto("/settings");
   const form = page.getByRole("group", { name: texts.settings.delete.title });
-  await form
-    .getByLabel(texts.settings.currentPassword, { exact: false })
-    .fill(user.password);
+  await enter(
+    form.getByLabel(texts.settings.currentPassword, { exact: false }),
+    user.password,
+  );
   await form
     .getByRole("button", { name: texts.settings.delete.submit })
     .click();
@@ -31,12 +32,14 @@ test("a user deletes their account, is told when, and cancels the deletion at lo
   ).toBeVisible();
 
   // Logging in again says the account is being deleted, and offers to keep it.
-  await page
-    .getByRole("textbox", { name: texts.login.email, exact: true })
-    .fill(user.email);
-  await page
-    .getByRole("textbox", { name: texts.login.password, exact: true })
-    .fill(user.password);
+  await enter(
+    page.getByRole("textbox", { name: texts.login.email, exact: true }),
+    user.email,
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.login.password, exact: true }),
+    user.password,
+  );
   await page.getByRole("button", { name: texts.login.submit }).click();
   await expect(
     page

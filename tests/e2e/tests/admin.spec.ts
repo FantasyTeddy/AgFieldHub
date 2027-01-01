@@ -1,5 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import {
+  enter,
   enterName,
   expect,
   logIn,
@@ -34,9 +35,10 @@ async function logInAsAdmin(page: Page, texts: Texts) {
  * all the time).
  */
 async function findRow(page: Page, texts: Texts, email: string) {
-  await page
-    .getByRole("searchbox", { name: texts.admin.users.search })
-    .fill(email);
+  await enter(
+    page.getByRole("searchbox", { name: texts.admin.users.search }),
+    email,
+  );
   const list = page.getByRole("list", { name: texts.admin.users.title });
   await expect(list.getByRole("listitem")).toHaveCount(1);
   return list.getByRole("listitem");
@@ -88,9 +90,10 @@ test.describe("admin area (ACC-07)", () => {
     const context = await userBrowser(browser, locale);
     const userPage = await context.newPage();
     await userPage.goto(link);
-    await userPage
-      .getByRole("textbox", { name: texts.reset.password })
-      .fill("a new and uncommon password for the test");
+    await enter(
+      userPage.getByRole("textbox", { name: texts.reset.password }),
+      "a new and uncommon password for the test",
+    );
     await userPage.getByRole("button", { name: texts.reset.submit }).click();
     await expect(
       userPage.getByRole("heading", {
@@ -163,9 +166,10 @@ test.describe("admin area (ACC-07)", () => {
     await page
       .getByRole("button", { name: texts.admin.invitations.invite })
       .click();
-    await page
-      .getByRole("textbox", { name: texts.admin.invitations.email })
-      .fill(email);
+    await enter(
+      page.getByRole("textbox", { name: texts.admin.invitations.email }),
+      email,
+    );
     await page
       .getByRole("button", { name: texts.admin.invitations.create })
       .click();
@@ -184,12 +188,17 @@ test.describe("admin area (ACC-07)", () => {
     const invited = await context.newPage();
     await invited.goto(link);
     await expect(invited.getByText(email, { exact: true })).toBeVisible();
-    await invited
-      .getByRole("textbox", { name: texts.name.label })
-      .fill("Lea Frei");
-    await invited
-      .getByRole("textbox", { name: texts.invitation.password, exact: true })
-      .fill("the password of the invited farmer");
+    await enter(
+      invited.getByRole("textbox", { name: texts.name.label }),
+      "Lea Frei",
+    );
+    await enter(
+      invited.getByRole("textbox", {
+        name: texts.invitation.password,
+        exact: true,
+      }),
+      "the password of the invited farmer",
+    );
     await invited
       .getByRole("button", { name: texts.invitation.submit })
       .click();

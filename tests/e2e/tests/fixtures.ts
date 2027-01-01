@@ -1,6 +1,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { test as base, expect, request, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  request,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import de from "../../../frontend/src/i18n/locales/de.json" with { type: "json" };
 import en from "../../../frontend/src/i18n/locales/en.json" with { type: "json" };
 
@@ -154,14 +160,27 @@ export const test = base.extend<
   },
 });
 
+/**
+ * Enters a text in a field. A window takes the focus while it opens. If that happens just while Playwright enters the text, the
+ * text is lost without an error, and is entered again.
+ */
+export async function enter(field: Locator, text: string) {
+  await expect(async () => {
+    await field.fill(text);
+    await expect(field).toHaveValue(text, { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+}
+
 export async function logIn(page: Page, user: User, texts: Texts) {
   await page.goto("/");
-  await page
-    .getByRole("textbox", { name: texts.login.email, exact: true })
-    .fill(user.email);
-  await page
-    .getByRole("textbox", { name: texts.login.password, exact: true })
-    .fill(user.password);
+  await enter(
+    page.getByRole("textbox", { name: texts.login.email, exact: true }),
+    user.email,
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.login.password, exact: true }),
+    user.password,
+  );
   await page.getByRole("button", { name: texts.login.submit }).click();
 }
 

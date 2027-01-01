@@ -57,7 +57,7 @@ const projects: Project[] = browsers.flatMap((browser) =>
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
-  // Half of the processors in CI: with more, WebKit gets so slow there that checks fail. Locally, the tests wait for the browser
+  // Half of the processors in CI: with more, WebKit gets much slower there. Locally, the tests wait for the browser
   // much of the time, so more of them run at once, and a little is left for other work.
   workers: process.env.CI ? "50%" : "90%",
   // Several tests start a server of their own, which takes long on the computers of GitHub. Checks have their own, shorter limit.
@@ -68,6 +68,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // Dialogs appear at once: a click while one still slides into place misses its button.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects,
   // Runs the published host (npm run host:publish).

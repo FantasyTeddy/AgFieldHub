@@ -1,4 +1,4 @@
-import { allTexts, expect, logIn, test } from "./fixtures.ts";
+import { enter, allTexts, expect, logIn, test } from "./fixtures.ts";
 
 test.describe("login and navigation", () => {
   test("a wrong password is rejected (ACC-04)", async ({
@@ -197,12 +197,14 @@ test("after the session has ended, the user can log in again without reloading (
     page.getByRole("heading", { name: texts.login.title }),
   ).toBeVisible();
 
-  await page
-    .getByRole("textbox", { name: texts.login.email, exact: true })
-    .fill(user.email);
-  await page
-    .getByRole("textbox", { name: texts.login.password, exact: true })
-    .fill(user.password);
+  await enter(
+    page.getByRole("textbox", { name: texts.login.email, exact: true }),
+    user.email,
+  );
+  await enter(
+    page.getByRole("textbox", { name: texts.login.password, exact: true }),
+    user.password,
+  );
   await page.getByRole("button", { name: texts.login.submit }).click();
 
   await expect(
@@ -262,6 +264,8 @@ test("the account menu works on devices that ask for reduced motion (NFR-09)", a
   const first = page.getByRole("menuitem", { name: texts.nav.settings });
   const none = "rgba(0, 0, 0, 0)";
   await expect(first).toHaveCSS("background-color", none);
+  // WebKit does not focus a clicked button. A key pressed before the menu has the focus closes it.
+  await expect(first).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowUp");
   await expect(first).not.toHaveCSS("background-color", none);

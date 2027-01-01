@@ -1,4 +1,4 @@
-import { enterName, expect, test } from "./fixtures.ts";
+import { enter, enterName, expect, test } from "./fixtures.ts";
 import { startFreshServer, type FreshServer } from "./freshServer.ts";
 
 const admin = {
@@ -30,12 +30,14 @@ test.describe("legal pages (ACC-10)", () => {
     locale,
   }) => {
     await page.goto(server.url);
-    await page
-      .getByRole("textbox", { name: texts.login.email, exact: true })
-      .fill(admin.email);
-    await page
-      .getByRole("textbox", { name: texts.login.password, exact: true })
-      .fill(admin.password);
+    await enter(
+      page.getByRole("textbox", { name: texts.login.email, exact: true }),
+      admin.email,
+    );
+    await enter(
+      page.getByRole("textbox", { name: texts.login.password, exact: true }),
+      admin.password,
+    );
     await page.getByRole("button", { name: texts.login.submit }).click();
     await expect(
       page.getByRole("heading", {
@@ -62,7 +64,7 @@ test.describe("legal pages (ACC-10)", () => {
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
     await expect(edit(texts.admin.texts.privacy.title)).toBeFocused();
     await edit(texts.admin.texts.welcome.title).click();
-    await text.fill("The server of **Hof Meier**");
+    await enter(text, "The server of **Hof Meier**");
     await page.getByRole("button", { name: texts.admin.texts.save }).click();
     await expect(edit(texts.admin.texts.welcome.title)).toBeFocused();
     await page

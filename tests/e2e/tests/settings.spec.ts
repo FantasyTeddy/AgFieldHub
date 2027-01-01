@@ -1,4 +1,4 @@
-import { expect, logIn, test } from "./fixtures.ts";
+import { enter, expect, logIn, test } from "./fixtures.ts";
 
 test.describe("account settings", () => {
   test("a new password logs out the other browsers and is the new login (UI-09, ADR-0018)", async ({
@@ -25,15 +25,20 @@ test.describe("account settings", () => {
     const form = page.getByRole("group", {
       name: texts.settings.password.title,
     });
-    await form
-      .getByRole("textbox", {
+    await enter(
+      form.getByRole("textbox", {
         name: texts.settings.currentPassword,
         exact: true,
-      })
-      .fill(user.password);
-    await form
-      .getByRole("textbox", { name: texts.settings.password.new, exact: true })
-      .fill(newPassword);
+      }),
+      user.password,
+    );
+    await enter(
+      form.getByRole("textbox", {
+        name: texts.settings.password.new,
+        exact: true,
+      }),
+      newPassword,
+    );
     await form
       .getByRole("button", { name: texts.settings.password.save })
       .click();
@@ -67,15 +72,20 @@ test.describe("account settings", () => {
     const email = `farmer-${crypto.randomUUID()}@example.com`;
     await page.goto("/settings");
     const form = page.getByRole("group", { name: texts.settings.email.title });
-    await form
-      .getByRole("textbox", { name: texts.settings.email.new, exact: true })
-      .fill(email);
-    await form
-      .getByRole("textbox", {
+    await enter(
+      form.getByRole("textbox", {
+        name: texts.settings.email.new,
+        exact: true,
+      }),
+      email,
+    );
+    await enter(
+      form.getByRole("textbox", {
         name: texts.settings.currentPassword,
         exact: true,
-      })
-      .fill(user.password);
+      }),
+      user.password,
+    );
     await form.getByRole("button", { name: texts.settings.email.save }).click();
     await expect(form.getByText(texts.settings.email.saved)).toBeVisible();
     await expect(form.getByText(email)).toBeVisible();
@@ -99,15 +109,20 @@ test.describe("account settings", () => {
     const form = page.getByRole("group", {
       name: texts.settings.password.title,
     });
-    await form
-      .getByRole("textbox", {
+    await enter(
+      form.getByRole("textbox", {
         name: texts.settings.currentPassword,
         exact: true,
-      })
-      .fill("not the password at all");
-    await form
-      .getByRole("textbox", { name: texts.settings.password.new, exact: true })
-      .fill("a new and long password");
+      }),
+      "not the password at all",
+    );
+    await enter(
+      form.getByRole("textbox", {
+        name: texts.settings.password.new,
+        exact: true,
+      }),
+      "a new and long password",
+    );
     await form
       .getByRole("button", { name: texts.settings.password.save })
       .click();

@@ -1,6 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
 import { createDevice, fieldUpload, uploadField } from "./agshare.ts";
-import { expect, test } from "./fixtures.ts";
+import { enter, expect, test } from "./fixtures.ts";
 
 /** The connection test of AgOpenGPS: the field list with the API key. */
 async function connectionTest(request: APIRequestContext, apiKey: string) {
@@ -27,7 +27,10 @@ test("a device is set up, confirmed live, given a new key and revoked (DEV-01, D
   await page.goto("/devices");
   await page.getByRole("link", { name: texts.devices.add }).click();
   await expect(page.getByText(texts.devices.new.recommendation)).toBeVisible();
-  await page.getByRole("textbox", { name: texts.devices.new.name }).fill(name);
+  await enter(
+    page.getByRole("textbox", { name: texts.devices.new.name }),
+    name,
+  );
   await page.getByRole("button", { name: texts.devices.new.create }).click();
 
   const keyInput = page.getByRole("textbox", {
