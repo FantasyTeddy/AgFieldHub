@@ -59,6 +59,9 @@ const projects: Project[] = browsers.flatMap((browser) =>
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
+  // By default, Playwright uses half of the processors. The tests wait for the browser much of the time, so more of them run
+  // at once; locally, a little is left for other work.
+  workers: process.env.CI ? "100%" : "90%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
