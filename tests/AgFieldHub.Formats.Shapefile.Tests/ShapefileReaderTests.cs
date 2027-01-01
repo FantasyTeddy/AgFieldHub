@@ -328,6 +328,42 @@ public class ShapefileReaderTests
             Assert.Throws<ImportFileException>(() => CoordinateSystem.Read(changed)).Problem);
     }
 
+    /// <summary>
+    /// National names of ETRS89, as ESRI and the EPSG registry write them. The point where a projection has its false origin follows
+    /// from its definition.
+    /// </summary>
+    [Theory]
+    [InlineData("D_SWEREF99", 15, 0, 0.9996, 500_000, 0)]
+    [InlineData("SWEREF_99", 12, 0, 1, 150_000, 0)]
+    [InlineData("EUREF-FIN", 27, 0, 0.9996, 500_000, 0)]
+    [InlineData("D_IRENET95", -8, 53.5, 0.99982, 600_000, 750_000)]
+    [InlineData("ETRS89-IRE_ETRF2000", -8, 53.5, 0.99982, 600_000, 750_000)]
+    public void The_systems_of_Sweden_Finland_and_Ireland_are_read(
+        string datum, double longitude, double latitude, double scale, double east, double north)
+    {
+        var coordinates = CoordinateSystem.Read(National(datum, longitude, latitude, scale, east, north));
+
+        Assert.Equal("ETRS89", coordinates.NotedDatum);
+        Assert.InRange(Distance(new GeoPoint(latitude, longitude), coordinates.ToGeographic(east, north)), 0, 0.0001);
+    }
+
+    /// <summary>The older systems of Sweden, Finland and Ireland are off by more than 50 m.</summary>
+    [Theory]
+    [InlineData("D_RT_1990")]
+    [InlineData("Rikets_koordinatsystem_1990")]
+    [InlineData("D_KKJ")]
+    [InlineData("D_TM65")]
+    [InlineData("D_TM75")]
+    [InlineData("Geodetic_Datum_of_1965")]
+    public void The_older_systems_of_these_countries_are_refused(string datum) =>
+        Assert.Equal(
+            ImportProblem.UnsupportedCoordinateSystem,
+            Assert.Throws<ImportFileException>(() => CoordinateSystem.Read(National(datum, 15, 0, 1, 0, 0))).Problem);
+
+    private static string National(string datum, double longitude, double latitude, double scale, double east, double north) =>
+        FormattableString.Invariant(
+            $"""PROJCS["a",GEOGCS["b",DATUM["{datum}",SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",{east}],PARAMETER["False_Northing",{north}],PARAMETER["Central_Meridian",{longitude}],PARAMETER["Scale_Factor",{scale}],PARAMETER["Latitude_Of_Origin",{latitude}],UNIT["Meter",1.0]]""");
+
     private const string Utm15 =
         """PROJCS["WGS_1984_UTM_Zone_15N",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],PARAMETER["Central_Meridian",-93.0],PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]""";
 

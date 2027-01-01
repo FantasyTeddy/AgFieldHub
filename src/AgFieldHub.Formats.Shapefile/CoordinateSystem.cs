@@ -18,6 +18,8 @@ internal sealed class CoordinateSystem
         "northamerican1983", "northamericandatum1983", "nad1983", "nad83",
         "etrs1989", "etrs89", "europeanterrestrialreferencesystem1989", "europeanterrestrialreferencesystem1989ensemble",
         "rgf1993", "rgf93", "reseaugeodesiquefrancais1993",
+        // ETRS89 in Sweden, Finland and Ireland.
+        "sweref99", "eureffin", "irenet95",
         "gda1994", "gda94", "geocentricdatumofaustralia1994", "gda2020", "geocentricdatumofaustralia2020",
         "nzgd2000", "newzealandgeodeticdatum2000",
         // Replaces NAD83 in the USA and Canada, and follows the global system.
@@ -31,7 +33,8 @@ internal sealed class CoordinateSystem
         ("NAD83", ["northamerican1983", "northamericandatum1983", "nad1983", "nad83"]),
         ("GDA94", ["gda1994", "gda94", "geocentricdatumofaustralia1994"]),
         ("NZGD2000", ["nzgd2000", "newzealandgeodeticdatum2000"]),
-        ("ETRS89", ["etrs1989", "etrs89", "europeanterrestrialreferencesystem1989", "rgf1993", "rgf93", "reseaugeodesiquefrancais1993"]),
+        ("ETRS89", ["etrs1989", "etrs89", "europeanterrestrialreferencesystem1989", "rgf1993", "rgf93", "reseaugeodesiquefrancais1993",
+            "sweref99", "eureffin", "irenet95"]),
     ];
 
     // A parameter with another name could mean any of these. Leaving it out would put the fields in a wrong place.
