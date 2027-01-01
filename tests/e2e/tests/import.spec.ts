@@ -129,6 +129,35 @@ test("fields are imported from a shapefile, with names from its columns and a fi
   ).toHaveCount(2);
 });
 
+test("a click that ends the change of a name counts (IO-08)", async ({
+  loggedIn: page,
+  texts,
+}) => {
+  await choose(page, texts);
+  const rows = page.locator("li[id^=area-]");
+  const rename = async (name: string) => {
+    await page.getByRole("button", { name: texts.import.rename }).click();
+    await page
+      .getByRole("textbox", { name: texts.import.name, exact: true })
+      .fill(name);
+  };
+  await rows.nth(0).getByRole("button").first().click();
+  await rename("Home");
+
+  // The buttons of the first row come back, and move the second one.
+  const tick = rows.nth(1).getByRole("checkbox");
+  await expect(tick).toBeChecked();
+  await tick.click({ delay: 100 });
+  await expect(tick).not.toBeChecked();
+  await expect(row(page, "Home")).toBeVisible();
+
+  // The map is drawn again with the new name.
+  await rename("Yard");
+  await page.locator("path.leaflet-interactive").last().click({ delay: 100 });
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await expect(row(page, "Yard")).toBeVisible();
+});
+
 test("a file that is no shapefile is refused with the reason (IO-07)", async ({
   loggedIn: page,
   texts,

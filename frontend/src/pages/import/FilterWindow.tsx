@@ -220,6 +220,12 @@ export function FilterWindow({
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(startWith);
+  const close = useRef<HTMLButtonElement>(null);
+  /** The button that removes a filter disappears, so the focus goes on to the one that stays. */
+  const remove = (left: ColumnFilter) => {
+    onChange(left);
+    close.current?.focus();
+  };
   const rows = useMemo(
     () =>
       highlighted === null
@@ -290,16 +296,16 @@ export function FilterWindow({
               columns={columns}
               filter={filter}
               onOpen={setOpened}
-              onChange={onChange}
+              onChange={remove}
             />
           </div>
         )}
         {filter.size > 0 && (
-          <Button variant="default" onClick={() => onChange(new Map())}>
+          <Button variant="default" onClick={() => remove(new Map())}>
             {t("import.filter.remove")}
           </Button>
         )}
-        <Button onClick={onClose}>
+        <Button ref={close} onClick={onClose}>
           {filter.size === 0
             ? t("app.close")
             : t("import.filter.show", { count: fitting.length })}

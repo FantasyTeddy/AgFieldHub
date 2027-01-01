@@ -44,6 +44,7 @@ import { FieldShape } from "../../components/FieldShape.tsx";
 import type { LegendItem } from "../../components/MapLegend.tsx";
 import { Page } from "../../components/Page.tsx";
 import list from "../../components/PanelList.module.css";
+import { useErrorText } from "../../components/useErrorText.ts";
 import { useFormat } from "../../i18n/format.ts";
 import { useFocusAfterChange } from "../../layout/focus.ts";
 import { StageMap } from "../../layout/Stage.tsx";
@@ -86,6 +87,7 @@ function ChooseFile({
   const inFarm = useFarmPath();
   const navigate = useNavigate();
   const [over, setOver] = useState(false);
+  const resetInput = useRef<() => void>(null);
   const mapFields = useMemo(() => toMapFields(fields), [fields]);
   const legend = useOverviewLegend(mapFields);
   const drag = (event: DragEvent, isOver: boolean) => {
@@ -111,7 +113,15 @@ function ChooseFile({
         }}
       >
         <IconUpload size={30} aria-hidden />
-        <FileButton accept=".zip,application/zip" onChange={onChoose}>
+        <FileButton
+          accept=".zip,application/zip"
+          resetRef={resetInput}
+          onChange={(file) => {
+            onChoose(file);
+            // Otherwise the browser ignores the same file, for example after it was repaired.
+            resetInput.current?.();
+          }}
+        >
           {(props) => (
             <Button {...props} loading={reading.isPending}>
               {t("import.choose")}
@@ -191,6 +201,46 @@ const focusOnce = (input: HTMLInputElement | null) => input?.focus();
 
 const rowId = (index: number) => `area-${index}`;
 
+/**
+ * Runs an action when an input is left. Rows that move or a map that is drawn again while the mouse button is down would
+ * lose the click, so the action waits for its end if the click is in the list or on the map.
+ */
+function useAfterClick(active: boolean) {
+  const pressed = useRef<EventTarget | null>(null);
+  useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
+    const down = (event: MouseEvent) => {
+      pressed.current = event.target;
+    };
+    const up = () => {
+      pressed.current = null;
+    };
+    window.addEventListener("mousedown", down, true);
+    window.addEventListener("mouseup", up, true);
+    return () => {
+      window.removeEventListener("mousedown", down, true);
+      window.removeEventListener("mouseup", up, true);
+      pressed.current = null;
+    };
+  }, [active]);
+  return (action: () => void) => {
+    if (
+      pressed.current instanceof Element &&
+      pressed.current.closest("li, .leaflet-container")
+    ) {
+      // The click comes directly after the mouse button is released.
+      window.addEventListener("mouseup", () => setTimeout(action), {
+        capture: true,
+        once: true,
+      });
+    } else {
+      action();
+    }
+  };
+}
+
 const AreaRow = memo(function AreaRow({
   index,
   area,
@@ -216,6 +266,7 @@ const AreaRow = memo(function AreaRow({
   const { t } = useTranslation();
   const format = useFormat();
   const [editing, setEditing] = useState(false);
+  const afterClick = useAfterClick(editing);
   const selectId = `select-${index}`;
   const button = useRef<HTMLButtonElement>(null);
   // After changing the name with the keyboard, the focus goes back to its button.
@@ -263,7 +314,10 @@ const AreaRow = memo(function AreaRow({
             maxLength={100}
             aria-label={t("import.name")}
             onFocus={(event) => event.currentTarget.select()}
-            onBlur={(event) => save(event.currentTarget.value)}
+            onBlur={(event) => {
+              const { value } = event.currentTarget;
+              afterClick(() => save(value));
+            }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 // The button that gets the focus would take the same key press as a click.
@@ -390,31 +444,35 @@ function useAreas(
   const firsts = useMemo(() => firstOfEach(areas, filter), [areas, filter]);
   // Typing stays quick with thousands of areas: their names follow.
   const from = useDeferredValue(pattern);
-  const current = useMemo(() => {
-    const fromColumns = areas.map(
-      (area, index) =>
-        (isEmptyPattern(from) ? "" : patternName(from, area.values)) ||
-        (numbered[index] ?? ""),
-    );
-    const base = fromColumns.map((name, index) => typed.get(index) ?? name);
-    const selected = areas.map(
-      (area, index) =>
-        fitsFilter(area, filter) &&
-        (chosen.get(index) ??
-          !(
-            area.existing !== null ||
-            firsts[index] !== index ||
-            area.tiny ||
-            existing.has(nameKey(base[index] ?? ""))
-          )),
-    );
-    const names = numberNames(
-      base,
-      (index) => selected[index] ?? false,
-      existing,
-    );
-    return { fromColumns, base, selected, names };
-  }, [areas, filter, firsts, numbered, from, typed, chosen, existing]);
+  const resolve = useCallback(
+    (wanted: NamePattern) => {
+      const fromColumns = areas.map(
+        (area, index) =>
+          (isEmptyPattern(wanted) ? "" : patternName(wanted, area.values)) ||
+          (numbered[index] ?? ""),
+      );
+      const base = fromColumns.map((name, index) => typed.get(index) ?? name);
+      const selected = areas.map(
+        (area, index) =>
+          fitsFilter(area, filter) &&
+          (chosen.get(index) ??
+            !(
+              area.existing !== null ||
+              firsts[index] !== index ||
+              area.tiny ||
+              existing.has(nameKey(base[index] ?? ""))
+            )),
+      );
+      const names = numberNames(
+        base,
+        (index) => selected[index] ?? false,
+        existing,
+      );
+      return { fromColumns, base, selected, names };
+    },
+    [areas, filter, firsts, numbered, typed, chosen, existing],
+  );
+  const current = useMemo(() => resolve(from), [resolve, from]);
 
   const select = useCallback((indexes: number[], value: boolean) => {
     setChosen((before) => {
@@ -438,6 +496,15 @@ function useAreas(
   }, []);
   return {
     ...current,
+    /** What to import. The names are those of the last key press, also if the page does not show them yet. */
+    choices: () => {
+      const { selected, names } = resolve(pattern);
+      return areas.flatMap((area, index) =>
+        selected[index]
+          ? [{ row: area.row, part: area.part, name: names[index] ?? "" }]
+          : [],
+      );
+    },
     firsts,
     existing,
     pattern,
@@ -470,6 +537,7 @@ function CheckAreas({
     base,
     fromColumns,
     selected,
+    choices,
     firsts,
     existing,
     pattern,
@@ -479,6 +547,14 @@ function CheckAreas({
     rename,
   } = useAreas(preview, fields, filter);
   const save = useImport(file);
+  const errorText = useErrorText();
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const [search, setSearch] = useState("");
   // A column with the same value for all fields tells nothing about any of them.
@@ -637,21 +713,21 @@ function CheckAreas({
   ];
 
   const importFields = () => {
-    const choices = areas.flatMap((area, index) =>
-      selected[index]
-        ? [{ row: area.row, part: area.part, name: names[index] ?? "" }]
-        : [],
-    );
     save
-      .mutateAsync(choices)
-      .then(() => {
+      .mutateAsync(choices())
+      .then((imported) => {
         notifications.show({
           color: "green",
-          message: t("import.done", { count: choices.length }),
+          message: t("import.done", { count: imported }),
         });
-        return navigate(inFarm("/fields"));
+        // Who left the page meanwhile stays where they are.
+        return open.current ? navigate(inFarm("/fields")) : undefined;
       })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        if (!open.current) {
+          notifications.show({ color: "red", message: errorText(error) });
+        }
+      });
   };
 
   return (
@@ -676,7 +752,12 @@ function CheckAreas({
         <Text c="dimmed" className={classes.fileName}>
           {file.name}
         </Text>
-        <Button variant="subtle" size="compact-sm" onClick={onOther}>
+        <Button
+          variant="subtle"
+          size="compact-sm"
+          disabled={save.isPending}
+          onClick={onOther}
+        >
           {t("import.other")}
         </Button>
       </Group>

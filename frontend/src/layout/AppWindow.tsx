@@ -23,7 +23,6 @@ export function AppWindow({
   title,
   size = "62rem",
   closeButton = true,
-  changed = false,
   onClose,
   children,
 }: {
@@ -32,8 +31,6 @@ export function AppWindow({
   size?: string;
   /** False if the window has its own buttons to leave it. */
   closeButton?: boolean;
-  /** There are changes that no input shows and that would be lost. */
-  changed?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -47,12 +44,9 @@ export function AppWindow({
   const before = useRef(new Map<HTMLInputElement, string>());
   const sent = useRef(new Map<HTMLInputElement, string>());
   function hasInput() {
-    return (
-      changed ||
-      [...before.current].some(
-        ([input, value]) =>
-          input.isConnected && input.value !== value && !isSaved(input),
-      )
+    return [...before.current].some(
+      ([input, value]) =>
+        input.isConnected && input.value !== value && !isSaved(input),
     );
   }
   /** What was sent is saved, unless the form says otherwise. */

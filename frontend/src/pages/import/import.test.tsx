@@ -1,4 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
@@ -83,9 +89,11 @@ const preview: ImportPreview = {
   datum: "NAD83",
 };
 
-let answer: (path: string) => FakeResponse | undefined;
+let answer: (path: string) => FakeResponse | undefined | Promise<FakeResponse>;
 let requests: ReturnType<typeof fakeServer>;
 let fields: unknown[];
+/** The list of the fields cannot be loaded. */
+let listFails: boolean;
 
 beforeEach(async () => {
   // Vitest cannot send the files of jsdom, so the page gets the classes of Node.
@@ -96,21 +104,26 @@ beforeEach(async () => {
     (await vi.importActual<{ File: typeof File }>("node:buffer")).File,
   );
   fields = [];
+  listFails = false;
   answer = (path) =>
     path.endsWith("/import/read")
       ? { body: preview }
       : path.endsWith("/import")
         ? { body: { fieldIds: ["n1"] } }
         : undefined;
-  requests = fakeServer(
-    ({ method, path }) =>
+  requests = fakeServer(({ method, path }) => {
+    if (listFails && path.endsWith("/fields")) {
+      throw new TypeError("Failed to fetch");
+    }
+    return (
       (method === "POST" ? answer(path) : undefined) ??
       (path.endsWith("/fields")
         ? { body: fields }
         : path === "/app/api/session"
           ? { body: { account: testAccount } }
-          : { body: {} }),
-  );
+          : { body: {} })
+    );
+  });
 });
 
 async function chooseFile(file = new File(["zip"], "fields.zip")) {
@@ -493,6 +506,139 @@ describe("import", () => {
     expect(
       requests.filter(({ path }) => path.endsWith("/import")),
     ).toHaveLength(1);
+  });
+
+  it("looks for the fields before it imports again, if it could not look before", async () => {
+    const user = await chooseFile();
+    await checkbox("Field 1");
+    let online = false;
+    answer = (path) => {
+      if (!online) {
+        // The server stores them, but nothing comes back.
+        fields = ["Field 1", "Field 2", "Field 3"].map((name, index) => ({
+          id: `n${index}`,
+          name,
+          boundary,
+          area: 1,
+        }));
+        listFails = true;
+        throw new TypeError("Failed to fetch");
+      }
+      return path.endsWith("/import") ? { body: { fieldIds: [] } } : undefined;
+    };
+    const imports = () =>
+      requests.filter(({ path }) => path.endsWith("/import"));
+    const button = screen.getByRole("button", { name: "Import 3 fields" });
+    await user.click(button);
+    await screen.findByText(
+      "The server cannot be reached. Check the connection and try again.",
+    );
+    // Still without the list, nothing is sent.
+    await user.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(imports()).toHaveLength(1);
+    online = true;
+    listFails = false;
+    await user.click(button);
+    expect(await screen.findByText("3 fields imported.")).toBeVisible();
+    expect(imports()).toHaveLength(1);
+  });
+
+  it("imports the names as typed, directly after the last key", async () => {
+    const user = await chooseFile();
+    await addColumn(user, /^FARM/);
+    const input = screen.getByRole("textbox", { name: "Text 2" });
+    const button = screen.getByRole("button", { name: /^Import/ });
+    // Both in one go, before React shows the names that follow.
+    act(() => {
+      fireEvent.change(input, { target: { value: " north" } });
+      fireEvent.click(button);
+    });
+    expect(await screen.findByText("3 fields imported.")).toBeVisible();
+    expect(sentFields()).toEqual([
+      { row: 1, part: 1, name: "Hill Farm north (1)" },
+      { row: 2, part: 1, name: "Hill Farm north (2)" },
+      { row: 3, part: 1, name: "Lake Farm north" },
+    ]);
+  });
+
+  it("reads the same file again after it was refused", async () => {
+    answer = () => ({ status: 400, body: { code: "ImportNotReadable" } });
+    await chooseFile();
+    await screen.findByRole("alert");
+    // The browser reports no change for a file that is still in the input.
+    expect(
+      document.querySelector<HTMLInputElement>("input[type=file]")!.value,
+    ).toBe("");
+  });
+
+  it.each([
+    [200, "3 fields imported."],
+    [500, "Something went wrong. Please try again."],
+  ])(
+    "tells who left the page how the import ended (%i), and leaves them there",
+    async (status, message) => {
+      const user = await chooseFile();
+      await checkbox("Field 1");
+      let finish = () => {};
+      const held = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      answer = async () => {
+        await held;
+        return { status, body: {} };
+      };
+      await user.click(screen.getByRole("button", { name: "Import 3 fields" }));
+      expect(screen.getByRole("button", { name: "Other file" })).toBeDisabled();
+      await user.click(screen.getByRole("link", { name: "Overview" }));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("heading", { name: "Import fields" }),
+        ).toBeNull(),
+      );
+      finish();
+      expect(await screen.findByText(message)).toBeVisible();
+      expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    },
+  );
+
+  it("saves a name only after the click that ends the change, so that the click counts", async () => {
+    const user = await chooseFile();
+    await user.click(await rowButton("Field 1"));
+    await user.click(screen.getByRole("button", { name: "Change name" }));
+    const input = await screen.findByRole("textbox", { name: "Name" });
+    await user.clear(input);
+    await user.type(input, "Home");
+    const tick = await checkbox("Field 2");
+    await user.pointer({ keys: "[MouseLeft>]", target: tick });
+    expect(input).toBeInTheDocument();
+    await user.pointer({ keys: "[/MouseLeft]", target: tick });
+    expect(await checkbox("Home")).toBeChecked();
+    expect(tick).not.toBeChecked();
+
+    // Elsewhere, it is saved at once: the import has the new name.
+    await user.click(screen.getByRole("button", { name: "Change name" }));
+    await user.clear(screen.getByRole("textbox", { name: "Name" }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Yard");
+    await user.click(screen.getByRole("button", { name: "Import 2 fields" }));
+    expect(await screen.findByText("2 fields imported.")).toBeVisible();
+    expect(sentFields()).toEqual([
+      { row: 1, part: 1, name: "Yard" },
+      { row: 3, part: 1, name: "Field 3" },
+    ]);
+  });
+
+  it("keeps the focus in the window when a filter is removed", async () => {
+    const user = await chooseFile();
+    const dialog = await openFilter(user, "FARM");
+    await user.click(await screen.findByRole("checkbox", { name: /^Hill/ }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Remove filter" }),
+    );
+    expect(within(dialog).getByRole("button", { name: "Close" })).toHaveFocus();
   });
 
   it("keeps the choices when the import fails", async () => {
