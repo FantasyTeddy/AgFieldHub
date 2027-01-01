@@ -219,13 +219,33 @@ test("without the server, the page stays and says so until the server is back", 
   const note = page.getByRole("alert").filter({
     hasText: texts.unreachable.title,
   });
-  await page.route("**/app/api/**", (route) => route.abort());
+  let back = false;
+  let waiting = 0;
+  let answer = () => {};
+  const clicked = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/app/api/**", async (route) => {
+    if (back) {
+      waiting++;
+      await clicked;
+      await route.continue();
+    } else {
+      await route.abort();
+    }
+  });
   // The next regular question gets no answer.
   await expect(note).toBeVisible({ timeout: 25_000 });
   await expect(heading).toBeVisible();
 
-  await page.unroute("**/app/api/**");
+  // The answers wait until the button is clicked: the page also notices by itself that the server is back, and the note would
+  // be gone.
+  back = true;
+  const before = waiting;
   await note.getByRole("button", { name: texts.unreachable.tryAgain }).click();
+  await expect.poll(() => waiting).toBeGreaterThan(before);
+  await expect(note).toBeVisible();
+  answer();
   await expect(note).toBeHidden();
 });
 
